@@ -326,9 +326,12 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     @State private var railBackgroundColor: Color = .compound.bgCanvasDefault
     /// GUA FORK: the height of the bloom in the sidebar of the selected tab, continued by the rail.
     @State private var railBloomHeight = CGFloat.zero
+    /// Whether the device is foldable, so we can keep the default tab bar on iPhone Duo.
+    @State private var isFoldable = false
     
     var body: some View {
         tabView
+            .onGeometryChange(for: Bool.self) { !$0.backportReservedRegionsDivision(includeInactive: true).isEmpty } action: { isFoldable = $0 }
             .environment(\.tabViewHorizontalSizeClass, horizontalSizeClass)
             .environment(\.isChatHiddenByOverlay, navigationTabCoordinator.overlayModule?.coordinator != nil && navigationTabCoordinator.overlayPresentationMode == .fullScreen)
             .sheet(item: $navigationTabCoordinator.sheetModule) { module in
@@ -355,7 +358,7 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     
     @ViewBuilder
     var tabView: some View {
-        if horizontalSizeClass == .regular, #available(iOS 26, *) {
+        if horizontalSizeClass == .regular, !isFoldable, #available(iOS 26, *) {
             tabRailLayout
         } else {
             tabViewLayout
