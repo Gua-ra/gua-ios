@@ -108,6 +108,7 @@ enum ExpressionPanelAlert: Hashable {
 
 struct ExpressionPanelViewState: BindableState {
     let gifProvider: GifProvider
+    let showsGifs: Bool
     var presentation: ExpressionPanelPresentation = .hidden
     var keyboardHeight: CGFloat?
     var tab: ExpressionPanelTab
