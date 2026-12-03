@@ -31,6 +31,7 @@ final class ExpressionPanelViewModelTests {
         try FileManager.default.createDirectory(at: directory.appending(path: "data"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: directory.appending(path: "cache"), withIntermediateDirectories: true)
         appSettings = AppSettings.volatile()
+        appSettings.guaGifSearchEnabled = true
         clientProxy = ClientProxyMock(.init())
         
         gifProvider = GifProviderMock()
@@ -321,6 +322,33 @@ final class ExpressionPanelViewModelTests {
         
         #expect(stickerSender.uploadBodyCallsCount == 1)
         #expect(stickerSender.uploadBodyReceivedArguments?.body == "Happy cat")
+    }
+    
+    @Test
+    func withGifSearchOffThereIsNoGifTabAndNothingReachesTheProvider() async throws {
+        appSettings.guaGifSearchEnabled = false
+        appSettings.guaExpressionPanelShowsGifs = true
+        makeViewModel()
+        
+        #expect(!viewModel.state.showsGifs)
+        #expect(viewModel.state.tab == .stickers)
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        viewModel.context.send(viewAction: .selectGifSource(.recent))
+        viewModel.context.send(viewAction: .retryGifs)
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        try await Task.sleep(for: .milliseconds(100))
+        
+        #expect(viewModel.state.tab == .stickers)
+        #expect(viewModel.state.bindings.gifPreview == nil)
+        #expect(!gifProvider.trendingPageCalled)
+        #expect(!gifProvider.searchPageCalled)
+        #expect(!gifProvider.itemsIdsCalled)
+        #expect(!gifProvider.dataFromCalled)
+        #expect(!gifSender.sendCaptionInReplyToEventIDCalled)
     }
     
     @Test

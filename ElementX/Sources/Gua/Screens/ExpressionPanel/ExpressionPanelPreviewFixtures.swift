@@ -51,6 +51,7 @@ enum StickerPreviewImages {
 enum ExpressionPanelPreviewFixtures {
     static func viewModel(tab: ExpressionPanelTab, withContent: Bool = true, gifContent: GifPanelContent = .loaded) -> ExpressionPanelViewModel {
         let appSettings = AppSettings.volatile()
+        appSettings.guaGifSearchEnabled = true
         appSettings.guaExpressionPanelShowsGifs = tab == .gifs
         let directories = sessionDirectories(withContent: withContent)
         let gifProvider = Self.gifProvider(isAvailable: gifContent != .unavailable)

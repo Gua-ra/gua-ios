@@ -46,6 +46,7 @@ final class ExpressionPanelComposerTests {
         let packClient = StickerPackClientMock()
         packClient.packEventsRoomIDReturnValue = .success([])
         let appSettings = AppSettings.volatile()
+        appSettings.guaGifSearchEnabled = true
         
         panel = ExpressionPanelViewModel(stickersAndGifs: StickersAndGifs(clientProxy: ClientProxyMock(.init()),
                                                                           appSettings: appSettings,

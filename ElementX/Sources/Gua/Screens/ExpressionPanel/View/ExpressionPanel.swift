@@ -78,13 +78,15 @@ struct ExpressionPanel: View {
     
     private var header: some View {
         VStack(spacing: 8) {
-            Picker(selection: Binding(get: { context.viewState.tab }, set: { context.send(viewAction: .selectTab($0)) })) {
-                Text(L10n.commonGif).tag(ExpressionPanelTab.gifs)
-                Text(UntranslatedL10n.guaExpressionStickersTab).tag(ExpressionPanelTab.stickers)
-            } label: {
-                EmptyView()
+            if context.viewState.showsGifs {
+                Picker(selection: Binding(get: { context.viewState.tab }, set: { context.send(viewAction: .selectTab($0)) })) {
+                    Text(L10n.commonGif).tag(ExpressionPanelTab.gifs)
+                    Text(UntranslatedL10n.guaExpressionStickersTab).tag(ExpressionPanelTab.stickers)
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
             
             if !(context.viewState.tab == .gifs && context.viewState.gifContent == .unavailable) {
                 searchField
