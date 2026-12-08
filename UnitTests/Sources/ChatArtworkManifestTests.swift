@@ -9,6 +9,7 @@ import CryptoKit
 @testable import ElementX
 import Foundation
 import ImageIO
+import SwiftUI
 import Testing
 
 final class ChatArtworkManifestTests {
@@ -33,10 +34,12 @@ final class ChatArtworkManifestTests {
             let credit = entry["credit"] as? [String: Any]
             #expect((credit == nil) == (artwork.credit == nil), "\(artwork.id)")
             #expect(credit?["author"] as? String == artwork.credit?.author, "\(artwork.id)")
+            #expect(credit?["text"] as? String == artwork.credit?.text, "\(artwork.id)")
             #expect(credit?["licence"] as? String == artwork.credit?.licence.rawValue, "\(artwork.id)")
             #expect(credit?["licence_url"] as? String == artwork.credit?.licence.deedURL.absoluteString, "\(artwork.id)")
             #expect(credit?["source_url"] as? String == artwork.credit?.sourceURL?.absoluteString, "\(artwork.id)")
             #expect(credit?["modified"] as? String == (artwork.credit == nil ? nil : "cropped and resized"), "\(artwork.id)")
+            #expect(entry["restricted"] as? Bool == (artwork.isRestricted ? true : nil), "\(artwork.id)")
         }
     }
     
@@ -44,7 +47,7 @@ final class ChatArtworkManifestTests {
     func everyArtworkIsBundledAsListed() throws {
         let entries = try Self.artworkEntries()
         
-        for (artwork, entry) in zip(ChatArtwork.allCases, entries) {
+        for (artwork, entry) in zip(ChatArtwork.allCases, entries) where !artwork.isRestricted {
             let hashes = try #require(entry["sha256"] as? [String: String])
             #expect(Set(hashes.keys) == Set([artwork.fileNames.light, artwork.fileNames.dark]), "\(artwork.id)")
             
@@ -53,6 +56,74 @@ final class ChatArtworkManifestTests {
                 #expect(try Self.sha256(of: url) == hash, "\(file)")
                 #expect(Self.pixelSize(of: url) == ChatArtwork.pixelSize, "\(file)")
             }
+        }
+    }
+    
+    /// CI builds the test host without the licensed store, so a restricted file here came from the repository.
+    @Test
+    func theTestHostHoldsNoRestrictedFile() throws {
+        var names = Set<String>()
+        var hashes = [String: String]()
+        for entry in try Self.artworkEntries() where entry["restricted"] as? Bool == true {
+            for (file, hash) in try #require(entry["sha256"] as? [String: String]) {
+                names.insert(file.lowercased())
+                hashes[hash] = file
+            }
+        }
+        #expect(names == ["photo-maned-wolf-smiling.webp"])
+        
+        let enumerator = try #require(FileManager.default.enumerator(at: Bundle.main.bundleURL, includingPropertiesForKeys: [.isRegularFileKey]))
+        var checked = 0
+        for case let url as URL in enumerator where try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
+            checked += 1
+            #expect(!names.contains(url.lastPathComponent.lowercased()), "\(url.path)")
+            // By bytes as well, so a copy under another name is caught too.
+            let hash = try SHA256.hash(data: Data(contentsOf: url, options: .alwaysMapped)).map { String(format: "%02x", $0) }.joined()
+            #expect(hashes[hash] == nil, "\(url.path) has the bytes of \(hashes[hash] ?? "")")
+        }
+        #expect(checked > 100)
+    }
+    
+    @Test
+    func restrictedArtworksAreAvailableOnlyWithTheirFile() {
+        let unrestricted = ChatArtwork.allCases.filter { !$0.isRestricted }
+        #expect(ChatArtwork.allCases.filter(\.isRestricted) == [.photoManedWolfSmiling])
+        #expect(ChatArtwork.availableArtworks { _ in false } == unrestricted)
+        #expect(ChatArtwork.availableArtworks { $0 == "photo-maned-wolf-smiling.webp" } == ChatArtwork.allCases)
+        #expect(ChatArtwork.available == unrestricted)
+    }
+    
+    @Test
+    func anUnavailableArtworkIsLeftOutOfTheGalleryAndCreditsAndNamedAfterItsFallback() throws {
+        let wolf = ChatBackground.art(.photoManedWolfSmiling)
+        #expect(!ChatArtwork.photoManedWolfSmiling.isAvailable)
+        #expect(!ChatArtwork.artworks(in: .photos).contains(.photoManedWolfSmiling))
+        #expect(!ChatThemeGallerySection.all.flatMap(\.themes).contains { $0.wallpaper == wolf })
+        #expect(!ChatWallpaperGallerySection.all.flatMap(\.wallpapers).contains(wolf))
+        #expect(wolf.artwork == nil)
+        
+        let mint = ChatBackgroundPreset.mint.name
+        #expect(ChatArtwork.photoManedWolfSmiling.fallbackPreset == .mint)
+        #expect(wolf.displayName == mint)
+        for colorScheme in [ColorScheme.light, .dark] {
+            #expect(ChatTheme(wallpaper: wolf, bubbles: ChatArtwork.photoManedWolfSmiling.bubbles).displayName(in: colorScheme) == mint)
+        }
+        #expect(ChatBackground.art(.photoManedWolfStanding).displayName == ChatArtwork.photoManedWolfStanding.name)
+        
+        let featured = try #require(ChatThemeGallerySection.all.first { $0.id == .featured })
+        for theme in featured.themes {
+            if case .art(let artwork) = theme.wallpaper {
+                #expect(!artwork.isRestricted, "\(artwork.id)")
+            }
+        }
+    }
+    
+    @Test
+    func anUnavailableArtworkDrawsItsFallbackPreset() throws {
+        for colorScheme in [ColorScheme.light, .dark] {
+            let artwork = try #require(Self.render(.art(.photoManedWolfSmiling), colorScheme: colorScheme))
+            let fallback = try #require(Self.render(.preset(ChatArtwork.photoManedWolfSmiling.fallbackPreset), colorScheme: colorScheme))
+            #expect(artwork == fallback, "\(colorScheme)")
         }
     }
     
@@ -88,6 +159,13 @@ final class ChatArtworkManifestTests {
         
         #expect(light.file == "photo-peyto-lake.webp")
         #expect(dark == light)
+    }
+    
+    private static func render(_ background: ChatBackground, colorScheme: ColorScheme) -> Data? {
+        let view = ChatBackgroundView(background: background, mediaProvider: nil)
+            .frame(width: 64, height: 128)
+            .environment(\.colorScheme, colorScheme)
+        return ImageRenderer(content: view).uiImage?.pngData()
     }
     
     private static func manifest() throws -> [String: Any] {

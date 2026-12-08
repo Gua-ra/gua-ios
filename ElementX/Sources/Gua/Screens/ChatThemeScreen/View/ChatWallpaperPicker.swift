@@ -198,7 +198,7 @@ private struct ChatWallpaperSwatch: View {
                     .multilineTextAlignment(.center)
                 
                 if let credit {
-                    Text(UntranslatedL10n.guaChatThemePhotoCredit(credit.author))
+                    Text(credit.label)
                         .font(.compound.bodyXS)
                         .foregroundColor(.compound.textSecondary)
                         .multilineTextAlignment(.center)
@@ -214,7 +214,7 @@ private struct ChatWallpaperSwatch: View {
     
     private var accessibilityLabel: String {
         if let credit {
-            return "\(wallpaper.displayName), \(UntranslatedL10n.guaChatThemePhotoCredit(credit.author))"
+            return "\(wallpaper.displayName), \(credit.label)"
         }
         return isLive ? "\(wallpaper.displayName), \(UntranslatedL10n.guaChatThemeLiveBadge)" : wallpaper.displayName
     }

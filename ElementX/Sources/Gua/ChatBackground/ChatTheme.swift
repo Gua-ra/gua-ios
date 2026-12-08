@@ -84,8 +84,9 @@ nonisolated enum ChatBackground: Hashable {
         return photo
     }
     
+    /// Nil for an artwork this build lacks, so its credit is not shown over the fallback.
     var artwork: ChatArtwork? {
-        guard case .art(let artwork) = self else { return nil }
+        guard case .art(let artwork) = self, artwork.isAvailable else { return nil }
         return artwork
     }
     

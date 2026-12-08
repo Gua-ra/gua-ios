@@ -278,6 +278,30 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
+    func aChatWithAnUnavailablePhotoKeepsItsThemeButShowsNoCreditOrName() {
+        let smilingWolf = ChatTheme(wallpaper: .art(.photoManedWolfSmiling), bubbles: ChatArtwork.photoManedWolfSmiling.bubbles)
+        setUpViewModel(theme: smilingWolf, canChange: false)
+        
+        #expect(context.viewState.current == smilingWolf)
+        #expect(context.viewState.shownWallpaper == .art(.photoManedWolfSmiling))
+        #expect(context.viewState.photoCredit == nil)
+        #expect(context.viewState.baseTheme.wallpaper.displayName == ChatBackgroundPreset.mint.name)
+    }
+    
+    @Test
+    func changingTheBubbleOfAnUnavailablePhotoKeepsThePhoto() async throws {
+        setUpViewModel(theme: ChatTheme(wallpaper: .art(.photoManedWolfSmiling), bubbles: ChatArtwork.photoManedWolfSmiling.bubbles))
+        
+        context.send(viewAction: .presentBubblePicker)
+        context.send(viewAction: .chooseBubble(.green))
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.bubbleChoice)) { $0 == nil }
+        context.send(viewAction: .setBubble)
+        try await closed.fulfill()
+        
+        #expect(service.setRoomProxyReceivedArguments?.theme == ChatTheme(wallpaper: .art(.photoManedWolfSmiling), bubble: .green))
+    }
+    
+    @Test
     func standardBubbleWithoutAWallpaperRemovesTheTheme() async throws {
         setUpViewModel(theme: ChatTheme(wallpaper: .none, bubble: .yellow))
         

@@ -197,7 +197,7 @@ struct ChatThemeTile: View {
                             .foregroundStyle(.compound.textPrimary)
                             .lineLimit(2)
                         // Wraps instead of truncating: the author's name must stay legible.
-                        Text(UntranslatedL10n.guaChatThemePhotoCredit(credit.author))
+                        Text(credit.label)
                             .font(.compound.bodyXS)
                             .foregroundStyle(.compound.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -270,7 +270,7 @@ struct ChatThemeTile: View {
     private var accessibilityLabel: String {
         let label = name ?? theme.wallpaper.displayName
         if let credit {
-            return "\(label), \(UntranslatedL10n.guaChatThemePhotoCredit(credit.author))"
+            return "\(label), \(credit.label)"
         }
         return isLive ? "\(label), \(UntranslatedL10n.guaChatThemeLiveBadge)" : label
     }

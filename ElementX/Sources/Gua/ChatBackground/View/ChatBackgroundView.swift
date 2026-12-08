@@ -34,6 +34,10 @@ struct ChatBackgroundView: View {
             case .preset(let preset):
                 ChatBackgroundFillView(fill: preset.fill(for: colorScheme))
                 ChatBackgroundScrim(photoDim: nil)
+            // A build without the artwork draws what clients that don't know it draw.
+            case .art(let artwork) where !artwork.isAvailable:
+                ChatBackgroundFillView(fill: artwork.fallbackPreset.fill(for: colorScheme))
+                ChatBackgroundScrim(photoDim: nil)
             case .art(let artwork):
                 ChatArtworkView(artwork: artwork)
                 ChatBackgroundScrim(photoDim: artwork.photoDim)
@@ -195,7 +199,7 @@ struct ChatBackgroundView_Previews: PreviewProvider, TestablePreview {
         let backgrounds: [ChatBackground] = [.none]
             + ChatBackgroundPreset.allCases.map(ChatBackground.preset)
             + [photo(dim: 0), photo(dim: ChatBackground.Photo.maxDim)]
-            + ChatArtwork.allCases.map(ChatBackground.art)
+            + ChatArtwork.available.map(ChatBackground.art)
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: 4), count: 5), spacing: 4) {
             ForEach(backgrounds, id: \.self) { background in
                 ChatBackgroundView(background: background, mediaProvider: mediaProvider)

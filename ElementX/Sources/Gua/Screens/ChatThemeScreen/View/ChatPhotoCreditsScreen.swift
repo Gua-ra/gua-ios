@@ -45,7 +45,7 @@ struct ChatPhotoCreditsScreen: View {
                         Text(artwork.name)
                             .font(.compound.bodyLG)
                             .foregroundStyle(.compound.textPrimary)
-                        Text(UntranslatedL10n.guaChatThemePhotoCredit(credit.author))
+                        Text(credit.label)
                             .font(.compound.bodySM)
                             .foregroundStyle(.compound.textSecondary)
                     }
@@ -74,7 +74,7 @@ struct ChatPhotoCreditLine: View {
     let action: () -> Void
     
     var body: some View {
-        Button(UntranslatedL10n.guaChatThemePhotoCreditLicence(credit.author, credit.licence.name), action: action)
+        Button(credit.labelWithLicence, action: action)
             .buttonStyle(.compound(.textLink, size: .small))
     }
 }
