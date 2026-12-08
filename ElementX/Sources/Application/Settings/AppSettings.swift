@@ -523,6 +523,10 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
     var guaStickersAndGifsEnabled: Bool
     
+    /// Off in every build: without it the panel has no GIF tab and nothing reaches a GIF provider. Stickers don't need it.
+    @UserPreference(defaultValue: false)
+    var guaGifSearchEnabled: Bool
+    
     @UserPreference(defaultValue: false)
     var guaExpressionPanelShowsGifs: Bool
     

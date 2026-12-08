@@ -56,8 +56,10 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         self.latestEventID = latestEventID
         self.searchDebounce = searchDebounce
         
+        let showsGifs = appSettings.guaGifSearchEnabled
         super.init(initialViewState: ExpressionPanelViewState(gifProvider: stickersAndGifs.gifProvider,
-                                                              tab: appSettings.guaExpressionPanelShowsGifs ? .gifs : .stickers,
+                                                              showsGifs: showsGifs,
+                                                              tab: showsGifs && appSettings.guaExpressionPanelShowsGifs ? .gifs : .stickers,
                                                               gifContent: stickersAndGifs.gifProvider.isAvailable ? .loading : .unavailable),
                    mediaProvider: mediaProvider)
         
@@ -97,6 +99,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     }
     
     override func process(viewAction: ExpressionPanelViewAction) {
+        guard state.showsGifs || !viewAction.needsGifs else { return }
+        
         switch viewAction {
         case .setPresentation(let presentation):
             setPresentation(presentation)
@@ -503,5 +507,19 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private var sendFailedAlert: AlertInfo<ExpressionPanelAlert> {
         AlertInfo(id: .stickerSendFailed, title: UntranslatedL10n.guaStickerSendError)
+    }
+}
+
+private extension ExpressionPanelViewAction {
+    var needsGifs: Bool {
+        switch self {
+        case .selectTab(let tab):
+            tab == .gifs
+        case .selectGifSource, .loadMoreGifs, .retryGifs, .openGif, .toggleGifFavourite, .sendGif:
+            true
+        case .setPresentation, .keyboardHeightChanged, .updateSearch, .sendSticker, .favouriteSticker, .unfavouriteSticker,
+             .removeRecentSticker, .deleteSticker, .saveSticker, .createSticker, .pickedPhoto:
+            false
+        }
     }
 }
