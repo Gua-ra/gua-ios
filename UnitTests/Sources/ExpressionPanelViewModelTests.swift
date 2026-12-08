@@ -352,6 +352,19 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func gifSearchIsOffByDefaultAndTheDeveloperOptionTurnsItOn() {
+        appSettings = AppSettings.volatile()
+        makeViewModel()
+        #expect(!viewModel.state.showsGifs)
+        
+        let developerOptions = DeveloperOptionsScreenViewModel(developerOptions: appSettings, screenHook: DefaultDeveloperOptionsScreenHook(), clientProxy: nil)
+        developerOptions.context.guaGifSearchEnabled = true
+        makeViewModel()
+        
+        #expect(viewModel.state.showsGifs)
+    }
+    
+    @Test
     func theFlagDecidesWhetherThereIsAPanel() {
         let userSession = UserSessionMock(.init(userSettings: appSettings.userSettings(for: "@me:matrix.org"), stickersAndGifs: makeStickersAndGifs()))
         let timelineController = TimelineControllerMock(.init())
