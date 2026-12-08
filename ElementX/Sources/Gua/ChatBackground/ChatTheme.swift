@@ -90,6 +90,12 @@ nonisolated enum ChatBackground: Hashable {
         return artwork
     }
     
+    /// What this build draws: an artwork it lacks is drawn as its fallback preset, as clients that don't know it draw it.
+    var drawn: ChatBackground {
+        guard case .art(let artwork) = self, !artwork.isAvailable else { return self }
+        return .preset(artwork.fallbackPreset)
+    }
+    
     static func sortedJSON(_ object: [String: Any]) -> String? {
         guard let data = try? JSONSerialization.data(withJSONObject: object, options: .sortedKeys) else { return nil }
         return String(data: data, encoding: .utf8)

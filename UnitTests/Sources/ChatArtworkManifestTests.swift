@@ -119,12 +119,11 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func anUnavailableArtworkDrawsItsFallbackPreset() throws {
-        for colorScheme in [ColorScheme.light, .dark] {
-            let artwork = try #require(Self.render(.art(.photoManedWolfSmiling), colorScheme: colorScheme))
-            let fallback = try #require(Self.render(.preset(ChatArtwork.photoManedWolfSmiling.fallbackPreset), colorScheme: colorScheme))
-            #expect(artwork == fallback, "\(colorScheme)")
-        }
+    func anUnavailableArtworkDrawsItsFallbackPreset() {
+        #expect(ChatBackground.art(.photoManedWolfSmiling).drawn == .preset(.mint))
+        #expect(ChatBackground.art(.photoManedWolfStanding).drawn == .art(.photoManedWolfStanding))
+        #expect(ChatBackground.preset(.ocean).drawn == .preset(.ocean))
+        #expect(ChatBackground.none.drawn == .none)
     }
     
     @Test
@@ -159,13 +158,6 @@ final class ChatArtworkManifestTests {
         
         #expect(light.file == "photo-peyto-lake.webp")
         #expect(dark == light)
-    }
-    
-    private static func render(_ background: ChatBackground, colorScheme: ColorScheme) -> Data? {
-        let view = ChatBackgroundView(background: background, mediaProvider: nil)
-            .frame(width: 64, height: 128)
-            .environment(\.colorScheme, colorScheme)
-        return ImageRenderer(content: view).uiImage?.pngData()
     }
     
     private static func manifest() throws -> [String: Any] {

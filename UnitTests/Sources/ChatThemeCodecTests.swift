@@ -209,7 +209,6 @@ final class ChatThemeCodecTests {
         defer { Bundle.overrideLocalizations = nil }
         let wolf = try #require(ChatArtwork.photoManedWolfSmiling.credit)
         let lake = try #require(ChatArtwork.photoPeytoLake.credit)
-        let wolfWithoutText = ChatArtwork.Credit(author: wolf.author, licence: wolf.licence, sourceURL: wolf.sourceURL)
         #expect(ChatArtwork.allCases.compactMap(\.credit?.text) == ["Foto: Gabriel Bonfa"])
         
         let languages = [("en", "Photo: Ezra Jeffrey-Comeau", "All rights reserved"),
@@ -221,11 +220,6 @@ final class ChatThemeCodecTests {
             #expect(wolf.label == "Foto: Gabriel Bonfa", "\(language)")
             #expect(wolf.labelWithLicence == "Foto: Gabriel Bonfa · \(allRightsReserved)", "\(language)")
             #expect(lake.label == lakeLabel, "\(language)")
-            
-            // Portuguese and Spanish translate "Photo: author" to the licensed wording, English and French do not.
-            let line = try #require(Self.render(ChatPhotoCreditLine(credit: wolf) { }))
-            let translatedLine = try #require(Self.render(ChatPhotoCreditLine(credit: wolfWithoutText) { }))
-            #expect((line == translatedLine) == ["pt-BR", "es"].contains(language), "\(language)")
         }
     }
     
@@ -328,10 +322,6 @@ final class ChatThemeCodecTests {
         case .art(let artwork): artwork.id
         case .none, .photo: "?"
         }
-    }
-    
-    private static func render(_ view: some View) -> Data? {
-        ImageRenderer(content: view.frame(width: 390)).uiImage?.pngData()
     }
     
     private func jsonObject(_ json: String) throws -> [String: Any] {

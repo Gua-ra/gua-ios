@@ -28,15 +28,11 @@ struct ChatBackgroundView: View {
     
     private var layer: some View {
         ZStack {
-            switch background {
+            switch background.drawn {
             case .none:
                 Color.compound.bgCanvasDefault
             case .preset(let preset):
                 ChatBackgroundFillView(fill: preset.fill(for: colorScheme))
-                ChatBackgroundScrim(photoDim: nil)
-            // A build without the artwork draws what clients that don't know it draw.
-            case .art(let artwork) where !artwork.isAvailable:
-                ChatBackgroundFillView(fill: artwork.fallbackPreset.fill(for: colorScheme))
                 ChatBackgroundScrim(photoDim: nil)
             case .art(let artwork):
                 ChatArtworkView(artwork: artwork)
