@@ -53,7 +53,7 @@ name: TestFlight
 #   GUA_DEV_ACCOUNT_PROVIDER
 #                   The dev backend endpoints baked into a QA build. Required for
 #                   every `release-qa` run; the build fails loudly without them.
-#   KLIPY_API_KEY   Optional. The GIF provider key, for both apps. A repo variable
+#   KLIPY_API_KEY   Optional. The GIF provider key, for QA builds only. A repo variable
 #                   GIF_PROXY_HOST (host[:port]) routes GIF requests through the proxy.
 # See docs/TESTFLIGHT.md for setup details.
 
@@ -352,10 +352,11 @@ jobs:
           fi
 
       - name: Inject the GIF provider config
-        # Both apps. Without KLIPY_API_KEY the build still succeeds and the GIF tab reports that GIFs are unavailable.
+        # QA builds only. Production builds get neither value, so GIF search stays unavailable there even if
+        # the developer setting is switched on. Without KLIPY_API_KEY the GIF tab reports that GIFs are unavailable.
         env:
-          KLIPY_API_KEY: ${{ secrets.KLIPY_API_KEY }}
-          GIF_PROXY_HOST: ${{ vars.GIF_PROXY_HOST }}
+          KLIPY_API_KEY: ${{ needs.gate.outputs.target == 'dev' && secrets.KLIPY_API_KEY || '' }}
+          GIF_PROXY_HOST: ${{ needs.gate.outputs.target == 'dev' && vars.GIF_PROXY_HOST || '' }}
         run: |
           set -euo pipefail
           for name in KLIPY_API_KEY GIF_PROXY_HOST; do
