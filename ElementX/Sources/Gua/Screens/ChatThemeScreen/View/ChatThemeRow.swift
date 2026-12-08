@@ -43,6 +43,9 @@ extension ChatBackground {
             UntranslatedL10n.guaChatThemeNoWallpaper
         case .preset(let preset):
             preset.name
+        // Names what the chat shows: a build without the artwork draws its fallback preset.
+        case .art(let artwork) where !artwork.isAvailable:
+            artwork.fallbackPreset.name
         case .art(let artwork):
             artwork.name
         case .photo:

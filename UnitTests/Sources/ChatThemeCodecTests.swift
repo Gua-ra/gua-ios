@@ -195,7 +195,7 @@ final class ChatThemeCodecTests {
             #expect((artwork.credit != nil) == artwork.isPhoto, "\(artwork.id)")
         }
         
-        let photos = ChatArtwork.artworks(in: .photos)
+        let photos = ChatArtwork.allCases.filter(\.isPhoto)
         #expect(photos.allSatisfy { $0.id.hasPrefix("photo-") && !$0.isLive })
         #expect(photos.allSatisfy { $0.fileNames.light == "\($0.id).webp" && $0.fileNames.dark == "\($0.id).webp" })
         
@@ -203,6 +203,25 @@ final class ChatThemeCodecTests {
         #expect(photos.filter { $0.credit?.licence == .ccBy4 } == ownPhotos)
         #expect(photos.filter { $0.credit?.licence == .allRightsReserved } == [.photoManedWolfSmiling])
         #expect(photos.filter { $0.credit?.sourceURL == nil } == [.photoManedWolfSmiling] + ownPhotos)
+    }
+    
+    @Test
+    func aCreditWordedByItsLicenceShowsAsIsInEveryLanguage() throws {
+        defer { Bundle.overrideLocalizations = nil }
+        let wolf = try #require(ChatArtwork.photoManedWolfSmiling.credit)
+        let lake = try #require(ChatArtwork.photoPeytoLake.credit)
+        #expect(ChatArtwork.allCases.compactMap(\.credit?.text) == ["Foto: Gabriel Bonfa"])
+        
+        let languages = [("en", "Photo: Ezra Jeffrey-Comeau", "All rights reserved"),
+                         ("pt-BR", "Foto: Ezra Jeffrey-Comeau", "Todos os direitos reservados"),
+                         ("es", "Foto: Ezra Jeffrey-Comeau", "Todos los derechos reservados"),
+                         ("fr", "Photo\u{00A0}: Ezra Jeffrey-Comeau", "Tous droits réservés")]
+        for (language, lakeLabel, allRightsReserved) in languages {
+            Bundle.overrideLocalizations = [language]
+            #expect(wolf.label == "Foto: Gabriel Bonfa", "\(language)")
+            #expect(wolf.labelWithLicence == "Foto: Gabriel Bonfa · \(allRightsReserved)", "\(language)")
+            #expect(lake.label == lakeLabel, "\(language)")
+        }
     }
     
     @Test
@@ -263,7 +282,7 @@ final class ChatThemeCodecTests {
                              ["dune-lagoons+teal/purple", "palm-coast+orange/blue", "river-bends+teal", "highland-mist+blue/green", "glacier-lake+teal", "canola-sky+green/orange",
                               "harbour-fog+blue", "canyon-glow+blue/purple", "polar-ice+blue/purple", "moon-tide+blue", "guara+green"],
                              ["photo-lencois-lagoon+teal/purple", "photo-lencois-dunes+blue/purple", "photo-gruta-azul+teal/blue", "photo-ipe+blue/orange",
-                              "photo-araucaria+green/teal", "photo-maned-wolf+blue/purple", "photo-maned-wolf-standing+blue/purple", "photo-maned-wolf-smiling+blue/purple", "photo-yukon-trail+blue/teal",
+                              "photo-araucaria+green/teal", "photo-maned-wolf+blue/purple", "photo-maned-wolf-standing+blue/purple", "photo-yukon-trail+blue/teal",
                               "photo-yukon-sun+orange/blue", "photo-yukon-forest+green/teal", "photo-yukon-sled+purple/blue", "photo-yukon-sled-2+teal/purple",
                               "photo-peyto-lake+teal/blue", "photo-lone-canoe+orange/purple", "photo-jasper-aurora+green/teal", "photo-nunavik-aurora+purple/pink",
                               "photo-lac-delage+blue", "photo-quebec-ice+green/teal", "photo-quebec-leaves+teal/graphite"],
