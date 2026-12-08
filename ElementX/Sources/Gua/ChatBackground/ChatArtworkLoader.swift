@@ -65,6 +65,7 @@ enum ChatArtworkLoader {
     
     nonisolated static func url(for file: String) -> URL? {
         Bundle.main.url(forResource: file, withExtension: nil, subdirectory: ChatArtwork.folder)
+            ?? Bundle.main.url(forResource: file, withExtension: nil, subdirectory: ChatArtwork.licensedFolder)
     }
     
     private static func store(_ image: UIImage, for request: Request) {

@@ -59,6 +59,8 @@ feedback bot.
 
 The optional repository **variable** `GIF_PROXY_HOST` (`host[:port]`, port 443 by default) sends every GIF request through that CONNECT proxy.
 
+Every build also needs, in both the `dev` and `production` environments, the variable `GUA_LICENSED_ASSETS_APP_ID` and the secret `GUA_LICENSED_ASSETS_APP_KEY`: the id and private key of a GitHub App installed only on `Gua-ra/gua-licensed-assets` with read-only contents access. The workflow uses them to stage artwork licensed for the official apps only (see `Tools/Scripts/README.md`), and fails without them.
+
 ## Two apps: prod and dev
 
 The workflow takes an `environment` input and builds one of two apps:
@@ -113,6 +115,8 @@ checkout (with LFS)
   -> cache SwiftPM + Homebrew
   -> brew install xcodegen (+ xcbeautify if missing)
   -> xcodegen generate            # regenerate Gua.xcodeproj from project.yml
+  -> check out Gua-ra/gua-licensed-assets with a read-only GitHub App token and stage it
+       (stage-licensed-assets.mjs --require)
   -> write AuthKey_<id>.p8 from ASC_PRIVATE_KEY where altool looks for it
   -> import GUA_DIST_CERT_P12 into a temporary keychain
   -> sigh: one App Store profile per bundle id, plus the signing xcconfig and export options
@@ -122,7 +126,7 @@ checkout (with LFS)
   -> xcrun altool --validate-app  (fail fast on signing/entitlement/plist rejects)
   -> xcrun altool --upload-package <ipa> --apple-id ASC_APP_ID --bundle-id <prod|dev bundle id>
        (output grepped for "No errors uploading"; altool can exit 0 on failure)
-  -> upload the .xcarchive as a run artifact (5-day retention)
+  -> prod only: upload the archive's dSYMs as a run artifact (5-day retention), never the app
   -> always: shred the AuthKey_<id>.p8 from disk
 ```
 

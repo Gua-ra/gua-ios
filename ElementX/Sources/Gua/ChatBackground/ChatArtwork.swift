@@ -74,6 +74,18 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         let author: String
         let licence: Licence
         let sourceURL: URL?
+        /// Worded by the licence, so it shows as is in every language in place of the translated "Photo: author".
+        var text: String?
+        
+        var label: String {
+            text ?? UntranslatedL10n.guaChatThemePhotoCredit(author)
+        }
+        
+        /// After a credit worded by the licence, only the licence name is translated.
+        var labelWithLicence: String {
+            guard let text else { return UntranslatedL10n.guaChatThemePhotoCreditLicence(author, licence.name) }
+            return "\(text) · \(licence.name)"
+        }
     }
     
     /// Raw values are the manifest's licence names. Licence names are displayed untranslated.
@@ -99,14 +111,37 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     }
     
     static let folder = "Wallpapers"
+    /// Where official builds stage restricted artworks; other builds have no such folder.
+    static let licensedFolder = "Wallpapers/Licensed"
     static let pixelSize = CGSize(width: 1290, height: 2796)
     
+    /// Tests and previews never see restricted artworks, so they look the same with or without the licensed store.
+    static let available: [ChatArtwork] = availableArtworks { file in
+        !ProcessInfo.isRunningTests && !ProcessInfo.isXcodePreview && ChatArtworkLoader.url(for: file) != nil
+    }
+    
+    static func availableArtworks(hasFile: (String) -> Bool) -> [ChatArtwork] {
+        allCases.filter { !$0.isRestricted || hasFile($0.fileNames.light) }
+    }
+    
     static func artworks(in section: Section) -> [ChatArtwork] {
-        allCases.filter { $0.section == section }
+        available.filter { $0.section == section }
     }
     
     var id: String {
         rawValue
+    }
+    
+    /// Licensed for Gua's official apps only, so its file is not in this repository.
+    var isRestricted: Bool {
+        switch self {
+        case .photoManedWolfSmiling: true
+        default: false
+        }
+    }
+    
+    var isAvailable: Bool {
+        !isRestricted || Self.available.contains(self)
     }
     
     var section: Section {
@@ -345,7 +380,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .photoManedWolfStanding:
             Credit(author: "Gil Myers, Smithsonian's National Zoo", licence: .cc0, sourceURL: "https://nationalzoo.si.edu/object/nzp_NZP-20160729-011GM")
         case .photoManedWolfSmiling:
-            Credit(author: "Gabriel Bonfa", licence: .allRightsReserved, sourceURL: nil)
+            Credit(author: "Gabriel Bonfa", licence: .allRightsReserved, sourceURL: nil, text: "Foto: Gabriel Bonfa")
         case .photoYukonTrail, .photoYukonSun, .photoYukonForest, .photoYukonSled, .photoYukonSled2:
             Credit(author: "Sarah Lacerda", licence: .ccBy4, sourceURL: nil)
         case .photoPeytoLake:

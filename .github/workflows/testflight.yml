@@ -55,6 +55,11 @@ name: TestFlight
 #                   every `release-qa` run; the build fails loudly without them.
 #   KLIPY_API_KEY   Optional. The GIF provider key, for both apps. A repo variable
 #                   GIF_PROXY_HOST (host[:port]) routes GIF requests through the proxy.
+# And in both the dev and production environments:
+#   GUA_LICENSED_ASSETS_APP_KEY
+#                   Private key of the GitHub App that can only read
+#                   Gua-ra/gua-licensed-assets, with its id in the variable
+#                   GUA_LICENSED_ASSETS_APP_ID. Every build fails without them.
 # See docs/TESTFLIGHT.md for setup details.
 
 on:
@@ -392,6 +397,31 @@ jobs:
         # build generates straight from the committed spec.
         if: needs.gate.outputs.target != 'dev'
         run: xcodegen generate
+
+      # Artwork licensed for the official apps only is not in this repo. --require fails the build
+      # rather than ship it without that artwork.
+      - name: Get a read-only token for the licensed asset store
+        id: licensed-store-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.GUA_LICENSED_ASSETS_APP_ID }}
+          private-key: ${{ secrets.GUA_LICENSED_ASSETS_APP_KEY }}
+          owner: Gua-ra
+          repositories: gua-licensed-assets
+          permission-contents: read
+
+      - name: Check out the licensed asset store
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Gua-ra/gua-licensed-assets
+          token: ${{ steps.licensed-store-token.outputs.token }}
+          path: .licensed-store
+          persist-credentials: false
+
+      - name: Stage the licensed artwork
+        env:
+          GUA_LICENSED_ASSETS_DIR: ${{ github.workspace }}/.licensed-store
+        run: node Tools/Scripts/stage-licensed-assets.mjs --require
 
       - name: Read marketing version
         # MARKETING_VERSION is the single source of truth in project.yml; read it
@@ -781,16 +811,17 @@ jobs:
               body: `Uploaded to **Gua QA** TestFlight: \`${MARKETING_VERSION} (${BUILD_NUMBER})\`, built from ${sha}.\n\nIt takes a few minutes to finish processing before it appears to testers. Pushing more commits while the \`${DEPLOY_LABEL}\` label is on rebuilds and supersedes this build.`
             });
 
-      - name: Upload archive artifact
+      - name: Upload the debug symbols
         # Prod archives only. A QA archive embeds the injected dev backend URLs as plain
         # string literals in the binary, and on a PUBLIC repo anyone can download a run's
         # artifacts — which would republish the exact hostnames GUA_DEV_* exists to keep out
         # of the repo. For a QA build the run log is the debugging surface instead.
+        # Only the dSYMs, never the app: it holds the licensed artwork staged above.
         if: always() && needs.gate.outputs.target != 'dev'
         uses: actions/upload-artifact@v4
         with:
-          name: Gua-${{ env.BUILD_NUMBER }}-xcarchive
-          path: ${{ env.ARCHIVE_PATH }}
+          name: Gua-${{ env.BUILD_NUMBER }}-dSYMs
+          path: ${{ env.ARCHIVE_PATH }}/dSYMs
           retention-days: 5
           if-no-files-found: warn
 

@@ -52,6 +52,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 Tools/Scripts/check_translations.py ${BASE_SHA:+--base "$BASE_SHA"}
 
+      - name: Check that no licensed artwork is tracked
+        run: node Tools/Scripts/check-licensed-tree.mjs
+
+      - name: Test the licensed artwork scripts
+        run: node --test Tools/Scripts/stage-licensed-assets.test.mjs Tools/Scripts/check-licensed-tree.test.mjs
+
       - name: Determine test scope
         id: test-scope
         env:
