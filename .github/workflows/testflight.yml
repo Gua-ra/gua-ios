@@ -53,7 +53,8 @@ name: TestFlight
 #   GUA_DEV_ACCOUNT_PROVIDER
 #                   The dev backend endpoints baked into a QA build. Required for
 #                   every `release-qa` run; the build fails loudly without them.
-#   KLIPY_API_KEY   Optional. The GIF provider key, for QA builds only. A repo variable
+# Optional, passed to QA builds only:
+#   KLIPY_API_KEY   The GIF provider key, an organisation secret. The variable
 #                   GIF_PROXY_HOST (host[:port]) routes GIF requests through the proxy.
 # See docs/TESTFLIGHT.md for setup details.
 
