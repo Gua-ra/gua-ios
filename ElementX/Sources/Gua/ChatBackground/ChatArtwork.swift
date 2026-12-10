@@ -131,7 +131,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         rawValue
     }
     
-    /// Licensed for Gua's official apps only, so its file is not in this repository.
+    /// Separately licensed for Gua's official apps; only official builds add its file, from a private store.
     var isRestricted: Bool {
         switch self {
         case .photoManedWolfSmiling: true
