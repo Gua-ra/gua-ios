@@ -165,6 +165,7 @@ final class ChatThemeCodecTests {
     @Test
     func artworkIDsMatchTheSpec() {
         #expect(ChatArtwork.allCases.map(\.id) == ["glass-drops", "glass-drops-blue", "molten-pearl", "silk", "ipe", "rain-on-glass", "pantanal", "currents-live",
+                                                   "boreal", "lagoon", "sea-sparks", "tropic-dusk",
                                                    "dune-lagoons", "palm-coast", "river-bends", "highland-mist", "glacier-lake", "canola-sky", "harbour-fog", "canyon-glow", "polar-ice", "moon-tide",
                                                    "photo-lencois-lagoon", "photo-lencois-dunes", "photo-gruta-azul", "photo-ipe", "photo-araucaria", "photo-maned-wolf",
                                                    "photo-maned-wolf-standing", "photo-maned-wolf-smiling", "photo-yukon-trail", "photo-yukon-sun", "photo-yukon-forest", "photo-yukon-sled", "photo-yukon-sled-2",
@@ -276,7 +277,8 @@ final class ChatThemeCodecTests {
         #expect(ChatThemeGallerySection.all.map(\.id) == [.featured, .live, .nature, .photos, .patterns, .minimal, .gradients])
         #expect(sections == [["silk+teal", "glacier-lake+teal", "glass-drops+purple/pink", "currents+purple", "palm-coast+orange/blue", "ipe+pink/yellow", "azulejo+blue", "paper+green"],
                              ["glass-drops+purple/pink", "glass-drops-blue+teal", "molten-pearl+purple/blue", "silk+teal",
-                              "ipe+pink/yellow", "rain-on-glass+green/blue", "pantanal+green", "currents-live+purple"],
+                              "ipe+pink/yellow", "rain-on-glass+green/blue", "pantanal+green", "currents-live+purple",
+                              "boreal+blue/green", "lagoon+blue/teal", "sea-sparks+blue/teal", "tropic-dusk+pink/orange"],
                              ["dune-lagoons+teal/purple", "palm-coast+orange/blue", "river-bends+teal", "highland-mist+blue/green", "glacier-lake+teal", "canola-sky+green/orange",
                               "harbour-fog+blue", "canyon-glow+blue/purple", "polar-ice+blue/purple", "moon-tide+blue"],
                              ["photo-lencois-lagoon+teal/purple", "photo-lencois-dunes+blue/purple", "photo-gruta-azul+teal/blue", "photo-ipe+blue/orange",
