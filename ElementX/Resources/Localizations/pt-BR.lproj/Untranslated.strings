@@ -115,6 +115,7 @@
 "gua_chat_background_value_photo" = "Foto";
 "gua_chat_background_row_no_permission" = "Somente administradores e moderadores podem alterá-lo";
 "gua_chat_background_photo_note" = "As fotos de fundo não são criptografadas de ponta a ponta.";
+"gua_chat_background_photo_privacy_note" = "As fotos do tema de uma conversa são enviadas ao seu servidor sem criptografia de ponta a ponta, mesmo em conversas criptografadas. Qualquer pessoa conectada ao seu servidor que tenha o link pode abri-las, assim como os administradores do servidor. Elas continuam no servidor depois que o tema muda, e você não pode apagá-las. Quem entrar na conversa depois também pode vê-las.";
 "gua_chat_background_dim" = "Escurecer no modo escuro";
 "gua_chat_background_preview_light" = "Claro";
 "gua_chat_background_preview_dark" = "Escuro";
@@ -142,6 +143,8 @@
 "gua_chat_theme_section_gradients" = "Degradês";
 "gua_chat_theme_classic" = "Clássico";
 "gua_chat_theme_default_note" = "Vale para todas as conversas que não têm um tema próprio.";
+"gua_chat_theme_default_photo_local_note" = "Esta foto fica só neste dispositivo. Ela não é enviada nem sincronizada com seus outros dispositivos.";
+"gua_chat_theme_default_photo_uploaded_note" = "Uma versão anterior enviou esta foto ao seu servidor. Mudar o seu padrão não a remove do servidor.";
 "gua_chat_theme_shared_note" = "Todos na conversa veem este tema.";
 "gua_chat_theme_action_set_theme" = "Definir tema";
 "gua_chat_theme_action_set_default" = "Definir como padrão";

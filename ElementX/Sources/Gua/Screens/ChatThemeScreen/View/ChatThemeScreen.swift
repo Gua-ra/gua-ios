@@ -47,6 +47,9 @@ struct ChatThemeScreen: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(viewState.note)
+                    if let uploadedPhotoNote = viewState.uploadedPhotoNote {
+                        Text(uploadedPhotoNote)
+                    }
                     if !viewState.canChange {
                         Text(UntranslatedL10n.guaChatBackgroundRowNoPermission)
                     }
@@ -218,8 +221,8 @@ struct ChatThemeTile: View {
     private var tile: some View {
         VStack(spacing: 6) {
             Spacer(minLength: 0)
-            sampleBubble(color: .compound._bgBubbleIncoming, width: 0.55, alignment: .leading)
-            sampleBubble(color: theme.bubbles.outgoingColor, width: 0.65, alignment: .trailing)
+            sampleBubble(color: ChatIncomingBubble.color(isWhite: isIncomingBubbleWhite), hasShadow: isIncomingBubbleWhite, width: 0.55, alignment: .leading)
+            sampleBubble(color: theme.bubbles.outgoingColor, hasShadow: false, width: 0.65, alignment: .trailing)
             Spacer(minLength: 0)
             
             // The top corners leave no room beside the checkmark for a translated badge.
@@ -263,6 +266,10 @@ struct ChatThemeTile: View {
         theme.wallpaper.artwork?.isLive == true
     }
     
+    private var isIncomingBubbleWhite: Bool {
+        ChatIncomingBubble.isWhite(isOnWallpaper: !theme.wallpaper.isNone, colorScheme: colorScheme)
+    }
+    
     private var credit: ChatArtwork.Credit? {
         theme.wallpaper.artwork?.credit
     }
@@ -275,9 +282,10 @@ struct ChatThemeTile: View {
         return isLive ? "\(label), \(UntranslatedL10n.guaChatThemeLiveBadge)" : label
     }
     
-    private func sampleBubble(color: Color, width fraction: CGFloat, alignment: Alignment) -> some View {
+    private func sampleBubble(color: Color, hasShadow: Bool, width fraction: CGFloat, alignment: Alignment) -> some View {
         RoundedRectangle(cornerRadius: 6)
             .fill(color)
+            .chatIncomingBubbleShadow(isShown: hasShadow)
             .frame(width: (width - 16) * fraction, height: 14)
             .frame(maxWidth: .infinity, alignment: alignment)
     }
@@ -309,6 +317,8 @@ struct ChatThemePreviewCard: View {
 struct ChatThemeSampleMessages: View {
     let isOnBackground: Bool
     let bubbles: ChatBubblePair
+    
+    @Environment(\.colorScheme) private var colorScheme
     
     init(theme: ChatTheme) {
         self.init(isOnBackground: !theme.wallpaper.isNone, bubbles: theme.bubbles)
@@ -342,10 +352,13 @@ struct ChatThemeSampleMessages: View {
     }
     
     private func bubble(_ text: String, isOutgoing: Bool) -> some View {
-        Text(text)
+        let isWhite = !isOutgoing && ChatIncomingBubble.isWhite(isOnWallpaper: isOnBackground, colorScheme: colorScheme)
+        return Text(text)
             .font(.compound.bodyLG)
             .foregroundColor(.compound.textPrimary)
-            .bubbleBackground(isOutgoing: isOutgoing, color: isOutgoing ? bubbles.outgoingColor : .compound._bgBubbleIncoming)
+            .bubbleBackground(isOutgoing: isOutgoing,
+                              color: isOutgoing ? bubbles.outgoingColor : ChatIncomingBubble.color(isWhite: isWhite),
+                              hasShadow: isWhite)
     }
 }
 

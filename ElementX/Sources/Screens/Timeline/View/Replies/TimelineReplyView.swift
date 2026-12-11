@@ -16,6 +16,7 @@ enum TimelineReplyViewPlacement {
 
 struct TimelineReplyView: View {
     @Environment(\.timelineContext) private var timelineContext
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
     
     // periphery:ignore - might be useful to have
     let placement: TimelineReplyViewPlacement
@@ -30,13 +31,13 @@ struct TimelineReplyView: View {
             content
                 .roundedContainer(padding: 4,
                                   maxWidth: maxWidth,
-                                  backgroundColor: .compound.bgCanvasDefault,
+                                  backgroundColor: backgroundColor,
                                   borderColor: .compound.separatorPrimary)
         } scanningContent: {
             LoadingReplyView()
                 .roundedContainer(padding: 4,
                                   maxWidth: maxWidth,
-                                  backgroundColor: .compound.bgCanvasDefault,
+                                  backgroundColor: backgroundColor,
                                   borderColor: .compound.separatorPrimary)
         } unsafeContent: { failure in
             ContentScanningFailureView(failure: failure)
@@ -45,6 +46,10 @@ struct TimelineReplyView: View {
                                   backgroundColor: .compound.bgCriticalSubtle,
                                   borderColor: .compound.borderCriticalSubtle)
         }
+    }
+    
+    private var backgroundColor: Color {
+        isInWhiteIncomingBubble ? .compound.bgSubtleSecondary : .compound.bgCanvasDefault
     }
     
     /// The media source validated by the content scanner when the replied to message contains media.

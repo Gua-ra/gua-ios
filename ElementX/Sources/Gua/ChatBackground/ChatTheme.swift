@@ -114,10 +114,23 @@ nonisolated extension ChatTheme {
     
     var contentJSON: String {
         guard !isStock else { return ChatBackground.removedContent }
-        
-        let bubbleID = bubble == .standard ? nil : bubble.rawValue
-        let bubbleDarkID = bubbleDark?.rawValue
-        let content = switch wallpaper {
+        return wallpaper.encodedContentJSON(bubble: bubble == .standard ? nil : bubble.rawValue, bubbleDark: bubbleDark?.rawValue)
+            ?? ChatBackground.removedContent
+    }
+}
+
+nonisolated extension ChatBackground {
+    var contentKeys: [String: Any] {
+        guard let json = encodedContentJSON(bubble: nil, bubbleDark: nil),
+              var keys = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else {
+            return [:]
+        }
+        keys.removeValue(forKey: "v")
+        return keys
+    }
+    
+    fileprivate func encodedContentJSON(bubble bubbleID: String?, bubbleDark bubbleDarkID: String?) -> String? {
+        let content = switch self {
         case .none:
             EncodedContent(bubble: bubbleID, bubbleDark: bubbleDarkID, kind: "none")
         case .preset(let preset):
@@ -145,10 +158,8 @@ nonisolated extension ChatTheme {
         
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        guard let data = try? encoder.encode(content), let json = String(data: data, encoding: .utf8) else {
-            return ChatBackground.removedContent
-        }
-        return json
+        guard let data = try? encoder.encode(content) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 }
 

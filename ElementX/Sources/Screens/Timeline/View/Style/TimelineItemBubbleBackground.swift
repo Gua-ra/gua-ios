@@ -18,11 +18,13 @@ extension View {
     func bubbleBackground(isOutgoing: Bool = true,
                           insets: EdgeInsets = .init(top: 8, leading: 12, bottom: 8, trailing: 12),
                           color: @autoclosure @MainActor () -> Color? = .compound.bgSubtleSecondary,
-                          borderColor: @autoclosure @MainActor () -> Color? = nil) -> some View {
+                          borderColor: @autoclosure @MainActor () -> Color? = nil,
+                          hasShadow: Bool = false) -> some View {
         modifier(TimelineItemBubbleBackgroundModifier(isOutgoing: isOutgoing,
                                                       insets: insets,
                                                       color: color(),
-                                                      borderColor: borderColor()))
+                                                      borderColor: borderColor(),
+                                                      hasShadow: hasShadow))
     }
 }
 
@@ -33,12 +35,21 @@ private struct TimelineItemBubbleBackgroundModifier: ViewModifier {
     let insets: EdgeInsets
     var color: Color?
     var borderColor: Color?
+    var hasShadow = false
     
     func body(content: Content) -> some View {
         content
             .padding(insets)
             .background(color)
             .cornerRadius(12, corners: roundedCorners)
+            // GUA FORK: an unclipped copy casts the shadow, which the corner clip would cut off.
+            .background {
+                if hasShadow, let color {
+                    RoundedCornerShape(radius: 12, corners: roundedCorners)
+                        .fill(color)
+                        .chatIncomingBubbleShadow()
+                }
+            }
             .overlay {
                 if let borderColor {
                     RoundedCornerShape(radius: 12, corners: roundedCorners)

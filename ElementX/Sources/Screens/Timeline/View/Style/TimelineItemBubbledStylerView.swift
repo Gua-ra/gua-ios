@@ -16,6 +16,7 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     @Environment(\.isMessageMenuPreview) private var isMessageMenuPreview
     @Environment(\.chatBackgroundActive) private var isChatBackgroundActive
     @Environment(\.chatBubbleColor) private var chatBubbleColor
+    @Environment(\.colorScheme) private var colorScheme // GUA FORK
     
     @State private var bubbleFrameReader = WindowFrameReader()
     
@@ -29,6 +30,12 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     
     private var hasContentScanningFailure: Bool {
         contentScanningFailure != nil
+    }
+    
+    // GUA FORK: a sticker, or media without a caption, reply or thread, draws no bubble to turn white.
+    private var isWhiteIncomingBubble: Bool {
+        !timelineItem.isOutgoing && !hasContentScanningFailure && ChatIncomingBubble.isWhite(isOnWallpaper: isChatBackgroundActive, colorScheme: colorScheme)
+            && timelineItem.bubbleBackgroundColor(outgoing: .clear, incoming: .clear) != nil
     }
     
     private var isDM: Bool {
@@ -303,8 +310,10 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                                   context: context)
             .bubbleBackground(isOutgoing: timelineItem.isOutgoing,
                               insets: timelineItem.bubbleInsets(hasContentScanningFailure: hasContentScanningFailure),
-                              color: hasContentScanningFailure ? .compound.bgCriticalSubtle : timelineItem.bubbleBackgroundColor(outgoing: chatBubbleColor.outgoingColor),
-                              borderColor: hasContentScanningFailure ? .compound.borderCriticalSubtle : nil)
+                              color: hasContentScanningFailure ? .compound.bgCriticalSubtle : timelineItem.bubbleBackgroundColor(outgoing: chatBubbleColor.outgoingColor,
+                                                                                                                                 incoming: ChatIncomingBubble.color(isWhite: isWhiteIncomingBubble)),
+                              borderColor: hasContentScanningFailure ? .compound.borderCriticalSubtle : nil,
+                              hasShadow: isWhiteIncomingBubble)
     }
     
     var contentWithReply: some View {
@@ -339,6 +348,7 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                 .timelineBubbleLayoutSize(.natural)
                 .cornerRadius(timelineItem.contentCornerRadius)
         }
+        .environment(\.isInWhiteIncomingBubble, isWhiteIncomingBubble) // GUA FORK
     }
     
     private func toggleSelection() {
@@ -361,8 +371,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
 }
 
 private extension EventBasedTimelineItemProtocol {
-    func bubbleBackgroundColor(outgoing outgoingColor: Color) -> Color? {
-        let defaultColor: Color = isOutgoing ? outgoingColor : .compound._bgBubbleIncoming
+    func bubbleBackgroundColor(outgoing outgoingColor: Color, incoming incomingColor: Color) -> Color? {
+        let defaultColor: Color = isOutgoing ? outgoingColor : incomingColor
         
         switch self {
         case is ImageRoomTimelineItem, is VideoRoomTimelineItem:

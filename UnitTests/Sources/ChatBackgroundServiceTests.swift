@@ -12,6 +12,7 @@ import Testing
 @MainActor
 final class ChatBackgroundServiceTests {
     private let roomID = "!room:gua.global"
+    private let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
     
     private var roomStateClient: RoomStateClientMock!
     private var cache: InMemoryChatBackgroundCache!
@@ -19,7 +20,8 @@ final class ChatBackgroundServiceTests {
     private var clientProxy: ClientProxyMock!
     private var service: ChatBackgroundService!
     
-    init() {
+    init() throws {
+        try FileManager.default.createDirectory(at: sessionDirectory, withIntermediateDirectories: true)
         roomStateClient = RoomStateClientMock()
         roomStateClient.chatBackgroundRoomIDReturnValue = .notFound
         cache = InMemoryChatBackgroundCache()
@@ -28,7 +30,13 @@ final class ChatBackgroundServiceTests {
         clientProxy = ClientProxyMock(.init())
         service = ChatBackgroundService(roomStateClient: roomStateClient,
                                         cache: cache,
-                                        defaultThemeSetting: DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache))
+                                        defaultThemeSetting: DefaultChatThemeSetting(clientProxy: clientProxy,
+                                                                                     cache: cache,
+                                                                                     localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectory)))
+    }
+    
+    deinit {
+        try? FileManager.default.removeItem(at: sessionDirectory)
     }
     
     @Test
@@ -117,7 +125,7 @@ final class ChatBackgroundServiceTests {
     func sendAppliesALocalEchoStampedAfterTheCurrentValue() async throws {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         
-        let result = await service.set(theme(.preset(.night)), roomProxy: roomProxy)
+        let result = await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy)
         
         #expect(throws: Never.self) { try result.get() }
         #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.type == "global.gua.room.background")
@@ -132,7 +140,7 @@ final class ChatBackgroundServiceTests {
     @Test
     func localEchoIsReplacedByItsOwnTimelineEvent() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
-        _ = await service.set(theme(.preset(.night)), roomProxy: roomProxy)
+        _ = await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy)
         
         // The server's timestamp can be lower than the local echo's, and the event must still win.
         service.handleTimelineEvent(roomID: roomID, eventID: "$sent", timestamp: 900, contentJSON: theme(.preset(.night)).contentJSON)
@@ -161,7 +169,7 @@ final class ChatBackgroundServiceTests {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         roomProxy.sendStateEventTypeStateKeyContentReturnValue = .failure(.sdkError(RoomProxyMockError.generic))
         
-        let result = await service.set(theme(.preset(.night)), roomProxy: roomProxy)
+        let result = await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy)
         
         guard case .failure = result else {
             Issue.record("The send should fail")
@@ -175,7 +183,7 @@ final class ChatBackgroundServiceTests {
     func removeSendsEmptyContent() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         
-        _ = await service.set(.stock, roomProxy: roomProxy)
+        _ = await service.set(.remove, roomProxy: roomProxy)
         
         #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == "{}")
         #expect(service.themePublisher(roomID: roomID).value == .stock)
@@ -187,7 +195,7 @@ final class ChatBackgroundServiceTests {
         let reply = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         let roomProxy: JoinedRoomProxyMock = roomProxy
         roomStateClient.chatBackgroundRoomIDClosure = { [service] _ in
-            _ = await service?.set(ChatTheme(wallpaper: .preset(.night)), roomProxy: roomProxy)
+            _ = await service?.set(.theme(ChatTheme(wallpaper: .preset(.night))), roomProxy: roomProxy)
             return .found(reply)
         }
         
@@ -251,17 +259,95 @@ final class ChatBackgroundServiceTests {
     func bubbleIsSentWithTheWallpaper() async {
         let theme = ChatTheme(wallpaper: .preset(.dusk), bubble: .orange)
         
-        _ = await service.set(theme, roomProxy: roomProxy)
+        _ = await service.set(.theme(theme), roomProxy: roomProxy)
         
         #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"orange","kind":"preset","preset":"dusk","v":1}"#)
         #expect(service.themePublisher(roomID: roomID).value == theme)
     }
     
     @Test
+    func bubbleChangeKeepsAnArtworkThisBuildDoesNotKnow() async throws {
+        let stored = #"{"art":"future-artwork","bubble":"blue","fallback_preset":"night","kind":"art","v":1}"#
+        roomStateClient.chatBackgroundRoomIDReturnValue = .found(ChatBackgroundStoredValue(contentJSON: stored, eventID: "$current", timestamp: 1000))
+        await service.refresh(roomID: roomID)
+        #expect(!service.isThemeUnderstood(roomID: roomID))
+        
+        try await service.set(.bubbles(ChatBubblePair(.green, dark: .pink)), roomProxy: roomProxy).get()
+        
+        let sent = #"{"art":"future-artwork","bubble":"green","bubble_dark":"pink","fallback_preset":"night","kind":"art","v":1}"#
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == sent)
+        
+        try await service.set(.bubbles(.standard), roomProxy: roomProxy).get()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"art":"future-artwork","fallback_preset":"night","kind":"art","v":1}"#)
+    }
+    
+    @Test
+    func wallpaperChoiceKeepsABubbleThisBuildDoesNotKnow() async throws {
+        cache.values[roomID] = ChatBackgroundStoredValue(contentJSON: #"{"bubble":"magenta","kind":"preset","preset":"aurora","v":1}"#, eventID: "$current", timestamp: 1000)
+        
+        try await service.set(.wallpaper(.preset(.mint)), roomProxy: roomProxy).get()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"magenta","kind":"preset","preset":"mint","v":1}"#)
+    }
+    
+    @Test
+    func photoThatIsNotUploadedIsNeverSent() async {
+        var photo = ChatBackground.Photo.mock
+        photo.url = sessionDirectory.appending(path: "photo.jpg").absoluteString
+        
+        let result = await service.set(.wallpaper(.photo(photo)), roomProxy: roomProxy)
+        
+        #expect(result.isFailure)
+        #expect(!roomProxy.sendStateEventTypeStateKeyContentCalled)
+        #expect(service.themePublisher(roomID: roomID).value == .stock)
+    }
+    
+    @Test
+    func bubbleChangeInAChatFollowingTheDefaultLeavesOutTheLocalDefaultPhoto() async throws {
+        try await service.setDefaultTheme(.theme(ChatTheme(wallpaper: .preset(.forest), bubble: .purple))).get()
+        try await service.setLocalDefaultPhoto(.init(data: Data(repeating: 1, count: 16), width: 3, height: 4, blurhash: nil), dim: 0, alignX: 0.5, alignY: 0.5).get()
+        
+        try await service.set(.bubbles(ChatBubblePair(.green)), roomProxy: roomProxy).get()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"green","kind":"none","v":1}"#)
+    }
+    
+    @Test
+    func bubbleChangeInAChatFollowingTheDefaultStartsFromIt() async throws {
+        try await service.setDefaultTheme(.theme(ChatTheme(wallpaper: .preset(.forest), bubble: .purple))).get()
+        
+        try await service.set(.bubbles(ChatBubblePair(.green)), roomProxy: roomProxy).get()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"green","kind":"preset","preset":"forest","v":1}"#)
+    }
+    
+    @Test
+    func contentThisBuildShowsAsNoThemeIsStillTheChatsOwn() async throws {
+        #expect(!service.hasOwnTheme(roomID: roomID))
+        
+        service.handleTimelineEvent(roomID: roomID, eventID: "$hologram", timestamp: 1000, contentJSON: #"{"kind":"hologram","v":1}"#)
+        #expect(service.themePublisher(roomID: roomID).value == .stock)
+        #expect(service.hasOwnTheme(roomID: roomID))
+        
+        try await service.set(.remove, roomProxy: roomProxy).get()
+        #expect(!service.hasOwnTheme(roomID: roomID))
+    }
+    
+    @Test
+    func theDefaultCountsAsAPhotoWhileThisDeviceShowsItsOwn() async throws {
+        try await service.setDefaultTheme(.theme(ChatTheme(wallpaper: .preset(.forest), bubble: .purple))).get()
+        #expect(!service.isDefaultThemePhoto)
+        
+        try await service.setLocalDefaultPhoto(.init(data: Data(repeating: 1, count: 16), width: 3, height: 4, blurhash: nil), dim: 0, alignX: 0.5, alignY: 0.5).get()
+        #expect(service.isDefaultThemePhoto)
+    }
+    
+    @Test
     func defaultThemeIsStoredInAccountData() async throws {
         let theme = ChatTheme(wallpaper: .preset(.forest), bubble: .green)
         
-        try await service.setDefaultTheme(theme).get()
+        try await service.setDefaultTheme(.theme(theme)).get()
         
         #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.type == "global.gua.chat_theme")
         #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.content == theme.contentJSON)

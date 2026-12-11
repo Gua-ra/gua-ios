@@ -85,7 +85,7 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == aurora)
+        #expect(service.setRoomProxyReceivedArguments?.edit == .theme(aurora))
         #expect(context.viewState.current == aurora)
         #expect(!service.setDefaultThemeCalled)
     }
@@ -111,8 +111,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == .stock)
-        #expect(service.setRoomProxyReceivedArguments?.theme.contentJSON == "{}")
+        #expect(service.setRoomProxyReceivedArguments?.edit == .remove)
+        #expect(context.viewState.current.contentJSON == "{}")
         #expect(context.viewState.current.isStock)
     }
     
@@ -127,7 +127,7 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setDefaultThemeReceivedTheme == .stock)
+        #expect(service.setDefaultThemeReceivedEdit == .remove)
         #expect(!service.setRoomProxyCalled)
     }
     
@@ -140,7 +140,7 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setDefaultThemeReceivedTheme == ocean)
+        #expect(service.setDefaultThemeReceivedEdit == .theme(ocean))
         #expect(context.viewState.current == ocean)
         #expect(!service.setRoomProxyCalled)
     }
@@ -158,7 +158,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .setBubble)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == ChatTheme(wallpaper: .preset(.ocean), bubble: .purple))
+        #expect(service.setRoomProxyReceivedArguments?.edit == .bubbles(ChatBubblePair(.purple)))
+        #expect(context.viewState.current == ChatTheme(wallpaper: .preset(.ocean), bubble: .purple))
     }
     
     @Test
@@ -185,8 +186,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == glassDrops)
-        #expect(service.setRoomProxyReceivedArguments?.theme.contentJSON == #"{"art":"glass-drops","bubble":"purple","bubble_dark":"pink","fallback_preset":"blush","kind":"art","v":1}"#)
+        #expect(service.setRoomProxyReceivedArguments?.edit == .theme(glassDrops))
+        #expect(context.viewState.current.contentJSON == #"{"art":"glass-drops","bubble":"purple","bubble_dark":"pink","fallback_preset":"blush","kind":"art","v":1}"#)
     }
     
     @Test
@@ -205,7 +206,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .setBubble)
         try await closed.fulfill()
         
-        let theme = try #require(service.setRoomProxyReceivedArguments?.theme)
+        #expect(service.setRoomProxyReceivedArguments?.edit == .bubbles(ChatBubblePair(.purple)))
+        let theme = context.viewState.current
         #expect(theme == ChatTheme(wallpaper: .art(.glassDrops), bubble: .purple))
         #expect(theme.bubbleDark == nil)
         #expect(theme.contentJSON == #"{"art":"glass-drops","bubble":"purple","fallback_preset":"blush","kind":"art","v":1}"#)
@@ -223,7 +225,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == ChatTheme(wallpaper: .art(.paperCut), bubble: .purple, bubbleDark: .pink))
+        #expect(service.setRoomProxyReceivedArguments?.edit == .wallpaper(.art(.paperCut)))
+        #expect(context.viewState.current == ChatTheme(wallpaper: .art(.paperCut), bubble: .purple, bubbleDark: .pink))
     }
     
     @Test
@@ -298,7 +301,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .setBubble)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == ChatTheme(wallpaper: .art(.photoManedWolfSmiling), bubble: .green))
+        #expect(service.setRoomProxyReceivedArguments?.edit == .bubbles(ChatBubblePair(.green)))
+        #expect(context.viewState.current == ChatTheme(wallpaper: .art(.photoManedWolfSmiling), bubble: .green))
     }
     
     @Test
@@ -311,7 +315,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .setBubble)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme.contentJSON == "{}")
+        #expect(service.setRoomProxyReceivedArguments?.edit == .bubbles(.standard))
+        #expect(context.viewState.current.contentJSON == "{}")
     }
     
     @Test
@@ -327,7 +332,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == ChatTheme(wallpaper: .preset(.dawn), bubble: .teal))
+        #expect(service.setRoomProxyReceivedArguments?.edit == .wallpaper(.preset(.dawn)))
+        #expect(context.viewState.current == ChatTheme(wallpaper: .preset(.dawn), bubble: .teal))
         #expect(context.viewState.bindings.wallpaperPreview == nil)
     }
     
@@ -341,7 +347,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .savePreview)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme.contentJSON == #"{"bubble":"teal","kind":"none","v":1}"#)
+        #expect(service.setRoomProxyReceivedArguments?.edit == .wallpaper(.none))
+        #expect(context.viewState.current.contentJSON == #"{"bubble":"teal","kind":"none","v":1}"#)
     }
     
     @Test
@@ -366,7 +373,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .setBubble)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme == ChatTheme(wallpaper: .preset(.aurora), bubble: .blue))
+        #expect(service.setRoomProxyReceivedArguments?.edit == .bubbles(ChatBubblePair(.blue)))
+        #expect(context.viewState.current == ChatTheme(wallpaper: .preset(.aurora), bubble: .blue))
     }
     
     @Test
@@ -411,7 +419,8 @@ final class ChatThemeScreenViewModelTests {
         context.send(viewAction: .setBubble)
         try await closed.fulfill()
         
-        #expect(service.setRoomProxyReceivedArguments?.theme.contentJSON == #"{"bubble":"blue","kind":"none","v":1}"#)
+        #expect(service.setRoomProxyReceivedArguments?.edit == .bubbles(ChatBubblePair(.blue)))
+        #expect(context.viewState.current.contentJSON == #"{"bubble":"blue","kind":"none","v":1}"#)
     }
     
     @Test
@@ -501,9 +510,11 @@ final class ChatThemeScreenViewModelTests {
         
         #expect(clientProxy.uploadMediaDataMimeTypeReceivedArguments?.mimeType == "image/jpeg")
         #expect(clientProxy.uploadMediaDataMimeTypeReceivedArguments?.data == draft.upload.data)
-        let theme = try #require(service.setRoomProxyReceivedArguments?.theme)
-        let photo = try #require(theme.wallpaper.photo)
-        #expect(theme.bubble == .teal)
+        guard case .wallpaper(.photo(let photo)) = service.setRoomProxyReceivedArguments?.edit else {
+            Issue.record("The photo should be sent as a wallpaper edit")
+            return
+        }
+        #expect(context.viewState.current.bubble == .teal)
         #expect(photo.url == "mxc://gua.global/uploaded")
         #expect(photo.mimetype == "image/jpeg")
         #expect(photo.width == 2048)
@@ -517,20 +528,214 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func defaultPhotoIsSavedToTheDefault() async throws {
+    func defaultPhotoIsKeptOnThisDeviceWithoutAnUpload() async throws {
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         
         let prepared = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 != nil }
         context.send(viewAction: .photoPicked { Self.photoData() })
         try await prepared.fulfill()
+        let draft = try #require(context.viewState.bindings.photoDraft)
+        context.send(viewAction: .setPhotoDim(0.4))
         
         let closed = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 == nil }
         context.send(viewAction: .setPhoto)
         try await closed.fulfill()
         
-        #expect(service.setDefaultThemeReceivedTheme?.wallpaper.photo?.url == "mxc://gua.global/uploaded")
-        #expect(service.setDefaultThemeReceivedTheme?.bubble == .green)
+        let arguments = try #require(service.setLocalDefaultPhotoDimAlignXAlignYReceivedArguments)
+        #expect(arguments.upload.data == draft.upload.data)
+        #expect(arguments.dim == 0.4)
+        #expect(!clientProxy.uploadMediaDataMimeTypeCalled)
+        #expect(!service.setDefaultThemeCalled)
         #expect(!service.setRoomProxyCalled)
+        #expect(context.viewState.current.wallpaper.photo?.url.hasPrefix("file://") == true)
+        #expect(context.viewState.current.bubble == .green)
+    }
+    
+    @Test
+    func defaultPhotoIsNotHeldToTheUploadLimit() async throws {
+        setUpViewModel(mode: .defaultTheme, maxUploadSize: 1000)
+        
+        let prepared = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 != nil }
+        context.send(viewAction: .photoPicked { Self.photoData() })
+        try await prepared.fulfill()
+        
+        #expect(context.viewState.bindings.alertInfo == nil)
+        #expect(!clientProxy.maxMediaUploadSizeCalled)
+    }
+    
+    @Test
+    func failedLocalDefaultPhotoShowsTheErrorAndKeepsThePhoto() async throws {
+        setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
+        service.setLocalDefaultPhotoDimAlignXAlignYClosure = { _, _, _, _ in .failure(.failedStoring) }
+        
+        let prepared = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 != nil }
+        context.send(viewAction: .photoPicked { Self.photoData() })
+        try await prepared.fulfill()
+        
+        let alert = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
+        context.send(viewAction: .setPhoto)
+        try await alert.fulfill()
+        
+        #expect(context.viewState.bindings.alertInfo?.id == .failed)
+        #expect(context.viewState.bindings.photoDraft != nil)
+        #expect(context.viewState.current == aurora)
+    }
+    
+    @Test
+    func photoNotesFollowTheMode() {
+        setUpViewModel(theme: ocean, defaultTheme: ChatTheme(wallpaper: .photo(.mock)))
+        #expect(context.viewState.photoNote == UntranslatedL10n.guaChatBackgroundPhotoNote)
+        #expect(context.viewState.photoPrivacyNote == UntranslatedL10n.guaChatBackgroundPhotoPrivacyNote)
+        #expect(context.viewState.uploadedPhotoNote == nil)
+        
+        setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
+        #expect(context.viewState.photoNote == UntranslatedL10n.guaChatThemeDefaultPhotoLocalNote)
+        #expect(context.viewState.photoPrivacyNote == nil)
+        #expect(context.viewState.uploadedPhotoNote == nil)
+        
+        setUpViewModel(mode: .defaultTheme, defaultTheme: ChatTheme(wallpaper: .photo(.mock)))
+        #expect(context.viewState.uploadedPhotoNote == UntranslatedL10n.guaChatThemeDefaultPhotoUploadedNote)
+    }
+    
+    @Test
+    func aThemeThisBuildCannotShowIsReplacedEvenByOneThatDrawsTheSame() async throws {
+        let shown = ChatTheme(wallpaper: .preset(.night), bubble: .blue)
+        setUpViewModel(theme: shown, isThemeUnderstood: false)
+        #expect(!context.viewState.isCurrentUnderstood)
+        
+        context.send(viewAction: .presentWallpaperPicker)
+        context.send(viewAction: .selectWallpaper(.preset(.night)))
+        #expect(try context.viewState.canSave(#require(context.viewState.bindings.wallpaperPreview)))
+        context.send(viewAction: .cancelPreview)
+        
+        context.send(viewAction: .selectTheme(shown))
+        #expect(try context.viewState.canSave(#require(context.viewState.bindings.themePreview)))
+        
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.themePreview)) { $0 == nil }
+        context.send(viewAction: .savePreview)
+        try await closed.fulfill()
+        
+        #expect(service.setRoomProxyReceivedArguments?.edit == .theme(shown))
+    }
+    
+    @Test
+    func aDefaultThisBuildCannotShowIsReplacedEvenByTheClassicTileThatDrawsTheSame() async throws {
+        setUpViewModel(mode: .defaultTheme, defaultTheme: .stock, isDefaultThemeUnderstood: false)
+        
+        context.send(viewAction: .selectFirstTile)
+        #expect(!context.viewState.isCurrentUnderstood)
+        #expect(try context.viewState.canSave(#require(context.viewState.bindings.themePreview)))
+        
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.themePreview)) { $0 == nil }
+        context.send(viewAction: .savePreview)
+        try await closed.fulfill()
+        
+        #expect(service.setDefaultThemeReceivedEdit == .remove)
+    }
+    
+    @Test
+    func aDefaultThisBuildCannotShowIsReplacedByAWallpaperThatDrawsTheSameButNotByTheSameBubble() async throws {
+        let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+        setUpViewModel(mode: .defaultTheme,
+                       defaultContent: #"{"art":"future-artwork","bubble":"blue","fallback_preset":"night","kind":"art","v":1}"#,
+                       sessionDirectory: sessionDirectory)
+        #expect(context.viewState.current == ChatTheme(wallpaper: .preset(.night), bubble: .blue))
+        
+        context.send(viewAction: .presentBubblePicker)
+        context.send(viewAction: .chooseBubble(.blue))
+        let bubbleSaved = deferFailure(context.observe(\.viewState.bindings.bubbleChoice), timeout: .seconds(1)) { $0 == nil }
+        context.send(viewAction: .setBubble)
+        try await bubbleSaved.fulfill()
+        #expect(!clientProxy.setAccountDataTypeContentCalled)
+        
+        context.send(viewAction: .presentWallpaperPicker)
+        
+        context.send(viewAction: .selectWallpaper(.preset(.night)))
+        #expect(!context.viewState.isCurrentUnderstood)
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.wallpaperPreview)) { $0 == nil }
+        context.send(viewAction: .savePreview)
+        try await closed.fulfill()
+        
+        #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.content == #"{"bubble":"blue","kind":"preset","preset":"night","v":1}"#)
+    }
+    
+    @Test
+    func aThemeThisBuildCannotShowStillNeedsPermission() throws {
+        setUpViewModel(theme: ocean, canChange: false, isThemeUnderstood: false)
+        
+        context.send(viewAction: .selectTheme(ocean))
+        
+        #expect(try !context.viewState.canSave(#require(context.viewState.bindings.themePreview)))
+    }
+    
+    @Test
+    func bubbleChangeKeepsAnArtworkThisBuildDoesNotKnow() async throws {
+        let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+        setUpViewModel(roomContent: #"{"art":"future-artwork","bubble":"blue","fallback_preset":"night","kind":"art","v":1}"#,
+                       sessionDirectory: sessionDirectory)
+        #expect(context.viewState.current == ChatTheme(wallpaper: .preset(.night), bubble: .blue))
+        #expect(!context.viewState.isCurrentUnderstood)
+        
+        context.send(viewAction: .presentBubblePicker)
+        context.send(viewAction: .chooseBubble(.green))
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.bubbleChoice)) { $0 == nil }
+        context.send(viewAction: .setBubble)
+        try await closed.fulfill()
+        
+        let sent = #"{"art":"future-artwork","bubble":"green","fallback_preset":"night","kind":"art","v":1}"#
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == sent)
+    }
+    
+    @Test
+    func aChatWhoseOwnThemeThisBuildShowsAsNoThemeStartsThePickersFromIt() async throws {
+        let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+        setUpViewModel(roomContent: #"{"kind":"hologram","v":1}"#,
+                       defaultContent: #"{"bubble":"purple","kind":"preset","preset":"sky","v":1}"#,
+                       sessionDirectory: sessionDirectory)
+        #expect(context.viewState.current == .stock)
+        #expect(context.viewState.defaultTheme == ChatTheme(wallpaper: .preset(.sky), bubble: .purple))
+        #expect(context.viewState.baseTheme == .stock)
+        
+        context.send(viewAction: .presentWallpaperPicker)
+        context.send(viewAction: .selectWallpaper(.preset(.mint)))
+        #expect(context.viewState.bindings.wallpaperPreview?.shownTheme == ChatTheme(wallpaper: .preset(.mint)))
+        context.send(viewAction: .cancelPreview)
+        
+        context.send(viewAction: .presentBubblePicker)
+        #expect(context.viewState.bindings.bubbleChoice == .standard)
+        #expect(context.viewState.canSavePickerChoice(ChatTheme(wallpaper: .none, bubble: .purple)))
+        
+        context.send(viewAction: .chooseBubble(.green))
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.bubbleChoice)) { $0 == nil }
+        context.send(viewAction: .setBubble)
+        try await closed.fulfill()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"green","kind":"hologram","v":1}"#)
+        #expect(context.viewState.current == ChatTheme(wallpaper: .none, bubble: .green))
+    }
+    
+    @Test
+    func aDefaultPhotoThisBuildCannotShowNeverGoesIntoAChat() async throws {
+        let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+        setUpViewModel(roomContent: "{}",
+                       defaultContent: #"{"fallback_preset":"night","kind":"photo","photo":{"url":"mxc://gua.global/photo"},"v":2}"#,
+                       sessionDirectory: sessionDirectory)
+        #expect(context.viewState.defaultTheme == ChatTheme(wallpaper: .preset(.night)))
+        #expect(context.viewState.baseTheme == .stock)
+        #expect(context.viewState.shownWallpaper == .none)
+        
+        context.send(viewAction: .presentBubblePicker)
+        context.send(viewAction: .chooseBubble(.blue))
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.bubbleChoice)) { $0 == nil }
+        context.send(viewAction: .setBubble)
+        try await closed.fulfill()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"blue","kind":"none","v":1}"#)
+        #expect(context.viewState.current == ChatTheme(wallpaper: .none, bubble: .blue))
     }
     
     @Test
@@ -624,14 +829,42 @@ final class ChatThemeScreenViewModelTests {
                                 canChange: Bool = true,
                                 joinRule: ElementX.JoinRule = .invite,
                                 maxUploadSize: UInt = 100 * 1024 * 1024,
-                                timelineMediaVisibility: TimelineMediaVisibility = .always) {
+                                timelineMediaVisibility: TimelineMediaVisibility = .always,
+                                isThemeUnderstood: Bool = true,
+                                isDefaultThemeUnderstood: Bool = true) {
         roomProxy = JoinedRoomProxyMock(.init(id: "!room:gua.global", members: [canChange ? .mockMeAdmin : .mockMe, .mockAlice], joinRule: joinRule))
         clientProxy = ClientProxyMock(.init(timelineMediaVisibility: timelineMediaVisibility, maxMediaUploadSize: maxUploadSize))
         clientProxy.uploadMediaDataMimeTypeReturnValue = .success("mxc://gua.global/uploaded")
-        service = ChatBackgroundServiceMock(.init(theme: theme, defaultTheme: defaultTheme))
+        service = ChatBackgroundServiceMock(.init(theme: theme,
+                                                  defaultTheme: defaultTheme,
+                                                  isThemeUnderstood: isThemeUnderstood,
+                                                  isDefaultThemeUnderstood: isDefaultThemeUnderstood))
         viewModel = ChatThemeScreenViewModel(mode: mode == .chat ? .chat(roomProxy) : .defaultTheme,
                                              clientProxy: clientProxy,
                                              chatBackgroundService: service,
+                                             userIndicatorController: UserIndicatorControllerMock(),
+                                             mediaProvider: nil)
+    }
+    
+    private func setUpViewModel(mode: ChatThemeScreenViewState.Mode = .chat,
+                                roomContent: String? = nil,
+                                defaultContent: String? = nil,
+                                sessionDirectory: URL) {
+        setUpViewModel(mode: mode)
+        roomProxy.sendStateEventTypeStateKeyContentReturnValue = .success("$sent")
+        let cache = InMemoryChatBackgroundCache()
+        cache.defaultTheme = defaultContent
+        if let roomContent {
+            cache.values[roomProxy.id] = ChatBackgroundStoredValue(contentJSON: roomContent, eventID: "$current", timestamp: 1000)
+        }
+        let defaultThemeSetting = DefaultChatThemeSetting(clientProxy: clientProxy,
+                                                          cache: cache,
+                                                          localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectory))
+        viewModel = ChatThemeScreenViewModel(mode: mode == .chat ? .chat(roomProxy) : .defaultTheme,
+                                             clientProxy: clientProxy,
+                                             chatBackgroundService: ChatBackgroundService(roomStateClient: RoomStateClientMock(),
+                                                                                          cache: cache,
+                                                                                          defaultThemeSetting: defaultThemeSetting),
                                              userIndicatorController: UserIndicatorControllerMock(),
                                              mediaProvider: nil)
     }
