@@ -48,6 +48,8 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundErrorTooLarge: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_error_too_large") }
   /// Background photos are not end-to-end encrypted.
   internal static var guaChatBackgroundPhotoNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_photo_note") }
+  /// Photos for a chat’s theme are uploaded to your server without end-to-end encryption, even in encrypted chats. Anyone signed in to your server who has the link can open them, and so can the server’s admins. They stay on the server after the theme changes, and you can’t delete them. People who join the chat later can see them.
+  internal static var guaChatBackgroundPhotoPrivacyNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_photo_privacy_note") }
   /// Drag to position the photo
   internal static var guaChatBackgroundPositionHint: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_position_hint") }
   /// Background preview
@@ -204,6 +206,10 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeClassic: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_classic") }
   /// Applies to every chat that doesn’t have its own theme.
   internal static var guaChatThemeDefaultNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_note") }
+  /// This photo stays on this device. It isn’t uploaded or synced to your other devices.
+  internal static var guaChatThemeDefaultPhotoLocalNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_photo_local_note") }
+  /// An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.
+  internal static var guaChatThemeDefaultPhotoUploadedNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_photo_uploaded_note") }
   /// Live
   internal static var guaChatThemeLiveBadge: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_live_badge") }
   /// No wallpaper

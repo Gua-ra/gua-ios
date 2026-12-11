@@ -83,13 +83,30 @@ nonisolated struct ChatBubblePair: Hashable {
     }
 }
 
+nonisolated enum ChatIncomingBubble {
+    static func isWhite(isOnWallpaper: Bool, colorScheme: ColorScheme) -> Bool {
+        isOnWallpaper && colorScheme == .light
+    }
+    
+    @MainActor static func color(isWhite: Bool) -> Color {
+        isWhite ? .white : .compound._bgBubbleIncoming
+    }
+}
+
 extension EnvironmentValues {
     @Entry var chatBubbleColor = ChatBubblePair.standard
+    /// Fills that are white elsewhere turn gray-300 here so they stay visible.
+    @Entry var isInWhiteIncomingBubble = false
 }
 
 extension View {
     func chatTheme(_ theme: ChatTheme) -> some View {
         environment(\.chatBackgroundActive, !theme.wallpaper.isNone)
             .environment(\.chatBubbleColor, theme.bubbles)
+    }
+    
+    /// Must sit outside any clip, which would cut the shadow off.
+    func chatIncomingBubbleShadow(isShown: Bool = true) -> some View {
+        shadow(color: isShown ? .black.opacity(0.13) : .clear, radius: 0.5, y: 1)
     }
 }
