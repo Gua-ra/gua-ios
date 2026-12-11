@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct PlaybackSpeedButton: View {
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    
     let speed: AudioPlaybackSpeed
     let onTap: () -> Void
     
@@ -24,11 +26,15 @@ struct PlaybackSpeedButton: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(.compound.bgCanvasDefault, in: RoundedRectangle(cornerRadius: 12))
+            .background(backgroundColor, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.a11yPlaybackSpeed)
         .accessibilityValue(speed.label)
+    }
+    
+    private var backgroundColor: Color {
+        isInWhiteIncomingBubble ? .compound.bgSubtleSecondary : .compound.bgCanvasDefault
     }
 }
 
