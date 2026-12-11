@@ -231,12 +231,14 @@ struct RoomDetailsScreenViewModelTests {
         #expect(context.viewState.dmRecipientInfo?.member == RoomMemberDetails(withProxy: recipient))
         
         #expect(!context.viewState.isProcessingIgnoreRequest)
-        let deferredProcessing = deferFulfillment(viewModel.context.observe(\.viewState.isProcessingIgnoreRequest),
-                                                  transitionValues: [true, false])
+        let deferredRecipientUpdate = deferFulfillment(viewModel.context.observe(\.viewState.dmRecipientInfo)) {
+            $0?.member.isIgnored == false
+        }
         
         context.send(viewAction: .unignoreConfirmed)
         
-        try await deferredProcessing.fulfill()
+        try await deferredRecipientUpdate.fulfill()
+        #expect(!context.viewState.isProcessingIgnoreRequest)
         
         #expect(context.viewState.dmRecipientInfo?.member.isIgnored == false)
     }
