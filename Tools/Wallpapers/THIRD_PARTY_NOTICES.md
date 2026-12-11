@@ -29,6 +29,6 @@ Every photo was cropped to the 1290:2796 phone shape, resized to 1290x2796 where
 | `photo-quebec-ice.webp` | Cedar Ice | Wilfredo Rodriguez (Wilfredor) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg) | Cropped to 2823x6118 at 542,0 and resized |
 | `photo-quebec-leaves.webp` | Maple Leaves | Wilfredo Rodriguez (Wilfredor) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg) | Cropped to 1845x4000 at 2077,0 and resized |
 
-Smiling Maned Wolf is not free to reuse. Gabriel Bonfa licensed it to Gua for Gua's official apps only, and anyone distributing a modified version of this software must remove or replace it. Its file is not in this repository: only Gua's official builds add it, from a private store (see `Tools/Scripts/README.md`).
+Smiling Maned Wolf is separately licensed, is not covered by the AGPL, and may only be redistributed with appropriate authorization. Its terms are in `licenses/LicenseRef-Gabriel-Bonfa-Photo.txt`. Gua's official builds add it from a private store (see `Tools/Scripts/README.md`), and other builds show a plain wallpaper in its place.
 
 Unsplash released photos under CC0 until 4 June 2017 and has used its own licence since 5 June 2017. Peyto Lake, Lone Canoe and Jasper Aurora were published on Unsplash before that change, and Wikimedia Commons hosts them under CC0.

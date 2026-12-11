@@ -371,7 +371,7 @@ jobs:
         if: needs.gate.outputs.target != 'dev'
         run: xcodegen generate
 
-      # Artwork licensed for the official apps only is not in this repo. --require fails the build
+      # Artwork licensed for the official apps only comes from a private store. --require fails the build
       # rather than ship it without that artwork.
       - name: Get a read-only token for the licensed asset store
         id: licensed-store-token
