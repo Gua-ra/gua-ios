@@ -359,7 +359,10 @@ class UserSessionStore: UserSessionStoreProtocol {
         
         let roomStateClient = RoomStateClient(homeserver: { clientProxy.homeserver }, accessToken: { clientProxy.accessToken })
         let chatBackgroundCache = ChatBackgroundCache(directory: sessionDirectories.cacheDirectory)
-        let defaultChatThemeSetting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: chatBackgroundCache)
+        // GUA FORK: the default photo lives with the session's data, so a cache purge keeps it and sign-out deletes it.
+        let defaultChatThemeSetting = DefaultChatThemeSetting(clientProxy: clientProxy,
+                                                              cache: chatBackgroundCache,
+                                                              localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectories.dataDirectory))
         defaultChatThemeSetting.start()
         let chatBackgroundService = ChatBackgroundService(roomStateClient: roomStateClient,
                                                           cache: chatBackgroundCache,

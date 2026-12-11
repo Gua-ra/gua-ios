@@ -34,13 +34,20 @@ enum ChatBackgroundPhotoLoader {
         if let image = cachedImage(for: photo, maxPixelSize: maxPixelSize, mediaProvider: mediaProvider) {
             return image
         }
-        guard let mediaProvider, let source = mediaSource(for: photo),
-              case .success(let file) = await mediaProvider.loadFileFromSource(source, filename: nil) else {
-            return nil
+        
+        let fileURL: URL?
+        if let localFileURL = localFileURL(for: photo) {
+            fileURL = localFileURL
+        } else {
+            guard let mediaProvider, let source = mediaSource(for: photo),
+                  case .success(let file) = await mediaProvider.loadFileFromSource(source, filename: nil) else {
+                return nil
+            }
+            fileURL = file.url
         }
         
         let image = await Task.detached(priority: .userInitiated) {
-            decodeImage(at: file.url, maxPixelSize: maxPixelSize)
+            decodeImage(at: fileURL, maxPixelSize: maxPixelSize)
         }.value
         
         if let image, let cgImage = image.cgImage {
@@ -81,7 +88,13 @@ enum ChatBackgroundPhotoLoader {
     }
     
     private static func mediaSource(for photo: ChatBackground.Photo) -> MediaSourceProxy? {
-        URL(string: photo.url).flatMap { try? MediaSourceProxy(url: $0, mimeType: photo.mimetype) }
+        guard localFileURL(for: photo) == nil else { return nil }
+        return URL(string: photo.url).flatMap { try? MediaSourceProxy(url: $0, mimeType: photo.mimetype) }
+    }
+    
+    /// Only this device's default photo has a file URL: decoding admits mxc URLs only.
+    private static func localFileURL(for photo: ChatBackground.Photo) -> URL? {
+        URL(string: photo.url).flatMap { $0.isFileURL ? $0 : nil }
     }
     
     private static func cacheKey(_ photo: ChatBackground.Photo, _ maxPixelSize: Int) -> NSString {

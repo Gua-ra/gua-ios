@@ -13,6 +13,10 @@ import MatrixRustSDK
 protocol ChatBackgroundServiceProtocol: AnyObject {
     func themePublisher(roomID: String) -> CurrentValuePublisher<ChatTheme, Never>
     
+    func isThemeUnderstood(roomID: String) -> Bool
+    
+    func hasOwnTheme(roomID: String) -> Bool
+    
     /// Reads the server's state, which replaces the current value unless something newer arrived meanwhile.
     func refresh(roomID: String) async
     
@@ -20,12 +24,18 @@ protocol ChatBackgroundServiceProtocol: AnyObject {
     func handleTimelineEvent(roomID: String, eventID: String, timestamp: UInt64, contentJSON: String)
     
     /// A photo must be uploaded first.
-    func set(_ theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError>
+    func set(_ edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError>
     
     var defaultThemePublisher: CurrentValuePublisher<ChatTheme, Never> { get }
     
-    /// Shows the theme at once and restores the previous one if the write fails. A photo must be uploaded first.
-    func setDefaultTheme(_ theme: ChatTheme) async -> Result<Void, ClientProxyError>
+    var isDefaultThemeUnderstood: Bool { get }
+    
+    var isDefaultThemePhoto: Bool { get }
+    
+    /// Shows the result at once and restores the previous theme if the write fails. A photo must be uploaded first.
+    func setDefaultTheme(_ edit: ChatThemeEdit) async -> Result<Void, ClientProxyError>
+    
+    func setLocalDefaultPhoto(_ upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double) async -> Result<Void, ChatBackgroundLocalPhotoError>
 }
 
 extension StateEventType {
@@ -68,8 +78,28 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         defaultThemeSetting.themePublisher
     }
     
-    func setDefaultTheme(_ theme: ChatTheme) async -> Result<Void, ClientProxyError> {
-        await defaultThemeSetting.set(theme)
+    var isDefaultThemeUnderstood: Bool {
+        ChatThemeContent.isUnderstood(defaultThemeSetting.content)
+    }
+    
+    var isDefaultThemePhoto: Bool {
+        ChatThemeContent.hasPhoto(defaultThemeSetting.content) || defaultThemeSetting.showsLocalPhoto
+    }
+    
+    func setDefaultTheme(_ edit: ChatThemeEdit) async -> Result<Void, ClientProxyError> {
+        await defaultThemeSetting.set(edit)
+    }
+    
+    func setLocalDefaultPhoto(_ upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double) async -> Result<Void, ChatBackgroundLocalPhotoError> {
+        await defaultThemeSetting.setLocalPhoto(upload, dim: dim, alignX: alignX, alignY: alignY)
+    }
+    
+    func isThemeUnderstood(roomID: String) -> Bool {
+        ChatThemeContent.isUnderstood(slot(roomID: roomID).stored?.contentJSON)
+    }
+    
+    func hasOwnTheme(roomID: String) -> Bool {
+        ChatThemeContent.hasOwnContent(slot(roomID: roomID).stored?.contentJSON)
     }
     
     func refresh(roomID: String) async {
@@ -117,8 +147,14 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         }
     }
     
-    func set(_ theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
-        let content = theme.contentJSON
+    func set(_ edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
+        let content = edit.content(applyingTo: slot(roomID: roomProxy.id).stored?.contentJSON,
+                                   target: .room(defaultContent: defaultThemeSetting.content, showsLocalDefaultPhoto: defaultThemeSetting.showsLocalPhoto))
+        
+        guard ChatThemeContent.hasOnlyUploadedPhoto(content) else {
+            MXLog.error("Refused sending a chat theme with a photo that is not uploaded to \(roomProxy.id)")
+            return .failure(.invalidMedia)
+        }
         
         switch await roomProxy.sendStateEvent(type: ChatBackground.eventType, stateKey: "", content: content) {
         case .success(let eventID):

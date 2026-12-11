@@ -2088,6 +2088,16 @@ nonisolated class ChatBackgroundServiceMock: ChatBackgroundServiceProtocol, @unc
         set(value) { underlyingDefaultThemePublisher = value }
     }
     nonisolated(unsafe) var underlyingDefaultThemePublisher: CurrentValuePublisher<ChatTheme, Never>!
+    var isDefaultThemeUnderstood: Bool {
+        get { return underlyingIsDefaultThemeUnderstood }
+        set(value) { underlyingIsDefaultThemeUnderstood = value }
+    }
+    nonisolated(unsafe) var underlyingIsDefaultThemeUnderstood: Bool!
+    var isDefaultThemePhoto: Bool {
+        get { return underlyingIsDefaultThemePhoto }
+        set(value) { underlyingIsDefaultThemePhoto = value }
+    }
+    nonisolated(unsafe) var underlyingIsDefaultThemePhoto: Bool!
 
     //MARK: - themePublisher
 
@@ -2129,6 +2139,90 @@ nonisolated class ChatBackgroundServiceMock: ChatBackgroundServiceProtocol, @unc
             return themePublisherRoomIDClosure(roomID)
         } else {
             return themePublisherRoomIDReturnValue
+        }
+    }
+    //MARK: - isThemeUnderstood
+
+    private let isThemeUnderstoodRoomIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var isThemeUnderstoodRoomIDUnderlyingCallsCount = 0
+    var isThemeUnderstoodRoomIDCallsCount: Int {
+        get { isThemeUnderstoodRoomIDCallsCountLock.withLock { isThemeUnderstoodRoomIDUnderlyingCallsCount } }
+        set { isThemeUnderstoodRoomIDCallsCountLock.withLock { isThemeUnderstoodRoomIDUnderlyingCallsCount = newValue } }
+    }
+    var isThemeUnderstoodRoomIDCalled: Bool {
+        return isThemeUnderstoodRoomIDCallsCount > 0
+    }
+    private let isThemeUnderstoodRoomIDReceivedRoomIDLock = NSLock()
+    private nonisolated(unsafe) var isThemeUnderstoodRoomIDUnderlyingReceivedRoomID: String?
+    var isThemeUnderstoodRoomIDReceivedRoomID: String? {
+        get { isThemeUnderstoodRoomIDReceivedRoomIDLock.withLock { isThemeUnderstoodRoomIDUnderlyingReceivedRoomID } }
+        set { isThemeUnderstoodRoomIDReceivedRoomIDLock.withLock { isThemeUnderstoodRoomIDUnderlyingReceivedRoomID = newValue } }
+    }
+    private let isThemeUnderstoodRoomIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var isThemeUnderstoodRoomIDUnderlyingReceivedInvocations: [String] = []
+    var isThemeUnderstoodRoomIDReceivedInvocations: [String] {
+        get { isThemeUnderstoodRoomIDReceivedInvocationsLock.withLock { isThemeUnderstoodRoomIDUnderlyingReceivedInvocations } }
+        set { isThemeUnderstoodRoomIDReceivedInvocationsLock.withLock { isThemeUnderstoodRoomIDUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let isThemeUnderstoodRoomIDReturnValueLock = NSLock()
+    private nonisolated(unsafe) var isThemeUnderstoodRoomIDUnderlyingReturnValue: Bool!
+    var isThemeUnderstoodRoomIDReturnValue: Bool! {
+        get { isThemeUnderstoodRoomIDReturnValueLock.withLock { isThemeUnderstoodRoomIDUnderlyingReturnValue } }
+        set { isThemeUnderstoodRoomIDReturnValueLock.withLock { isThemeUnderstoodRoomIDUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var isThemeUnderstoodRoomIDClosure: ((String) -> Bool)?
+
+    func isThemeUnderstood(roomID: String) -> Bool {
+        isThemeUnderstoodRoomIDCallsCountLock.withLock { isThemeUnderstoodRoomIDUnderlyingCallsCount += 1 }
+        isThemeUnderstoodRoomIDReceivedRoomID = roomID
+        isThemeUnderstoodRoomIDReceivedInvocationsLock.withLock { isThemeUnderstoodRoomIDUnderlyingReceivedInvocations.append(roomID) }
+        if let isThemeUnderstoodRoomIDClosure = isThemeUnderstoodRoomIDClosure {
+            return isThemeUnderstoodRoomIDClosure(roomID)
+        } else {
+            return isThemeUnderstoodRoomIDReturnValue
+        }
+    }
+    //MARK: - hasOwnTheme
+
+    private let hasOwnThemeRoomIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var hasOwnThemeRoomIDUnderlyingCallsCount = 0
+    var hasOwnThemeRoomIDCallsCount: Int {
+        get { hasOwnThemeRoomIDCallsCountLock.withLock { hasOwnThemeRoomIDUnderlyingCallsCount } }
+        set { hasOwnThemeRoomIDCallsCountLock.withLock { hasOwnThemeRoomIDUnderlyingCallsCount = newValue } }
+    }
+    var hasOwnThemeRoomIDCalled: Bool {
+        return hasOwnThemeRoomIDCallsCount > 0
+    }
+    private let hasOwnThemeRoomIDReceivedRoomIDLock = NSLock()
+    private nonisolated(unsafe) var hasOwnThemeRoomIDUnderlyingReceivedRoomID: String?
+    var hasOwnThemeRoomIDReceivedRoomID: String? {
+        get { hasOwnThemeRoomIDReceivedRoomIDLock.withLock { hasOwnThemeRoomIDUnderlyingReceivedRoomID } }
+        set { hasOwnThemeRoomIDReceivedRoomIDLock.withLock { hasOwnThemeRoomIDUnderlyingReceivedRoomID = newValue } }
+    }
+    private let hasOwnThemeRoomIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var hasOwnThemeRoomIDUnderlyingReceivedInvocations: [String] = []
+    var hasOwnThemeRoomIDReceivedInvocations: [String] {
+        get { hasOwnThemeRoomIDReceivedInvocationsLock.withLock { hasOwnThemeRoomIDUnderlyingReceivedInvocations } }
+        set { hasOwnThemeRoomIDReceivedInvocationsLock.withLock { hasOwnThemeRoomIDUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let hasOwnThemeRoomIDReturnValueLock = NSLock()
+    private nonisolated(unsafe) var hasOwnThemeRoomIDUnderlyingReturnValue: Bool!
+    var hasOwnThemeRoomIDReturnValue: Bool! {
+        get { hasOwnThemeRoomIDReturnValueLock.withLock { hasOwnThemeRoomIDUnderlyingReturnValue } }
+        set { hasOwnThemeRoomIDReturnValueLock.withLock { hasOwnThemeRoomIDUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var hasOwnThemeRoomIDClosure: ((String) -> Bool)?
+
+    func hasOwnTheme(roomID: String) -> Bool {
+        hasOwnThemeRoomIDCallsCountLock.withLock { hasOwnThemeRoomIDUnderlyingCallsCount += 1 }
+        hasOwnThemeRoomIDReceivedRoomID = roomID
+        hasOwnThemeRoomIDReceivedInvocationsLock.withLock { hasOwnThemeRoomIDUnderlyingReceivedInvocations.append(roomID) }
+        if let hasOwnThemeRoomIDClosure = hasOwnThemeRoomIDClosure {
+            return hasOwnThemeRoomIDClosure(roomID)
+        } else {
+            return hasOwnThemeRoomIDReturnValue
         }
     }
     //MARK: - refresh
@@ -2205,14 +2299,14 @@ nonisolated class ChatBackgroundServiceMock: ChatBackgroundServiceProtocol, @unc
         return setRoomProxyCallsCount > 0
     }
     private let setRoomProxyReceivedArgumentsLock = NSLock()
-    private nonisolated(unsafe) var setRoomProxyUnderlyingReceivedArguments: (theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol)?
-    var setRoomProxyReceivedArguments: (theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol)? {
+    private nonisolated(unsafe) var setRoomProxyUnderlyingReceivedArguments: (edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol)?
+    var setRoomProxyReceivedArguments: (edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol)? {
         get { setRoomProxyReceivedArgumentsLock.withLock { setRoomProxyUnderlyingReceivedArguments } }
         set { setRoomProxyReceivedArgumentsLock.withLock { setRoomProxyUnderlyingReceivedArguments = newValue } }
     }
     private let setRoomProxyReceivedInvocationsLock = NSLock()
-    private nonisolated(unsafe) var setRoomProxyUnderlyingReceivedInvocations: [(theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol)] = []
-    var setRoomProxyReceivedInvocations: [(theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol)] {
+    private nonisolated(unsafe) var setRoomProxyUnderlyingReceivedInvocations: [(edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol)] = []
+    var setRoomProxyReceivedInvocations: [(edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol)] {
         get { setRoomProxyReceivedInvocationsLock.withLock { setRoomProxyUnderlyingReceivedInvocations } }
         set { setRoomProxyReceivedInvocationsLock.withLock { setRoomProxyUnderlyingReceivedInvocations = newValue } }
     }
@@ -2223,14 +2317,14 @@ nonisolated class ChatBackgroundServiceMock: ChatBackgroundServiceProtocol, @unc
         get { setRoomProxyReturnValueLock.withLock { setRoomProxyUnderlyingReturnValue } }
         set { setRoomProxyReturnValueLock.withLock { setRoomProxyUnderlyingReturnValue = newValue } }
     }
-    nonisolated(unsafe) var setRoomProxyClosure: ((ChatTheme, JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError>)?
+    nonisolated(unsafe) var setRoomProxyClosure: ((ChatThemeEdit, JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError>)?
 
-    @concurrent func set(_ theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
+    @concurrent func set(_ edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
         setRoomProxyCallsCountLock.withLock { setRoomProxyUnderlyingCallsCount += 1 }
-        setRoomProxyReceivedArguments = (theme: theme, roomProxy: roomProxy)
-        setRoomProxyReceivedInvocationsLock.withLock { setRoomProxyUnderlyingReceivedInvocations.append((theme: theme, roomProxy: roomProxy)) }
+        setRoomProxyReceivedArguments = (edit: edit, roomProxy: roomProxy)
+        setRoomProxyReceivedInvocationsLock.withLock { setRoomProxyUnderlyingReceivedInvocations.append((edit: edit, roomProxy: roomProxy)) }
         if let setRoomProxyClosure = setRoomProxyClosure {
-            return await setRoomProxyClosure(theme, roomProxy)
+            return await setRoomProxyClosure(edit, roomProxy)
         } else {
             return setRoomProxyReturnValue
         }
@@ -2246,15 +2340,15 @@ nonisolated class ChatBackgroundServiceMock: ChatBackgroundServiceProtocol, @unc
     var setDefaultThemeCalled: Bool {
         return setDefaultThemeCallsCount > 0
     }
-    private let setDefaultThemeReceivedThemeLock = NSLock()
-    private nonisolated(unsafe) var setDefaultThemeUnderlyingReceivedTheme: ChatTheme?
-    var setDefaultThemeReceivedTheme: ChatTheme? {
-        get { setDefaultThemeReceivedThemeLock.withLock { setDefaultThemeUnderlyingReceivedTheme } }
-        set { setDefaultThemeReceivedThemeLock.withLock { setDefaultThemeUnderlyingReceivedTheme = newValue } }
+    private let setDefaultThemeReceivedEditLock = NSLock()
+    private nonisolated(unsafe) var setDefaultThemeUnderlyingReceivedEdit: ChatThemeEdit?
+    var setDefaultThemeReceivedEdit: ChatThemeEdit? {
+        get { setDefaultThemeReceivedEditLock.withLock { setDefaultThemeUnderlyingReceivedEdit } }
+        set { setDefaultThemeReceivedEditLock.withLock { setDefaultThemeUnderlyingReceivedEdit = newValue } }
     }
     private let setDefaultThemeReceivedInvocationsLock = NSLock()
-    private nonisolated(unsafe) var setDefaultThemeUnderlyingReceivedInvocations: [ChatTheme] = []
-    var setDefaultThemeReceivedInvocations: [ChatTheme] {
+    private nonisolated(unsafe) var setDefaultThemeUnderlyingReceivedInvocations: [ChatThemeEdit] = []
+    var setDefaultThemeReceivedInvocations: [ChatThemeEdit] {
         get { setDefaultThemeReceivedInvocationsLock.withLock { setDefaultThemeUnderlyingReceivedInvocations } }
         set { setDefaultThemeReceivedInvocationsLock.withLock { setDefaultThemeUnderlyingReceivedInvocations = newValue } }
     }
@@ -2265,16 +2359,58 @@ nonisolated class ChatBackgroundServiceMock: ChatBackgroundServiceProtocol, @unc
         get { setDefaultThemeReturnValueLock.withLock { setDefaultThemeUnderlyingReturnValue } }
         set { setDefaultThemeReturnValueLock.withLock { setDefaultThemeUnderlyingReturnValue = newValue } }
     }
-    nonisolated(unsafe) var setDefaultThemeClosure: ((ChatTheme) async -> Result<Void, ClientProxyError>)?
+    nonisolated(unsafe) var setDefaultThemeClosure: ((ChatThemeEdit) async -> Result<Void, ClientProxyError>)?
 
-    @concurrent func setDefaultTheme(_ theme: ChatTheme) async -> Result<Void, ClientProxyError> {
+    @concurrent func setDefaultTheme(_ edit: ChatThemeEdit) async -> Result<Void, ClientProxyError> {
         setDefaultThemeCallsCountLock.withLock { setDefaultThemeUnderlyingCallsCount += 1 }
-        setDefaultThemeReceivedTheme = theme
-        setDefaultThemeReceivedInvocationsLock.withLock { setDefaultThemeUnderlyingReceivedInvocations.append(theme) }
+        setDefaultThemeReceivedEdit = edit
+        setDefaultThemeReceivedInvocationsLock.withLock { setDefaultThemeUnderlyingReceivedInvocations.append(edit) }
         if let setDefaultThemeClosure = setDefaultThemeClosure {
-            return await setDefaultThemeClosure(theme)
+            return await setDefaultThemeClosure(edit)
         } else {
             return setDefaultThemeReturnValue
+        }
+    }
+    //MARK: - setLocalDefaultPhoto
+
+    private let setLocalDefaultPhotoDimAlignXAlignYCallsCountLock = NSLock()
+    private nonisolated(unsafe) var setLocalDefaultPhotoDimAlignXAlignYUnderlyingCallsCount = 0
+    var setLocalDefaultPhotoDimAlignXAlignYCallsCount: Int {
+        get { setLocalDefaultPhotoDimAlignXAlignYCallsCountLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingCallsCount } }
+        set { setLocalDefaultPhotoDimAlignXAlignYCallsCountLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingCallsCount = newValue } }
+    }
+    var setLocalDefaultPhotoDimAlignXAlignYCalled: Bool {
+        return setLocalDefaultPhotoDimAlignXAlignYCallsCount > 0
+    }
+    private let setLocalDefaultPhotoDimAlignXAlignYReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedArguments: (upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double)?
+    var setLocalDefaultPhotoDimAlignXAlignYReceivedArguments: (upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double)? {
+        get { setLocalDefaultPhotoDimAlignXAlignYReceivedArgumentsLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedArguments } }
+        set { setLocalDefaultPhotoDimAlignXAlignYReceivedArgumentsLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedArguments = newValue } }
+    }
+    private let setLocalDefaultPhotoDimAlignXAlignYReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedInvocations: [(upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double)] = []
+    var setLocalDefaultPhotoDimAlignXAlignYReceivedInvocations: [(upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double)] {
+        get { setLocalDefaultPhotoDimAlignXAlignYReceivedInvocationsLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedInvocations } }
+        set { setLocalDefaultPhotoDimAlignXAlignYReceivedInvocationsLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let setLocalDefaultPhotoDimAlignXAlignYReturnValueLock = NSLock()
+    private nonisolated(unsafe) var setLocalDefaultPhotoDimAlignXAlignYUnderlyingReturnValue: Result<Void, ChatBackgroundLocalPhotoError>!
+    var setLocalDefaultPhotoDimAlignXAlignYReturnValue: Result<Void, ChatBackgroundLocalPhotoError>! {
+        get { setLocalDefaultPhotoDimAlignXAlignYReturnValueLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReturnValue } }
+        set { setLocalDefaultPhotoDimAlignXAlignYReturnValueLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var setLocalDefaultPhotoDimAlignXAlignYClosure: ((ChatBackgroundPhotoUpload, Double, Double, Double) async -> Result<Void, ChatBackgroundLocalPhotoError>)?
+
+    @concurrent func setLocalDefaultPhoto(_ upload: ChatBackgroundPhotoUpload, dim: Double, alignX: Double, alignY: Double) async -> Result<Void, ChatBackgroundLocalPhotoError> {
+        setLocalDefaultPhotoDimAlignXAlignYCallsCountLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingCallsCount += 1 }
+        setLocalDefaultPhotoDimAlignXAlignYReceivedArguments = (upload: upload, dim: dim, alignX: alignX, alignY: alignY)
+        setLocalDefaultPhotoDimAlignXAlignYReceivedInvocationsLock.withLock { setLocalDefaultPhotoDimAlignXAlignYUnderlyingReceivedInvocations.append((upload: upload, dim: dim, alignX: alignX, alignY: alignY)) }
+        if let setLocalDefaultPhotoDimAlignXAlignYClosure = setLocalDefaultPhotoDimAlignXAlignYClosure {
+            return await setLocalDefaultPhotoDimAlignXAlignYClosure(upload, dim, alignX, alignY)
+        } else {
+            return setLocalDefaultPhotoDimAlignXAlignYReturnValue
         }
     }
 }
