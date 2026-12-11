@@ -18,11 +18,15 @@
       "live": true,
       "files": {
         "light": "glass-drops-light.webp",
-        "dark": "glass-drops-dark.webp"
+        "dark": "glass-drops-dark.webp",
+        "msl": "glass-drops.msl",
+        "agsl": "glass-drops.agsl"
       },
       "sha256": {
         "glass-drops-light.webp": "175cc0c105abc573848784fb33bc09f0b9a94d950c2d394a6799722de3069fe9",
-        "glass-drops-dark.webp": "2b2dc750d41ceb717c78f1f160f483934e7b00f8db0536166fe26c06f9fe96e7"
+        "glass-drops-dark.webp": "2b2dc750d41ceb717c78f1f160f483934e7b00f8db0536166fe26c06f9fe96e7",
+        "glass-drops.msl": "86b75cce4b0ee1025b0ec438ac8e884cb0bc7c4f0102e880b3357d0c5f2d3272",
+        "glass-drops.agsl": "c1b2bf7305605d9bf40ece0f8da9a7b6d8779c2bc23c188ae9a2bb1ac6a412df"
       },
       "anchor": {
         "x": 0.5,
@@ -41,11 +45,15 @@
       "live": true,
       "files": {
         "light": "glass-drops-blue-light.webp",
-        "dark": "glass-drops-blue-dark.webp"
+        "dark": "glass-drops-blue-dark.webp",
+        "msl": "glass-drops-blue.msl",
+        "agsl": "glass-drops-blue.agsl"
       },
       "sha256": {
         "glass-drops-blue-light.webp": "3466730b5bad73b8cfc54bb75177fffc887c2591a626fa90c07a5f17e49e6f84",
-        "glass-drops-blue-dark.webp": "67d11e538343a2b9757b709caee89f1267c767cb1764ded7a42897d4da63f145"
+        "glass-drops-blue-dark.webp": "67d11e538343a2b9757b709caee89f1267c767cb1764ded7a42897d4da63f145",
+        "glass-drops-blue.msl": "779ae56eebed475c9e7152456ea611f29b891ce4cf4a4f0bd07835264b042496",
+        "glass-drops-blue.agsl": "2726f08d816b67c5f95ec055846eba917f0076166b0d0735b06f7d7c02e7f750"
       },
       "anchor": {
         "x": 0.5,
@@ -64,11 +72,15 @@
       "live": true,
       "files": {
         "light": "molten-pearl-light.webp",
-        "dark": "molten-pearl-dark.webp"
+        "dark": "molten-pearl-dark.webp",
+        "msl": "molten-pearl.msl",
+        "agsl": "molten-pearl.agsl"
       },
       "sha256": {
         "molten-pearl-light.webp": "a27c2644c6ea892142b3e218a68d4810f19c295970c7c9f885813b7a85fb2be6",
-        "molten-pearl-dark.webp": "ecc7e7c84f7fe69066dc5c743f55e2455ab00aaa65092923b5ce508886e1d2be"
+        "molten-pearl-dark.webp": "ecc7e7c84f7fe69066dc5c743f55e2455ab00aaa65092923b5ce508886e1d2be",
+        "molten-pearl.msl": "143a32c1bf1ee30656607b15ed483d2385bc13e0760fdd4103157ab15448b039",
+        "molten-pearl.agsl": "ad566f01af38e0f8ffa7ddbd2e63b27079d630ff9c09aff8f92b62e13c0f6381"
       },
       "anchor": {
         "x": 0.5,
@@ -87,11 +99,15 @@
       "live": true,
       "files": {
         "light": "silk-light.webp",
-        "dark": "silk-dark.webp"
+        "dark": "silk-dark.webp",
+        "msl": "silk.msl",
+        "agsl": "silk.agsl"
       },
       "sha256": {
         "silk-light.webp": "147e67dba34d516e0679002b057fcaf0255527eedb6976f496c0c415e9ca8f2a",
-        "silk-dark.webp": "f92d81e2ea92a9c7a011d585c679fd2c78856e7a4d2e50063d417996236f7fd6"
+        "silk-dark.webp": "f92d81e2ea92a9c7a011d585c679fd2c78856e7a4d2e50063d417996236f7fd6",
+        "silk.msl": "cd0de86afcf4232bd3efc93ef09e487dc81ee986b00e3e8acedc845b59ed0f5c",
+        "silk.agsl": "f070dcd5742194bf2a46f530908a9ac49988a680573caddd2358b654404e943a"
       },
       "anchor": {
         "x": 0.5,
@@ -110,11 +126,15 @@
       "live": true,
       "files": {
         "light": "ipe-light.webp",
-        "dark": "ipe-dark.webp"
+        "dark": "ipe-dark.webp",
+        "msl": "ipe.msl",
+        "agsl": "ipe.agsl"
       },
       "sha256": {
         "ipe-light.webp": "fd79af9febdb4133a91b59e168439529ba44c1e213d7a87b8f186c21b3915e2e",
-        "ipe-dark.webp": "219bdff93170faf7f9ba85058beda1b79accff5657e715a3ce23a09f49a1359c"
+        "ipe-dark.webp": "219bdff93170faf7f9ba85058beda1b79accff5657e715a3ce23a09f49a1359c",
+        "ipe.msl": "6917d4c2f1887d27cbab49145a782992eab696279a0f0da42144d4e2fc33af20",
+        "ipe.agsl": "524ae56aee7a0bf603560a70de1d918e1ee839a5fc5176265cf180558780c4c6"
       },
       "anchor": {
         "x": 0.5,
@@ -133,11 +153,15 @@
       "live": true,
       "files": {
         "light": "rain-on-glass-light.webp",
-        "dark": "rain-on-glass-dark.webp"
+        "dark": "rain-on-glass-dark.webp",
+        "msl": "rain-on-glass.msl",
+        "agsl": "rain-on-glass.agsl"
       },
       "sha256": {
         "rain-on-glass-light.webp": "4f174e00c13dbce0a13639cbf554a163cee866f7b8835e4fa3d8ca9cfa19c1e1",
-        "rain-on-glass-dark.webp": "f7e95ddccf232fa17f8d8b4d32a69d3e4a9c4923b8f1e68bfd4848a5f4fdb614"
+        "rain-on-glass-dark.webp": "f7e95ddccf232fa17f8d8b4d32a69d3e4a9c4923b8f1e68bfd4848a5f4fdb614",
+        "rain-on-glass.msl": "2217ac1c1c356285da2c0c7fee1ca6dbe8cc76040bbf81521a16939af43c51f3",
+        "rain-on-glass.agsl": "a8b767ab1a644a197bb48bc11dac64bfb6b24164e104c17c7607287f40ec25fa"
       },
       "anchor": {
         "x": 0.5,
@@ -156,11 +180,15 @@
       "live": true,
       "files": {
         "light": "pantanal-light.webp",
-        "dark": "pantanal-dark.webp"
+        "dark": "pantanal-dark.webp",
+        "msl": "pantanal.msl",
+        "agsl": "pantanal.agsl"
       },
       "sha256": {
         "pantanal-light.webp": "0dacb49bfb21f5c3f119c189538e892ced3bb2413945a2a4d72ae21a902a22a3",
-        "pantanal-dark.webp": "7d1320f618fd7e275d85ddb521e3dc6fdcec94e5d43685fd119f67b82337bc50"
+        "pantanal-dark.webp": "7d1320f618fd7e275d85ddb521e3dc6fdcec94e5d43685fd119f67b82337bc50",
+        "pantanal.msl": "1c16b869c564bea9d87d019aa4ae758d617704dd4961fb48145cd0f33a38ba51",
+        "pantanal.agsl": "876c43345103c72ebc32c9147de23eeebba73dcd9b6fe9f8c9590c8069f1fd33"
       },
       "anchor": {
         "x": 0.5,
@@ -179,11 +207,15 @@
       "live": true,
       "files": {
         "light": "currents-live-light.webp",
-        "dark": "currents-live-dark.webp"
+        "dark": "currents-live-dark.webp",
+        "msl": "currents-live.msl",
+        "agsl": "currents-live.agsl"
       },
       "sha256": {
         "currents-live-light.webp": "78d0decfbaf93dfd1e1a20aa7c100d5787a61fbe63eeef7303004e61445f1a6e",
-        "currents-live-dark.webp": "d0e90cf1edc30bdacc06540606aa404543ec1e2341b4fab4b00eb89af57ae8d5"
+        "currents-live-dark.webp": "d0e90cf1edc30bdacc06540606aa404543ec1e2341b4fab4b00eb89af57ae8d5",
+        "currents-live.msl": "9f30c7eb5c28b90c1afeeeb45ea6acd0bc11d6af3f8418b9224eac30d29aadb6",
+        "currents-live.agsl": "206ba8318d01e1c0b7ae1fc15176bf5c6beb67db7081f334c4cbae8ed3e03b46"
       },
       "anchor": {
         "x": 0.5,
@@ -193,6 +225,114 @@
       "bubble": {
         "light": "purple",
         "dark": "purple"
+      },
+      "still_time": 24
+    },
+    {
+      "id": "boreal",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "boreal-light.webp",
+        "dark": "boreal-dark.webp",
+        "msl": "boreal.msl",
+        "agsl": "boreal.agsl"
+      },
+      "sha256": {
+        "boreal-light.webp": "45f99d0304a0016b164e724341decb630d3862e2a052705af75d0a8071b57da6",
+        "boreal-dark.webp": "20f7eddb1cf5a745dfa65feedcaa3bbce32b6a31c96221ddd256dc1d1076ef34",
+        "boreal.msl": "c9aa012965947c0dd6d267f6a7830742d7fa7ce105286c207a096c0a26138c45",
+        "boreal.agsl": "556f8e61fcd837e8860700f172812ada8fe6399a551d4b756a611638d11a8604"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "graphite",
+      "bubble": {
+        "light": "blue",
+        "dark": "green"
+      },
+      "still_time": 151
+    },
+    {
+      "id": "lagoon",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "lagoon-light.webp",
+        "dark": "lagoon-dark.webp",
+        "msl": "lagoon.msl",
+        "agsl": "lagoon.agsl"
+      },
+      "sha256": {
+        "lagoon-light.webp": "14ec52e6061ae0ffa7dd55a2fa13e1563bcb19b495ff04abd9f66b1a66c67676",
+        "lagoon-dark.webp": "299f4842a3c7e17fdf81fe04ef59b2a54d96bee3fe8a26b6e8ff225a45739b90",
+        "lagoon.msl": "7a2ddd8755d40e3e5c7876b60625d8da70a0a794b768c938ab0066f308fd9287",
+        "lagoon.agsl": "bdf2a6840f4d46385e10e5ec4d867677194f587ae0857ad1d9b5cad5dad6ed58"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "teal"
+      },
+      "still_time": 36
+    },
+    {
+      "id": "sea-sparks",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "sea-sparks-light.webp",
+        "dark": "sea-sparks-dark.webp",
+        "msl": "sea-sparks.msl",
+        "agsl": "sea-sparks.agsl"
+      },
+      "sha256": {
+        "sea-sparks-light.webp": "f582874a307d03a5e986f31481b7d1cfd2d1b10a6d1763f8f8280e87bd5498c9",
+        "sea-sparks-dark.webp": "5d3049cd27de9b1ec713782f4e3e2dc00066a4b2b8130f53612426ba47606915",
+        "sea-sparks.msl": "6e34d8857f513ebbb0362371c0b87783ec28eeac1e57d5620e10a6c1a4960b02",
+        "sea-sparks.agsl": "d146e8f11c3d546b6a74ed10a52052b0415eff7ec25109bc215972b16f775c0b"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "aurora",
+      "bubble": {
+        "light": "blue",
+        "dark": "teal"
+      },
+      "still_time": 0
+    },
+    {
+      "id": "tropic-dusk",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "tropic-dusk-light.webp",
+        "dark": "tropic-dusk-dark.webp",
+        "msl": "tropic-dusk.msl",
+        "agsl": "tropic-dusk.agsl"
+      },
+      "sha256": {
+        "tropic-dusk-light.webp": "f97bca32b8bdc02277fb2561dd97e0f8a7272e97c8313cc2936824fd3fdb33d9",
+        "tropic-dusk-dark.webp": "cb4ece53344d74c9d71bca7807cc1878ea8535b2ae50f421392f4789c83ec9a9",
+        "tropic-dusk.msl": "810feb3cf6b36623a81f3702974160cbc2564aab46a93180c9973f316648b59b",
+        "tropic-dusk.agsl": "b54a22d45008028fc5ef8bcc91ab2dd9d44b8754f4996033db8e9c24ab30811d"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "fallback_preset": "sunset",
+      "bubble": {
+        "light": "pink",
+        "dark": "orange"
       },
       "still_time": 24
     },
@@ -436,6 +576,568 @@
       "bubble": {
         "light": "green",
         "dark": "green"
+      }
+    },
+    {
+      "id": "photo-lencois-lagoon",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lencois-lagoon.webp",
+        "dark": "photo-lencois-lagoon.webp"
+      },
+      "sha256": {
+        "photo-lencois-lagoon.webp": "462b2c3a11d6cb4ae67ea7eb74036048e5deda42a3453d908f068d9c091f3495"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.52
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "teal",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gerda Arendt",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-lencois-dunes",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lencois-dunes.webp",
+        "dark": "photo-lencois-dunes.webp"
+      },
+      "sha256": {
+        "photo-lencois-dunes.webp": "f5a753e6939eb38274df1dd03e798ac7f86d511edd9101fb5a4ed980f5daade0"
+      },
+      "anchor": {
+        "x": 0.35,
+        "y": 0.46
+      },
+      "fallback_preset": "graphite",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gerda Arendt",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Sand_dunes_before_sunset%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-gruta-azul",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-gruta-azul.webp",
+        "dark": "photo-gruta-azul.webp"
+      },
+      "sha256": {
+        "photo-gruta-azul.webp": "4d70687b20a4d4ea529b32b29ba3e5d8ae72e53bde93a6ba12db2022d2ba2ad3"
+      },
+      "anchor": {
+        "x": 0.65,
+        "y": 0.68
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "teal",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Rock_walls_and_entrance_of_Gruta_Azul%2C_Arraial_do_Cabo%2C_Brazil.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-ipe",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-ipe.webp",
+        "dark": "photo-ipe.webp"
+      },
+      "sha256": {
+        "photo-ipe.webp": "396c87e19e6c1df15bea9d235e7c598f603244f1693c3434132d9738f9fe5ba8"
+      },
+      "anchor": {
+        "x": 0.47,
+        "y": 0.28
+      },
+      "fallback_preset": "graphite",
+      "bubble": {
+        "light": "blue",
+        "dark": "orange"
+      },
+      "credit": {
+        "author": "Thyrome",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Handroanthus_ochraceus.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-araucaria",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-araucaria.webp",
+        "dark": "photo-araucaria.webp"
+      },
+      "sha256": {
+        "photo-araucaria.webp": "12c2fecf8cb16372b55f18dfc33cdc322666160b6c2c709ef7894c2287810199"
+      },
+      "anchor": {
+        "x": 0.45,
+        "y": 0.42
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Themium",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Arauc%C3%A1ria_jordanense_1.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-maned-wolf",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-maned-wolf.webp",
+        "dark": "photo-maned-wolf.webp"
+      },
+      "sha256": {
+        "photo-maned-wolf.webp": "6ace26caa02758ef1996dfc961ecb37f0d9d2a2d86624fd0e9b9a00dae290bb9"
+      },
+      "anchor": {
+        "x": 0.38,
+        "y": 0.55
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Chrysocyon_brachyurus_in_S%C3%A3o_Paulo_Zoo.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-maned-wolf-standing",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-maned-wolf-standing.webp",
+        "dark": "photo-maned-wolf-standing.webp"
+      },
+      "sha256": {
+        "photo-maned-wolf-standing.webp": "133eb2a7865d61dd0f17678c945a35087c75c2896c5172d5d31ee4944856cb6a"
+      },
+      "anchor": {
+        "x": 0.72,
+        "y": 0.25
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gil Myers, Smithsonian's National Zoo",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://nationalzoo.si.edu/object/nzp_NZP-20160729-011GM",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-maned-wolf-smiling",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-maned-wolf-smiling.webp",
+        "dark": "photo-maned-wolf-smiling.webp"
+      },
+      "sha256": {
+        "photo-maned-wolf-smiling.webp": "02eac555ff035dd8e09dafc431687c1c1542f82f0d52eb3015f5c000cf5f6b2e"
+      },
+      "anchor": {
+        "x": 0.38,
+        "y": 0.32
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gabriel Bonfa",
+        "text": "Foto: Gabriel Bonfa",
+        "licence": "All rights reserved",
+        "licence_url": "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt",
+        "source_url": null,
+        "modified": "cropped and resized"
+      },
+      "restricted": true
+    },
+    {
+      "id": "photo-yukon-trail",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-yukon-trail.webp",
+        "dark": "photo-yukon-trail.webp"
+      },
+      "sha256": {
+        "photo-yukon-trail.webp": "c9cbe778c138e76e71e92942ca9484012b46278957b24aac4b6a9f3be75e0fe2"
+      },
+      "anchor": {
+        "x": 0.45,
+        "y": 0.55
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "blue",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Sarah Lacerda",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_url": null,
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-yukon-sun",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-yukon-sun.webp",
+        "dark": "photo-yukon-sun.webp"
+      },
+      "sha256": {
+        "photo-yukon-sun.webp": "881ae24eff6aaa206dd661780068d53f0fa54fe7af91abf063465c9ce7f4180e"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.72
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "orange",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Sarah Lacerda",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_url": null,
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-yukon-forest",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-yukon-forest.webp",
+        "dark": "photo-yukon-forest.webp"
+      },
+      "sha256": {
+        "photo-yukon-forest.webp": "ca8afe53717e87a6b037d89807834bb7ad9a39c38333f2af15624f029209bdee"
+      },
+      "anchor": {
+        "x": 0.53,
+        "y": 0.68
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Sarah Lacerda",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_url": null,
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-yukon-sled",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-yukon-sled.webp",
+        "dark": "photo-yukon-sled.webp"
+      },
+      "sha256": {
+        "photo-yukon-sled.webp": "1f4c8f2113b43849f575f7316b9230c00620d1f622bb09231afb24af54f13b7b"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.62
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "purple",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Sarah Lacerda",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_url": null,
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-yukon-sled-2",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-yukon-sled-2.webp",
+        "dark": "photo-yukon-sled-2.webp"
+      },
+      "sha256": {
+        "photo-yukon-sled-2.webp": "d869febe3009c661dfc7daca3098cf956ee8b688a0fcc8bc20527cf9bcf77667"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.7
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "teal",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Sarah Lacerda",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_url": null,
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-peyto-lake",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-peyto-lake.webp",
+        "dark": "photo-peyto-lake.webp"
+      },
+      "sha256": {
+        "photo-peyto-lake.webp": "9a4cdde2bdeefdac3ea16b93c628961555554cb8c633a635a64729bd2b07c11b"
+      },
+      "anchor": {
+        "x": 0.4,
+        "y": 0.6
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "teal",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Ezra Jeffrey-Comeau",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:The_Highest_Highs_(Unsplash).jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-lone-canoe",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lone-canoe.webp",
+        "dark": "photo-lone-canoe.webp"
+      },
+      "sha256": {
+        "photo-lone-canoe.webp": "d77059753849db05f381d00c038b3c391bad1b9c3a0fa75f44f3aa212c073c8c"
+      },
+      "anchor": {
+        "x": 0.48,
+        "y": 0.62
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "orange",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Braxton Stuntz",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:The_Lone_Canoe_(Unsplash).jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-jasper-aurora",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-jasper-aurora.webp",
+        "dark": "photo-jasper-aurora.webp"
+      },
+      "sha256": {
+        "photo-jasper-aurora.webp": "dda038d5e4a86fdc1fe1bd60a6379e21c741a739b026a2a1a93c9cb3c1703a32"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.55
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Priscilla Du Preez",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Northern_lights_over_a_lake_(Unsplash).jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-nunavik-aurora",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-nunavik-aurora.webp",
+        "dark": "photo-nunavik-aurora.webp"
+      },
+      "sha256": {
+        "photo-nunavik-aurora.webp": "c5fcbe6e3a4b0ca43165a0bed21e47f4d41d8427774c5eb241b7c44428f3d5db"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.4
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "purple",
+        "dark": "pink"
+      },
+      "credit": {
+        "author": "Nicolas M. Perrault",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Aurora_Borealis_in_Kangiqsualujjaq.tif",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-lac-delage",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lac-delage.webp",
+        "dark": "photo-lac-delage.webp"
+      },
+      "sha256": {
+        "photo-lac-delage.webp": "4354de87e53949cc033158710f34852dfb94cf407c68655a59c3f57a9db3ee2d"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-quebec-ice",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-quebec-ice.webp",
+        "dark": "photo-quebec-ice.webp"
+      },
+      "sha256": {
+        "photo-quebec-ice.webp": "e8ede33ee569094000ab5b6dbd79c5fb9d9c70ecf57d1d3fb15198080a60ca64"
+      },
+      "anchor": {
+        "x": 0.47,
+        "y": 0.7
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-quebec-leaves",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-quebec-leaves.webp",
+        "dark": "photo-quebec-leaves.webp"
+      },
+      "sha256": {
+        "photo-quebec-leaves.webp": "e5ee9f4a2f61ffc842d6f7c73b577e8210abe9e3a78c8a05e3e6907785f4d6fb"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "teal",
+        "dark": "graphite"
+      },
+      "credit": {
+        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg",
+        "modified": "cropped and resized"
       }
     },
     {
