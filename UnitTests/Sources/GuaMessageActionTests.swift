@@ -24,11 +24,24 @@ struct GuaMessageActionTests {
         case v1
         case v2
         
+        /// Rule 1 allows these, but a link inside one never reaches the screen, so senders keep the actions' links outside them.
+        /// V1 flattens tags missing from its allow-list to text, V2 drops a span's content, and both strip links from code.
+        var wrappersThatDropLinks: Set<String> {
+            switch self {
+            case .v1: ["span", "s", "sub", "sup", "code"]
+            case .v2: ["span", "code"]
+            }
+        }
+        
         func makeBuilder(cacheKey: String) -> any AttributedStringBuilderProtocol {
             switch self {
             case .v1: AttributedStringBuilderV1(cacheKey: cacheKey, mentionBuilder: MentionBuilder())
             case .v2: AttributedStringBuilderV2(cacheKey: cacheKey, mentionBuilder: MentionBuilder())
             }
+        }
+        
+        func dropsLinks(in html: String) -> Bool {
+            wrappersThatDropLinks.contains { html.contains("<\($0)>") }
         }
     }
     
@@ -50,8 +63,8 @@ struct GuaMessageActionTests {
     func timelineItem(fixture: Fixture, renderer: Renderer) throws {
         let displayedContent = fixture.content["m.new_content"]?.object ?? fixture.content
         let builder = renderer.makeBuilder(cacheKey: "GuaMessageActionTests")
-        // Both renderers drop a link inside a span, which leaves no link for the button to replace.
-        let hidesFallback = fixture.fallbackHidden && displayedContent["formatted_body"]?.string?.contains("<span>") != true
+        let keepsLinks = !renderer.dropsLinks(in: displayedContent["formatted_body"]?.string ?? "")
+        let hidesFallback = fixture.fallbackHidden && keepsLinks
         let msgType = try #require(messageType(of: displayedContent), "Unsupported msgtype in \(fixture.name)")
         let (proxy, _) = try makeItem(msgType: msgType, latestJSON: eventJSON(content: fixture.content))
         
@@ -64,6 +77,11 @@ struct GuaMessageActionTests {
         if let itemContent, let html = itemContent.formattedBodyHTMLString {
             #expect(html == displayedContent["formatted_body"]?.string)
             #expect(itemContent.formattedBody == builder.fromHTML(html), "Copy, selection and replies keep the original body.")
+        }
+        
+        if keepsLinks, let itemContent {
+            let shownURLs = linkedURLs(in: itemContent.formattedBody)
+            #expect(fixture.expectedActions.allSatisfy { shownURLs.contains($0.url) }, "A build without buttons shows each action's link.")
         }
         
         if hidesFallback, let originalBody = itemContent?.formattedBody, let shownBody = itemContent?.formattedBodyWithoutFallback {
@@ -261,6 +279,22 @@ struct GuaMessageActionTests {
         #expect(try keptURLs(html: "<\(name)>Total</\(name)>" + Self.link) == ["https://bills.example.org/s"])
     }
     
+    @Test(arguments: Renderer.allCases)
+    func aLinkInsideAWrapperIsShownUnlessTheRendererDropsIt(renderer: Renderer) throws {
+        let builder = renderer.makeBuilder(cacheKey: "GuaMessageActionWrapperTests")
+        var droppingWrappers = Set<String>()
+        
+        for name in Self.wrapperNames {
+            let html = "Total<br>" + Self.nested([name], around: Self.link)
+            #expect(try keptURLs(html: html) == ["https://bills.example.org/s"], "\(name) keeps the button.")
+            if !linkedURLs(in: builder.fromHTML(html)).contains("https://bills.example.org/s") {
+                droppingWrappers.insert(name)
+            }
+        }
+        
+        #expect(droppingWrappers == renderer.wrappersThatDropLinks)
+    }
+    
     @Test(arguments: GuaMessageActionTests.outsideTheStrictFormBodies)
     func tagsOutsideTheStrictFormGetNoAction(html: String) throws {
         #expect(try keptURLs(html: html).isEmpty)
@@ -404,6 +438,10 @@ struct GuaMessageActionTests {
     
     private func keptURLs(html: String) throws -> [String] {
         try parse(content: fixtureContent(html: html, actions: [("View statement", "https://bills.example.org/s")])).actions.map(\.rawURL)
+    }
+    
+    private func linkedURLs(in body: AttributedString?) -> [String] {
+        body?.runs.compactMap { run in run.link.map { ($0.confirmationParameters?.internalURL ?? $0).absoluteString } } ?? []
     }
     
     /// The scalar written as is, as a decimal and as a hex reference, each in the text and inside an href.
