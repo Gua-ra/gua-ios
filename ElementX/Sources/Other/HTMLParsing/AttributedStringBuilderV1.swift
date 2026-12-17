@@ -274,10 +274,13 @@ struct AttributedStringBuilderV1: AttributedStringBuilderProtocol {
                         mentionBuilder.handleRoomIDMention(for: attributedString, in: range, url: url, roomID: roomID)
                     case .roomAlias(let alias):
                         mentionBuilder.handleRoomAliasMention(for: attributedString, in: range, url: url, roomAlias: alias, roomDisplayName: nil)
-                    case .eventOnRoomId(let roomID, let eventID):
+                    case .eventOnRoomId(let roomID, let eventID) where attributedString.isBareLink(url, in: range):
                         mentionBuilder.handleEventOnRoomIDMention(for: attributedString, in: range, url: url, eventID: eventID, roomID: roomID)
-                    case .eventOnRoomAlias(let alias, let eventID):
+                    case .eventOnRoomAlias(let alias, let eventID) where attributedString.isBareLink(url, in: range):
                         mentionBuilder.handleEventOnRoomAliasMention(for: attributedString, in: range, url: url, eventID: eventID, roomAlias: alias)
+                    case .eventOnRoomId, .eventOnRoomAlias:
+                        // GUA FORK: an event link with text of its own, like a bot's "View message", stays a regular link.
+                        break
                     }
                 }
             }
