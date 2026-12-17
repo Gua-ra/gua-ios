@@ -251,6 +251,12 @@ extension PreviewTests {
         }
     }
 
+    func testGuaMessageActionsView() async throws {
+        for (index, preview) in GuaMessageActionsView_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
     func testHighlightedTimelineItemModifier() async throws {
         for (index, preview) in HighlightedTimelineItemModifier_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
