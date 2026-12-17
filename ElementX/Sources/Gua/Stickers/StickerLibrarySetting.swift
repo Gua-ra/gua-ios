@@ -36,18 +36,23 @@ final class StickerLibrarySetting {
     }
     
     func refresh(afterSync: Bool = false) async {
-        await setting.refresh(afterSync: afterSync)
+        await setting.refresh(syncDate: afterSync ? .now : nil)
     }
     
     func add(_ image: StickerImage, now: Date = .now) async -> Result<StickerPackItem, StickerLibraryUpdateError> {
-        var library = libraryPublisher.value
-        let item: StickerPackItem
-        do {
-            item = try library.add(image, now: Int64(now.timeIntervalSince1970 * 1000))
-        } catch {
-            return .failure(.limitReached)
+        switch await setting.latestValue() {
+        case .success(var library):
+            // The library just read can already hold a sticker the caller still offered to save.
+            if let item = library.images.first(where: { $0.image.url == image.url }) {
+                return .success(item)
+            }
+            guard let item = try? library.add(image, now: Int64(now.timeIntervalSince1970 * 1000)) else {
+                return .failure(.limitReached)
+            }
+            return await write(library).map { item }
+        case .failure(let error):
+            return .failure(.writeFailed(error))
         }
-        return await write(library).map { item }
     }
     
     func favourite(_ image: StickerImage) async -> Result<Void, StickerLibraryUpdateError> {
@@ -63,9 +68,13 @@ final class StickerLibrarySetting {
     }
     
     private func update(_ change: (inout StickerLibrary) -> Void) async -> Result<Void, StickerLibraryUpdateError> {
-        var library = libraryPublisher.value
-        change(&library)
-        return await write(library)
+        switch await setting.latestValue() {
+        case .success(var library):
+            change(&library)
+            return await write(library)
+        case .failure(let error):
+            return .failure(.writeFailed(error))
+        }
     }
     
     private func write(_ library: StickerLibrary) async -> Result<Void, StickerLibraryUpdateError> {

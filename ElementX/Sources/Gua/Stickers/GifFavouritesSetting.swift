@@ -31,18 +31,24 @@ final class GifFavouritesSetting {
     }
     
     func refresh(afterSync: Bool = false) async {
-        await setting.refresh(afterSync: afterSync)
+        await setting.refresh(syncDate: afterSync ? .now : nil)
     }
     
     func favourite(id: String, provider: String) async -> Result<Void, ClientProxyError> {
-        var favourites = favouritesPublisher.value
-        favourites.favourite(id: id, provider: provider)
-        return await setting.set(favourites)
+        await update { $0.favourite(id: id, provider: provider) }
     }
     
     func unfavourite(id: String, provider: String) async -> Result<Void, ClientProxyError> {
-        var favourites = favouritesPublisher.value
-        favourites.unfavourite(id: id, provider: provider)
-        return await setting.set(favourites)
+        await update { $0.unfavourite(id: id, provider: provider) }
+    }
+    
+    private func update(_ change: (inout GifFavourites) -> Void) async -> Result<Void, ClientProxyError> {
+        switch await setting.latestValue() {
+        case .success(var favourites):
+            change(&favourites)
+            return await setting.set(favourites)
+        case .failure(let error):
+            return .failure(error)
+        }
     }
 }
