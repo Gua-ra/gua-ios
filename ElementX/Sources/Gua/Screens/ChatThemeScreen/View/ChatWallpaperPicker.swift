@@ -6,13 +6,13 @@
 //
 
 import Compound
-import PhotosUI
 import SwiftUI
 
 struct ChatWallpaperPicker: View {
     @Bindable var context: ChatThemeScreenViewModel.Context
     
-    @State private var pickerItem: PhotosPickerItem?
+    @State var liveThumbnails = LiveThumbnails()
+    
     @State private var isPhotoCreditsPresented = false
     
     private var viewState: ChatThemeScreenViewState {
@@ -23,15 +23,7 @@ struct ChatWallpaperPicker: View {
         ElementNavigationStack {
             Form {
                 Section {
-                    let photoPrivacyNote = viewState.photoPrivacyNote
-                    ListRow(kind: .custom {
-                        PhotosPicker(selection: $pickerItem, matching: .images, preferredItemEncoding: .current) {
-                            // SwiftUI's signature is nonisolated, but it only ever calls the label on the main actor.
-                            MainActor.assumeIsolated {
-                                ListRowLabel.default(title: UntranslatedL10n.guaChatThemeChoosePhoto, description: photoPrivacyNote, icon: \.image)
-                            }
-                        }
-                    })
+                    ChatPhotoPickerRow(context: context, caption: viewState.photoCaption)
                     
                     ListRow(label: .default(title: UntranslatedL10n.guaChatThemeNoWallpaper, icon: \.block),
                             kind: .selection(isSelected: viewState.baseTheme.wallpaper.isNone) {
@@ -44,6 +36,7 @@ struct ChatWallpaperPicker: View {
                 }
             }
             .compoundList()
+            .drivesLiveThumbnails(liveThumbnails)
             .navigationTitle(UntranslatedL10n.guaChatThemeWallpaper)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -58,14 +51,11 @@ struct ChatWallpaperPicker: View {
             }
             .chatPhotoCreditsSheet(isPresented: $isPhotoCreditsPresented)
         }
+        // Presented above any call overlay, so the overlay never hides these tiles.
+        .environment(\.isChatHiddenByOverlay, false)
         .alert(item: $context.alertInfo.presented(if: viewState.bindings.isWallpaperPickerTopmost))
         .fullScreenCover(item: $context.photoDraft) { _ in
             ChatBackgroundPhotoPreview(context: context)
-        }
-        .onChange(of: pickerItem) { _, item in
-            guard let item else { return }
-            pickerItem = nil
-            context.send(viewAction: .photoPicked { try? await item.loadTransferable(type: Data.self) })
         }
     }
     
@@ -76,6 +66,7 @@ struct ChatWallpaperPicker: View {
                     context.send(viewAction: .selectWallpaper(wallpaper))
                 }
                 .padding(16)
+                .environment(\.liveThumbnails, liveThumbnails)
             })
         } header: {
             ChatThemeSectionHeader(section: section.id) {
@@ -161,14 +152,16 @@ private struct ChatWallpaperSwatch: View {
     let isSelected: Bool
     let action: () -> Void
     
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isEnabled) private var isEnabled
     
     private var isLive: Bool {
         wallpaper.artwork?.isLive == true
     }
     
-    private var credit: ChatArtwork.Credit? {
-        wallpaper.artwork?.credit
+    /// One line per word at most, so a word wider than the swatch shrinks instead of breaking.
+    private var nameLineLimit: Int? {
+        dynamicTypeSize.isAccessibilitySize ? nil : wallpaper.displayName.split(separator: " ").count
     }
     
     var body: some View {
@@ -200,27 +193,15 @@ private struct ChatWallpaperSwatch: View {
                     .font(.compound.bodySM)
                     .foregroundColor(isEnabled ? .compound.textPrimary : .compound.textDisabled)
                     .multilineTextAlignment(.center)
-                
-                if let credit {
-                    Text(credit.label)
-                        .font(.compound.bodyXS)
-                        .foregroundColor(.compound.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
+                    .lineLimit(nameLineLimit)
+                    .minimumScaleFactor(0.6)
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
+        .accessibilityLabel(wallpaper.tileLabel())
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-    
-    private var accessibilityLabel: String {
-        if let credit {
-            return "\(wallpaper.displayName), \(credit.label)"
-        }
-        return isLive ? "\(wallpaper.displayName), \(UntranslatedL10n.guaChatThemeLiveBadge)" : wallpaper.displayName
     }
 }
 

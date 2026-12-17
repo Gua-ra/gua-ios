@@ -6,12 +6,15 @@
 //
 
 import Compound
+import PhotosUI
 import SwiftUI
 
 struct ChatThemeScreen: View {
     @Bindable var context: ChatThemeScreenViewModel.Context
     
     @Environment(\.colorScheme) private var colorScheme
+    
+    @State var liveThumbnails = LiveThumbnails()
     
     @State private var isPhotoCreditsPresented = false
     
@@ -43,7 +46,11 @@ struct ChatThemeScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
                     .disabled(!viewState.canChange)
+                    // Otherwise the divider starts at the first button's title.
+                    .alignmentGuide(.listRowSeparatorLeading) { [inset = ListRowPadding.horizontal] _ in inset }
                 })
+                
+                ChatPhotoPickerRow(context: context, caption: viewState.screenPhotoCaption)
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(viewState.note)
@@ -52,11 +59,6 @@ struct ChatThemeScreen: View {
                     }
                     if !viewState.canChange {
                         Text(UntranslatedL10n.guaChatBackgroundRowNoPermission)
-                    }
-                    if let credit = viewState.photoCredit {
-                        ChatPhotoCreditLine(credit: credit) {
-                            isPhotoCreditsPresented = true
-                        }
                     }
                 }
                 .compoundListSectionFooter()
@@ -85,6 +87,7 @@ struct ChatThemeScreen: View {
                                 }
                                 .padding(16)
                                 .disabled(!viewState.canChange)
+                                .environment(\.liveThumbnails, liveThumbnails)
                             }
                             .scrollIndicators(.hidden)
                             .onAppear {
@@ -100,11 +103,15 @@ struct ChatThemeScreen: View {
             }
         }
         .compoundList()
-        .navigationTitle(UntranslatedL10n.guaChatThemeTitle)
+        .drivesLiveThumbnails(liveThumbnails)
+        .navigationTitle(viewState.title)
         .navigationBarTitleDisplayMode(.inline)
         .alert(item: $context.alertInfo.presented(if: viewState.bindings.isScreenTopmost))
         .fullScreenCover(item: $context.themePreview) { draft in
             ChatThemePreview(context: context, draft: draft, saveTitle: viewState.setThemeTitle)
+        }
+        .fullScreenCover(item: $context.photoDraft.presented(if: !viewState.bindings.isWallpaperPickerPresented)) { _ in
+            ChatBackgroundPhotoPreview(context: context)
         }
         .sheet(isPresented: isBubblePickerPresented) {
             ChatBubblePicker(context: context)
@@ -126,14 +133,34 @@ struct ChatThemeScreen: View {
     }
 }
 
-extension Binding where Value == AlertInfo<ChatThemeScreenAlertType>? {
-    /// Each layer binds the same alert, and only the topmost may present it.
-    func presented(if isTopmost: Bool) -> Binding<Value> {
+extension Binding {
+    /// Each layer binds the same alert and photo, and only the topmost may present them.
+    func presented<Wrapped>(if isTopmost: Bool) -> Binding<Value> where Value == Wrapped? {
         Binding {
             isTopmost ? wrappedValue : nil
         } set: { newValue in
             wrappedValue = newValue
         }
+    }
+}
+
+struct ChatPhotoPickerRow: View {
+    let context: ChatThemeScreenViewModel.Context
+    let caption: String?
+    
+    @State private var isPickerPresented = false
+    @State private var pickerItem: PhotosPickerItem?
+    
+    var body: some View {
+        ListRow(label: .default(title: UntranslatedL10n.guaChatThemeChoosePhoto, description: caption, icon: \.image),
+                kind: .navigationLink { isPickerPresented = true })
+            .disabled(!context.viewState.canChange)
+            .photosPicker(isPresented: $isPickerPresented, selection: $pickerItem, matching: .images, preferredItemEncoding: .current)
+            .onChange(of: pickerItem) { _, item in
+                guard let item else { return }
+                pickerItem = nil
+                context.send(viewAction: .photoPicked { try? await item.loadTransferable(type: Data.self) })
+            }
     }
 }
 
@@ -193,27 +220,21 @@ struct ChatThemeTile: View {
             VStack(spacing: 4) {
                 tile
                 
-                if let credit {
-                    VStack(spacing: 2) {
-                        Text(theme.wallpaper.displayName)
-                            .font(.compound.bodyXSSemibold)
-                            .foregroundStyle(.compound.textPrimary)
-                            .lineLimit(2)
-                        // Wraps instead of truncating: the author's name must stay legible.
-                        Text(credit.label)
-                            .font(.compound.bodyXS)
-                            .foregroundStyle(.compound.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .multilineTextAlignment(.center)
-                    .frame(width: width)
+                if theme.wallpaper.artwork?.isPhoto == true {
+                    Text(theme.wallpaper.displayName)
+                        .font(.compound.bodyXSSemibold)
+                        .foregroundStyle(.compound.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: width)
                 }
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
+        .accessibilityLabel(theme.wallpaper.tileLabel(name: name))
         .accessibilityValue(name == nil ? theme.bubbles.name(in: colorScheme) : "")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
@@ -268,18 +289,6 @@ struct ChatThemeTile: View {
     
     private var isIncomingBubbleWhite: Bool {
         ChatIncomingBubble.isWhite(isOnWallpaper: !theme.wallpaper.isNone, colorScheme: colorScheme)
-    }
-    
-    private var credit: ChatArtwork.Credit? {
-        theme.wallpaper.artwork?.credit
-    }
-    
-    private var accessibilityLabel: String {
-        let label = name ?? theme.wallpaper.displayName
-        if let credit {
-            return "\(label), \(credit.label)"
-        }
-        return isLive ? "\(label), \(UntranslatedL10n.guaChatThemeLiveBadge)" : label
     }
     
     private func sampleBubble(color: Color, hasShadow: Bool, width fraction: CGFloat, alignment: Alignment) -> some View {

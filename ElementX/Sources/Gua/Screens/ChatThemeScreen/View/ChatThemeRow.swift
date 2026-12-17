@@ -16,7 +16,7 @@ struct ChatThemeRow: View {
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        // Members who cannot change the theme still open it to see a photo's credit.
+        // Members who cannot change the theme still open it for the photo credits.
         ListRow(label: .default(title: UntranslatedL10n.guaChatThemeTitle,
                                 description: canChange ? nil : UntranslatedL10n.guaChatBackgroundRowNoPermission,
                                 icon: CompoundIcon(customImage: Asset.Images.theme.swiftUIImage)),
@@ -51,5 +51,14 @@ extension ChatBackground {
         case .photo:
             UntranslatedL10n.guaChatBackgroundValuePhoto
         }
+    }
+    
+    /// For VoiceOver. `name` replaces the wallpaper's on the Default and Classic tiles, except a photo's, which also shows.
+    func tileLabel(name: String? = nil) -> String {
+        if let name, artwork?.isPhoto == true {
+            return "\(name), \(displayName)"
+        }
+        let label = name ?? displayName
+        return artwork?.isLive == true ? "\(label), \(UntranslatedL10n.guaChatThemeLiveBadge)" : label
     }
 }

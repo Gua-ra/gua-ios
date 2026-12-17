@@ -50,6 +50,11 @@ struct ChatBackgroundPhotoPreview: View {
                 .toolbarBackground(.visible, for: .navigationBar)
             }
         }
+        .sheet(isPresented: $context.isPhotoShareConfirmationPresented) {
+            ChatPhotoShareConfirmationView {
+                context.send(viewAction: .sharePhoto)
+            }
+        }
         .alert(item: $context.alertInfo)
         .onChange(of: context.viewState.bindings.photoDraft, initial: true) { _, draft in
             if let draft {
@@ -89,9 +94,11 @@ struct ChatBackgroundPhotoPreview: View {
                 .accessibilityValue(draft.dim.formatted(.percent.precision(.fractionLength(0))))
         }
         
-        Text(context.viewState.photoNote)
-            .font(.compound.bodySM)
-            .foregroundColor(.compound.textSecondary)
+        if let note = context.viewState.photoEditorNote {
+            Text(note)
+                .font(.compound.bodySM)
+                .foregroundColor(.compound.textSecondary)
+        }
     }
 }
 
