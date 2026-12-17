@@ -119,4 +119,20 @@ class AppRouteURLParserTests: XCTestCase {
         
         XCTAssertEqual(route, .userProfile(userID: id))
     }
+    
+    func testMatrixEventURL() throws {
+        let url = try XCTUnwrap(URL(string: "https://matrix.to/#/!room:example.org/$event?via=example.org"))
+        
+        let route = appRouteURLParser.route(from: url)
+        
+        XCTAssertEqual(route, .event(eventID: "$event", roomID: "!room:example.org", via: ["example.org"]))
+    }
+    
+    func testMatrixEventOnRoomAliasURL() throws {
+        let url = try XCTUnwrap(URL(string: "https://matrix.to/#/%23room:example.org/$event?via=example.org"))
+        
+        let route = appRouteURLParser.route(from: url)
+        
+        XCTAssertEqual(route, .eventOnRoomAlias(eventID: "$event", alias: "#room:example.org"))
+    }
 }
