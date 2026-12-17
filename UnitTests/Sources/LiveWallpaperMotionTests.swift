@@ -915,11 +915,4 @@ final class LiveWallpaperMotionTests {
     private func remoteEvent(_ eventID: String) -> TimelineItemIdentifier {
         .event(uniqueID: .init(eventID), eventOrTransactionID: .eventID(eventID))
     }
-    
-    private func waitUntil(_ condition: () -> Bool) async throws {
-        for _ in 0..<200 where !condition() {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        try #require(condition())
-    }
 }
