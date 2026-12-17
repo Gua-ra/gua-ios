@@ -247,6 +247,7 @@
 "gua_sticker_remove_favourite" = "Retirer des favoris";
 "gua_sticker_remove_recent" = "Retirer des récents";
 "gua_sticker_save" = "Ajouter à mes autocollants";
+"gua_sticker_saved" = "Ajouté à mes autocollants";
 "gua_sticker_delete_title" = "Supprimer cet autocollant ?";
 "gua_sticker_from_pack" = "De %1$@";
 "gua_sticker_editor_cut_out" = "Détourer";

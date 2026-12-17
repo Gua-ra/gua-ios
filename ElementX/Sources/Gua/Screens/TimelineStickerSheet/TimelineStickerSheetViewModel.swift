@@ -39,14 +39,17 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
         }
     }
     
-    static func image(for item: StickerRoomTimelineItem) -> StickerImage {
+    /// Nil when the sticker's file is encrypted: a saved sticker is only a URL, with no key to open the file again.
+    static func image(for item: StickerRoomTimelineItem) -> StickerImage? {
         let info = item.imageInfo
-        return StickerImage(url: info.source.url.absoluteString,
-                            body: item.body,
+        guard let url = info.source.url?.absoluteString, url.hasPrefix("mxc://"), !info.source.isEncrypted else { return nil }
+        
+        return StickerImage(url: url,
+                            body: item.body.isBlank ? nil : item.body,
                             info: StickerImageInfo(width: info.size.map { Int($0.width) },
                                                    height: info.size.map { Int($0.height) },
                                                    mimetype: info.mimeType,
-                                                   size: info.fileSize.map { Int($0) },
+                                                   size: info.fileSize.flatMap { $0 > 0 ? Int($0) : nil },
                                                    isAnimated: info.isAnimated ? true : nil))
     }
     
@@ -79,5 +82,12 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
         case .writeFailed:
             AlertInfo(id: .updateFailed, title: L10n.errorUnknown)
         }
+    }
+}
+
+private extension MediaSourceProxy {
+    /// The URL of an encrypted file looks like any other, so only the source's JSON tells whether the keys in its event are needed.
+    var isEncrypted: Bool {
+        JSONValue(jsonString: underlyingSource.toJson())?.objectValue?["url"] == nil
     }
 }

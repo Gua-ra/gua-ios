@@ -8,6 +8,7 @@
 
 @testable import ElementX
 import MatrixRustSDK
+import SwiftUI
 import Testing
 
 @MainActor
@@ -49,6 +50,23 @@ struct TimelineItemFactoryTests {
         
         #expect(item.imageInfo.isAnimated)
         #expect(item.imageInfo.size?.width == 128)
+    }
+    
+    @Test(arguments: [(0, 0), (0, 160), (160, 0), (nil, nil), (nil, 160)] as [(UInt64?, UInt64?)])
+    func aStickerWithoutAUsableSizeGetsTheNormalOne(width: UInt64?, height: UInt64?) throws {
+        let info = ImageInfo(height: height, width: width, mimetype: "image/webp", size: 0, thumbnailInfo: nil, thumbnailSource: nil, blurhash: nil, isAnimated: nil)
+        let content = try TimelineItemContent.msgLike(content: .init(kind: .sticker(body: "Cat", info: info, source: MediaSource.fromUrl(url: "mxc://gua.global/cat")),
+                                                                     inReplyTo: nil,
+                                                                     threadRoot: nil,
+                                                                     threadSummary: nil))
+        
+        let item = try #require(buildItem(content: content) as? StickerRoomTimelineItem)
+        
+        // A size of zero would also ask the server for an empty thumbnail.
+        #expect(item.imageInfo.size == nil)
+        let host = UIHostingController(rootView: Color.clear.timelineStickerFrame(imageInfo: item.imageInfo))
+        #expect(host.sizeThatFits(in: CGSize(width: 400, height: 800)) == CGSize(width: 160, height: 160))
+        #expect(TimelineStickerSheetViewModel.image(for: item)?.info?.width == nil)
     }
     
     @Test

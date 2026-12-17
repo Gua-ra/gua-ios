@@ -504,6 +504,8 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaStickerRemoveRecent: String { return UntranslatedL10n.tr("Untranslated", "gua_sticker_remove_recent") }
   /// Save to my stickers
   internal static var guaStickerSave: String { return UntranslatedL10n.tr("Untranslated", "gua_sticker_save") }
+  /// Saved to my stickers
+  internal static var guaStickerSaved: String { return UntranslatedL10n.tr("Untranslated", "gua_sticker_saved") }
   /// Couldn’t send the sticker
   internal static var guaStickerSendError: String { return UntranslatedL10n.tr("Untranslated", "gua_sticker_send_error") }
   /// My stickers

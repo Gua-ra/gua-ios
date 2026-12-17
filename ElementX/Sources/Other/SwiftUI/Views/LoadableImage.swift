@@ -105,6 +105,7 @@ struct LoadableImage<TransformerView: View, PlaceholderView: View>: View {
 
 private struct LoadableImageContent<TransformerView: View, PlaceholderView: View>: View, ImageDataProvider {
     @Environment(\.shouldAutomaticallyLoadImages) private var loadAutomatically
+    @Environment(\.onManualImageLoad) private var onManualLoad // GUA FORK
     @Environment(\.playsAnimatedImages) private var playAnimatedImages
     
     private let mediaSource: MediaSourceProxy
@@ -240,6 +241,7 @@ private struct LoadableImageContent<TransformerView: View, PlaceholderView: View
                 .contentShape(.capsule)
                 .onTapGesture {
                     loadManually = true
+                    onManualLoad?()
                 }
                 .environment(\.colorScheme, .light)
         }
@@ -338,6 +340,8 @@ private class ContentLoader: ObservableObject {
 extension EnvironmentValues {
     /// Whether or not images should be loaded inside `LoadableImage` without a user interaction.
     @Entry var shouldAutomaticallyLoadImages = true
+    /// GUA FORK: called when the user taps Show on an image that isn't loaded automatically.
+    @Entry var onManualImageLoad: (@MainActor () -> Void)?
 }
 
 // MARK: - Previews

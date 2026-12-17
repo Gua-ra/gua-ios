@@ -131,6 +131,10 @@ struct TimelineViewState: BindableState {
     var canCurrentUserBan = false
     
     var hideTimelineMedia: Bool
+    /// GUA FORK: kept here because the menu and VoiceOver need to know as well as the image.
+    var revealedStickerEventIDs: Set<String> = []
+    /// GUA FORK: the stickers in My stickers, nil while stickers are turned off.
+    var savedStickerURLs: Set<String>?
     
     var isViewSourceEnabled: Bool
     var areThreadsEnabled: Bool

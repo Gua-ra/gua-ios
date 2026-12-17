@@ -247,6 +247,7 @@
 "gua_sticker_remove_favourite" = "Remover dos favoritos";
 "gua_sticker_remove_recent" = "Remover dos recentes";
 "gua_sticker_save" = "Salvar nas minhas figurinhas";
+"gua_sticker_saved" = "Salva nas minhas figurinhas";
 "gua_sticker_delete_title" = "Excluir esta figurinha?";
 "gua_sticker_from_pack" = "De %1$@";
 "gua_sticker_editor_cut_out" = "Recortar";

@@ -28,6 +28,9 @@ struct StickerRoomTimelineView: View {
                 }
                 .scaledToFit()
                 .timelineStickerFrame(imageInfo: timelineItem.imageInfo)
+                .environment(\.onManualImageLoad) {
+                    context?.send(viewAction: .mediaTapped(itemID: timelineItem.id))
+                }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(L10n.commonSticker), \(timelineItem.body)")
                 .onTapGesture {

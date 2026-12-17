@@ -296,6 +296,7 @@
 "gua_sticker_remove_favourite" = "Remove from favourites";
 "gua_sticker_remove_recent" = "Remove from recents";
 "gua_sticker_save" = "Save to my stickers";
+"gua_sticker_saved" = "Saved to my stickers";
 "gua_sticker_delete_title" = "Delete this sticker?";
 "gua_sticker_from_pack" = "From %1$@";
 "gua_sticker_editor_cut_out" = "Cut out";

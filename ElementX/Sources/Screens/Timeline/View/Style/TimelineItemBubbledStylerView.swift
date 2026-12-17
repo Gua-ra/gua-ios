@@ -297,7 +297,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                                                       isViewSourceEnabled: context.viewState.isViewSourceEnabled,
                                                       areThreadsEnabled: context.viewState.areThreadsEnabled,
                                                       timelineKind: context.viewState.timelineKind,
-                                                      emojiProvider: context.viewState.emojiProvider)
+                                                      emojiProvider: context.viewState.emojiProvider,
+                                                      canSaveSticker: context.viewState.savableSticker(for: timelineItem) != nil)
         TimelineItemMacContextMenu(item: timelineItem, actionProvider: provider) { action in
             context.send(viewAction: .handleTimelineItemMenuAction(itemID: timelineItem.id, action: action))
         }
@@ -346,8 +347,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
             }
             
             content()
-                // GUA FORK: your own media always loads; the reply above still follows the media previews setting.
-                .environment(\.shouldAutomaticallyLoadImages, loadsMediaAutomatically || timelineItem.isOutgoing)
+                // GUA FORK: your own media and a revealed sticker always load; the reply above still follows the media previews setting.
+                .environment(\.shouldAutomaticallyLoadImages, loadsMediaAutomatically || timelineItem.isOutgoing || context.viewState.isStickerRevealed(timelineItem))
                 .timelineBubbleLayoutSize(.natural)
                 .cornerRadius(timelineItem.contentCornerRadius)
         }
