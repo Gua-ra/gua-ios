@@ -11,6 +11,13 @@
     "width": 128,
     "height": 128
   },
+  "aliases": {
+    "photo-lencois-dunes": "photo-lencois-lagoon",
+    "photo-yukon-sun": "photo-yukon-trail",
+    "photo-yukon-forest": "photo-yukon-trail",
+    "photo-yukon-sled": "photo-yukon-trail",
+    "photo-yukon-sled-2": "photo-yukon-trail"
+  },
   "artworks": [
     {
       "id": "glass-drops",
@@ -381,28 +388,6 @@
       }
     },
     {
-      "id": "river-bends",
-      "section": "nature",
-      "live": false,
-      "files": {
-        "light": "river-bends-light.webp",
-        "dark": "river-bends-dark.webp"
-      },
-      "sha256": {
-        "river-bends-light.webp": "fd4dbbaff4ff42ec2382ee9b67fa9dec7fb5c490760f8b96d055d05375116100",
-        "river-bends-dark.webp": "8a1457f6b519b916c5feeb9c343fe3b0dfd115683ce0835e9d347fa1c4c38384"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "fallback_preset": "mint",
-      "bubble": {
-        "light": "teal",
-        "dark": "teal"
-      }
-    },
-    {
       "id": "highland-mist",
       "section": "nature",
       "live": false,
@@ -583,11 +568,12 @@
       "section": "photos",
       "live": false,
       "files": {
-        "light": "photo-lencois-lagoon.webp",
-        "dark": "photo-lencois-lagoon.webp"
+        "light": "photo-lencois-lagoon-light.webp",
+        "dark": "photo-lencois-lagoon-dark.webp"
       },
       "sha256": {
-        "photo-lencois-lagoon.webp": "462b2c3a11d6cb4ae67ea7eb74036048e5deda42a3453d908f068d9c091f3495"
+        "photo-lencois-lagoon-light.webp": "462b2c3a11d6cb4ae67ea7eb74036048e5deda42a3453d908f068d9c091f3495",
+        "photo-lencois-lagoon-dark.webp": "f5a753e6939eb38274df1dd03e798ac7f86d511edd9101fb5a4ed980f5daade0"
       },
       "anchor": {
         "x": 0.5,
@@ -604,29 +590,8 @@
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
         "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-lencois-dunes",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-lencois-dunes.webp",
-        "dark": "photo-lencois-dunes.webp"
       },
-      "sha256": {
-        "photo-lencois-dunes.webp": "f5a753e6939eb38274df1dd03e798ac7f86d511edd9101fb5a4ed980f5daade0"
-      },
-      "anchor": {
-        "x": 0.35,
-        "y": 0.46
-      },
-      "fallback_preset": "graphite",
-      "bubble": {
-        "light": "blue",
-        "dark": "purple"
-      },
-      "credit": {
+      "credit_dark": {
         "author": "Gerda Arendt",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -823,118 +788,6 @@
       "bubble": {
         "light": "blue",
         "dark": "teal"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-sun",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-sun.webp",
-        "dark": "photo-yukon-sun.webp"
-      },
-      "sha256": {
-        "photo-yukon-sun.webp": "881ae24eff6aaa206dd661780068d53f0fa54fe7af91abf063465c9ce7f4180e"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.72
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "orange",
-        "dark": "blue"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-forest",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-forest.webp",
-        "dark": "photo-yukon-forest.webp"
-      },
-      "sha256": {
-        "photo-yukon-forest.webp": "ca8afe53717e87a6b037d89807834bb7ad9a39c38333f2af15624f029209bdee"
-      },
-      "anchor": {
-        "x": 0.53,
-        "y": 0.68
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "green",
-        "dark": "teal"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-sled",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-sled.webp",
-        "dark": "photo-yukon-sled.webp"
-      },
-      "sha256": {
-        "photo-yukon-sled.webp": "1f4c8f2113b43849f575f7316b9230c00620d1f622bb09231afb24af54f13b7b"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.62
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "purple",
-        "dark": "blue"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-sled-2",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-sled-2.webp",
-        "dark": "photo-yukon-sled-2.webp"
-      },
-      "sha256": {
-        "photo-yukon-sled-2.webp": "d869febe3009c661dfc7daca3098cf956ee8b688a0fcc8bc20527cf9bcf77667"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.7
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "teal",
-        "dark": "purple"
       },
       "credit": {
         "author": "Sarah Lacerda",

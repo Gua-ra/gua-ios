@@ -523,6 +523,83 @@
         }
       },
       "expected": {}
+    },
+    {
+      "name": "a bubble change keeps a retired artwork id",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "bubble": "blue",
+        "bubble_dark": "purple",
+        "fallback_preset": "graphite"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "fallback_preset": "graphite",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a bubble change in a chat without a theme copies the default's retired artwork id",
+      "target": "room",
+      "current": null,
+      "default": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "bubble": "blue",
+        "bubble_dark": "purple",
+        "fallback_preset": "graphite"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": "pink"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "fallback_preset": "graphite",
+        "bubble": "green",
+        "bubble_dark": "pink"
+      }
+    },
+    {
+      "name": "choosing the artwork that replaced a retired one writes the current id",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "bubble": "blue",
+        "bubble_dark": "purple",
+        "fallback_preset": "graphite"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "art",
+          "art": "photo-lencois-lagoon",
+          "fallback_preset": "sky"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-lagoon",
+        "fallback_preset": "sky",
+        "bubble": "blue",
+        "bubble_dark": "purple"
+      }
     }
   ],
   "identity_cases": [
@@ -671,6 +748,21 @@
         "v": 1,
         "kind": "preset",
         "preset": "mint"
+      }
+    },
+    {
+      "name": "a retired artwork id differs from the artwork that replaced it",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "fallback_preset": "graphite"
+      },
+      "differs_from": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-lagoon",
+        "fallback_preset": "sky"
       }
     }
   ]
