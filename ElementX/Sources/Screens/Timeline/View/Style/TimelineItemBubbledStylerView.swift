@@ -162,7 +162,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     @ViewBuilder
     private var header: some View {
         if shouldShowSenderDetails {
-            HStack(alignment: .top, spacing: 4) {
+            // GUA FORK: a capsule taller than the avatar grows upwards, so the avatar keeps its 8 pt overlap with the bubble.
+            HStack(alignment: isChatBackgroundActive ? .bottom : .top, spacing: 4) {
                 TimelineSenderAvatarView(timelineItem: timelineItem)
                 
                 HStack(alignment: .center, spacing: 4) {
@@ -183,10 +184,11 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                     }
                 }
                 .lineLimit(1)
-                // GUA FORK: the capsule has its own vertical padding and must clear the 8 pt the bubble tucks under the header.
+                // GUA FORK: the capsule has its own vertical padding.
                 .scaledPadding(.top, isChatBackgroundActive ? 0 : 3)
                 .legibilityCapsule()
-                .padding(.bottom, isChatBackgroundActive ? 8 : 0)
+                // GUA FORK: the bubble tucks 8 pt under the header, and 3 more keep it clear of the capsule.
+                .padding(.bottom, isChatBackgroundActive ? 11 : 0)
             }
             // sender info are read inside the `TimelineAccessibilityModifier`
             .accessibilityHidden(true)
@@ -578,6 +580,9 @@ struct TimelineItemBubbledStylerView_Previews: PreviewProvider, TestablePreview 
             .previewDisplayName("Pinned messages over a background")
             .previewLayout(.fixed(width: 390, height: 1150))
             .padding(.bottom, 20)
+        senderNameOverBackground
+            .previewDisplayName("Sender name over a background with large text")
+            .previewLayout(.sizeThatFits)
         selection
             .previewDisplayName("Selection")
         hiddenMedia
@@ -773,6 +778,24 @@ struct TimelineItemBubbledStylerView_Previews: PreviewProvider, TestablePreview 
         }
         .environmentObject(viewModelWithPins.context)
         .environment(\.timelineContext, viewModel.context)
+    }
+    
+    static var senderNameOverBackground: some View {
+        // A redacted message, because the body of a text message ignores the text size of a preview.
+        RoomTimelineItemView(viewState: .init(item: RedactedRoomTimelineItem(id: .randomEvent,
+                                                                             body: L10n.commonMessageRemoved,
+                                                                             timestamp: .mock,
+                                                                             isOutgoing: false,
+                                                                             isEditable: false,
+                                                                             canBeRepliedTo: false,
+                                                                             sender: .init(id: "@alice:matrix.org", displayName: "Alice")),
+                                              groupStyle: .single))
+            .padding(.vertical, 8)
+            .environmentObject(viewModel.context)
+            .environment(\.timelineContext, viewModel.context)
+            .environment(\.chatBackgroundActive, true)
+            .background { ChatBackgroundView(background: .preset(.night), mediaProvider: nil) }
+            .dynamicTypeSize(.accessibility3)
     }
     
     static var encryptionAuthenticity: some View {
