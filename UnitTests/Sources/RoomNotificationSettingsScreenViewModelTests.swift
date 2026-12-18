@@ -194,7 +194,7 @@ class RoomNotificationSettingsScreenViewModelTests: XCTestCase {
             viewModel.context.send(viewAction: .setCustomMode(.allMessages))
             
             let deferredState = deferFulfillment(viewModel.context.$viewState) { state in
-                state.pendingCustomMode == nil
+                state.isSelected(mode: .allMessages)
             }
             
             try await deferredState.fulfill()
@@ -208,7 +208,7 @@ class RoomNotificationSettingsScreenViewModelTests: XCTestCase {
             viewModel.context.send(viewAction: .setCustomMode(.mute))
             
             let deferredState = deferFulfillment(viewModel.context.$viewState) { state in
-                state.pendingCustomMode == nil
+                state.isSelected(mode: .mute)
             }
             
             try await deferredState.fulfill()
@@ -222,7 +222,7 @@ class RoomNotificationSettingsScreenViewModelTests: XCTestCase {
             viewModel.context.send(viewAction: .setCustomMode(.mentionsAndKeywordsOnly))
             
             let deferredState = deferFulfillment(viewModel.context.$viewState) { state in
-                state.pendingCustomMode == nil
+                state.isSelected(mode: .mentionsAndKeywordsOnly)
             }
             
             try await deferredState.fulfill()
