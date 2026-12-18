@@ -6,6 +6,7 @@
 //
 
 import Algorithms
+import MatrixRustSDK
 import UIKit
 
 struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
@@ -31,7 +32,8 @@ struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
     }
     
     var links: [URL] {
-        guard let attributedString = content.formattedBody else {
+        // GUA FORK: a link that a button replaces gets no preview either.
+        guard let attributedString = content.bubbleFormattedBody else {
             return []
         }
         
@@ -48,7 +50,12 @@ struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
                 return nil
             }
             
-            return run.link
+            // GUA FORK: an event link with text of its own is no pill, so only parsing its URL shows it is a permalink.
+            guard let link = run.link, parseMatrixEntityFrom(uri: link.absoluteString) == nil else {
+                return nil
+            }
+            
+            return link
         }
         
         return Array(links.uniqued())

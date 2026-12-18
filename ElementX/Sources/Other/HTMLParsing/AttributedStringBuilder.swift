@@ -34,6 +34,20 @@ extension NSAttributedString.Key {
     static let CodeBlock: NSAttributedString.Key = .init(rawValue: CodeBlockAttribute.name)
 }
 
+extension NSAttributedString {
+    /// GUA FORK: whether the link shows its own URL, as a pasted permalink does, rather than text of its own.
+    func isBareLink(_ url: URL, in range: NSRange) -> Bool {
+        /// Detected links gain a scheme and lose trailing punctuation, and a room alias's # gets percent encoded.
+        func normalized(_ link: String) -> String {
+            let sanitized = link.asSanitizedLink.lowercased()
+            return sanitized.removingPercentEncoding ?? sanitized
+        }
+        
+        let text = attributedSubstring(from: range).string.trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalized(text) == normalized(url.absoluteString)
+    }
+}
+
 struct AttributedStringBuilder: AttributedStringBuilderProtocol {
     private static let defaultKey = "default"
     

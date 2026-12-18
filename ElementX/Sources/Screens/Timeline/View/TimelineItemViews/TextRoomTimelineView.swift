@@ -25,14 +25,15 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
     var body: some View {
         TimelineStyler(timelineItem: timelineItem) {
             VStack(alignment: .leading, spacing: 8) {
-                if let attributedString = timelineItem.content.formattedBody {
-                    FormattedBodyText(attributedString: attributedString,
-                                      additionalWhitespacesCount: timelineItem.additionalWhitespaces(),
-                                      boostFontSize: timelineItem.shouldBoost)
+                if timelineItem.content.actions.isEmpty {
+                    formattedBody(additionalWhitespacesCount: timelineItem.additionalWhitespaces())
                 } else {
-                    FormattedBodyText(text: timelineItem.body,
-                                      additionalWhitespacesCount: timelineItem.additionalWhitespaces(),
-                                      boostFontSize: timelineItem.shouldBoost)
+                    // GUA FORK: the send info sits under the buttons, so nothing is reserved for it in the text.
+                    GuaMessageActionsStack(actions: timelineItem.content.actions) {
+                        if timelineItem.content.hasBubbleBody {
+                            formattedBody(additionalWhitespacesCount: 0)
+                        }
+                    }
                 }
                 
                 if context?.viewState.linkPreviewsEnabled ?? false {
@@ -47,6 +48,19 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
             }
         }
         .task { await fetchLinkPreviews() }
+    }
+    
+    @ViewBuilder
+    private func formattedBody(additionalWhitespacesCount: Int) -> some View {
+        if let attributedString = timelineItem.content.bubbleFormattedBody {
+            FormattedBodyText(attributedString: attributedString,
+                              additionalWhitespacesCount: additionalWhitespacesCount,
+                              boostFontSize: timelineItem.shouldBoost)
+        } else {
+            FormattedBodyText(text: timelineItem.body,
+                              additionalWhitespacesCount: additionalWhitespacesCount,
+                              boostFontSize: timelineItem.shouldBoost)
+        }
     }
     
     private func fetchLinkPreviews() async {
