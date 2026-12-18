@@ -423,19 +423,15 @@ class AttributedStringBuilderV1Tests: XCTestCase {
             return
         }
         
-        let coalescedComponents = attributedString.formattedComponents
+        let components = attributedString.formattedComponents
         
-        // Both parsers produce 5 runs since the iOS 18.6 runtime under the Xcode 26.5 toolchain:
-        // the system HTML importer no longer emits the extra run it used to for this fixture.
-        XCTAssertEqual(attributedString.runs.count, 5)
-        XCTAssertEqual(coalescedComponents.count, 5)
-        
-        var numberOfBlockquotes = 0
-        for run in attributedString.runs where run.elementX.blockquote ?? false {
-            numberOfBlockquotes += 1
-        }
-        
-        XCTAssertEqual(numberOfBlockquotes, 2, "Couldn't find all the blockquotes")
+        // A paragraph can be split into more than one run, so check the components that get displayed.
+        XCTAssertEqual(components.map(\.attributedString.string), ["Text before blockquote",
+                                                                   "Some blockquote",
+                                                                   "Text after first blockquote",
+                                                                   "Some other blockquote",
+                                                                   "Text after second blockquote"])
+        XCTAssertEqual(components.map(\.isBlockquote), [false, true, false, true, false])
     }
     
     func testUserPermalinkMentionAtachment() {
