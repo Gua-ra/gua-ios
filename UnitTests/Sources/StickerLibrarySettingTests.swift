@@ -280,7 +280,7 @@ final class StickerLibrarySettingTests {
     func anUndoneEditStaysUndoneWhenAnotherDeviceHadStoredTheSameLibraryBefore() async {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: [dog]).contentJSON)
         _ = await setting.favourite(cat)
-        clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
+        clientProxy.accountDataTypeReturnValue = .success(#"{"favourites":[],"v":1}"#)
         _ = await setting.unfavourite(url: cat.url)
         _ = await setting.unfavourite(url: dog.url)
         await setting.refresh(afterSync: true)
@@ -527,8 +527,9 @@ final class StickerLibrarySettingTests {
         #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.content == library(favourites: [cat, dog]).contentJSON)
     }
     
-    @Test
-    func editsThatWaitedForTheSameSyncAreAppliedInTheOrderTheyWereMade() async throws {
+    /// Nothing says which waiting edit resumes first, so either one gets the chance to overtake the other.
+    @Test(arguments: [0, 50])
+    func editsThatWaitedForTheSameSyncAreAppliedInTheOrderTheyWereMade(firstReadDelay: Int) async throws {
         let isSynced = CurrentValueSubject<Bool, Never>(false)
         clientProxy.isRoomListSyncedPublisher = isSynced.asCurrentValuePublisher()
         var stored = StickerLibrary(contentJSON: nil)
@@ -538,7 +539,7 @@ final class StickerLibrarySettingTests {
         clientProxy.accountDataTypeClosure = { _ in
             reads += 1
             if reads == 1 {
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.sleep(for: .milliseconds(firstReadDelay))
             }
             return .success(content)
         }
