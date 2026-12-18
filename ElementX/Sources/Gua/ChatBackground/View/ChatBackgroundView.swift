@@ -15,6 +15,7 @@ struct ChatBackgroundView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.chatWallpaperSendPulse) private var liveWallpaperSendPulse
+    @Environment(\.liveThumbnails) private var liveThumbnails
     
     var body: some View {
         ZStack {
@@ -40,6 +41,11 @@ struct ChatBackgroundView: View {
                     ChatLiveWallpaperView(artwork: artwork, sendPulse: liveWallpaperSendPulse)
                 } else {
                     ChatArtworkView(artwork: artwork)
+                        .overlay {
+                            if let liveThumbnails, liveThumbnails.canAnimate(artwork) {
+                                LiveThumbnailView(artwork: artwork, isDark: colorScheme == .dark, thumbnails: liveThumbnails)
+                            }
+                        }
                 }
                 ChatBackgroundScrim(photoDim: artwork.photoDim)
             case .photo(let photo):

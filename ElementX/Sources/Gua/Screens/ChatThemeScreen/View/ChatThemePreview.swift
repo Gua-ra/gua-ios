@@ -38,6 +38,7 @@ struct ChatThemePreview: View {
                             .environment(\.chatWallpaperSendPulse, sendPulse)
                             // Presented above any call overlay, so the overlay never hides this preview.
                             .environment(\.isChatHiddenByOverlay, false)
+                            .environment(\.loadsBothChatPhotoFiles, true)
                     }
                     .environment(\.colorScheme, previewColorScheme)
                     .ignoresSafeArea(edges: [.horizontal, .bottom])
@@ -54,7 +55,7 @@ struct ChatThemePreview: View {
                                          extra: { photoCredit })
                     .reportsChatWallpaperComposerTop(to: sendPulse)
             }
-            .navigationTitle(UntranslatedL10n.guaChatThemeTitle)
+            .navigationTitle(context.viewState.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -71,7 +72,7 @@ struct ChatThemePreview: View {
     
     @ViewBuilder
     private var photoCredit: some View {
-        if let credit = draft.shownTheme.wallpaper.artwork?.credit {
+        if let credit = draft.photoCredit(appColorScheme: colorScheme) {
             ChatPhotoCreditLine(credit: credit) {
                 isPhotoCreditsPresented = true
             }
@@ -156,6 +157,16 @@ struct ChatThemePreview_Previews: PreviewProvider, TestablePreview {
                          draft: artworkDraft(.photoPeytoLake, previewColorScheme: .dark),
                          saveTitle: UntranslatedL10n.guaChatThemeActionSetTheme)
             .previewDisplayName("Photo dark")
+        
+        ChatThemePreview(context: viewModel.context,
+                         draft: artworkDraft(.photoLencoisLagoon, previewColorScheme: .light),
+                         saveTitle: UntranslatedL10n.guaChatThemeActionSetTheme)
+            .previewDisplayName("Two-file photo")
+        
+        ChatThemePreview(context: viewModel.context,
+                         draft: artworkDraft(.photoLencoisLagoon, previewColorScheme: .dark),
+                         saveTitle: UntranslatedL10n.guaChatThemeActionSetTheme)
+            .previewDisplayName("Two-file photo dark")
     }
     
     static func artworkDraft(_ artwork: ChatArtwork, previewColorScheme: ColorScheme) -> ChatThemePreviewDraft {

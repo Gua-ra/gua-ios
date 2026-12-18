@@ -186,7 +186,7 @@ private nonisolated struct Content: Decodable {
         case (1, "preset"):
             Self.preset(from: container, key: .preset)
         case (1, "art"):
-            (try? container.decode(String.self, forKey: .art)).flatMap(ChatArtwork.init(rawValue:)).map(ChatBackground.art)
+            (try? container.decode(String.self, forKey: .art)).flatMap(ChatArtwork.init(wireID:)).map(ChatBackground.art)
                 ?? Self.preset(from: container, key: .fallbackPreset)
         case (1, "photo"):
             (try? container.decode(ChatBackground.Photo.self, forKey: .photo)).map(ChatBackground.photo) ?? .none

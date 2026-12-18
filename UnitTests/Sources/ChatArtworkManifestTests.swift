@@ -25,9 +25,12 @@ final class ChatArtworkManifestTests {
             #expect(entry["still_time"] as? Double == artwork.stillTime, "\(artwork.id)")
             
             let files = try #require(entry["files"] as? [String: String])
-            #expect(files["light"] == artwork.fileNames.light, "\(artwork.id)")
-            #expect(files["dark"] == artwork.fileNames.dark, "\(artwork.id)")
+            #expect(files["light"] == artwork.fileName(for: .light), "\(artwork.id)")
+            #expect(files["dark"] == artwork.fileName(for: .dark), "\(artwork.id)")
+            #expect((files["light"] != files["dark"]) == artwork.hasDarkFile, "\(artwork.id)")
             #expect(files["msl"] == artwork.shaderFileName, "\(artwork.id)")
+            #expect(files["plate_light"] == artwork.plateFileNames?.light, "\(artwork.id)")
+            #expect(files["plate_dark"] == artwork.plateFileNames?.dark, "\(artwork.id)")
             
             let anchor = try #require(entry["anchor"] as? [String: Double])
             #expect(anchor == ["x": Double(artwork.anchor.x), "y": Double(artwork.anchor.y)], "\(artwork.id)")
@@ -37,36 +40,68 @@ final class ChatArtworkManifestTests {
             #expect(bubble["dark"] == (artwork.bubbles.bubbleDark ?? artwork.bubbles.bubble).id, "\(artwork.id)")
             
             let credit = entry["credit"] as? [String: Any]
-            #expect((credit == nil) == (artwork.credit == nil), "\(artwork.id)")
-            #expect(credit?["author"] as? String == artwork.credit?.author, "\(artwork.id)")
-            #expect(credit?["text"] as? String == artwork.credit?.text, "\(artwork.id)")
-            #expect(credit?["licence"] as? String == artwork.credit?.licence.rawValue, "\(artwork.id)")
-            #expect(credit?["licence_url"] as? String == artwork.credit?.licence.deedURL.absoluteString, "\(artwork.id)")
-            #expect(credit?["source_url"] as? String == artwork.credit?.sourceURL?.absoluteString, "\(artwork.id)")
-            #expect(credit?["modified"] as? String == (artwork.credit == nil ? nil : "cropped and resized"), "\(artwork.id)")
+            let creditDark = entry["credit_dark"] as? [String: Any]
+            Self.expect(artwork.credit(for: .light), matches: credit, "\(artwork.id) light")
+            Self.expect(artwork.credit(for: .dark), matches: creditDark ?? credit, "\(artwork.id) dark")
+            #expect((creditDark != nil) == (artwork.creditDark != nil), "\(artwork.id)")
             #expect(entry["restricted"] as? Bool == (artwork.isRestricted ? true : nil), "\(artwork.id)")
         }
     }
     
     @Test
-    func everyArtworkIsBundledAsListed() throws {
-        let entries = try Self.artworkEntries()
+    func aliasesMatchTheManifest() throws {
+        let aliases = try #require(Self.manifest()["aliases"] as? [String: String])
+        let listed = try Set(Self.artworkEntries().compactMap { $0["id"] as? String })
         
-        for (artwork, entry) in zip(ChatArtwork.allCases, entries) where !artwork.isRestricted {
+        #expect(ChatArtwork.aliases.mapValues(\.id) == aliases)
+        #expect(listed.isSuperset(of: aliases.values))
+        #expect(listed.isDisjoint(with: aliases.keys))
+    }
+    
+    @Test
+    func everyArtworkIsBundledAsListed() throws {
+        for entry in try Self.artworkEntries() where entry["restricted"] as? Bool != true {
+            let id = try #require(entry["id"] as? String)
+            let files = try #require(entry["files"] as? [String: String])
             let hashes = try #require(entry["sha256"] as? [String: String])
-            #expect(Set(hashes.keys.filter { $0.hasSuffix(".webp") }) == Set([artwork.fileNames.light, artwork.fileNames.dark]), "\(artwork.id)")
+            #expect(Set(hashes.keys) == Set(files.values), "\(id)")
             
-            for image in [artwork.fileNames.light, artwork.fileNames.dark] {
-                let url = try #require(ChatArtworkLoader.url(for: image), "\(image) is not in the app bundle")
-                #expect(try Self.sha256(of: url) == hashes[image], "\(image)")
-                #expect(Self.pixelSize(of: url) == ChatArtwork.pixelSize, "\(image)")
+            for file in Self.shippedFiles(of: files) {
+                let url = try #require(ChatArtworkLoader.url(for: file), "\(file) is not in the app bundle")
+                #expect(try Self.sha256(of: url) == hashes[file], "\(file)")
+                if file.hasSuffix(".webp") {
+                    #expect(Self.pixelSize(of: url) == ChatArtwork.pixelSize, "\(file)")
+                }
             }
+        }
+    }
+    
+    @Test
+    func theFolderHoldsOnlyListedFiles() throws {
+        let noise = try #require(Self.manifest()["noise"] as? [String: Any])
+        var listed = try Set(["manifest.json", #require(noise["file"] as? String)])
+        for entry in try Self.artworkEntries() where entry["restricted"] as? Bool != true {
+            try listed.formUnion(Self.shippedFiles(of: #require(entry["files"] as? [String: String])))
+        }
+        
+        let folder = try #require(Bundle.main.url(forResource: ChatArtwork.folder, withExtension: nil))
+        let found = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+        #expect(Set(found.map(\.lastPathComponent)) == listed)
+    }
+    
+    @Test
+    func platesAreListedExactlyWhereAShaderReadsThem() throws {
+        for entry in try Self.artworkEntries() {
+            let id = try #require(entry["id"] as? String)
+            let files = try #require(entry["files"] as? [String: String])
             
-            // The Android shader is listed too, but only the Metal one ships here.
-            if let shader = artwork.shaderFileName {
+            var readsPlate = false
+            if let shader = files["msl"] {
                 let url = try #require(ChatArtworkLoader.url(for: shader), "\(shader) is not in the app bundle")
-                #expect(try Self.sha256(of: url) == hashes[shader], "\(shader)")
+                readsPlate = try String(contentsOf: url, encoding: .utf8).contains("u_plate")
             }
+            let expected = readsPlate ? ["plate_light": "\(id)-plate-light.webp", "plate_dark": "\(id)-plate-dark.webp"] : [:]
+            #expect(files.filter { $0.key.hasPrefix("plate") } == expected, "\(id)")
         }
     }
     
@@ -162,7 +197,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aPhotoLoadsOneImageForBothAppearances() {
+    func aPhotoWithOneFileLoadsItOnceForBothAppearances() {
         let tile = CGSize(width: 84, height: 149)
         let light = ChatArtworkLoader.request(for: .photoPeytoLake, colorScheme: .light, filling: tile, displayScale: 2)
         let dark = ChatArtworkLoader.request(for: .photoPeytoLake, colorScheme: .dark, filling: tile, displayScale: 2)
@@ -171,13 +206,45 @@ final class ChatArtworkManifestTests {
         #expect(dark == light)
     }
     
+    @Test
+    func aPhotoWithADarkFileShowsEachFileWithItsCredit() throws {
+        let photo = ChatArtwork.photoLencoisLagoon
+        let frame = CGSize(width: 402, height: 874)
+        let light = ChatArtworkLoader.request(for: photo, colorScheme: .light, filling: frame, displayScale: 3)
+        let dark = ChatArtworkLoader.request(for: photo, colorScheme: .dark, filling: frame, displayScale: 3)
+        #expect(light.file == "photo-lencois-lagoon-light.webp")
+        #expect(dark.file == "photo-lencois-lagoon-dark.webp")
+        
+        let lightSource = try #require(photo.credit(for: .light)?.sourceURL?.absoluteString)
+        let darkSource = try #require(photo.credit(for: .dark)?.sourceURL?.absoluteString)
+        #expect(lightSource.contains("Lagoon_in_curved_sanddunes"))
+        #expect(darkSource.contains("Sand_dunes_before_sunset"))
+        
+        #expect(ChatArtwork.photoPeytoLake.credit(for: .dark) == ChatArtwork.photoPeytoLake.credit(for: .light))
+    }
+    
     private static func manifest() throws -> [String: Any] {
         let url = try #require(ChatArtworkLoader.url(for: "manifest.json"), "manifest.json is not in the app bundle")
         return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
     
-    private static func artworkEntries() throws -> [[String: Any]] {
+    static func artworkEntries() throws -> [[String: Any]] {
         try #require(manifest()["artworks"] as? [[String: Any]])
+    }
+    
+    /// The manifest is shared with Android, whose shaders don't ship here.
+    private static func shippedFiles(of files: [String: String]) -> Set<String> {
+        Set(files.values.filter { !$0.hasSuffix(".agsl") })
+    }
+    
+    private static func expect(_ credit: ChatArtwork.Credit?, matches entry: [String: Any]?, _ name: String) {
+        #expect((credit == nil) == (entry == nil), "\(name)")
+        #expect(credit?.author == entry?["author"] as? String, "\(name)")
+        #expect(credit?.text == entry?["text"] as? String, "\(name)")
+        #expect(credit?.licence.rawValue == entry?["licence"] as? String, "\(name)")
+        #expect(credit?.licence.deedURL.absoluteString == entry?["licence_url"] as? String, "\(name)")
+        #expect(credit?.sourceURL?.absoluteString == entry?["source_url"] as? String, "\(name)")
+        #expect(entry?["modified"] as? String == (credit == nil ? nil : "cropped and resized"), "\(name)")
     }
     
     private static func sha256(of url: URL) throws -> String {

@@ -122,7 +122,20 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
             state.bindings.photoDraft = nil
         case .setPhoto:
             guard let draft = state.bindings.photoDraft else { return }
-            Task { await setPhoto(draft) }
+            switch mode {
+            case .chat:
+                state.bindings.isPhotoShareConfirmationPresented = true
+            case .defaultTheme:
+                Task { await setDefaultPhoto(draft) }
+            }
+        case .sharePhoto:
+            guard case .chat(let roomProxy) = mode,
+                  state.bindings.isPhotoShareConfirmationPresented,
+                  let draft = state.bindings.photoDraft else {
+                return
+            }
+            state.bindings.isPhotoShareConfirmationPresented = false
+            Task { await sharePhoto(draft, roomProxy: roomProxy) }
         case .setPreviewColorScheme(let colorScheme):
             if state.bindings.photoDraft != nil {
                 state.bindings.photoDraft?.previewColorScheme = colorScheme
@@ -179,26 +192,29 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
         state.bindings.photoDraft = ChatBackgroundPhotoDraft(upload: upload, image: image)
     }
     
-    private func setPhoto(_ draft: ChatBackgroundPhotoDraft) async {
+    private func setDefaultPhoto(_ draft: ChatBackgroundPhotoDraft) async {
         showProgress(title: UntranslatedL10n.guaChatThemeProgress)
         defer { hideProgress() }
         
-        let upload = draft.upload
-        guard case .chat = mode else {
-            let result = await chatBackgroundService.setLocalDefaultPhoto(upload, dim: draft.dim, alignX: draft.alignX, alignY: draft.alignY)
-            if result.isFailure {
-                await handleFailure()
-            } else {
-                dismissEditors()
-            }
-            return
+        let result = await chatBackgroundService.setLocalDefaultPhoto(draft.upload, dim: draft.dim, alignX: draft.alignX, alignY: draft.alignY)
+        if result.isFailure {
+            await handleFailure()
+        } else {
+            dismissEditors()
         }
+    }
+    
+    private func sharePhoto(_ draft: ChatBackgroundPhotoDraft, roomProxy: JoinedRoomProxyProtocol) async {
+        showProgress(title: UntranslatedL10n.guaChatThemeProgress)
+        defer { hideProgress() }
         
-        guard case .success(let url) = await clientProxy.uploadMedia(data: upload.data, mimeType: ChatBackgroundPhotoUpload.mimetype) else {
+        // Permissions can change while the confirmation is open.
+        guard Self.canChange(roomProxy.infoPublisher.value.powerLevels), let url = await uploadedURL(for: draft) else {
             await handleFailure()
             return
         }
         
+        let upload = draft.upload
         let photo = ChatBackground.Photo(url: url,
                                          mimetype: ChatBackgroundPhotoUpload.mimetype,
                                          width: upload.width,
@@ -209,6 +225,19 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
                                          alignX: draft.alignX,
                                          alignY: draft.alignY)
         await send(.wallpaper(.photo(photo)))
+    }
+    
+    private func uploadedURL(for draft: ChatBackgroundPhotoDraft) async -> String? {
+        if let uploadedURL = draft.uploadedURL {
+            return uploadedURL
+        }
+        guard case .success(let url) = await clientProxy.uploadMedia(data: draft.upload.data, mimeType: ChatBackgroundPhotoUpload.mimetype) else {
+            return nil
+        }
+        if state.bindings.photoDraft?.id == draft.id {
+            state.bindings.photoDraft?.uploadedURL = url
+        }
+        return url
     }
     
     private func save(_ edit: ChatThemeEdit) async {

@@ -201,7 +201,7 @@ struct SettingsScreen: View {
                                   items: AppAppearance.allCases.map { (title: $0.name, tag: $0) }))
             
             if context.viewState.showChatTheme {
-                ListRow(label: .default(title: UntranslatedL10n.guaChatThemeTitle,
+                ListRow(label: .default(title: UntranslatedL10n.guaChatThemeSettingsTitle,
                                         icon: CompoundIcon(customImage: Asset.Images.theme.swiftUIImage)),
                         kind: .navigationLink {
                             context.send(viewAction: .chatTheme)
