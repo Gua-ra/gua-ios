@@ -86,7 +86,9 @@ struct ChatPhotoShareConfirmationView_Previews: PreviewProvider, TestablePreview
         ChatPhotoShareConfirmationView(isPrivacyExpanded: true) { }
             .previewDisplayName("Expanded")
         
+        // Outside a sheet the presentation background is not drawn.
         ChatPhotoShareConfirmationView(isPrivacyExpanded: true) { }
+            .background(.compound.bgCanvasDefault)
             .environment(\.colorScheme, .dark)
             .preferredColorScheme(.dark)
             .previewDisplayName("Expanded dark")
