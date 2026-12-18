@@ -39,7 +39,7 @@ struct ChatBubblePicker: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ChatThemePreviewCard(theme: shownTheme, mediaProvider: context.mediaProvider)
                         
-                        if let credit = shownTheme.wallpaper.artwork?.credit {
+                        if let credit = shownTheme.wallpaper.artwork?.credit(for: colorScheme) {
                             ChatPhotoCreditLine(credit: credit) {
                                 isPhotoCreditsPresented = true
                             }

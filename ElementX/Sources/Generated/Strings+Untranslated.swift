@@ -48,10 +48,6 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundErrorGeneric: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_error_generic") }
   /// This photo is too large. Choose another one.
   internal static var guaChatBackgroundErrorTooLarge: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_error_too_large") }
-  /// Background photos are not end-to-end encrypted.
-  internal static var guaChatBackgroundPhotoNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_photo_note") }
-  /// Photos for a chat’s theme are uploaded to your server without end-to-end encryption, even in encrypted chats. Anyone signed in to your server who has the link can open them, and so can the server’s admins. They stay on the server after the theme changes, and you can’t delete them. People who join the chat later can see them.
-  internal static var guaChatBackgroundPhotoPrivacyNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_photo_privacy_note") }
   /// Drag to position the photo
   internal static var guaChatBackgroundPositionHint: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_position_hint") }
   /// Background preview
@@ -92,8 +88,6 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeArtCanyonGlow: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_canyon_glow") }
   /// Currents
   internal static var guaChatThemeArtCurrents: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_currents") }
-  /// Currents Live
-  internal static var guaChatThemeArtCurrentsLive: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_currents_live") }
   /// Brasil
   internal static var guaChatThemeArtDoodlesBrasil: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_doodles_brasil") }
   /// Canada
@@ -140,9 +134,7 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeArtPhotoJasperAurora: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_jasper_aurora") }
   /// Moonlit Lake
   internal static var guaChatThemeArtPhotoLacDelage: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_lac_delage") }
-  /// Lençóis Dusk
-  internal static var guaChatThemeArtPhotoLencoisDunes: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_lencois_dunes") }
-  /// Lençóis Lagoon
+  /// Lençóis Maranhenses
   internal static var guaChatThemeArtPhotoLencoisLagoon: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_lencois_lagoon") }
   /// Lone Canoe
   internal static var guaChatThemeArtPhotoLoneCanoe: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_lone_canoe") }
@@ -152,30 +144,18 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeArtPhotoManedWolfSmiling: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_maned_wolf_smiling") }
   /// Maned Wolf
   internal static var guaChatThemeArtPhotoManedWolfStanding: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_maned_wolf_standing") }
-  /// Nunavik Aurora
-  internal static var guaChatThemeArtPhotoNunavikAurora: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_nunavik_aurora") }
   /// Peyto Lake
   internal static var guaChatThemeArtPhotoPeytoLake: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_peyto_lake") }
   /// Cedar Ice
   internal static var guaChatThemeArtPhotoQuebecIce: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_quebec_ice") }
   /// Maple Leaves
   internal static var guaChatThemeArtPhotoQuebecLeaves: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_quebec_leaves") }
-  /// Boreal Trail
-  internal static var guaChatThemeArtPhotoYukonForest: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_yukon_forest") }
-  /// Yukon Sled
-  internal static var guaChatThemeArtPhotoYukonSled: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_yukon_sled") }
-  /// Sled Dogs
-  internal static var guaChatThemeArtPhotoYukonSled2: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_yukon_sled_2") }
-  /// Yukon Sun
-  internal static var guaChatThemeArtPhotoYukonSun: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_yukon_sun") }
   /// Yukon Trail
   internal static var guaChatThemeArtPhotoYukonTrail: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_yukon_trail") }
   /// Polar Ice
   internal static var guaChatThemeArtPolarIce: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_polar_ice") }
   /// Rain on Glass
   internal static var guaChatThemeArtRainOnGlass: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_rain_on_glass") }
-  /// River Bends
-  internal static var guaChatThemeArtRiverBends: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_river_bends") }
   /// Sea Sparks
   internal static var guaChatThemeArtSeaSparks: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_sea_sparks") }
   /// Silk
@@ -200,16 +180,14 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeBubbleTeal: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_bubble_teal") }
   /// Yellow
   internal static var guaChatThemeBubbleYellow: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_bubble_yellow") }
-  /// Chat bubble
+  /// Chat bubbles
   internal static var guaChatThemeChatBubble: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_chat_bubble") }
   /// Choose a photo
   internal static var guaChatThemeChoosePhoto: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_choose_photo") }
   /// Classic
   internal static var guaChatThemeClassic: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_classic") }
-  /// Applies to every chat that doesn’t have its own theme.
+  /// Set the default look for your chats. You can customize individual chats separately.
   internal static var guaChatThemeDefaultNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_note") }
-  /// This photo stays on this device. It isn’t uploaded or synced to your other devices.
-  internal static var guaChatThemeDefaultPhotoLocalNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_photo_local_note") }
   /// An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.
   internal static var guaChatThemeDefaultPhotoUploadedNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_photo_uploaded_note") }
   /// Live
@@ -228,6 +206,10 @@ internal nonisolated enum UntranslatedL10n {
   }
   /// You removed the chat theme
   internal static var guaChatThemeNoticeRemovedByYou: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_notice_removed_by_you") }
+  /// Share a wallpaper with everyone in this chat.
+  internal static var guaChatThemePhotoCaptionChat: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_caption_chat") }
+  /// Your photo stays on this device.
+  internal static var guaChatThemePhotoCaptionDefault: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_caption_default") }
   /// Cropped and resized for phones.
   internal static var guaChatThemePhotoChanges: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_changes") }
   /// Photo: %1$@
@@ -242,6 +224,22 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemePhotoCredits: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_credits") }
   /// All rights reserved
   internal static var guaChatThemePhotoLicenceAllRightsReserved: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_licence_all_rights_reserved") }
+  /// About photo privacy
+  internal static var guaChatThemePhotoShareAbout: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_about") }
+  /// Server administrators can see it.
+  internal static var guaChatThemePhotoShareAdmins: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_admins") }
+  /// Share wallpaper
+  internal static var guaChatThemePhotoShareConfirm: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_confirm") }
+  /// Anyone signed in to Gua who has the photo’s link can open it.
+  internal static var guaChatThemePhotoShareLink: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_link") }
+  /// People who join this chat later can see it.
+  internal static var guaChatThemePhotoShareMembers: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_members") }
+  /// This photo will be shared with the chat without end-to-end encryption. Changing the wallpaper won’t delete the uploaded photo.
+  internal static var guaChatThemePhotoShareMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_message") }
+  /// It stays on the server until an administrator deletes it. You can’t delete it yourself.
+  internal static var guaChatThemePhotoShareRetention: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_retention") }
+  /// Share this wallpaper?
+  internal static var guaChatThemePhotoShareTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_title") }
   /// Source
   internal static var guaChatThemePhotoSource: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_source") }
   /// Aurora
@@ -286,8 +284,10 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeSectionNature: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_section_nature") }
   /// Patterns
   internal static var guaChatThemeSectionPatterns: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_section_patterns") }
-  /// Photos
+  /// Photography
   internal static var guaChatThemeSectionPhotos: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_section_photos") }
+  /// Chat themes
+  internal static var guaChatThemeSettingsTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_settings_title") }
   /// Everyone in the chat sees this theme.
   internal static var guaChatThemeSharedNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_shared_note") }
   /// Chat theme
