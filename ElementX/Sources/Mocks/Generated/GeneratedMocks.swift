@@ -2739,6 +2739,11 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
         set(value) { underlyingLoadingStatePublisher = value }
     }
     nonisolated(unsafe) var underlyingLoadingStatePublisher: CurrentValuePublisher<ClientProxyLoadingState, Never>!
+    var isRoomListSyncedPublisher: CurrentValuePublisher<Bool, Never> {
+        get { return underlyingIsRoomListSyncedPublisher }
+        set(value) { underlyingIsRoomListSyncedPublisher = value }
+    }
+    nonisolated(unsafe) var underlyingIsRoomListSyncedPublisher: CurrentValuePublisher<Bool, Never>!
     var verificationStatePublisher: CurrentValuePublisher<SessionVerificationState, Never> {
         get { return underlyingVerificationStatePublisher }
         set(value) { underlyingVerificationStatePublisher = value }

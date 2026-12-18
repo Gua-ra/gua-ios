@@ -88,7 +88,8 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
                                                      composerDraftService: parameters.composerDraftService)
         expressionPanelViewModel = ExpressionPanelViewModel.makeIfEnabled(userSession: parameters.userSession,
                                                                           roomProxy: parameters.roomProxy,
-                                                                          timelineController: parameters.timelineController)
+                                                                          timelineController: parameters.timelineController,
+                                                                          userIndicatorController: parameters.userIndicatorController)
     }
     
     func start() {

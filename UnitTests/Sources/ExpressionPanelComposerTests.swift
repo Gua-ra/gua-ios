@@ -61,7 +61,8 @@ final class ExpressionPanelComposerTests {
                                          appSettings: appSettings,
                                          threadRootEventID: nil,
                                          latestEventID: { nil },
-                                         mediaProvider: MediaProviderMock(.init()))
+                                         mediaProvider: MediaProviderMock(.init()),
+                                         userIndicatorController: UserIndicatorControllerMock())
         
         // The same wiring as the room and thread coordinators.
         composer.actions

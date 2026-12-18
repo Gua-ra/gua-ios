@@ -8,7 +8,7 @@ import Compound
 import SwiftUI
 
 struct TimelineStickerSheet: View {
-    @Bindable var context: TimelineStickerSheetViewModelType.Context
+    let context: TimelineStickerSheetViewModelType.Context
     
     var body: some View {
         VStack(spacing: 16) {
@@ -43,7 +43,6 @@ struct TimelineStickerSheet: View {
         .padding(24)
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        .alert(item: $context.alertInfo)
         // You opened this sticker deliberately, so neither the media previews nor the autoplay setting applies.
         .environment(\.shouldAutomaticallyLoadImages, true)
         .environment(\.playsAnimatedImages, true)
@@ -78,6 +77,7 @@ struct TimelineStickerSheet_Previews: PreviewProvider, TestablePreview {
                                              library: StickerLibrarySetting(clientProxy: ClientProxyMock(.init()), cache: AccountDataCache(directory: directory)),
                                              packClient: packClient,
                                              roomProxy: JoinedRoomProxyMock(.init(name: "Family")),
-                                             mediaProvider: ExpressionPanelPreviewFixtures.mediaProvider)
+                                             mediaProvider: ExpressionPanelPreviewFixtures.mediaProvider,
+                                             userIndicatorController: UserIndicatorControllerMock())
     }
 }

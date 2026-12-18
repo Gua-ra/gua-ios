@@ -42,13 +42,10 @@ final class GifFavouritesSetting {
         await update { $0.unfavourite(id: id, provider: provider) }
     }
     
-    private func update(_ change: (inout GifFavourites) -> Void) async -> Result<Void, ClientProxyError> {
-        switch await setting.latestValue() {
-        case .success(var favourites):
-            change(&favourites)
-            return await setting.set(favourites)
-        case .failure(let error):
-            return .failure(error)
+    private func update(_ change: @escaping (inout GifFavourites) -> Void) async -> Result<Void, ClientProxyError> {
+        await setting.update {
+            change(&$0)
+            return true
         }
     }
 }

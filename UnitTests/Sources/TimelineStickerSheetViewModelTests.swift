@@ -14,6 +14,7 @@ final class TimelineStickerSheetViewModelTests {
     private let image = StickerImage(url: "mxc://gua.global/wave", body: "Waving cat", info: StickerImageInfo(width: 160, height: 160, mimetype: "image/webp", size: 900))
     
     private var clientProxy: ClientProxyMock!
+    private let userIndicatorController = UserIndicatorControllerMock()
     private var library: StickerLibrarySetting!
     private var packClient: StickerPackClientMock!
     
@@ -67,9 +68,9 @@ final class TimelineStickerSheetViewModelTests {
         let viewModel = makeViewModel()
         
         viewModel.context.send(viewAction: .toggleFavourite)
-        try await waitUntil { viewModel.state.bindings.alertInfo != nil }
+        try await waitUntil { userIndicatorController.submitIndicatorDelayCalled }
         
-        #expect(viewModel.state.bindings.alertInfo?.id == .updateFailed)
+        #expect(userIndicatorController.submitIndicatorDelayReceivedArguments?.indicator.title == L10n.errorUnknown)
         #expect(!viewModel.state.isFavourite)
     }
     
@@ -116,7 +117,8 @@ final class TimelineStickerSheetViewModelTests {
                                       library: library,
                                       packClient: packClient,
                                       roomProxy: JoinedRoomProxyMock(.init(name: "Family")),
-                                      mediaProvider: MediaProviderMock(.init()))
+                                      mediaProvider: MediaProviderMock(.init()),
+                                      userIndicatorController: userIndicatorController)
     }
     
     private func waitUntil(_ condition: () -> Bool) async throws {

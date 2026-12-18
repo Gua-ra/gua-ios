@@ -18,6 +18,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private let appSettings: AppSettings
     private let threadRootEventID: String?
     private let latestEventID: () -> String?
+    private let userIndicatorController: UserIndicatorControllerProtocol
     private let searchDebounce: Duration
     
     private var composerMode: ComposerMode = .default
@@ -45,6 +46,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
          threadRootEventID: String?,
          latestEventID: @escaping () -> String?,
          mediaProvider: MediaProviderProtocol?,
+         userIndicatorController: UserIndicatorControllerProtocol,
          searchDebounce: Duration = .milliseconds(300)) {
         self.stickersAndGifs = stickersAndGifs
         self.roomProxy = roomProxy
@@ -54,6 +56,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         self.appSettings = appSettings
         self.threadRootEventID = threadRootEventID
         self.latestEventID = latestEventID
+        self.userIndicatorController = userIndicatorController
         self.searchDebounce = searchDebounce
         
         let showsGifs = appSettings.guaGifSearchEnabled
@@ -79,7 +82,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     static func makeIfEnabled(userSession: UserSessionProtocol,
                               roomProxy: JoinedRoomProxyProtocol,
-                              timelineController: TimelineControllerProtocol) -> ExpressionPanelViewModel? {
+                              timelineController: TimelineControllerProtocol,
+                              userIndicatorController: UserIndicatorControllerProtocol) -> ExpressionPanelViewModel? {
         guard userSession.userSettings.app.guaStickersAndGifsEnabled else { return nil }
         
         let stickersAndGifs = userSession.stickersAndGifs
@@ -95,7 +99,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
                                                 .compactMap { ($0 as? EventBasedTimelineItemProtocol)?.id.eventID }
                                                 .first
                                         },
-                                        mediaProvider: userSession.mediaProvider)
+                                        mediaProvider: userSession.mediaProvider,
+                                        userIndicatorController: userIndicatorController)
     }
     
     override func process(viewAction: ExpressionPanelViewAction) {
@@ -320,13 +325,13 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private func updateLibrary(_ update: (StickerLibrarySetting) async -> Result<Void, StickerLibraryUpdateError>) async {
         if case .failure(let error) = await update(stickersAndGifs.library) {
-            state.bindings.alertInfo = alert(error)
+            showLibraryError(error.message)
         }
     }
     
     private func save(_ image: StickerImage) async {
         if case .failure(let error) = await stickersAndGifs.library.add(image) {
-            state.bindings.alertInfo = alert(error)
+            showLibraryError(error.message)
         }
     }
     
@@ -470,7 +475,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
             await favourites.favourite(id: item.id, provider: gifProvider.id)
         }
         if case .failure = result {
-            state.bindings.alertInfo = AlertInfo(id: .updateFailed, title: L10n.errorUnknown)
+            showLibraryError(L10n.errorUnknown)
         }
     }
     
@@ -496,13 +501,9 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    private func alert(_ error: StickerLibraryUpdateError) -> AlertInfo<ExpressionPanelAlert> {
-        switch error {
-        case .limitReached:
-            AlertInfo(id: .limitReached, title: UntranslatedL10n.guaStickerLimitError(StickerLibrary.maxImages))
-        case .writeFailed:
-            AlertInfo(id: .updateFailed, title: L10n.errorUnknown)
-        }
+    /// Not an alert of the panel, which can be closed while the edit waits for a sync.
+    private func showLibraryError(_ title: String) {
+        userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: title, icon: \.close))
     }
     
     private var sendFailedAlert: AlertInfo<ExpressionPanelAlert> {

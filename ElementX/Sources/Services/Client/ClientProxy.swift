@@ -177,6 +177,11 @@ class ClientProxy: ClientProxyProtocol {
         loadingStateSubject.asCurrentValuePublisher()
     }
     
+    private let isRoomListSyncedSubject = CurrentValueSubject<Bool, Never>(false)
+    var isRoomListSyncedPublisher: CurrentValuePublisher<Bool, Never> {
+        isRoomListSyncedSubject.asCurrentValuePublisher()
+    }
+    
     private let verificationStateSubject = CurrentValueSubject<SessionVerificationState, Never>(.unknown)
     var verificationStatePublisher: CurrentValuePublisher<SessionVerificationState, Never> {
         verificationStateSubject.asCurrentValuePublisher()
@@ -1479,6 +1484,7 @@ class ClientProxy: ClientProxyProtocol {
             guard let self else { return }
             
             MXLog.info("Received room list update: \(state)")
+            isRoomListSyncedSubject.send(state == .running)
             
             switch state {
             case .initial, .settingUp, .recovering:

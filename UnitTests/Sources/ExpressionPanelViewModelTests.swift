@@ -24,6 +24,7 @@ final class ExpressionPanelViewModelTests {
     private var stickerSender: StickerSenderMock!
     private var gifSender: GifSenderMock!
     private var stickersAndGifs: StickersAndGifs!
+    private let userIndicatorController = UserIndicatorControllerMock()
     private var viewModel: ExpressionPanelViewModel!
     private var actions: [ExpressionPanelViewModelAction] = []
     private var cancellables = Set<AnyCancellable>()
@@ -334,9 +335,9 @@ final class ExpressionPanelViewModelTests {
         makeViewModel()
         
         viewModel.context.send(viewAction: .saveSticker(sticker("cat")))
-        try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+        try await waitUntil { self.userIndicatorController.submitIndicatorDelayCalled }
         
-        #expect(viewModel.state.bindings.alertInfo?.id == .limitReached)
+        #expect(userIndicatorController.submitIndicatorDelayReceivedArguments?.indicator.title == UntranslatedL10n.guaStickerLimitError(StickerLibrary.maxImages))
     }
     
     @Test
@@ -425,10 +426,10 @@ final class ExpressionPanelViewModelTests {
         let timelineController = TimelineControllerMock(.init())
         
         appSettings.guaStickersAndGifsEnabled = false
-        #expect(ExpressionPanelViewModel.makeIfEnabled(userSession: userSession, roomProxy: JoinedRoomProxyMock(.init()), timelineController: timelineController) == nil)
+        #expect(ExpressionPanelViewModel.makeIfEnabled(userSession: userSession, roomProxy: JoinedRoomProxyMock(.init()), timelineController: timelineController, userIndicatorController: userIndicatorController) == nil)
         
         appSettings.guaStickersAndGifsEnabled = true
-        #expect(ExpressionPanelViewModel.makeIfEnabled(userSession: userSession, roomProxy: JoinedRoomProxyMock(.init()), timelineController: timelineController) != nil)
+        #expect(ExpressionPanelViewModel.makeIfEnabled(userSession: userSession, roomProxy: JoinedRoomProxyMock(.init()), timelineController: timelineController, userIndicatorController: userIndicatorController) != nil)
     }
     
     private func makeViewModel(threadRootEventID: String? = nil, searchDebounce: Duration = .milliseconds(10)) {
@@ -442,6 +443,7 @@ final class ExpressionPanelViewModelTests {
                                              threadRootEventID: threadRootEventID,
                                              latestEventID: { "$latest" },
                                              mediaProvider: MediaProviderMock(.init()),
+                                             userIndicatorController: userIndicatorController,
                                              searchDebounce: searchDebounce)
         viewModel.actions
             .sink { [weak self] in self?.actions.append($0) }

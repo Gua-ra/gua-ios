@@ -10,6 +10,8 @@ import Foundation
 /// A value synced through global account data: shown at once from the session's cache, written optimistically with
 /// rollback, and read from the store after syncs, as the SDK can't observe custom account data.
 final class AccountDataSetting<Value: Equatable & Sendable> {
+    private typealias Write = Task<Result<Void, ClientProxyError>, Never>
+    
     let accountDataType: String
     
     private let clientProxy: ClientProxyProtocol
@@ -17,6 +19,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
     private let decode: (String?) -> Value
     private let encode: (Value) -> String
     private let echoTimeout: TimeInterval
+    private let syncTimeout: DispatchQueue.SchedulerTimeType.Stride
     private let syncThrottle: DispatchQueue.SchedulerTimeType.Stride
     private let subject: CurrentValueSubject<Value, Never>
     
@@ -24,9 +27,12 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
     /// The values the server accepted, oldest first, until the store has caught up with them. A later write that fails must not clear them.
     private var recentWrites: [Value] = []
     private var isNewestWriteEchoed = false
+    /// What the store held besides this device's writes while they were pending.
+    private var otherValues: [Value] = []
     private var echoDeadline = Date.distantPast
     private var latestRequest = 0
-    private var writeTask: Task<Result<Void, ClientProxyError>, Never>?
+    private var editTask: Task<Result<Write?, ClientProxyError>, Never>?
+    private var writeTask: Write?
     private var hasConfirmedWrite = false
     
     private var readCount = 0
@@ -49,6 +55,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
          decode: @escaping (String?) -> Value,
          encode: @escaping (Value) -> String,
          echoTimeout: TimeInterval = 30,
+         syncTimeout: DispatchQueue.SchedulerTimeType.Stride = .seconds(10),
          syncThrottle: DispatchQueue.SchedulerTimeType.Stride = .seconds(5)) {
         self.accountDataType = accountDataType
         self.clientProxy = clientProxy
@@ -56,6 +63,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         self.decode = decode
         self.encode = encode
         self.echoTimeout = echoTimeout
+        self.syncTimeout = syncTimeout
         self.syncThrottle = syncThrottle
         
         let cachedValue = decode(cache.load(type: accountDataType))
@@ -67,43 +75,54 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         guard !isStarted else { return }
         isStarted = true
         
-        clientProxy.actionsPublisher
-            .filter(\.isSyncUpdate)
-            // Before the throttle, which can deliver a sync much later when the app is suspended.
-            .map { _ in Date?.some(.now) }
-            .prepend(nil)
+        // A sync after an interruption holds every write accepted before it, so the store wins without waiting for their echo.
+        clientProxy.isRoomListSyncedPublisher
+            .filter { !$0 }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                echoDeadline = min(echoDeadline, .now)
+            }
+            .store(in: &cancellables)
+        
+        let syncUpdates = clientProxy.actionsPublisher.filter(\.isSyncUpdate).map { _ in }
+        // Not held by the throttle below: an edit released by a sync reads the store at once.
+        syncUpdates
+            .sink { [weak self] in self?.lastSync = .now }
+            .store(in: &cancellables)
+        syncUpdates
+            .prepend(())
             .throttle(for: syncThrottle, scheduler: DispatchQueue.main, latest: true)
-            .sink { [weak self] syncDate in
-                Task { await self?.refresh(syncDate: syncDate) }
+            .sink { [weak self] in
+                Task { await self?.refresh(syncDate: nil) }
             }
             .store(in: &cancellables)
     }
     
-    /// A write replaces the whole value, so a change starts from the store and not from the last refresh.
-    func latestValue() async -> Result<Value, ClientProxyError> {
-        await applyStoredValue().map { subject.value }
-    }
-    
-    func set(_ value: Value) async -> Result<Void, ClientProxyError> {
-        let value = decode(encode(value))
-        latestRequest += 1
-        apply(value)
-        
-        let request = latestRequest
-        let previousWrite = writeTask
-        let task = Task { [weak self] () -> Result<Void, ClientProxyError> in
-            _ = await previousWrite?.value
-            guard let self else { return .success(()) }
-            return await write(value, request: request)
+    /// Shows the edit at once; a failed write puts the stored value back. `edit` returns false when there is nothing to store.
+    /// A write replaces the whole value, so the edit starts from the store and not from the last refresh,
+    /// and waits for the store to hold what other devices changed while this one was offline.
+    func update(_ edit: @escaping (inout Value) -> Bool) async -> Result<Void, ClientProxyError> {
+        // Takes its place in line before anything suspends: edits that wait for the same sync resume together.
+        let previousEdit = editTask
+        let task = Task { () -> Result<Write?, ClientProxyError> in
+            let isSynced = await waitForSync()
+            _ = await previousEdit?.value
+            // The connection can have been lost while the previous edit waited for a write.
+            guard isSynced, clientProxy.isRoomListSyncedPublisher.value else { return .failure(.notSynced) }
+            return await startWrite(edit)
         }
-        writeTask = task
+        editTask = task
         
-        let result = await task.value
-        if hasSkippedRead, writeTask == nil {
-            hasSkippedRead = false
-            await refresh(syncDate: nil)
+        switch await task.value {
+        case .success(let write):
+            let result = await write?.value ?? .success(())
+            if hasSkippedRead, writeTask == nil {
+                await refresh(syncDate: nil)
+            }
+            return result
+        case .failure(let error):
+            return .failure(error)
         }
-        return result
     }
     
     /// `syncDate` is when the sync that asked for this finished, or nil when no sync did.
@@ -124,10 +143,62 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         isRefreshing = false
     }
     
+    private func waitForSync() async -> Bool {
+        guard !clientProxy.isRoomListSyncedPublisher.value else { return true }
+        let synced = clientProxy.isRoomListSyncedPublisher
+            .first { $0 }
+            .timeout(syncTimeout, scheduler: DispatchQueue.main)
+        for await _ in synced.values {
+            return true
+        }
+        return false
+    }
+    
+    private func startWrite(_ edit: (inout Value) -> Bool) async -> Result<Write?, ClientProxyError> {
+        while true {
+            if case .failure(let error) = await applyStoredValue() {
+                return .failure(error)
+            }
+            // A write that failed since the read was skipped leaves an older value behind, so the store is read again.
+            if hasSkippedRead, writeTask == nil {
+                continue
+            }
+            
+            var value = subject.value
+            if edit(&value) {
+                return .success(enqueueWrite(value))
+            }
+            // What makes the edit unnecessary is only shown so far, and goes away if its write fails.
+            guard let writeTask else { return .success(nil) }
+            _ = await writeTask.value
+            // That write can have failed because the connection was lost.
+            guard await waitForSync() else { return .failure(.notSynced) }
+        }
+    }
+    
+    private func enqueueWrite(_ value: Value) -> Write {
+        let value = decode(encode(value))
+        latestRequest += 1
+        apply(value)
+        
+        let request = latestRequest
+        let previousWrite = writeTask
+        let task = Write { [weak self] in
+            _ = await previousWrite?.value
+            guard let self else { return .success(()) }
+            return await write(value, request: request)
+        }
+        writeTask = task
+        return task
+    }
+    
     private func write(_ value: Value, request: Int) async -> Result<Void, ClientProxyError> {
         let result = await clientProxy.setAccountData(type: accountDataType, content: encode(value))
         switch result {
         case .success:
+            if recentWrites.isEmpty {
+                otherValues.append(fallbackValue)
+            }
             fallbackValue = value
             hasConfirmedWrite = true
             recentWrites.append(value)
@@ -162,23 +233,30 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         // Edits and refreshes read on their own, so an older read can finish last.
         guard read > latestRead else { return .success(()) }
         latestRead = read
+        if let storedValue, storedValue != subject.value {
+            otherValues.append(storedValue)
+        }
         
         guard writeTask == nil else {
             hasSkippedRead = true
             return .success(())
         }
+        hasSkippedRead = false
         
         if let newestWrite = recentWrites.last {
             // Without a sync since the deadline the store can still be older than these writes.
             let isEchoOverdue = lastSync.map { echoDeadline <= $0 } ?? false
-            if !isEchoOverdue, storedValue == newestWrite {
-                // Undoing an edit writes the original value again, so the echo of the edit itself may still follow.
+            if !isEchoOverdue, storedValue == newestWrite, otherValues.contains(newestWrite) || recentWrites.dropLast().contains(newestWrite) {
+                // Undoing an edit writes an earlier value again, so this may not be the echo yet, and the edit itself may still follow.
                 isNewestWriteEchoed = true
-            } else if isEchoOverdue || (isNewestWriteEchoed && !recentWrites.contains { $0 == storedValue }) {
+            } else if isEchoOverdue || storedValue == newestWrite || (isNewestWriteEchoed && !recentWrites.contains { $0 == storedValue }) {
                 recentWrites = []
             } else {
                 return .success(())
             }
+        }
+        if recentWrites.isEmpty {
+            otherValues = []
         }
         
         if let storedValue {

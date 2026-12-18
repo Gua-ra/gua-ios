@@ -71,7 +71,8 @@ enum ExpressionPanelPreviewFixtures {
                                                  appSettings: appSettings,
                                                  threadRootEventID: nil,
                                                  latestEventID: { nil },
-                                                 mediaProvider: mediaProvider)
+                                                 mediaProvider: mediaProvider,
+                                                 userIndicatorController: UserIndicatorControllerMock())
         if gifContent != .unavailable {
             viewModel.state.gifContent = gifContent
             viewModel.state.gifItems = gifContent == .loaded && withContent ? gifItems : []

@@ -1424,7 +1424,8 @@ extension TimelineViewModel {
                                                                              library: stickersAndGifs.library,
                                                                              packClient: stickersAndGifs.packClient,
                                                                              roomProxy: roomProxy,
-                                                                             mediaProvider: userSession.mediaProvider)
+                                                                             mediaProvider: userSession.mediaProvider,
+                                                                             userIndicatorController: userIndicatorController)
         return true
     }
     
@@ -1452,10 +1453,8 @@ extension TimelineViewModel {
             switch await userSession.stickersAndGifs.library.add(image) {
             case .success:
                 userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaStickerSaved, icon: \.check))
-            case .failure(.limitReached):
-                displayErrorToast(UntranslatedL10n.guaStickerLimitError(StickerLibrary.maxImages))
-            case .failure(.writeFailed):
-                displayErrorToast(L10n.errorUnknown)
+            case .failure(let error):
+                displayErrorToast(error.message)
             }
         }
     }

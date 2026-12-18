@@ -9,6 +9,13 @@ import Foundation
 enum StickerLibraryUpdateError: Error {
     case limitReached
     case writeFailed(ClientProxyError)
+    
+    var message: String {
+        switch self {
+        case .limitReached: UntranslatedL10n.guaStickerLimitError(StickerLibrary.maxImages)
+        case .writeFailed: L10n.errorUnknown
+        }
+    }
 }
 
 final class StickerLibrarySetting {
@@ -21,6 +28,7 @@ final class StickerLibrarySetting {
     init(clientProxy: ClientProxyProtocol,
          cache: AccountDataCacheProtocol,
          echoTimeout: TimeInterval = 30,
+         syncTimeout: DispatchQueue.SchedulerTimeType.Stride = .seconds(10),
          syncThrottle: DispatchQueue.SchedulerTimeType.Stride = .seconds(5)) {
         setting = AccountDataSetting(accountDataType: StickerLibrary.accountDataType,
                                      clientProxy: clientProxy,
@@ -28,6 +36,7 @@ final class StickerLibrarySetting {
                                      decode: StickerLibrary.init(contentJSON:),
                                      encode: \.contentJSON,
                                      echoTimeout: echoTimeout,
+                                     syncTimeout: syncTimeout,
                                      syncThrottle: syncThrottle)
     }
     
@@ -40,16 +49,17 @@ final class StickerLibrarySetting {
     }
     
     func add(_ image: StickerImage, now: Date = .now) async -> Result<StickerPackItem, StickerLibraryUpdateError> {
-        switch await setting.latestValue() {
-        case .success(var library):
+        var item: StickerPackItem?
+        let result = await setting.update { library in
             // The library just read can already hold a sticker the caller still offered to save.
-            if let item = library.images.first(where: { $0.image.url == image.url }) {
-                return .success(item)
-            }
-            guard let item = try? library.add(image, now: Int64(now.timeIntervalSince1970 * 1000)) else {
-                return .failure(.limitReached)
-            }
-            return await write(library).map { item }
+            item = library.images.first { $0.image.url == image.url }
+            guard item == nil else { return false }
+            item = try? library.add(image, now: Int64(now.timeIntervalSince1970 * 1000))
+            return item != nil
+        }
+        switch result {
+        case .success:
+            return item.map(Result.success) ?? .failure(.limitReached)
         case .failure(let error):
             return .failure(.writeFailed(error))
         }
@@ -67,17 +77,11 @@ final class StickerLibrarySetting {
         await update { $0.delete(shortcode: shortcode) }
     }
     
-    private func update(_ change: (inout StickerLibrary) -> Void) async -> Result<Void, StickerLibraryUpdateError> {
-        switch await setting.latestValue() {
-        case .success(var library):
-            change(&library)
-            return await write(library)
-        case .failure(let error):
-            return .failure(.writeFailed(error))
+    private func update(_ change: @escaping (inout StickerLibrary) -> Void) async -> Result<Void, StickerLibraryUpdateError> {
+        await setting.update {
+            change(&$0)
+            return true
         }
-    }
-    
-    private func write(_ library: StickerLibrary) async -> Result<Void, StickerLibraryUpdateError> {
-        await setting.set(library).mapError(StickerLibraryUpdateError.writeFailed)
+        .mapError(StickerLibraryUpdateError.writeFailed)
     }
 }

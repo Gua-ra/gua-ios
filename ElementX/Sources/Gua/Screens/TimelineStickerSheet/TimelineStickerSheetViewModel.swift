@@ -11,6 +11,7 @@ typealias TimelineStickerSheetViewModelType = StateStoreViewModelV2<TimelineStic
 
 final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Identifiable {
     private let library: StickerLibrarySetting
+    private let userIndicatorController: UserIndicatorControllerProtocol
     
     let id = UUID()
     
@@ -18,8 +19,10 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
          library: StickerLibrarySetting,
          packClient: StickerPackClientProtocol,
          roomProxy: JoinedRoomProxyProtocol,
-         mediaProvider: MediaProviderProtocol?) {
+         mediaProvider: MediaProviderProtocol?,
+         userIndicatorController: UserIndicatorControllerProtocol) {
         self.library = library
+        self.userIndicatorController = userIndicatorController
         super.init(initialViewState: TimelineStickerSheetViewState(image: image), mediaProvider: mediaProvider)
         
         library.libraryPublisher
@@ -58,7 +61,7 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
         case .save:
             Task {
                 if case .failure(let error) = await library.add(state.image) {
-                    showAlert(for: error)
+                    show(error)
                 }
             }
         case .toggleFavourite:
@@ -69,19 +72,15 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
                     await library.favourite(state.image)
                 }
                 if case .failure(let error) = result {
-                    showAlert(for: error)
+                    show(error)
                 }
             }
         }
     }
     
-    private func showAlert(for error: StickerLibraryUpdateError) {
-        state.bindings.alertInfo = switch error {
-        case .limitReached:
-            AlertInfo(id: .limitReached, title: UntranslatedL10n.guaStickerLimitError(StickerLibrary.maxImages))
-        case .writeFailed:
-            AlertInfo(id: .updateFailed, title: L10n.errorUnknown)
-        }
+    /// Not an alert of the sheet, which can be closed while the edit waits for a sync.
+    private func show(_ error: StickerLibraryUpdateError) {
+        userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: error.message, icon: \.close))
     }
 }
 

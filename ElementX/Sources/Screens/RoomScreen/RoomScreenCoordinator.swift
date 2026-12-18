@@ -108,7 +108,8 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
         self.composerViewModel = composerViewModel
         expressionPanelViewModel = ExpressionPanelViewModel.makeIfEnabled(userSession: parameters.userSession,
                                                                           roomProxy: parameters.roomProxy,
-                                                                          timelineController: parameters.timelineController)
+                                                                          timelineController: parameters.timelineController,
+                                                                          userIndicatorController: parameters.userIndicatorController)
     }
     
     // MARK: - Public

@@ -101,8 +101,6 @@ struct GifPreview: Identifiable {
 enum ExpressionPanelAlert: Hashable {
     case stickerSendFailed
     case deleteSticker
-    case limitReached
-    case updateFailed
     case gifSendFailed
 }
 
