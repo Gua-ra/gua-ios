@@ -16,20 +16,19 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case ipe
     case rainOnGlass = "rain-on-glass"
     case pantanal
-    case currentsLive = "currents-live"
+    case glacierLake = "glacier-lake"
     case boreal
     case lagoon
     case seaSparks = "sea-sparks"
+    case moonTide = "moon-tide"
     case tropicDusk = "tropic-dusk"
     case duneLagoons = "dune-lagoons"
     case palmCoast = "palm-coast"
     case highlandMist = "highland-mist"
-    case glacierLake = "glacier-lake"
     case canolaSky = "canola-sky"
     case harbourFog = "harbour-fog"
     case canyonGlow = "canyon-glow"
     case polarIce = "polar-ice"
-    case moonTide = "moon-tide"
     case guara
     case photoLencoisLagoon = "photo-lencois-lagoon"
     case photoGrutaAzul = "photo-gruta-azul"
@@ -42,7 +41,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case photoPeytoLake = "photo-peyto-lake"
     case photoLoneCanoe = "photo-lone-canoe"
     case photoJasperAurora = "photo-jasper-aurora"
-    case photoNunavikAurora = "photo-nunavik-aurora"
     case photoLacDelage = "photo-lac-delage"
     case photoQuebecIce = "photo-quebec-ice"
     case photoQuebecLeaves = "photo-quebec-leaves"
@@ -110,7 +108,9 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         "photo-yukon-sun": .photoYukonTrail,
         "photo-yukon-forest": .photoYukonTrail,
         "photo-yukon-sled": .photoYukonTrail,
-        "photo-yukon-sled-2": .photoYukonTrail
+        "photo-yukon-sled-2": .photoYukonTrail,
+        "photo-nunavik-aurora": .photoJasperAurora,
+        "currents-live": .currents
     ]
     
     static let folder = "Wallpapers"
@@ -149,10 +149,10 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     
     var section: Section {
         switch self {
-        case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .currentsLive, .boreal, .lagoon, .seaSparks, .tropicDusk: .live
-        case .duneLagoons, .palmCoast, .highlandMist, .glacierLake, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .moonTide, .guara: .nature
+        case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .glacierLake, .boreal, .lagoon, .seaSparks, .moonTide, .tropicDusk: .live
+        case .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara: .nature
         case .photoLencoisLagoon, .photoGrutaAzul, .photoIpe, .photoAraucaria, .photoManedWolf, .photoManedWolfStanding, .photoManedWolfSmiling,
-             .photoYukonTrail, .photoPeytoLake, .photoLoneCanoe, .photoJasperAurora, .photoNunavikAurora, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves: .photos
+             .photoYukonTrail, .photoPeytoLake, .photoLoneCanoe, .photoJasperAurora, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves: .photos
         case .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada: .patterns
         case .paper, .paperCut: .minimal
         }
@@ -180,7 +180,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .ipe: UntranslatedL10n.guaChatThemeArtIpe
         case .rainOnGlass: UntranslatedL10n.guaChatThemeArtRainOnGlass
         case .pantanal: UntranslatedL10n.guaChatThemeArtPantanal
-        case .currentsLive: UntranslatedL10n.guaChatThemeArtCurrentsLive
         case .boreal: UntranslatedL10n.guaChatThemeArtBoreal
         case .lagoon: UntranslatedL10n.guaChatThemeArtLagoon
         case .seaSparks: UntranslatedL10n.guaChatThemeArtSeaSparks
@@ -206,7 +205,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .photoPeytoLake: UntranslatedL10n.guaChatThemeArtPhotoPeytoLake
         case .photoLoneCanoe: UntranslatedL10n.guaChatThemeArtPhotoLoneCanoe
         case .photoJasperAurora: UntranslatedL10n.guaChatThemeArtPhotoJasperAurora
-        case .photoNunavikAurora: UntranslatedL10n.guaChatThemeArtPhotoNunavikAurora
         case .photoLacDelage: UntranslatedL10n.guaChatThemeArtPhotoLacDelage
         case .photoQuebecIce: UntranslatedL10n.guaChatThemeArtPhotoQuebecIce
         case .photoQuebecLeaves: UntranslatedL10n.guaChatThemeArtPhotoQuebecLeaves
@@ -230,7 +228,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .ipe: ChatBubblePair(.pink, dark: .yellow)
         case .rainOnGlass: ChatBubblePair(.green, dark: .blue)
         case .pantanal: ChatBubblePair(.green)
-        case .currentsLive: ChatBubblePair(.purple)
         case .boreal: ChatBubblePair(.blue, dark: .green)
         case .lagoon, .seaSparks: ChatBubblePair(.blue, dark: .teal)
         case .tropicDusk: ChatBubblePair(.pink, dark: .orange)
@@ -255,7 +252,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .photoPeytoLake: ChatBubblePair(.teal, dark: .blue)
         case .photoLoneCanoe: ChatBubblePair(.orange, dark: .purple)
         case .photoJasperAurora: ChatBubblePair(.green, dark: .teal)
-        case .photoNunavikAurora: ChatBubblePair(.purple, dark: .pink)
         case .photoLacDelage: ChatBubblePair(.blue)
         case .photoQuebecIce: ChatBubblePair(.green, dark: .teal)
         case .photoQuebecLeaves: ChatBubblePair(.teal, dark: .graphite)
@@ -297,12 +293,11 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .photoPeytoLake: UnitPoint(x: 0.4, y: 0.6)
         case .photoLoneCanoe: UnitPoint(x: 0.48, y: 0.62)
         case .photoJasperAurora: UnitPoint(x: 0.5, y: 0.55)
-        case .photoNunavikAurora: UnitPoint(x: 0.5, y: 0.4)
         case .photoLacDelage: UnitPoint(x: 0.5, y: 0.35)
         case .photoQuebecIce: UnitPoint(x: 0.47, y: 0.7)
         case .photoQuebecLeaves: UnitPoint(x: 0.5, y: 0.5)
         case .paperCut: UnitPoint(x: 1, y: 0)
-        case .moltenPearl, .silk, .currentsLive, .lagoon, .currents, .azulejo, .calcadao, .doodlesBrasil, .doodlesCanada, .paper: .center
+        case .moltenPearl, .silk, .lagoon, .currents, .azulejo, .calcadao, .doodlesBrasil, .doodlesCanada, .paper: .center
         }
     }
     
@@ -314,7 +309,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .silk, .pantanal, .lagoon, .duneLagoons, .highlandMist, .guara, .doodlesBrasil: .mint
         case .ipe, .tropicDusk: .sunset
         case .rainOnGlass, .seaSparks: .aurora
-        case .currentsLive, .currents: .lavender
+        case .currents: .lavender
         case .palmCoast, .glacierLake, .harbourFog, .moonTide: .ocean
         case .canolaSky, .canyonGlow, .calcadao, .knit, .doodlesCanada, .paper, .paperCut: .sand
         case .polarIce: .night
@@ -322,7 +317,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .photoLencoisLagoon, .photoGrutaAzul, .photoAraucaria, .photoYukonTrail, .photoJasperAurora: .sky
         case .photoIpe: .graphite
         case .photoManedWolf, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves: .sand
-        case .photoManedWolfStanding, .photoManedWolfSmiling, .photoNunavikAurora: .mint
+        case .photoManedWolfStanding, .photoManedWolfSmiling: .mint
         case .photoPeytoLake, .photoLoneCanoe: .ocean
         }
     }
@@ -332,13 +327,14 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         switch self {
         case .glassDrops, .silk, .seaSparks: 0
         case .glassDropsBlue: 14
-        case .moltenPearl, .ipe, .pantanal, .currentsLive, .tropicDusk: 24
+        case .moltenPearl, .ipe, .pantanal, .glacierLake, .tropicDusk: 24
+        case .moonTide: 31
         case .lagoon: 36
         case .rainOnGlass: 48
         case .boreal: 151
-        case .duneLagoons, .palmCoast, .highlandMist, .glacierLake, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .moonTide, .guara,
+        case .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara,
              .photoLencoisLagoon, .photoGrutaAzul, .photoIpe, .photoAraucaria, .photoManedWolf, .photoManedWolfStanding, .photoManedWolfSmiling,
-             .photoYukonTrail, .photoPeytoLake, .photoLoneCanoe, .photoJasperAurora, .photoNunavikAurora, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves,
+             .photoYukonTrail, .photoPeytoLake, .photoLoneCanoe, .photoJasperAurora, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves,
              .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada, .paper, .paperCut: nil
         }
     }
@@ -370,16 +366,14 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
             Credit(author: "Braxton Stuntz", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:The_Lone_Canoe_(Unsplash).jpg")
         case .photoJasperAurora:
             Credit(author: "Priscilla Du Preez", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Northern_lights_over_a_lake_(Unsplash).jpg")
-        case .photoNunavikAurora:
-            Credit(author: "Nicolas M. Perrault", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Aurora_Borealis_in_Kangiqsualujjaq.tif")
         case .photoLacDelage:
             Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg")
         case .photoQuebecIce:
             Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg")
         case .photoQuebecLeaves:
             Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg")
-        case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .currentsLive, .boreal, .lagoon, .seaSparks, .tropicDusk,
-             .duneLagoons, .palmCoast, .highlandMist, .glacierLake, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .moonTide, .guara,
+        case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .glacierLake, .boreal, .lagoon, .seaSparks, .moonTide, .tropicDusk,
+             .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara,
              .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada, .paper, .paperCut:
             nil
         }
@@ -411,7 +405,10 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     
     /// Whether the shader moves a painted picture instead of drawing everything itself.
     var hasPlate: Bool {
-        false
+        switch self {
+        case .pantanal, .glacierLake, .moonTide: true
+        default: false
+        }
     }
     
     var plateFileNames: (light: String, dark: String)? {

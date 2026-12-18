@@ -861,6 +861,29 @@ final class ChatThemeScreenViewModelTests {
         #expect(!context.viewState.sections.flatMap(\.themes).contains(where: context.viewState.isSelected))
     }
     
+    @Test(arguments: ChatArtwork.aliases.keys.sorted() + ["river-bends"], [ChatThemeScreenViewState.Mode.chat, .defaultTheme])
+    func aRetiredIDOpensAsWhatReplacedItAndABubbleChangeKeepsIt(id: String, mode: ChatThemeScreenViewState.Mode) async throws {
+        let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+        func content(bubble: String) -> String {
+            #"{"art":"\#(id)","bubble":"\#(bubble)","fallback_preset":"mint","kind":"art","v":1}"#
+        }
+        setUpViewModel(mode: mode, roomContent: mode == .chat ? content(bubble: "teal") : nil,
+                       defaultContent: mode == .defaultTheme ? content(bubble: "teal") : nil, sessionDirectory: sessionDirectory)
+        let wallpaper: ChatBackground = ChatArtwork.aliases[id].map { .art($0) } ?? .preset(.mint)
+        #expect(context.viewState.baseTheme == ChatTheme(wallpaper: wallpaper, bubble: .teal))
+        
+        context.send(viewAction: .presentBubblePicker)
+        context.send(viewAction: .chooseBubble(.green))
+        let closed = deferFulfillment(context.observe(\.viewState.bindings.bubbleChoice)) { $0 == nil }
+        context.send(viewAction: .setBubble)
+        try await closed.fulfill()
+        
+        let sent = mode == .chat ? roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content : clientProxy.setAccountDataTypeContentReceivedArguments?.content
+        #expect(sent == content(bubble: "green"))
+        #expect(context.viewState.baseTheme == ChatTheme(wallpaper: wallpaper, bubble: .green))
+    }
+    
     @Test
     func aChatFollowingADefaultWithARetiredArtworkCopiesItsID() async throws {
         let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)

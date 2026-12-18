@@ -1638,6 +1638,40 @@
       }
     },
     {
+      "name": "retired artwork photo-nunavik-aurora shows photo-jasper-aurora with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-nunavik-aurora",
+        "bubble": "teal",
+        "bubble_dark": "purple",
+        "fallback_preset": "mint"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-jasper-aurora",
+        "bubble": "teal",
+        "bubble_dark": "purple"
+      }
+    },
+    {
+      "name": "retired artwork currents-live shows currents with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "currents-live",
+        "bubble": "teal",
+        "bubble_dark": "blue",
+        "fallback_preset": "lavender"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "currents",
+        "bubble": "teal",
+        "bubble_dark": "blue"
+      }
+    },
+    {
       "name": "removed artwork river-bends uses its fallback and keeps both bubbles",
       "content": {
         "v": 1,

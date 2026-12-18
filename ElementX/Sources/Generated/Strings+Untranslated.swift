@@ -88,8 +88,6 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeArtCanyonGlow: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_canyon_glow") }
   /// Currents
   internal static var guaChatThemeArtCurrents: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_currents") }
-  /// Currents Live
-  internal static var guaChatThemeArtCurrentsLive: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_currents_live") }
   /// Brasil
   internal static var guaChatThemeArtDoodlesBrasil: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_doodles_brasil") }
   /// Canada
@@ -146,8 +144,6 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeArtPhotoManedWolfSmiling: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_maned_wolf_smiling") }
   /// Maned Wolf
   internal static var guaChatThemeArtPhotoManedWolfStanding: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_maned_wolf_standing") }
-  /// Nunavik Aurora
-  internal static var guaChatThemeArtPhotoNunavikAurora: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_nunavik_aurora") }
   /// Peyto Lake
   internal static var guaChatThemeArtPhotoPeytoLake: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_photo_peyto_lake") }
   /// Cedar Ice
