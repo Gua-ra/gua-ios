@@ -120,6 +120,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         setupSubscriptions()
         setupDirectRoomSubscriptionsIfNeeded()
         setupChatBackgroundSubscriptionsIfNeeded()
+        setupStickerSubscription()
         
         state.audioPlayerStateProvider = { [weak self] itemID -> AudioPlayerState? in
             guard let self else {
@@ -162,6 +163,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         case .itemDisappeared(let id):
             Task { await timelineController.processItemDisappearance(id) }
         case .mediaTapped(let id):
+            guard !presentStickerSheet(for: id) else { return }
             Task { await handleMediaTapped(with: id) }
         case .galleryItemTapped(let galleryItemID):
             Task { await handleMediaTapped(with: galleryItemID.timelineItemID, galleryIndex: galleryItemID.mediaIndex) }
@@ -201,6 +203,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             timelineInteractionHandler.displayTimelineItemActionMenu(for: itemID, presentation: presentation)
         case .handleTimelineItemMenuAction(let itemID, .forward) where state.canSelectMessages:
             startSelection(itemID: itemID)
+        case .handleTimelineItemMenuAction(let itemID, .saveSticker): saveSticker(itemID: itemID)
         case .handleTimelineItemMenuAction(let itemID, let action):
             timelineInteractionHandler.handleTimelineItemMenuAction(action, itemID: itemID)
         case .redactConfirmed(let itemID, let reason):
@@ -282,6 +285,8 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             Task {
                 await roomProxy.sendTypingNotification(isTyping: !isEmpty)
             }
+        case .sendStickerGlyphs, .sendPastedSticker:
+            break
         }
     }
     
@@ -1393,4 +1398,64 @@ extension EnvironmentValues {
 
 private enum SlashCommand: String, CaseIterable {
     case join = "/join "
+}
+
+extension TimelineViewModel {
+    /// GUA FORK: stickers open their own sheet instead of the media viewer.
+    private func presentStickerSheet(for itemID: TimelineItemIdentifier) -> Bool {
+        guard let item = timelineController.timelineItems.firstUsingStableID(itemID) as? StickerRoomTimelineItem else {
+            return false
+        }
+        
+        // The Show button sends the same action, and VoiceOver can activate the sticker without touching that button.
+        guard !state.isStickerHidden(item) else {
+            if let eventID = item.id.eventID {
+                state.revealedStickerEventIDs.insert(eventID)
+            }
+            return true
+        }
+        
+        guard userSettings.app.guaStickersAndGifsEnabled, let image = TimelineStickerSheetViewModel.image(for: item) else {
+            return false
+        }
+        
+        let stickersAndGifs = userSession.stickersAndGifs
+        state.bindings.stickerSheetViewModel = TimelineStickerSheetViewModel(image: image,
+                                                                             library: stickersAndGifs.library,
+                                                                             packClient: stickersAndGifs.packClient,
+                                                                             roomProxy: roomProxy,
+                                                                             mediaProvider: userSession.mediaProvider,
+                                                                             userIndicatorController: userIndicatorController)
+        return true
+    }
+    
+    private func setupStickerSubscription() {
+        userSettings.app.guaStickersAndGifsEnabledPublisher
+            .map { [library = userSession.stickersAndGifs.library] isEnabled -> AnyPublisher<Set<String>?, Never> in
+                guard isEnabled else { return Just(nil).eraseToAnyPublisher() }
+                return library.libraryPublisher
+                    .map { Set($0.images.map(\.image.url)) }
+                    .eraseToAnyPublisher()
+            }
+            .switchToLatest()
+            .removeDuplicates()
+            .weakAssign(to: \.state.savedStickerURLs, on: self)
+            .store(in: &cancellables)
+    }
+    
+    private func saveSticker(itemID: TimelineItemIdentifier) {
+        guard let item = timelineController.timelineItems.firstUsingStableID(itemID),
+              let image = state.savableSticker(for: item) else {
+            return
+        }
+        
+        Task {
+            switch await userSession.stickersAndGifs.library.add(image) {
+            case .success:
+                userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaStickerSaved, icon: \.check))
+            case .failure(let error):
+                displayErrorToast(error.message)
+            }
+        }
+    }
 }
