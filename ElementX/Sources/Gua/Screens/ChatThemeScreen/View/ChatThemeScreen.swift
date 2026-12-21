@@ -50,7 +50,7 @@ struct ChatThemeScreen: View {
                     .alignmentGuide(.listRowSeparatorLeading) { [inset = ListRowPadding.horizontal] _ in inset }
                 })
                 
-                ChatPhotoPickerRow(context: context, caption: viewState.screenPhotoCaption)
+                ChatPhotoPickerRow(context: context, caption: viewState.choosePhotoCaption)
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(viewState.note)

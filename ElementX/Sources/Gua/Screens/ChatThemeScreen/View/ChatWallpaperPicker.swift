@@ -23,7 +23,7 @@ struct ChatWallpaperPicker: View {
         ElementNavigationStack {
             Form {
                 Section {
-                    ChatPhotoPickerRow(context: context, caption: viewState.photoCaption)
+                    ChatPhotoPickerRow(context: context, caption: viewState.choosePhotoCaption)
                     
                     ListRow(label: .default(title: UntranslatedL10n.guaChatThemeNoWallpaper, icon: \.block),
                             kind: .selection(isSelected: viewState.baseTheme.wallpaper.isNone) {

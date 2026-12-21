@@ -116,7 +116,14 @@ final class LiveThumbnailUIView: UIView {
     
     override func layoutSubviews() {
         super.layoutSubviews()
-        let layout = LiveWallpaperLayout(artwork: artwork, viewSize: bounds.size, displayScale: traitCollection.displayScale)
+        updateLayout()
+    }
+    
+    func updateLayout() {
+        let layout = LiveWallpaperLayout(artwork: artwork,
+                                         viewSize: bounds.size,
+                                         displayScale: traitCollection.displayScale,
+                                         resolution: thumbnails.conditions.thumbnailQuality.resolution)
         guard layout != self.layout else { return }
         self.layout = layout
         if !isStopped {
@@ -125,6 +132,8 @@ final class LiveThumbnailUIView: UIView {
     }
     
     func start() {
+        // The resolution may have dropped while the tile was in no window.
+        updateLayout()
         guard let layout else { return }
         drawsDark = isDark
         prepare(for: layout)

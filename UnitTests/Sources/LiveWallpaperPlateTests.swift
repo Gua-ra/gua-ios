@@ -196,6 +196,21 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
+    func theChatFadesThroughTheStillWhereItsTimeRestarts() async throws {
+        let parallax = WallpaperParallax()
+        let chat = try showChat(parallax: parallax)
+        let metalView = try #require(chat.subviews.first)
+        chat.clock = LiveWallpaperClock(stillTime: LiveWallpaperClock.period - 0.9)
+        parallax.apply(SIMD2(0.5, -0.5), movesStill: false)
+        try await decoder.finish(0)
+        
+        try await waitUntil { chat.hasDrawnFrame && metalView.alpha < 1 }
+        try await waitUntil { parallax.tilt == SIMD2(0.5, -0.5) }
+        try await waitUntil { metalView.alpha == 1 }
+        #expect(chat.clock.time(at: CACurrentMediaTime()) < 60)
+    }
+    
+    @Test
     func theChatShowsTheStillWhenAPlateFailsAfterTheFirstFrame() async throws {
         let chat = try showChat()
         try await decoder.finish(0)
@@ -220,7 +235,7 @@ final class LiveWallpaperPlateTests {
         try show(tile, size: CGSize(width: 84, height: 149))
         
         try await waitUntil { decoder.requests.count == 1 }
-        let layout = LiveWallpaperLayout(artwork: .silk, viewSize: tile.bounds.size, displayScale: tile.traitCollection.displayScale)
+        let layout = LiveWallpaperLayout(artwork: .silk, viewSize: tile.bounds.size, displayScale: tile.traitCollection.displayScale, resolution: 1)
         #expect(decoder.requests[0].maxPixelSize == Int(layout.drawableSize.height))
         try await Task.sleep(for: .milliseconds(200))
         #expect(tile.isStarting && tile.surface?.alpha == 0)

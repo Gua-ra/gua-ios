@@ -98,6 +98,8 @@ final class LiveThumbnails {
     @ObservationIgnored private var watchdog = WallpaperFrameWatchdog(limit: WallpaperFrameWatchdog.thumbnailLimit)
     /// Bumped on every pause, so ticks drawn before it never reach the watchdog.
     @ObservationIgnored private var watchdogRun = 0
+    /// What the tiles are laid out for. Another screen's tiles can lower the shared one.
+    @ObservationIgnored private var quality: LiveThumbnailQuality
     
     private var hasDrawableTile: Bool {
         guard let first = tiles.first, motion(isCovered: first.isUnderAnotherScreen) == .animating else { return false }
@@ -107,6 +109,7 @@ final class LiveThumbnails {
     init(isEnabled: Bool = ChatLiveWallpaperView.isEnabled, conditions: LiveWallpaperConditions = .shared) {
         self.isEnabled = isEnabled
         self.conditions = conditions
+        quality = conditions.thumbnailQuality
         
         // Locking the screen, the app switcher and Control Center all deactivate the scene.
         NotificationCenter.default.publisher(for: UIScene.didActivateNotification)
@@ -154,6 +157,9 @@ final class LiveThumbnails {
             pause(tiles, at: lastTick)
         }
         lastTick = now
+        if quality != conditions.thumbnailQuality {
+            updateQuality()
+        }
         
         guard let first = tiles.first, motion(isCovered: first.isUnderAnotherScreen) == .animating else {
             pause(tiles, at: now)
@@ -193,9 +199,18 @@ final class LiveThumbnails {
     }
     
     func recordTick(gpuTime: TimeInterval, endingAt end: TimeInterval) {
+        // Frames drawn before a drop, also one that another screen's tiles caused, say nothing about the lower resolution.
+        guard quality == conditions.thumbnailQuality else { return }
         if watchdog.recordFrame(duration: gpuTime, endingAt: end) {
             conditions.reportSlowThumbnails()
         }
+    }
+    
+    private func updateQuality() {
+        quality = conditions.thumbnailQuality
+        tiles.forEach { $0.updateLayout() }
+        watchdog = WallpaperFrameWatchdog(limit: WallpaperFrameWatchdog.thumbnailLimit)
+        watchdogRun += 1
     }
     
     @objc private func linkDidFire() {

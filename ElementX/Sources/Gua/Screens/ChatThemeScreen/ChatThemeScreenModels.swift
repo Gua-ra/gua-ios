@@ -116,8 +116,8 @@ struct ChatThemeScreenViewState: BindableState {
         mode == .chat ? UntranslatedL10n.guaChatThemePhotoCaptionChat : UntranslatedL10n.guaChatThemePhotoCaptionDefault
     }
     
-    /// Nil while the note about an uploaded photo shows, which the caption would contradict.
-    var screenPhotoCaption: String? {
+    /// For Choose a photo. Nil while the default is an uploaded photo, which the caption would contradict.
+    var choosePhotoCaption: String? {
         uploadedPhotoNote == nil ? photoCaption : nil
     }
     
