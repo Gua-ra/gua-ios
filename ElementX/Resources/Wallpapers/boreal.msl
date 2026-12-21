@@ -303,14 +303,14 @@ struct GuaLabShader {
         vec3 col;
         if(dk) col=mix(mix(vec3(0.0549,0.1529,0.2000),vec3(0.0235,0.0627,0.1412),smoothstep(0.0,0.25,s)),vec3(0.0196,0.0392,0.1098),smoothstep(0.25,0.6,s));
         else {
-          col=mix(vec3(0.9686,0.9373,0.9176),vec3(0.9176,0.9451,0.9686),smoothstep(0.0,0.75,s));
-          col=mix(col,vec3(0.8627,0.9059,0.9451),smoothstep(0.55,1.0,s)*0.6);
+          col=mix(vec3(0.9922,0.8863,0.8863),vec3(0.8314,0.9098,0.9686),smoothstep(0.0,0.75,s));
+          col=mix(col,vec3(0.7686,0.8667,0.9451),smoothstep(0.55,1.0,s)*0.6);
           vec2 sv=q-vec2(asp*0.74,0.80);
           col=mix(col,vec3(1.0000,0.9725,0.9333),exp(-dot(sv,sv)*14.0)*0.75);
           col=mix(col,vec3(1.0000,0.9922,0.9725),smoothstep(0.034,0.028,length(sv))*0.9);
           // Far hills in winter haze.
           float fh=hz+0.055+0.025*sin(q.x*5.0+1.3)+0.012*sin(q.x*13.0+0.4);
-          col=mix(col,vec3(0.8392,0.8784,0.9176),smoothstep(fh+0.002,fh-0.002,q.y)*0.8);
+          col=mix(col,vec3(0.7922,0.8510,0.9059),smoothstep(fh+0.002,fh-0.002,q.y)*0.8);
         }
         if(dk){
           // One 2 pi cycle per 1800 s.
