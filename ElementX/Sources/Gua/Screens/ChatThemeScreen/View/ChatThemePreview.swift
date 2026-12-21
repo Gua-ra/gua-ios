@@ -99,8 +99,7 @@ struct ChatThemePreviewControls<Extra: View>: View {
                 .pickerStyle(.segmented)
                 
                 if let onPreviewSend {
-                    SendButton(action: onPreviewSend)
-                        .accessibilityLabel(UntranslatedL10n.guaChatBackgroundPreviewSendA11y)
+                    ChatWallpaperEffectButton(action: onPreviewSend)
                 }
             }
             
@@ -112,6 +111,22 @@ struct ChatThemePreviewControls<Extra: View>: View {
         }
         .padding(16)
         .background(Color.compound.bgCanvasDefault.ignoresSafeArea())
+    }
+}
+
+/// Plays the effect a live wallpaper shows when a message is sent. Sized like the composer's send button.
+private struct ChatWallpaperEffectButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            CompoundIcon(\.playSolid, size: .medium, relativeTo: .compound.headingLG)
+                .foregroundStyle(.compound.iconPrimary)
+                .scaledPadding(Compound.supportsGlass ? 10 : 6, relativeTo: .compound.headingLG)
+                .background(.compound.bgSubtleSecondary, in: .circle)
+        }
+        .accessibilityLabel(UntranslatedL10n.guaChatBackgroundPreviewSendA11y)
+        .accessibilityHint(UntranslatedL10n.guaChatBackgroundPreviewSendHint)
     }
 }
 

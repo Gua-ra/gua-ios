@@ -261,7 +261,7 @@ final class ChatThemeCodecTests {
             }
         }
         #expect(ChatThemeGallerySection.all.map(\.id) == [.featured, .live, .nature, .photos, .patterns, .minimal, .gradients])
-        #expect(try sections == [["silk+teal", "glacier-lake+teal", "glass-drops+purple/pink", "currents+purple", "palm-coast+orange/blue", "ipe+pink/yellow", "azulejo+blue", "paper+green"],
+        #expect(try sections == [["glacier-lake+teal", "highland-mist+blue/green", "guara+green"],
                                  Self.manifestTiles(in: "live"),
                                  Self.manifestTiles(in: "nature"),
                                  Self.manifestTiles(in: "photos"),

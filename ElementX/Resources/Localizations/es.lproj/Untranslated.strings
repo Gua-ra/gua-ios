@@ -121,7 +121,8 @@
 "gua_chat_background_error_generic" = "No se pudo cambiar el fondo. Inténtalo de nuevo.";
 "gua_chat_background_error_too_large" = "Esta foto es demasiado grande. Elige otra.";
 "gua_chat_background_preview_a11y" = "Vista previa del fondo";
-"gua_chat_background_preview_send_a11y" = "Ver el efecto de envío";
+"gua_chat_background_preview_send_a11y" = "Reproducir el efecto del fondo de pantalla";
+"gua_chat_background_preview_send_hint" = "Muestra cómo reacciona el fondo de pantalla cuando envías un mensaje.";
 "gua_chat_background_sample_incoming" = "¿Qué tal se ve?";
 "gua_chat_background_sample_outgoing" = "¡Se ve genial!";
 "gua_chat_background_sample_today" = "Hoy";
@@ -141,7 +142,7 @@
 "gua_chat_theme_section_minimal" = "Minimalistas";
 "gua_chat_theme_section_gradients" = "Degradados";
 "gua_chat_theme_classic" = "Clásico";
-"gua_chat_theme_default_note" = "Define el aspecto predeterminado de tus chats. Puedes personalizar cada chat por separado.";
+"gua_chat_theme_default_note" = "Elige un tema predeterminado para tus chats. Puedes cambiarlo en cualquier chat.";
 "gua_chat_theme_default_photo_uploaded_note" = "Una versión anterior subió esta foto a tu servidor. Cambiar tu fondo predeterminado no la quita del servidor.";
 "gua_chat_theme_shared_note" = "Todos en el chat ven este tema.";
 "gua_chat_theme_action_set_theme" = "Establecer tema";
@@ -149,7 +150,7 @@
 "gua_chat_theme_action_set" = "Establecer";
 "gua_chat_theme_progress" = "Estableciendo tema…";
 "gua_chat_theme_choose_photo" = "Elegir una foto";
-"gua_chat_theme_photo_caption_default" = "Tu foto se queda en este dispositivo.";
+"gua_chat_theme_photo_caption_default" = "Este fondo de pantalla solo se ve en este dispositivo.";
 "gua_chat_theme_photo_caption_chat" = "Comparte un fondo de pantalla con todos en este chat.";
 "gua_chat_theme_photo_share_title" = "¿Compartir este fondo de pantalla?";
 "gua_chat_theme_photo_share_message" = "Esta foto se compartirá con el chat sin cifrado de extremo a extremo. Cambiar el fondo de pantalla no elimina la foto subida.";
