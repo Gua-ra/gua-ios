@@ -50,7 +50,7 @@ struct ChatThemeScreen: View {
                     .alignmentGuide(.listRowSeparatorLeading) { [inset = ListRowPadding.horizontal] _ in inset }
                 })
                 
-                ChatPhotoPickerRow(context: context, caption: viewState.screenPhotoCaption)
+                ChatPhotoPickerRow(context: context, caption: viewState.choosePhotoCaption)
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(viewState.note)
@@ -61,6 +61,8 @@ struct ChatThemeScreen: View {
                         Text(UntranslatedL10n.guaChatBackgroundRowNoPermission)
                     }
                 }
+                // Inside the footer style, whose own colour would otherwise win.
+                .chatThemeSecondaryText()
                 .compoundListSectionFooter()
             }
             
@@ -152,15 +154,104 @@ struct ChatPhotoPickerRow: View {
     @State private var pickerItem: PhotosPickerItem?
     
     var body: some View {
-        ListRow(label: .default(title: UntranslatedL10n.guaChatThemeChoosePhoto, description: caption, icon: \.image),
-                kind: .navigationLink { isPickerPresented = true })
-            .disabled(!context.viewState.canChange)
-            .photosPicker(isPresented: $isPickerPresented, selection: $pickerItem, matching: .images, preferredItemEncoding: .current)
-            .onChange(of: pickerItem) { _, item in
-                guard let item else { return }
-                pickerItem = nil
-                context.send(viewAction: .photoPicked { try? await item.loadTransferable(type: Data.self) })
+        // Built like Compound's navigation link row, whose label fixes the caption colour.
+        ListRow(kind: .custom {
+            Button {
+                isPickerPresented = true
+            } label: {
+                HStack(spacing: 8) {
+                    ChatPhotoPickerRowLabel(caption: caption)
+                        .frame(maxWidth: .infinity)
+                    
+                    ListRowAccessory.navigationLink
+                }
+                .frame(maxHeight: .infinity)
+                .padding(.trailing, ListRowPadding.horizontal)
+                .accessibilityElement(children: .combine)
             }
+        })
+        .disabled(!context.viewState.canChange)
+        .photosPicker(isPresented: $isPickerPresented, selection: $pickerItem, matching: .images, preferredItemEncoding: .current)
+        .onChange(of: pickerItem) { _, item in
+            guard let item else { return }
+            pickerItem = nil
+            context.send(viewAction: .photoPicked { try? await item.loadTransferable(type: Data.self) })
+        }
+    }
+}
+
+private struct ChatPhotoPickerRowLabel: View {
+    let caption: String?
+    
+    @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric private var iconSize = Compound.supportsGlass ? CompoundIcon.Size.medium.value : 30
+    
+    private var iconColor: Color {
+        if !isEnabled {
+            .compound.iconTertiaryAlpha
+        } else if Compound.supportsGlass {
+            .compound.iconSecondary
+        } else {
+            .compound.iconPrimary
+        }
+    }
+    
+    var body: some View {
+        HStack(alignment: .top, spacing: ListRowPadding.labelIconSpacing) {
+            icon
+            
+            VStack(alignment: .leading, spacing: 2) {
+                Text(UntranslatedL10n.guaChatThemeChoosePhoto)
+                    .font(.compound.bodyLG)
+                    .foregroundStyle(isEnabled ? .compound.textPrimary : .compound.textDisabled)
+                
+                if let caption {
+                    Text(caption)
+                        .font(.compound.bodySM)
+                        .chatThemeSecondaryText()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(.leading, ListRowPadding.horizontal)
+        .padding(.vertical, ListRowPadding.vertical)
+    }
+    
+    private var icon: some View {
+        CompoundIcon(\.image)
+            .foregroundColor(iconColor)
+            .frame(width: iconSize, height: iconSize)
+            .background(Compound.supportsGlass ? .clear : Color.compound._bgSubtleSecondaryAlpha)
+            .clipShape(RoundedRectangle(cornerRadius: Compound.supportsGlass ? 0 : 8))
+            .padding(.vertical, Compound.supportsGlass ? -1 : -4) // Don't allow the background to size the row.
+            .accessibilityHidden(true)
+    }
+}
+
+private struct ChatThemeSecondaryTextModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.isEnabled) private var isEnabled
+    
+    private var color: Color {
+        if !isEnabled {
+            .compound.textDisabled
+        } else if colorScheme == .dark, colorSchemeContrast != .increased {
+            CompoundCoreColorTokens.gray1000
+        } else {
+            .compound.textSecondary
+        }
+    }
+    
+    func body(content: Content) -> some View {
+        content.foregroundStyle(color)
+    }
+}
+
+extension View {
+    /// textSecondary is too dim in dark mode, so it becomes gray1000 there, unless Increase Contrast has already lightened it.
+    func chatThemeSecondaryText() -> some View {
+        modifier(ChatThemeSecondaryTextModifier())
     }
 }
 

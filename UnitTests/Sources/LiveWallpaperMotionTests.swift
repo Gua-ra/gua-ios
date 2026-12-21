@@ -577,6 +577,24 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
+    func theWallpaperFadesThroughTheStillWhereItsTimeWraps() {
+        var clock = LiveWallpaperClock(stillTime: 0)
+        clock.start(at: 0)
+        #expect(clock.restartOpacity(at: 0) == 1)
+        #expect(clock.restartOpacity(at: 1799) == 1)
+        #expect(clock.restartOpacity(at: 1799.75) == 0.25)
+        #expect(clock.restartOpacity(at: 1800) == 0)
+        #expect(clock.restartOpacity(at: 1800.5) == 0.5)
+        #expect(clock.restartOpacity(at: 1801) == 1)
+        #expect(clock.restartOpacity(at: 3599.5) == 0.5)
+        
+        var later = LiveWallpaperClock(stillTime: 48)
+        later.start(at: 0)
+        #expect(later.restartOpacity(at: 0) == 1)
+        #expect(later.restartOpacity(at: 1752) == 0)
+    }
+    
+    @Test
     func pulseFollowsTheLabEnvelope() {
         #expect(LiveWallpaperPulse.value(secondsSinceSend: -0.1) == 0)
         #expect(LiveWallpaperPulse.value(secondsSinceSend: 0) == 0)

@@ -54,9 +54,11 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundPreviewDark: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_dark") }
   /// Light
   internal static var guaChatBackgroundPreviewLight: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_light") }
-  /// Preview the send effect
+  /// Play the wallpaper effect
   internal static var guaChatBackgroundPreviewSendA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_send_a11y") }
-  /// Only admins and moderators can change it
+  /// Shows how the wallpaper reacts when you send a message.
+  internal static var guaChatBackgroundPreviewSendHint: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_send_hint") }
+  /// Only admins and moderators can change it.
   internal static var guaChatBackgroundRowNoPermission: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_row_no_permission") }
   /// How does it look?
   internal static var guaChatBackgroundSampleIncoming: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_sample_incoming") }
@@ -70,7 +72,7 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundValuePhoto: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_value_photo") }
   /// Set
   internal static var guaChatThemeActionSet: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_action_set") }
-  /// Set default
+  /// Set as default
   internal static var guaChatThemeActionSetDefault: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_action_set_default") }
   /// Set theme
   internal static var guaChatThemeActionSetTheme: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_action_set_theme") }
@@ -184,7 +186,7 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeChoosePhoto: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_choose_photo") }
   /// Classic
   internal static var guaChatThemeClassic: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_classic") }
-  /// Set the default look for your chats. You can customize individual chats separately.
+  /// Choose a default theme for your chats. You can change it for any chat.
   internal static var guaChatThemeDefaultNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_note") }
   /// An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.
   internal static var guaChatThemeDefaultPhotoUploadedNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_default_photo_uploaded_note") }
@@ -206,7 +208,7 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemeNoticeRemovedByYou: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_notice_removed_by_you") }
   /// Share a wallpaper with everyone in this chat.
   internal static var guaChatThemePhotoCaptionChat: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_caption_chat") }
-  /// Your photo stays on this device.
+  /// This wallpaper is only visible on this device.
   internal static var guaChatThemePhotoCaptionDefault: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_caption_default") }
   /// Cropped and resized for phones.
   internal static var guaChatThemePhotoChanges: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_changes") }

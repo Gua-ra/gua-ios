@@ -100,10 +100,29 @@ struct ChatPhotoCreditsScreen: View {
             Text(title)
                 .padding(.vertical, 8)
         }
-        .buttonStyle(.compound(.textLink, size: .small))
+        .buttonStyle(ChatPhotoCreditLinkStyle())
         .accessibilityLabel("\(photo), \(title)")
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
+    }
+}
+
+/// The photo credits' link style, shared with Android and the web.
+private struct ChatPhotoCreditLinkStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+    
+    /// Compound's pressed text link.
+    private var pressedOpacity: Double {
+        colorScheme == .light ? 0.3 : 0.6
+    }
+    
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.compound.bodyMD)
+            .underline()
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.compound.textLinkExternal.opacity(configuration.isPressed ? pressedOpacity : 1))
+            .contentShape(Rectangle())
     }
 }
 

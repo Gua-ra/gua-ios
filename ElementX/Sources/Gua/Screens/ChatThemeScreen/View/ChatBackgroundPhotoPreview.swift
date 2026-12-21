@@ -97,7 +97,7 @@ struct ChatBackgroundPhotoPreview: View {
         if let note = context.viewState.photoEditorNote {
             Text(note)
                 .font(.compound.bodySM)
-                .foregroundColor(.compound.textSecondary)
+                .chatThemeSecondaryText()
         }
     }
 }

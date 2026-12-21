@@ -5,6 +5,8 @@
 // Please see LICENSE files in the repository root for full details.
 //
 
+import Combine
+import Metal
 import SwiftUI
 
 extension EnvironmentValues {
@@ -72,22 +74,54 @@ final class LiveThumbnails {
     private static let longestTick: TimeInterval = 0.5
     
     /// Still until the screen reports its own.
-    var policy = WallpaperMotionPolicy(isRendererAvailable: false)
+    var policy = WallpaperMotionPolicy(isRendererAvailable: false) {
+        didSet {
+            if policy != oldValue {
+                resumeLink()
+            }
+        }
+    }
     
     let conditions: LiveWallpaperConditions
     @ObservationIgnored private let isEnabled: Bool
     @ObservationIgnored private var tiles: [LiveThumbnailUIView] = []
+    /// Paused by a tick that finds no tile to draw.
     @ObservationIgnored private(set) var link: CADisplayLink?
+    /// Runs while the link is paused only by what posts no notification: presentations, hidden windows and scrolling.
+    @ObservationIgnored private var drawableTileCheck: Timer?
+    /// Kept from the scene's notifications, which also resume the link.
+    @ObservationIgnored private var isSceneActive = false
+    @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     @ObservationIgnored private var lastTick: TimeInterval?
     @ObservationIgnored private var lastPlacements: [LiveThumbnailPlacement] = []
     @ObservationIgnored private var isDrawing = false
     @ObservationIgnored private var watchdog = WallpaperFrameWatchdog(limit: WallpaperFrameWatchdog.thumbnailLimit)
     /// Bumped on every pause, so ticks drawn before it never reach the watchdog.
     @ObservationIgnored private var watchdogRun = 0
+    /// What the tiles are laid out for. Another screen's tiles can lower the shared one.
+    @ObservationIgnored private var quality: LiveThumbnailQuality
+    
+    private var hasDrawableTile: Bool {
+        guard let first = tiles.first, motion(isCovered: first.isUnderAnotherScreen) == .animating else { return false }
+        return !LiveThumbnailPlacement.animatedIndices(of: tiles.map(\.placement), isRightToLeft: first.isInRightToLeftWindow).isEmpty
+    }
     
     init(isEnabled: Bool = ChatLiveWallpaperView.isEnabled, conditions: LiveWallpaperConditions = .shared) {
         self.isEnabled = isEnabled
         self.conditions = conditions
+        quality = conditions.thumbnailQuality
+        
+        // Locking the screen, the app switcher and Control Center all deactivate the scene.
+        NotificationCenter.default.publisher(for: UIScene.didActivateNotification)
+            .sink { [weak self] notification in
+                self?.sceneDidChange(notification.object, isActive: true)
+            }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)
+            .sink { [weak self] notification in
+                self?.sceneDidChange(notification.object, isActive: false)
+            }
+            .store(in: &cancellables)
     }
     
     /// Ignores what only pauses the tiles. One that isn't on screen gets its view too, which holds nothing until its turn.
@@ -97,7 +131,11 @@ final class LiveThumbnails {
     
     func add(_ tile: LiveThumbnailUIView) {
         tiles.append(tile)
-        guard link == nil else { return }
+        guard link == nil else {
+            resumeLink()
+            return
+        }
+        isSceneActive = tile.isSceneActive
         let link = CADisplayLink(target: self, selector: #selector(linkDidFire))
         let framesPerSecond = Float(Self.framesPerSecond)
         link.preferredFrameRateRange = CAFrameRateRange(minimum: framesPerSecond, maximum: framesPerSecond, preferred: framesPerSecond)
@@ -111,6 +149,7 @@ final class LiveThumbnails {
         // The link keeps this object alive.
         link?.invalidate()
         link = nil
+        stopDrawableTileCheck()
     }
     
     func tick(at now: TimeInterval) {
@@ -118,10 +157,13 @@ final class LiveThumbnails {
             pause(tiles, at: lastTick)
         }
         lastTick = now
+        if quality != conditions.thumbnailQuality {
+            updateQuality()
+        }
         
-        guard let first = tiles.first,
-              policy.including(isInWindow: true, isSceneActive: first.isSceneActive, isCovered: first.isUnderAnotherScreen).motion == .animating else {
+        guard let first = tiles.first, motion(isCovered: first.isUnderAnotherScreen) == .animating else {
             pause(tiles, at: now)
+            pauseLink()
             return
         }
         
@@ -142,6 +184,12 @@ final class LiveThumbnails {
                 tile.pause(at: now)
             }
         }
+        guard !indices.isEmpty else {
+            // Every tile's clock is held already, so the tick that resumes the link skips the gap pause and keeps the watchdog's frames.
+            lastTick = nil
+            pauseLink()
+            return
+        }
         
         let animated = indices.map { tiles[$0] }
         if !isScrolling, !tiles.contains(where: \.isStarting) {
@@ -151,13 +199,70 @@ final class LiveThumbnails {
     }
     
     func recordTick(gpuTime: TimeInterval, endingAt end: TimeInterval) {
+        // Frames drawn before a drop, also one that another screen's tiles caused, say nothing about the lower resolution.
+        guard quality == conditions.thumbnailQuality else { return }
         if watchdog.recordFrame(duration: gpuTime, endingAt: end) {
             conditions.reportSlowThumbnails()
         }
     }
     
+    private func updateQuality() {
+        quality = conditions.thumbnailQuality
+        tiles.forEach { $0.updateLayout() }
+        watchdog = WallpaperFrameWatchdog(limit: WallpaperFrameWatchdog.thumbnailLimit)
+        watchdogRun += 1
+    }
+    
     @objc private func linkDidFire() {
         tick(at: CACurrentMediaTime())
+    }
+    
+    private func motion(isCovered: Bool) -> WallpaperMotionPolicy.Motion {
+        policy.including(isInWindow: true, isSceneActive: isSceneActive, isCovered: isCovered).motion
+    }
+    
+    private func sceneDidChange(_ scene: Any?, isActive: Bool) {
+        guard let scene = scene as? UIScene, scene === tiles.first?.window?.windowScene, isActive != isSceneActive else { return }
+        isSceneActive = isActive
+        resumeLink()
+    }
+    
+    /// The next tick pauses it again if no tile can draw.
+    private func resumeLink() {
+        stopDrawableTileCheck()
+        link?.isPaused = false
+    }
+    
+    private func pauseLink() {
+        guard let link else { return }
+        link.isPaused = true
+        // The policy and the scene resume the link themselves.
+        if motion(isCovered: false) == .animating {
+            startDrawableTileCheck()
+        }
+    }
+    
+    private func startDrawableTileCheck() {
+        guard drawableTileCheck == nil else { return }
+        let timer = Timer(timeInterval: ChatLiveWallpaperUIView.coverCheckInterval, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
+            MainActor.assumeIsolated {
+                if self.hasDrawableTile {
+                    self.resumeLink()
+                }
+            }
+        }
+        // Also while a finger scrolls.
+        RunLoop.main.add(timer, forMode: .common)
+        drawableTileCheck = timer
+    }
+    
+    private func stopDrawableTileCheck() {
+        drawableTileCheck?.invalidate()
+        drawableTileCheck = nil
     }
     
     private func pause(_ tiles: [LiveThumbnailUIView], at time: TimeInterval) {
@@ -168,9 +273,15 @@ final class LiveThumbnails {
     
     /// Skips the tick while the last one is still being drawn, so the main thread never waits for a drawable.
     private func draw(_ tiles: [LiveThumbnailUIView], at now: TimeInterval) {
-        guard !isDrawing, let commandBuffer = LiveWallpaperShader.commandQueue?.makeCommandBuffer() else { return }
-        let surfaces = tiles.compactMap { $0.drawFrame(into: commandBuffer, at: now) }
-        guard !surfaces.isEmpty else { return }
+        guard !isDrawing, let commandQueue = LiveWallpaperShader.commandQueue else { return }
+        var commandBuffer: MTLCommandBuffer?
+        let surfaces = tiles.compactMap { tile in
+            tile.drawFrame(at: now) {
+                commandBuffer = commandBuffer ?? commandQueue.makeCommandBuffer()
+                return commandBuffer
+            }
+        }
+        guard let commandBuffer, !surfaces.isEmpty else { return }
         
         isDrawing = true
         let run = watchdogRun

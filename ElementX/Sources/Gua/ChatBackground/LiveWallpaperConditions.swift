@@ -8,6 +8,19 @@
 import Combine
 import SwiftUI
 
+/// What the device can draw the live tiles at.
+nonisolated enum LiveThumbnailQuality {
+    case full
+    case half
+    /// No tile moves.
+    case still
+    
+    /// The share of the tile's pixels drawn on each side.
+    var resolution: CGFloat {
+        self == .full ? 1 : 0.5
+    }
+}
+
 /// The device-wide inputs to `WallpaperMotionPolicy`.
 @Observable
 final class LiveWallpaperConditions {
@@ -17,8 +30,8 @@ final class LiveWallpaperConditions {
     private(set) var thermalState = ProcessInfo.processInfo.thermalState
     /// Latched by any frame watchdog: every live wallpaper then stays still until the app restarts.
     private(set) var hasSlowFrames = false
-    /// Latched the same way, for the gallery's and the picker's tiles alone.
-    private(set) var hasSlowThumbnails = false
+    /// Steps down the same way, for the gallery's and the picker's tiles alone.
+    private(set) var thumbnailQuality = LiveThumbnailQuality.full
     private(set) var unavailableArtworks: Set<ChatArtwork> = []
     
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -47,9 +60,16 @@ final class LiveWallpaperConditions {
     }
     
     func reportSlowThumbnails() {
-        guard !hasSlowThumbnails else { return }
-        MXLog.info("Live wallpaper thumbnails stay still for this session: frames are too slow.")
-        hasSlowThumbnails = true
+        switch thumbnailQuality {
+        case .full:
+            MXLog.info("Live wallpaper thumbnails draw at half resolution for this session: frames are too slow.")
+            thumbnailQuality = .half
+        case .half:
+            MXLog.info("Live wallpaper thumbnails stay still for this session: frames are too slow.")
+            thumbnailQuality = .still
+        case .still:
+            break
+        }
     }
     
     func reportUnavailable(_ artwork: ChatArtwork) {
@@ -72,6 +92,6 @@ final class LiveWallpaperConditions {
                               reducesMotion: reducesMotion,
                               isLowPowerModeEnabled: isLowPowerModeEnabled,
                               thermalState: thermalState,
-                              hasSlowFrames: hasSlowFrames || hasSlowThumbnails)
+                              hasSlowFrames: hasSlowFrames || thumbnailQuality == .still)
     }
 }

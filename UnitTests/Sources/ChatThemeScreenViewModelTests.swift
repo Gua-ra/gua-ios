@@ -169,7 +169,7 @@ final class ChatThemeScreenViewModelTests {
         setUpViewModel(theme: glassDrops)
         
         let tiles = context.viewState.sections.flatMap(\.themes)
-        #expect(tiles.filter(context.viewState.isSelected).count == 2)
+        #expect(tiles.filter(context.viewState.isSelected).count == 1)
         #expect(try #require(context.viewState.sections.first { $0.id == .live }).themes.contains(glassDrops))
         
         setUpViewModel(theme: ChatTheme(wallpaper: .art(.glassDrops), bubble: .purple))
@@ -180,7 +180,7 @@ final class ChatThemeScreenViewModelTests {
     func choosingAnArtworkTileSavesItsBubblePair() async throws {
         setUpViewModel(theme: ocean)
         
-        let tile = try #require(context.viewState.sections.first { $0.id == .featured }?.themes.first { $0.wallpaper == .art(.glassDrops) })
+        let tile = try #require(context.viewState.sections.first { $0.id == .live }?.themes.first { $0.wallpaper == .art(.glassDrops) })
         #expect(tile == glassDrops)
         context.send(viewAction: .selectTheme(tile))
         
@@ -716,23 +716,23 @@ final class ChatThemeScreenViewModelTests {
     func photoCaptionsAndNotesFollowTheMode() {
         setUpViewModel(theme: ocean, defaultTheme: ChatTheme(wallpaper: .photo(.mock)))
         #expect(context.viewState.photoCaption == UntranslatedL10n.guaChatThemePhotoCaptionChat)
-        #expect(context.viewState.screenPhotoCaption == UntranslatedL10n.guaChatThemePhotoCaptionChat)
+        #expect(context.viewState.choosePhotoCaption == UntranslatedL10n.guaChatThemePhotoCaptionChat)
         #expect(context.viewState.photoEditorNote == nil)
         #expect(context.viewState.uploadedPhotoNote == nil)
         
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         #expect(context.viewState.photoCaption == UntranslatedL10n.guaChatThemePhotoCaptionDefault)
-        #expect(context.viewState.screenPhotoCaption == UntranslatedL10n.guaChatThemePhotoCaptionDefault)
+        #expect(context.viewState.choosePhotoCaption == UntranslatedL10n.guaChatThemePhotoCaptionDefault)
         #expect(context.viewState.photoEditorNote == UntranslatedL10n.guaChatThemePhotoCaptionDefault)
         #expect(context.viewState.uploadedPhotoNote == nil)
     }
     
     @Test
-    func anUploadedDefaultPhotoDropsOnlyTheScreensCaption() {
+    func anUploadedDefaultPhotoDropsTheCaptionOfChooseAPhoto() {
         setUpViewModel(mode: .defaultTheme, defaultTheme: ChatTheme(wallpaper: .photo(.mock)))
         
         #expect(context.viewState.uploadedPhotoNote == UntranslatedL10n.guaChatThemeDefaultPhotoUploadedNote)
-        #expect(context.viewState.screenPhotoCaption == nil)
+        #expect(context.viewState.choosePhotoCaption == nil)
         #expect(context.viewState.photoCaption == UntranslatedL10n.guaChatThemePhotoCaptionDefault)
         #expect(context.viewState.photoEditorNote == UntranslatedL10n.guaChatThemePhotoCaptionDefault)
     }

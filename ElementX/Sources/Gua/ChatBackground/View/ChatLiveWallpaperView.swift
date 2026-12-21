@@ -120,7 +120,8 @@ struct LiveWallpaperLayout: Equatable {
     /// The drawable's pixels that can be seen plus one all round, so scaling up never blends in a pixel that was not drawn.
     let scissor: CGRect?
     
-    init(artwork: ChatArtwork, viewSize: CGSize, displayScale: CGFloat, tilts: Bool = false) {
+    /// `resolution` is the share of the display's pixels drawn on each side.
+    init(artwork: ChatArtwork, viewSize: CGSize, displayScale: CGFloat, resolution: CGFloat = 0.5, tilts: Bool = false) {
         self.viewSize = viewSize
         rect = if tilts {
             WallpaperStillLayout(viewSize: viewSize).imageRect(anchor: artwork.anchor, at: .zero)
@@ -131,7 +132,7 @@ struct LiveWallpaperLayout: Equatable {
         let visibleArea = viewSize.width * viewSize.height
         let rectArea = rect.width * rect.height
         let cap = rectArea > 0 ? min(1, (Self.maximumAreaRatio * visibleArea / rectArea).squareRoot()) : 1
-        let scale = max(displayScale, 1) / 2 * cap
+        let scale = max(displayScale, 1) * resolution * cap
         drawableSize = CGSize(width: (rect.width * scale).rounded(), height: (rect.height * scale).rounded())
         
         guard rect.width > 0, rect.height > 0, drawableSize.width >= 1, drawableSize.height >= 1 else {
@@ -231,7 +232,7 @@ private struct ChatLiveWallpaperRepresentable: UIViewRepresentable {
 /// Draws the shader in exactly the still's rect and drives the tilt; a static artwork only tilts.
 final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     /// Polled, since presentations, hidden windows and the composer's position post no notification.
-    private static let coverCheckInterval: TimeInterval = 0.25
+    static let coverCheckInterval: TimeInterval = 0.25
     
     var sendPulse: ChatWallpaperSendPulse?
     var globalTop: CGFloat?
@@ -267,7 +268,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private var layout: LiveWallpaperLayout?
     /// The appearance all frames are drawn in, which is also the plate's.
     private var drawsDark = false
-    private(set) var clock: LiveWallpaperClock
+    var clock: LiveWallpaperClock
     private var watchdog = WallpaperFrameWatchdog()
     /// Bumped on every pause, so frames drawn before it never reach the watchdog.
     private var watchdogRun = 0
@@ -278,6 +279,8 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private var cancellables = Set<AnyCancellable>()
     private var lastPulse: Float = 0
     private(set) var hasDrawnFrame = false
+    /// Below 1 while the wallpaper fades through the still where its time restarts.
+    private var frameOpacity: CGFloat = 1
     /// Bumped when the frame is hidden, so a frame drawn earlier never shows it again.
     private var frameGeneration = 0
     /// A paused view draws a fresh frame once the GPU may be used.
@@ -441,6 +444,19 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         commandBuffer.commit()
         lastPulse = uniforms.pulse
         needsPausedFrame = false
+        fadeAtRestart(at: now)
+    }
+    
+    private func fadeAtRestart(at time: TimeInterval) {
+        frameOpacity = clock.restartOpacity(at: time)
+        guard hasDrawnFrame else { return }
+        if frameOpacity < 1 {
+            // The still doesn't follow the tilt while the frame covers it.
+            moveStillToFrame()
+        }
+        if metalView.alpha != frameOpacity {
+            metalView.alpha = frameOpacity
+        }
     }
     
     private func setUpRenderer() {
@@ -588,7 +604,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private func frameDidComplete(isComplete: Bool, generation: Int, watchdogRun run: Int?, gpuTime: TimeInterval, end: TimeInterval) {
         if isComplete, generation == frameGeneration, !hasDrawnFrame {
             hasDrawnFrame = true
-            metalView.alpha = 1
+            metalView.alpha = frameOpacity
         }
         
         guard let run, run == watchdogRun, gpuTime > 0 else { return }
