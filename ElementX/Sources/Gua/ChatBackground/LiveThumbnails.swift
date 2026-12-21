@@ -179,6 +179,8 @@ final class LiveThumbnails {
             }
         }
         guard !indices.isEmpty else {
+            // Every tile's clock is held already, so the tick that resumes the link skips the gap pause and keeps the watchdog's frames.
+            lastTick = nil
             pauseLink()
             return
         }
