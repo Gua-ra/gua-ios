@@ -162,7 +162,7 @@
 "gua_chat_theme_preset_night" = "Night";
 "gua_chat_background_value_default" = "Default";
 "gua_chat_background_value_photo" = "Photo";
-"gua_chat_background_row_no_permission" = "Only admins and moderators can change it";
+"gua_chat_background_row_no_permission" = "Only admins and moderators can change it.";
 "gua_chat_background_dim" = "Dim in dark mode";
 "gua_chat_background_preview_light" = "Light";
 "gua_chat_background_preview_dark" = "Dark";

@@ -60,7 +60,7 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundPreviewSendA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_send_a11y") }
   /// Shows how the wallpaper reacts when you send a message.
   internal static var guaChatBackgroundPreviewSendHint: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_send_hint") }
-  /// Only admins and moderators can change it
+  /// Only admins and moderators can change it.
   internal static var guaChatBackgroundRowNoPermission: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_row_no_permission") }
   /// How does it look?
   internal static var guaChatBackgroundSampleIncoming: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_sample_incoming") }

@@ -231,7 +231,7 @@ private struct ChatLiveWallpaperRepresentable: UIViewRepresentable {
 /// Draws the shader in exactly the still's rect and drives the tilt; a static artwork only tilts.
 final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     /// Polled, since presentations, hidden windows and the composer's position post no notification.
-    private static let coverCheckInterval: TimeInterval = 0.25
+    static let coverCheckInterval: TimeInterval = 0.25
     
     var sendPulse: ChatWallpaperSendPulse?
     var globalTop: CGFloat?

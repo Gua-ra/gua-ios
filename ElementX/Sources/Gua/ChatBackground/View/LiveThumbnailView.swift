@@ -149,9 +149,13 @@ final class LiveThumbnailUIView: UIView {
         clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
     }
     
-    /// Returns the surface, for the caller to show once the frame is complete.
-    func drawFrame(into commandBuffer: MTLCommandBuffer, at now: TimeInterval) -> UIView? {
-        guard let pipeline, let layout, let surface, let drawable = (surface.layer as? CAMetalLayer)?.nextDrawable() else { return nil }
+    /// Returns the surface, for the caller to show once the frame is complete. Asks for the command buffer only once it has a drawable.
+    func drawFrame(at now: TimeInterval, into commandBuffer: () -> MTLCommandBuffer?) -> UIView? {
+        guard let pipeline, let layout, let surface,
+              let drawable = (surface.layer as? CAMetalLayer)?.nextDrawable(),
+              let commandBuffer = commandBuffer() else {
+            return nil
+        }
         clock.start(at: now)
         
         let pass = MTLRenderPassDescriptor()

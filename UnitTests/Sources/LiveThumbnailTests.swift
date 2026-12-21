@@ -315,6 +315,7 @@ final class LiveThumbnailDrawingTests {
         gallery.list.contentOffset.y += 600
         try await waitUntil { gallery.tiles.allSatisfy(\.isStopped) }
         #expect(gallery.tiles.allSatisfy { $0.surface == nil && !$0.isReady })
+        #expect(gallery.thumbnails.link?.isPaused == true)
     }
     
     @Test
@@ -328,6 +329,7 @@ final class LiveThumbnailDrawingTests {
         #expect(gallery.tiles[0].surface?.alpha == 1)
         try await Task.sleep(for: .milliseconds(200))
         #expect(gallery.tiles[0].clock.time(at: CACurrentMediaTime()) == held)
+        #expect(gallery.thumbnails.link?.isPaused == true)
     }
     
     @Test
@@ -340,12 +342,56 @@ final class LiveThumbnailDrawingTests {
         gallery.thumbnails.tick(at: CACurrentMediaTime())
         let held = tile.clock.time(at: CACurrentMediaTime())
         try await Task.sleep(for: .seconds(1))
+        #expect(gallery.thumbnails.link?.isPaused == true)
         #expect(tile.surface?.alpha == 1)
         #expect(tile.clock.time(at: CACurrentMediaTime()) == held)
         
         gallery.controller.dismiss(animated: false)
         try await waitUntil { tile.clock.time(at: CACurrentMediaTime()) > held }
         #expect(tile.clock.time(at: CACurrentMediaTime()) < held + 0.9)
+        #expect(gallery.thumbnails.link?.isPaused == false)
+    }
+    
+    @Test
+    func anInactiveScenePausesTheLinkUntilItIsActiveAgain() async throws {
+        let gallery = try showGallery(artworks: [.silk])
+        let tile = gallery.tiles[0]
+        let link = try #require(gallery.thumbnails.link)
+        let scene = gallery.window?.windowScene
+        try await waitUntil { tile.surface?.alpha == 1 }
+        
+        // Also the first step into the background.
+        NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
+        try await waitUntil { link.isPaused }
+        let held = tile.clock.time(at: CACurrentMediaTime())
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(link.isPaused)
+        #expect(tile.clock.time(at: CACurrentMediaTime()) == held)
+        
+        NotificationCenter.default.post(name: UIScene.didActivateNotification, object: scene)
+        #expect(!link.isPaused)
+        try await waitUntil { tile.clock.time(at: CACurrentMediaTime()) > held }
+    }
+    
+    @Test
+    func reduceMotionTakesTheGallerysTilesAndLinkAwayUntilItIsOff() async throws {
+        let thumbnails = LiveThumbnails(isEnabled: true, conditions: LiveWallpaperConditions())
+        let viewModel = ChatThemeScreen_Previews.makeViewModel(theme: ChatTheme(wallpaper: .art(.glassDrops), bubbles: ChatArtwork.glassDrops.bubbles))
+        let screen = ChatThemeScreen(context: viewModel.context, liveThumbnails: thumbnails)
+        // The public `accessibilityReduceMotion` can't be set.
+        let controller = UIHostingController(rootView: screen.environment(\._accessibilityReduceMotion, false))
+        let gallery = try windows.show(controller)
+        try await waitUntil { gallery.liveTiles.contains { $0.surface?.alpha == 1 } }
+        let tiles = gallery.liveTiles
+        
+        controller.rootView = screen.environment(\._accessibilityReduceMotion, true)
+        try await waitUntil { gallery.liveTiles.isEmpty }
+        #expect(thumbnails.link == nil)
+        #expect(tiles.allSatisfy { $0.isStopped && $0.surface == nil })
+        
+        controller.rootView = screen.environment(\._accessibilityReduceMotion, false)
+        try await waitUntil { gallery.liveTiles.contains { $0.surface?.alpha == 1 } }
+        #expect(thumbnails.link?.isPaused == false)
     }
     
     @Test
