@@ -51,6 +51,7 @@ struct TimelineStyler<Content: View>: View {
     
     var mainContent: some View {
         TimelineItemBubbledStylerView(timelineItem: timelineItem, adjustedDeliveryStatus: adjustedDeliveryStatus, content: content)
+            .environment(\.timelineBubbleIsOutgoing, timelineItem.isOutgoing) // GUA FORK
     }
 }
 
