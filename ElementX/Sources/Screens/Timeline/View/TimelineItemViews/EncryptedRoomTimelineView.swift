@@ -48,7 +48,7 @@ struct RoomTimelineViewPlaceholderLabelStyle: LabelStyle {
                 .foregroundColor(.compound.iconSecondary)
             configuration.title
                 .font(.compound.bodyLG.italic())
-                .foregroundColor(.compound.textSecondary)
+                .bubbleSecondaryText() // GUA FORK
         }
         .padding(.horizontal, 4)
     }
