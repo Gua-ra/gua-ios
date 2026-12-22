@@ -100,7 +100,50 @@ final class AnimatedImageAutoplayTests {
         #expect((size == .zero) == isOn)
     }
     
+    @Test(arguments: [("image/webp", true, true), ("image/gif", false, true), ("image/png", false, false)])
+    func aStickerIsAnimatedWhenTheSettingWouldHoldIt(mimeType: String, isAnimatedFlag: Bool, isAnimated: Bool) throws {
+        let source = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/sticker")), mimeType: mimeType)
+        let sticker = StickerRoomTimelineItem(id: .randomEvent, body: "Cat", timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                              sender: .init(id: "@bob:gua.test"),
+                                              imageInfo: ImageInfoProxy(source: source, width: 160, height: 160, mimeType: mimeType, fileSize: 1, isAnimated: isAnimatedFlag))
+        
+        #expect(sticker.isAnimated == isAnimated)
+    }
+    
+    @Test(arguments: [(true, false, true, true), (true, true, true, false), (true, false, false, false), (false, false, true, false)])
+    func aTimelineStickerShowsTheGifBadgeWhileTheSettingHoldsItAndItIsShown(isAnimated: Bool, playsAnimatedImages: Bool, isShown: Bool, showsBadge: Bool) {
+        let badge = StickerAnimatedImageBadge(isAnimated: isAnimated)
+            .environment(\.playsAnimatedImages, playsAnimatedImages)
+            .environment(\.shouldAutomaticallyLoadImages, isShown)
+        
+        let size = UIHostingController(rootView: badge).sizeThatFits(in: CGSize(width: 200, height: 200))
+        
+        #expect((size != .zero) == showsBadge)
+    }
+    
+    @Test
+    func theGifBadgeTextIsLightInDarkMode() throws {
+        let renderer = ImageRenderer(content: AnimatedImageBadge()
+            .environment(\.playsAnimatedImages, false)
+            .background(.black)
+            .environment(\.colorScheme, .dark))
+        renderer.scale = 2
+        
+        #expect(try brightestLuminance(of: #require(renderer.cgImage)) > 0.8)
+    }
+    
     // MARK: - Helpers
+    
+    private func brightestLuminance(of cgImage: CGImage) throws -> Double {
+        let width = cgImage.width, height = cgImage.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return stride(from: 0, to: pixels.count, by: 4).map { index in
+            (0.2126 * Double(pixels[index]) + 0.7152 * Double(pixels[index + 1]) + 0.0722 * Double(pixels[index + 2])) / 255
+        }.max() ?? 0
+    }
     
     private func timelineGif(named name: String, rendered: AutoplayProbe.Recorder) throws -> some View {
         let data = StickerPreviewImages.pngData(0)

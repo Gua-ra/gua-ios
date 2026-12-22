@@ -14,12 +14,25 @@ struct AnimatedImageBadge: View {
         if !playAnimatedImages {
             Text(L10n.commonGif)
                 .font(.compound.bodyXSSemibold)
-                .foregroundStyle(.compound.textOnSolidPrimary)
+                .foregroundStyle(.white)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(.black.opacity(0.6), in: .capsule)
                 .padding(8)
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A hidden sticker shows only its cover, so the badge waits until the sticker is shown.
+struct StickerAnimatedImageBadge: View {
+    let isAnimated: Bool
+    
+    @Environment(\.shouldAutomaticallyLoadImages) private var isShown
+    
+    var body: some View {
+        if isAnimated, isShown {
+            AnimatedImageBadge()
         }
     }
 }

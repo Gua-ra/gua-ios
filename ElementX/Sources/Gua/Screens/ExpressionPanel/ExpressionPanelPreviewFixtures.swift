@@ -4,7 +4,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+import Kingfisher
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum StickerPreviewImages {
     static let colors: [UIColor] = [.systemOrange, .systemTeal, .systemPink, .systemGreen, .systemPurple, .systemYellow]
@@ -35,6 +37,17 @@ enum StickerPreviewImages {
     
     static func pngData(_ index: Int) -> Data {
         UIImage(cgImage: sticker(index)).pngData() ?? Data()
+    }
+    
+    /// A two-frame GIF that a media provider can return straight away, as LoadableImage takes a GIF from it only when the image keeps its GIF data.
+    static func animatedSticker(_ index: Int) -> UIImage? {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.gif.identifier as CFString, 2, nil) else { return nil }
+        let frame = [kCGImagePropertyGIFDictionary as String: [kCGImagePropertyGIFDelayTime as String: 0.5]] as CFDictionary
+        CGImageDestinationAddImage(destination, sticker(index), frame)
+        CGImageDestinationAddImage(destination, sticker(index + 1), frame)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return KingfisherWrapper<UIImage>.animatedImage(data: data as Data, options: .init())
     }
     
     private static func draw(size: CGSize, _ drawing: (UIGraphicsImageRendererContext) -> Void) -> CGImage {
