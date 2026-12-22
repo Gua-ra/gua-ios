@@ -124,6 +124,10 @@ struct ExpressionPanelViewState: BindableState {
     
     var bindings = ExpressionPanelViewStateBindings()
     
+    var openButtonLabel: String {
+        showsGifs ? UntranslatedL10n.guaExpressionOpenA11y : UntranslatedL10n.guaExpressionOpenNoGifsA11y
+    }
+    
     var searchPlaceholder: String {
         switch tab {
         case .gifs: "Search KLIPY" // l10n-ignore

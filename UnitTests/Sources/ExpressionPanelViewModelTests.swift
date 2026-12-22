@@ -388,6 +388,7 @@ final class ExpressionPanelViewModelTests {
         
         #expect(!viewModel.state.showsGifs)
         #expect(viewModel.state.tab == .stickers)
+        #expect(viewModel.state.openButtonLabel == UntranslatedL10n.guaExpressionOpenNoGifsA11y)
         
         viewModel.context.send(viewAction: .setPresentation(.compact))
         viewModel.context.send(viewAction: .selectTab(.gifs))
@@ -412,12 +413,15 @@ final class ExpressionPanelViewModelTests {
         appSettings = AppSettings.volatile()
         makeViewModel()
         #expect(!viewModel.state.showsGifs)
+        #expect(viewModel.state.openButtonLabel == UntranslatedL10n.guaExpressionOpenNoGifsA11y)
         
         let developerOptions = DeveloperOptionsScreenViewModel(developerOptions: appSettings, screenHook: DefaultDeveloperOptionsScreenHook(), clientProxy: nil)
         developerOptions.context.guaGifSearchEnabled = true
         makeViewModel()
         
         #expect(viewModel.state.showsGifs)
+        #expect(viewModel.state.openButtonLabel == UntranslatedL10n.guaExpressionOpenA11y)
+        #expect(UntranslatedL10n.guaExpressionOpenA11y != UntranslatedL10n.guaExpressionOpenNoGifsA11y)
     }
     
     @Test

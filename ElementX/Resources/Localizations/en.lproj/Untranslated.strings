@@ -285,6 +285,7 @@
 "gua_gifs_unavailable" = "GIFs aren’t available in this version";
 "gua_gifs_load_error" = "Couldn’t load GIFs";
 "gua_expression_open_a11y" = "Stickers and GIFs";
+"gua_expression_open_no_gifs_a11y" = "Stickers";
 "gua_expression_keyboard_a11y" = "Keyboard";
 "gua_expression_stickers_tab" = "Stickers";
 "gua_expression_recent" = "Recent";

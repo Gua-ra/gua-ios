@@ -362,6 +362,8 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaExpressionKeyboardA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_expression_keyboard_a11y") }
   /// Stickers and GIFs
   internal static var guaExpressionOpenA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_expression_open_a11y") }
+  /// Stickers
+  internal static var guaExpressionOpenNoGifsA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_expression_open_no_gifs_a11y") }
   /// Recent
   internal static var guaExpressionRecent: String { return UntranslatedL10n.tr("Untranslated", "gua_expression_recent") }
   /// Stickers

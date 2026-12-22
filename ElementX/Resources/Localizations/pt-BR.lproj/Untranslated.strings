@@ -236,6 +236,7 @@
 "gua_gifs_unavailable" = "Os GIFs não estão disponíveis nesta versão";
 "gua_gifs_load_error" = "Não foi possível carregar os GIFs";
 "gua_expression_open_a11y" = "Figurinhas e GIFs";
+"gua_expression_open_no_gifs_a11y" = "Figurinhas";
 "gua_expression_keyboard_a11y" = "Teclado";
 "gua_expression_stickers_tab" = "Figurinhas";
 "gua_expression_recent" = "Recentes";

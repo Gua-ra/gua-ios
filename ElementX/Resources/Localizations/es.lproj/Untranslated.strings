@@ -236,6 +236,7 @@
 "gua_gifs_unavailable" = "Los GIF no están disponibles en esta versión";
 "gua_gifs_load_error" = "No se pudieron cargar los GIF";
 "gua_expression_open_a11y" = "Stickers y GIF";
+"gua_expression_open_no_gifs_a11y" = "Stickers";
 "gua_expression_keyboard_a11y" = "Teclado";
 "gua_expression_stickers_tab" = "Stickers";
 "gua_expression_recent" = "Recientes";

@@ -96,6 +96,6 @@ private struct ExpressionButton: View {
                 .frame(width: 44, height: Compound.supportsGlass ? 44 : 42)
                 .contentShape(.rect)
         }
-        .accessibilityLabel(isPanelVisible ? UntranslatedL10n.guaExpressionKeyboardA11y : UntranslatedL10n.guaExpressionOpenA11y)
+        .accessibilityLabel(isPanelVisible ? UntranslatedL10n.guaExpressionKeyboardA11y : context.viewState.openButtonLabel)
     }
 }
