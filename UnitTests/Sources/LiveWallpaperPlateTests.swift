@@ -201,10 +201,12 @@ final class LiveWallpaperPlateTests {
         let chat = try showChat(parallax: parallax)
         let metalView = try #require(chat.subviews.first)
         chat.clock = LiveWallpaperClock(stillTime: LiveWallpaperClock.period - 0.9)
-        parallax.apply(SIMD2(0.5, -0.5), movesStill: false)
         try await decoder.finish(0)
         
         try await waitUntil { chat.hasDrawnFrame && metalView.alpha < 1 }
+        // Only once the frame shows, so nothing but the fade can move the still.
+        parallax.apply(SIMD2(0.5, -0.5), movesStill: false)
+        #expect(parallax.tilt == .zero)
         try await waitUntil { parallax.tilt == SIMD2(0.5, -0.5) }
         try await waitUntil { metalView.alpha == 1 }
         #expect(chat.clock.time(at: CACurrentMediaTime()) < 60)

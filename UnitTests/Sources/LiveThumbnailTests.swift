@@ -388,6 +388,18 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
+    func aTileFadesThroughItsStillWhereItsTimeRestarts() async throws {
+        let gallery = try showGallery(artworks: [.silk])
+        let tile = gallery.tiles[0]
+        try await waitUntil { tile.surface?.alpha == 1 }
+        
+        tile.clock = LiveWallpaperClock(stillTime: LiveWallpaperClock.period - 0.9)
+        try await waitUntil { (tile.surface?.alpha ?? 1) < 1 }
+        try await waitUntil { tile.surface?.alpha == 1 }
+        #expect(tile.clock.time(at: CACurrentMediaTime()) < 60)
+    }
+    
+    @Test
     func aTileLessThanHalfVisibleHoldsItsFrame() async throws {
         let gallery = try showGallery(artworks: [.silk])
         try await waitUntil { gallery.tiles[0].surface?.alpha == 1 }
