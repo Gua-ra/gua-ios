@@ -275,13 +275,13 @@ final class LiveThumbnails {
     private func draw(_ tiles: [LiveThumbnailUIView], at now: TimeInterval) {
         guard !isDrawing, let commandQueue = LiveWallpaperShader.commandQueue else { return }
         var commandBuffer: MTLCommandBuffer?
-        let surfaces = tiles.compactMap { tile in
+        let frames = tiles.compactMap { tile in
             tile.drawFrame(at: now) {
                 commandBuffer = commandBuffer ?? commandQueue.makeCommandBuffer()
                 return commandBuffer
             }
         }
-        guard let commandBuffer, !surfaces.isEmpty else { return }
+        guard let commandBuffer, !frames.isEmpty else { return }
         
         isDrawing = true
         let run = watchdogRun
@@ -291,7 +291,7 @@ final class LiveThumbnails {
             let end = buffer.gpuEndTime
             Task { @MainActor in
                 if isComplete {
-                    surfaces.forEach { $0.alpha = 1 }
+                    frames.forEach { $0.surface.alpha = $0.opacity }
                 }
                 self?.tickDidComplete(watchdogRun: run, gpuTime: gpuTime, end: end)
             }

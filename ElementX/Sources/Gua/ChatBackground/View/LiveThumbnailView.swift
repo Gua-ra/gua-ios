@@ -36,7 +36,7 @@ final class LiveThumbnailUIView: UIView {
     private let plate: LiveWallpaperPlate?
     private let pipelines: LiveWallpaperPipelines
     private var layout: LiveWallpaperLayout?
-    private(set) var clock: LiveWallpaperClock
+    var clock: LiveWallpaperClock
     private var startTask: Task<Void, Never>?
     private var pipeline: MTLRenderPipelineState?
     /// The appearance the tile started in, which all its frames are drawn in.
@@ -158,8 +158,8 @@ final class LiveThumbnailUIView: UIView {
         clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
     }
     
-    /// Returns the surface, for the caller to show once the frame is complete. Asks for the command buffer only once it has a drawable.
-    func drawFrame(at now: TimeInterval, into commandBuffer: () -> MTLCommandBuffer?) -> UIView? {
+    /// Returns the surface and its opacity, for the caller to show once the frame is complete. Asks for the command buffer only once it has a drawable.
+    func drawFrame(at now: TimeInterval, into commandBuffer: () -> MTLCommandBuffer?) -> (surface: UIView, opacity: CGFloat)? {
         guard let pipeline, let layout, let surface,
               let drawable = (surface.layer as? CAMetalLayer)?.nextDrawable(),
               let commandBuffer = commandBuffer() else {
@@ -179,7 +179,7 @@ final class LiveThumbnailUIView: UIView {
                                    scissor: layout.scissor.map { MTLScissorRect($0) },
                                    into: commandBuffer)
         commandBuffer.present(drawable)
-        return surface
+        return (surface, CGFloat(clock.restartOpacity(at: now)))
     }
     
     private func prepare(for layout: LiveWallpaperLayout) {
