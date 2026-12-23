@@ -14,18 +14,12 @@ struct ChatThemePreview: View {
     let saveTitle: String
     
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     
-    @State private var sendPulse = ChatWallpaperSendPulse()
+    @State private var composer = ChatWallpaperComposer()
     @State private var isPhotoCreditsPresented = false
     
     private var previewColorScheme: ColorScheme {
         draft.previewColorScheme ?? colorScheme
-    }
-    
-    private var canPreviewSending: Bool {
-        guard case .art(let artwork) = draft.shownTheme.wallpaper else { return false }
-        return ChatLiveWallpaperView.canAnimate(artwork, reducesMotion: reducesMotion)
     }
     
     var body: some View {
@@ -35,7 +29,7 @@ struct ChatThemePreview: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .background {
                         ChatBackgroundView(background: draft.shownTheme.wallpaper, mediaProvider: context.mediaProvider)
-                            .environment(\.chatWallpaperSendPulse, sendPulse)
+                            .environment(\.chatWallpaperComposer, composer)
                             // Presented above any call overlay, so the overlay never hides this preview.
                             .environment(\.isChatHiddenByOverlay, false)
                             .environment(\.loadsBothChatPhotoFiles, true)
@@ -51,9 +45,8 @@ struct ChatThemePreview: View {
                                          canSave: context.viewState.canSave(draft),
                                          onPreviewColorScheme: { context.send(viewAction: .setPreviewColorScheme($0)) },
                                          onSave: { context.send(viewAction: .savePreview) },
-                                         onPreviewSend: canPreviewSending ? { sendPulse.recordSend() } : nil,
                                          extra: { photoCredit })
-                    .reportsChatWallpaperComposerTop(to: sendPulse)
+                    .reportsChatWallpaperComposerTop(to: composer)
             }
             .navigationTitle(context.viewState.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -86,22 +79,15 @@ struct ChatThemePreviewControls<Extra: View>: View {
     let canSave: Bool
     let onPreviewColorScheme: (ColorScheme) -> Void
     let onSave: () -> Void
-    var onPreviewSend: (() -> Void)?
     @ViewBuilder var extra: Extra
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Picker(UntranslatedL10n.guaChatBackgroundPreviewA11y, selection: Binding { previewColorScheme } set: { onPreviewColorScheme($0) }) {
-                    Text(UntranslatedL10n.guaChatBackgroundPreviewLight).tag(ColorScheme.light)
-                    Text(UntranslatedL10n.guaChatBackgroundPreviewDark).tag(ColorScheme.dark)
-                }
-                .pickerStyle(.segmented)
-                
-                if let onPreviewSend {
-                    ChatWallpaperEffectButton(action: onPreviewSend)
-                }
+            Picker(UntranslatedL10n.guaChatBackgroundPreviewA11y, selection: Binding { previewColorScheme } set: { onPreviewColorScheme($0) }) {
+                Text(UntranslatedL10n.guaChatBackgroundPreviewLight).tag(ColorScheme.light)
+                Text(UntranslatedL10n.guaChatBackgroundPreviewDark).tag(ColorScheme.dark)
             }
+            .pickerStyle(.segmented)
             
             extra
             
@@ -111,22 +97,6 @@ struct ChatThemePreviewControls<Extra: View>: View {
         }
         .padding(16)
         .background(Color.compound.bgCanvasDefault.ignoresSafeArea())
-    }
-}
-
-/// Plays the effect a live wallpaper shows when a message is sent. Sized like the composer's send button.
-private struct ChatWallpaperEffectButton: View {
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            CompoundIcon(\.playSolid, size: .medium, relativeTo: .compound.headingLG)
-                .foregroundStyle(.compound.iconPrimary)
-                .scaledPadding(Compound.supportsGlass ? 10 : 6, relativeTo: .compound.headingLG)
-                .background(.compound.bgSubtleSecondary, in: .circle)
-        }
-        .accessibilityLabel(UntranslatedL10n.guaChatBackgroundPreviewSendA11y)
-        .accessibilityHint(UntranslatedL10n.guaChatBackgroundPreviewSendHint)
     }
 }
 
