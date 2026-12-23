@@ -271,21 +271,16 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         rebuildStickerSections()
     }
     
-    private func send(_ image: StickerImage, tileID: String?, isRetry: Bool = false) {
+    private func send(_ image: StickerImage, tileID: String?) {
         if let tileID {
             guard !state.sendingStickerIDs.contains(tileID) else { return }
             state.sendingStickerIDs.insert(tileID)
         }
-        Task { await sendNow(image, tileID: tileID, isRetry: isRetry) }
+        Task { await sendNow(image, tileID: tileID) }
     }
     
-    private func sendNow(_ image: StickerImage, tileID: String?, isRetry: Bool = false) async {
+    private func sendNow(_ image: StickerImage, tileID: String?) async {
         let replyEventID = composerMode.replyEventID
-        // A sticker has no local echo for the timeline to pulse the wallpaper on, and a thread shows no wallpaper.
-        // A retry stays still, like a text retry, which resends its existing local echo.
-        if threadRootEventID == nil, !isRetry {
-            ChatWallpaperSendPulse.forRoom(roomProxy.id).recordSend()
-        }
         let result: Result<String, StickerSenderError> = switch await stickerRelation(replyingTo: replyEventID) {
         case .success(let relation):
             await stickerSender.send(image.essentials, relation: relation)
@@ -307,7 +302,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
                                                  title: UntranslatedL10n.guaStickerSendError,
                                                  primaryButton: .init(title: L10n.actionCancel, role: .cancel, action: nil),
                                                  secondaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
-                                                     self?.send(image, tileID: tileID, isRetry: true)
+                                                     self?.send(image, tileID: tileID)
                                                  })
         }
     }

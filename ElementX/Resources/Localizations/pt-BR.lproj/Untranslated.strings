@@ -123,8 +123,6 @@
 "gua_chat_background_error_generic" = "Não foi possível alterar o fundo. Tente novamente.";
 "gua_chat_background_error_too_large" = "Esta foto é grande demais. Escolha outra.";
 "gua_chat_background_preview_a11y" = "Prévia do fundo";
-"gua_chat_background_preview_send_a11y" = "Reproduzir o efeito do papel de parede";
-"gua_chat_background_preview_send_hint" = "Mostra como o papel de parede reage quando você envia uma mensagem.";
 "gua_chat_background_sample_incoming" = "Como ficou?";
 "gua_chat_background_sample_outgoing" = "Ficou ótimo!";
 "gua_chat_background_sample_today" = "Hoje";

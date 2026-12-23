@@ -45,29 +45,7 @@ final class LiveWallpaperRendererTests {
             
             let later = try render(pipeline, plate: plate, time: stillTime + 1, dark: dark, pulse: 0)
             #expect(changedShare(still, later) > 0.01, "\(artwork.id) \(appearance) doesn't move within a second")
-            
-            let pulsed = try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0.6)
-            #expect(changedShare(still, pulsed) > 0.05, "\(artwork.id) \(appearance) doesn't show the send pulse")
         }
-    }
-    
-    @Test(arguments: ChatArtwork.allCases.filter(\.isLive))
-    func pulseOriginIsInTheShadersPixelSpace(_ artwork: ChatArtwork) async throws {
-        let stillTime = try #require(artwork.stillTime.map(Float.init))
-        let pipeline = try #require(await LiveWallpaperPipelines.shared.pipeline(for: artwork))
-        let layout = LiveWallpaperLayout(artwork: artwork, viewSize: CGSize(width: Self.width, height: Self.height), displayScale: 2)
-        try #require(layout.drawableSize == CGSize(width: Self.width, height: Self.height))
-        let origin = layout.pulseOrigin(visibleTop: 0, visibleBottom: CGFloat(Self.height))
-        let plate = try await plate(of: artwork, dark: false)
-        
-        let shadersOwnSpot = try render(pipeline, plate: plate, time: stillTime, dark: false, pulse: 0.6)
-        let layoutSpot = try render(pipeline, plate: plate, time: stillTime, dark: false, pulse: 0.6, origin: origin)
-        let upsideDown = try render(pipeline, plate: plate, time: stillTime, dark: false, pulse: 0.6, origin: SIMD2(origin.x, Float(Self.height) - origin.y))
-        
-        // A fully visible view shaped like the still puts the spot at the shaders' default.
-        #expect(meanDifference(shadersOwnSpot, layoutSpot) < 0.1, "\(artwork.id) moves the pulse")
-        #expect(changedShare(shadersOwnSpot, layoutSpot) < 0.01, "\(artwork.id) moves the pulse")
-        #expect(changedShare(shadersOwnSpot, upsideDown) > 0.02, "\(artwork.id) ignores the pulse origin")
     }
     
     @Test
@@ -112,8 +90,7 @@ final class LiveWallpaperRendererTests {
                         plate: MTLTexture? = nil,
                         time: Float,
                         dark: Bool,
-                        pulse: Float,
-                        origin: SIMD2<Float> = .zero) throws -> [UInt8] {
+                        pulse: Float) throws -> [UInt8] {
         let device = try #require(LiveWallpaperShader.device)
         let queue = try #require(LiveWallpaperShader.commandQueue)
         let width = Self.width, height = Self.height, bytesPerRow = Self.width * 4
@@ -131,7 +108,7 @@ final class LiveWallpaperRendererTests {
         
         let commandBuffer = try #require(queue.makeCommandBuffer())
         LiveWallpaperShader.encode(pipeline,
-                                   uniforms: LiveWallpaperUniforms(res: SIMD2(Float(width), Float(height)), origin: origin, time: time, dark: dark ? 1 : 0, pulse: pulse),
+                                   uniforms: LiveWallpaperUniforms(res: SIMD2(Float(width), Float(height)), time: time, dark: dark ? 1 : 0, pulse: pulse),
                                    plate: plate,
                                    pass: pass,
                                    into: commandBuffer)

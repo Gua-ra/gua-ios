@@ -14,8 +14,6 @@ import Testing
 @MainActor
 final class ExpressionPanelViewModelTests {
     private let info = StickerImageInfo(width: 256, height: 256, mimetype: "image/png", size: 1000)
-    /// Each test sends in a room of its own, so no test sees another's wallpaper pulse.
-    private let roomID = "!expression-panel-\(UUID().uuidString):example.com"
     
     private let directory: URL
     private var appSettings: AppSettings!
@@ -349,59 +347,6 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aStickerSentToTheRoomPulsesItsLiveWallpaperAsItGoesOut() async throws {
-        var pulsedBeforeSending = false
-        stickerSender.sendRelationClosure = { [roomID] _, _ in
-            pulsedBeforeSending = ChatWallpaperSendPulse.forRoom(roomID).pulseStart != nil
-            return .success("$sticker")
-        }
-        makeViewModel()
-        
-        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
-        try await waitUntil { self.stickerSender.sendRelationCalled }
-        
-        #expect(pulsedBeforeSending)
-        #expect(ChatWallpaperSendPulse.forRoom(roomID).pulseStart != nil)
-    }
-    
-    @Test
-    func aStickerSentInAThreadLeavesTheRoomWallpaperStill() async throws {
-        makeViewModel(threadRootEventID: "$root")
-        
-        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
-        try await waitUntil { self.stickerSender.sendRelationCalled }
-        
-        #expect(ChatWallpaperSendPulse.forRoom(roomID).pulseStart == nil)
-    }
-    
-    @Test
-    func retryingAFailedStickerDoesNotPulseTheWallpaperAgain() async throws {
-        stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
-        makeViewModel()
-        
-        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
-        try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
-        let firstPulse = try #require(ChatWallpaperSendPulse.forRoom(roomID).pulseStart)
-        
-        stickerSender.sendRelationReturnValue = .success("$sticker")
-        viewModel.state.bindings.alertInfo?.secondaryButton?.action?()
-        try await waitUntil { self.stickerSender.sendRelationCallsCount == 2 }
-        
-        #expect(ChatWallpaperSendPulse.forRoom(roomID).pulseStart == firstPulse)
-    }
-    
-    @Test
-    func aGifSentFromThePanelLeavesThePulseToItsLocalEcho() async throws {
-        makeViewModel()
-        
-        viewModel.context.send(viewAction: .openGif(gif("hello")))
-        viewModel.context.send(viewAction: .sendGif)
-        try await waitUntil { self.gifSender.sendCaptionInReplyToEventIDCalled }
-        
-        #expect(ChatWallpaperSendPulse.forRoom(roomID).pulseStart == nil)
-    }
-    
-    @Test
     func failedStickerOffersARetry() async throws {
         stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
         makeViewModel()
@@ -558,7 +503,7 @@ final class ExpressionPanelViewModelTests {
     /// `loadedEvents` maps an event the open timeline holds to the root of its thread, or nil outside a thread.
     private func makeViewModel(threadRootEventID: String? = nil, loadedEvents: [String: String?] = [:], searchDebounce: Duration = .milliseconds(10)) {
         stickersAndGifs = makeStickersAndGifs()
-        roomProxy = JoinedRoomProxyMock(.init(id: roomID, name: "Family"))
+        roomProxy = JoinedRoomProxyMock(.init(name: "Family"))
         roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
         viewModel = ExpressionPanelViewModel(stickersAndGifs: stickersAndGifs,
                                              roomProxy: roomProxy,
