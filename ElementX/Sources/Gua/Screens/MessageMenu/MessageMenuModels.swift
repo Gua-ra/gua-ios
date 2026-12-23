@@ -71,7 +71,8 @@ extension TimelineViewState {
                                        isViewSourceEnabled: isViewSourceEnabled,
                                        areThreadsEnabled: areThreadsEnabled,
                                        timelineKind: timelineKind,
-                                       emojiProvider: emojiProvider)
+                                       emojiProvider: emojiProvider,
+                                       canSaveSticker: savableSticker(for: item) != nil)
     }
 }
 
@@ -125,7 +126,7 @@ extension TimelineItemMenuAction {
         case .select: (.primary, 3)
         case .translate: (.primary, 4)
         case .edit, .editCaption, .addCaption, .editPoll: (.primary, 5)
-        case .forward: (.primary, 6)
+        case .forward, .saveSticker: (.primary, 6)
         case .downloadMedia: (.primary, 7)
         case .replyInThread: (.more, 0)
         case .pin, .unpin: (.more, 1)

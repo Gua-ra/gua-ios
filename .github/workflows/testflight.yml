@@ -53,6 +53,9 @@ name: TestFlight
 #   GUA_DEV_ACCOUNT_PROVIDER
 #                   The dev backend endpoints baked into a QA build. Required for
 #                   every `release-qa` run; the build fails loudly without them.
+# Optional, passed to QA builds only:
+#   KLIPY_API_KEY   The GIF provider key, an organisation secret. The variable
+#                   GIF_PROXY_HOST (host[:port]) routes GIF requests through the proxy.
 # And in both the dev and production environments:
 #   GUA_LICENSED_ASSETS_APP_KEY
 #                   Private key of the GitHub App that can only read
@@ -336,6 +339,8 @@ jobs:
               static let postHogAPIKey: String? = nil
               static let rageshakeURL: String? = nil
               static let mapLibreAPIKey: String? = nil
+              static let klipyAPIKey: String? = nil
+              static let gifProxyHost: String? = nil
 
               // Injected by the TestFlight workflow from repo secrets (dev backend).
               static let identityServiceBaseURL: String? = "${GUA_DEV_IDENTITY_SERVICE_BASE_URL}"
@@ -355,6 +360,30 @@ jobs:
           perl -pi -e 's/^(\s*static let (?:sentryDSN|sentryRustDSN|postHogHost|postHogAPIKey|mapLibreAPIKey|rageshakeURL): String\?) = .*$/$1 = nil/' Components/Secrets/Secrets.swift
           if [ "$(grep -cE 'static let (sentryDSN|sentryRustDSN|postHogHost|postHogAPIKey|mapLibreAPIKey|rageshakeURL): String\? = nil$' Components/Secrets/Secrets.swift)" != 6 ]; then
             echo "::error::Could not clear the analytics, map and bug report placeholders in Components/Secrets/Secrets.swift."
+            exit 1
+          fi
+
+      - name: Inject the GIF provider config
+        # QA builds only. Production builds get neither value, so GIF search stays unavailable there even if
+        # the developer setting is switched on. Without KLIPY_API_KEY the GIF tab reports that GIFs are unavailable.
+        env:
+          KLIPY_API_KEY: ${{ needs.gate.outputs.target == 'dev' && secrets.KLIPY_API_KEY || '' }}
+          GIF_PROXY_HOST: ${{ needs.gate.outputs.target == 'dev' && vars.GIF_PROXY_HOST || '' }}
+        run: |
+          set -euo pipefail
+          for name in KLIPY_API_KEY GIF_PROXY_HOST; do
+            case "${!name}" in
+              *[\"\\]*|*$'\n'*) echo "::error::$name must not contain quotes, backslashes or newlines."; exit 1 ;;
+            esac
+          done
+          if [ -n "$KLIPY_API_KEY" ]; then
+            perl -pi -e 's/^(\s*static let klipyAPIKey: String\?) = .*$/$1 = "$ENV{KLIPY_API_KEY}"/' Components/Secrets/Secrets.swift
+          fi
+          if [ -n "$GIF_PROXY_HOST" ]; then
+            perl -pi -e 's/^(\s*static let gifProxyHost: String\?) = .*$/$1 = "$ENV{GIF_PROXY_HOST}"/' Components/Secrets/Secrets.swift
+          fi
+          if [ "$(grep -cE 'static let (klipyAPIKey|gifProxyHost): String\? = ' Components/Secrets/Secrets.swift)" != 2 ]; then
+            echo "::error::Could not find the GIF provider placeholders in Components/Secrets/Secrets.swift."
             exit 1
           fi
 

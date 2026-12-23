@@ -220,6 +220,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                              content: buildTextTimelineItemContent(textMessageContent),
                              properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                isThreaded: messageLikeContent.threadRoot != nil,
+                                               threadRootEventID: messageLikeContent.threadRoot,
                                                threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                isEdited: messageContent.isEdited,
                                                reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -244,6 +245,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildImageTimelineItemContent(imageMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
                                                 reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -268,6 +270,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildVideoTimelineItemContent(videoMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
                                                 reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -292,6 +295,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildAudioTimelineItemContent(audioMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
                                                 reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -315,6 +319,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                      content: buildAudioTimelineItemContent(audioMessageContent),
                                      properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                        isThreaded: messageLikeContent.threadRoot != nil,
+                                                       threadRootEventID: messageLikeContent.threadRoot,
                                                        threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                        isEdited: messageContent.isEdited,
                                                        reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -339,6 +344,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                              content: buildFileTimelineItemContent(fileMessageContent),
                              properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                isThreaded: messageLikeContent.threadRoot != nil,
+                                               threadRootEventID: messageLikeContent.threadRoot,
                                                threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                isEdited: messageContent.isEdited,
                                                reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -362,6 +368,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                content: buildNoticeTimelineItemContent(noticeMessageContent),
                                properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                  isThreaded: messageLikeContent.threadRoot != nil,
+                                                 threadRootEventID: messageLikeContent.threadRoot,
                                                  threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                  isEdited: messageContent.isEdited,
                                                  reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -385,6 +392,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildEmoteTimelineItemContent(senderDisplayName: eventItemProxy.sender.displayName, senderID: eventItemProxy.sender.id, messageContent: emoteMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
                                                 reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -408,6 +416,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                  content: buildLocationTimelineItemContent(locationMessageContent),
                                  properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                    isThreaded: messageLikeContent.threadRoot != nil,
+                                                   threadRootEventID: messageLikeContent.threadRoot,
                                                    threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                    isEdited: messageContent.isEdited,
                                                    reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -432,6 +441,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                 content: buildGalleryTimelineItemContent(galleryMessageContent, timelineItemID: eventItemProxy.id),
                                 properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                   isThreaded: messageLikeContent.threadRoot != nil,
+                                                  threadRootEventID: messageLikeContent.threadRoot,
                                                   threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                   isEdited: messageContent.isEdited,
                                                   reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -478,7 +488,14 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                           _ info: MatrixRustSDK.ImageInfo,
                                           _ mediaSource: MediaSource,
                                           _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
-        let imageInfo = ImageInfoProxy(source: mediaSource, width: info.width, height: info.height, mimeType: info.mimetype, fileSize: info.size.map(UInt.init))
+        // GUA FORK: a zero size would draw the sticker too small to see or tap, so it counts as no size.
+        let hasSize = (info.width ?? 0) > 0 && (info.height ?? 0) > 0
+        let imageInfo = ImageInfoProxy(source: mediaSource,
+                                       width: hasSize ? info.width : nil,
+                                       height: hasSize ? info.height : nil,
+                                       mimeType: info.mimetype,
+                                       fileSize: info.size.map(UInt.init),
+                                       isAnimated: info.isAnimated ?? false)
         
         return StickerRoomTimelineItem(id: eventItemProxy.id,
                                        body: body,
@@ -491,6 +508,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                        blurhash: info.blurhash,
                                        properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                          isThreaded: messageLikeContent.threadRoot != nil,
+                                                         threadRootEventID: messageLikeContent.threadRoot,
                                                          threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                          reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                          deliveryStatus: eventItemProxy.deliveryStatus,
@@ -551,6 +569,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                     sender: eventItemProxy.sender,
                                     properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                       isThreaded: messageLikeContent.threadRoot != nil,
+                                                      threadRootEventID: messageLikeContent.threadRoot,
                                                       threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                       isEdited: edited,
                                                       reactions: buildAggregatedReactions(eventItemProxy.reactions),
@@ -573,6 +592,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                      content: .init(from: liveLocationContent, timestamp: eventItemProxy.timestamp),
                                      properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                        isThreaded: messageLikeContent.threadRoot != nil,
+                                                       threadRootEventID: messageLikeContent.threadRoot,
                                                        threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                        reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                        deliveryStatus: eventItemProxy.deliveryStatus,
@@ -593,6 +613,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                  sender: eventItemProxy.sender,
                                  properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                    isThreaded: messageLikeContent.threadRoot != nil,
+                                                   threadRootEventID: messageLikeContent.threadRoot,
                                                    threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary)))
     }
     
@@ -647,6 +668,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                          sender: eventItemProxy.sender,
                                          properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                            isThreaded: messageLikeContent.threadRoot != nil,
+                                                           threadRootEventID: messageLikeContent.threadRoot,
                                                            threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary)))
     }
     
@@ -693,7 +715,8 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                        width: messageContent.info?.width,
                                        height: messageContent.info?.height,
                                        mimeType: messageContent.info?.mimetype,
-                                       fileSize: messageContent.info?.size.map(UInt.init))
+                                       fileSize: messageContent.info?.size.map(UInt.init),
+                                       isAnimated: messageContent.info?.isAnimated ?? false)
         
         return .init(filename: messageContent.filename,
                      caption: messageContent.caption,

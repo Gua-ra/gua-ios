@@ -94,6 +94,11 @@ struct DeveloperOptionsScreen: View {
                 Toggle(isOn: $context.viewSourceEnabled) {
                     Text(L10n.actionViewSource)
                 }
+                
+                Toggle(isOn: $context.guaGifSearchEnabled) {
+                    Text("GIF search")
+                    Text("Adds the GIF tab to the sticker panel. Reopen a room to apply it.")
+                }
             }
             
             Section {

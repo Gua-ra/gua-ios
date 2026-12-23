@@ -50,6 +50,7 @@ enum ClientProxyError: Error {
     case failedResolvingRoomAlias
     case roomNotInLocalStore
     case invalidInvite
+    case notSynced // GUA FORK
 }
 
 enum SlidingSyncConstants {
@@ -115,6 +116,9 @@ protocol ClientProxyProtocol: AnyObject {
     var actionsPublisher: AnyPublisher<ClientProxyAction, Never> { get }
     
     var loadingStatePublisher: CurrentValuePublisher<ClientProxyLoadingState, Never> { get }
+    
+    /// GUA FORK: false from launch or an interruption until a sync has stored what changed meanwhile.
+    var isRoomListSyncedPublisher: CurrentValuePublisher<Bool, Never> { get }
     
     var verificationStatePublisher: CurrentValuePublisher<SessionVerificationState, Never> { get }
     

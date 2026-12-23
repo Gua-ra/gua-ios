@@ -68,6 +68,8 @@ protocol DeveloperOptionsProtocol: AnyObject {
     
     var jumpToReadMarkerEnabled: Bool { get set }
     
+    var guaGifSearchEnabled: Bool { get set }
+    
     var linkNewDeviceEnabled: Bool { get set }
     
     var globalSearchEnabled: Bool { get set }
