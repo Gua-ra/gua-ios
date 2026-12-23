@@ -11,11 +11,19 @@ struct UnitTests: AsyncParsableCommand {
     @Flag(help: "Run the unit tests on a saturated CPU to reproduce the flakiness of a busy CI runner.")
     var constrained = false
     
-    private static let osVersion = CI.defaultOSVersion
-    private static let device = "iPhone 17"
+    @Flag(help: "Run the tests that build-tests has built. Skips the lint, which build-tests runs.")
+    var prebuilt = false
+    
+    static let testArguments = [
+        "--scheme", "UnitTests",
+        "--device", "iPhone 17",
+        "--os-version", CI.defaultOSVersion
+    ]
     
     func run() async throws {
-        try await CI.lint()
+        if !prebuilt {
+            try await CI.lint()
+        }
         
         var failures: [String] = []
         
@@ -23,14 +31,12 @@ struct UnitTests: AsyncParsableCommand {
         do {
             logger.info("\n🧪 Running unit tests…\n")
             
-            var arguments = [
-                "--scheme", "UnitTests",
-                "--device", Self.device,
-                "--os-version", Self.osVersion,
-                "--retries", "3"
-            ]
+            var arguments = Self.testArguments + ["--retries", "3"]
             if constrained {
                 arguments.append("--constrained")
+            }
+            if prebuilt {
+                arguments.append("--prebuilt")
             }
             
             try await RunTests.parse(arguments).run()
@@ -41,16 +47,12 @@ struct UnitTests: AsyncParsableCommand {
         
         if !skipPreviews {
             do {
-                try await PreviewTests.parse([]).run()
+                try await PreviewTests.parse(prebuilt ? ["--prebuilt"] : []).run()
             } catch {
                 failures.append("PreviewTests")
                 logger.error("\n❌ Preview tests failed. \(error)\n")
             }
         }
-        
-        // Zip results (best-effort, useful for CI artifact uploads)
-        await CI.zipResults(bundles: ["UnitTests.xcresult", "PreviewTests.xcresult"],
-                            outputName: "UnitTests.zip")
         
         // Collect coverage and JUnit results for unit tests
         await CI.collectCoverage(resultBundle: "UnitTests.xcresult", outputName: "unit-cobertura.xml")

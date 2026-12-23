@@ -9,6 +9,7 @@ struct CI: ParsableCommand {
                                                     subcommands: [
                                                         PreviewTests.self,
                                                         AccessibilityTests.self,
+                                                        BuildTests.self,
                                                         UnitTests.self,
                                                         UITests.self,
                                                         IntegrationTests.self,

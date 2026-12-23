@@ -39,6 +39,15 @@ struct RunTests: AsyncParsableCommand {
     @Option(help: "Only run a specific test (format: 'ClassName/testName').")
     var testName: String?
     
+    @Option(help: "Only run this configuration of the scheme's test plan.")
+    var configuration: String?
+    
+    @Flag(help: "Build the tests into test_output/<scheme>.xctestproducts without running them.")
+    var buildOnly = false
+    
+    @Flag(help: "Run the tests from test_output/<scheme>.xctestproducts without building them.")
+    var prebuilt = false
+    
     @Flag(help: "Run the tests on a saturated CPU to reproduce the flakiness of a busy CI runner.")
     var constrained = false
     
@@ -50,12 +59,22 @@ struct RunTests: AsyncParsableCommand {
         "test_output/\(scheme).xcresult"
     }
     
+    private var testProductsPath: String {
+        "test_output/\(scheme).xctestproducts"
+    }
+    
     private var formatter: String {
         "xcbeautify -q --disable-logging --is-ci --renderer github-actions"
     }
     
     private var simulatorRuntime: String {
         "com.apple.CoreSimulator.SimRuntime.iOS-\(runtime.replacingOccurrences(of: ".", with: "-"))"
+    }
+    
+    func validate() throws {
+        if buildOnly, prebuilt {
+            throw ValidationError("--build-only and --prebuilt can't be used together.")
+        }
     }
     
     func run() async throws {
@@ -66,15 +85,21 @@ struct RunTests: AsyncParsableCommand {
             try await createSimulatorIfNecessary(name: createName, type: createType)
         }
         
-        // Remove any previous result bundle at this path
-        let resultBundleURL = URL.projectDirectory.appendingPathComponent(resultBundlePath)
-        if FileManager.default.fileExists(atPath: resultBundleURL.path) {
-            try? FileManager.default.removeItem(at: resultBundleURL)
+        // Remove any previous bundle at this path
+        let outputURL = URL.projectDirectory.appendingPathComponent(buildOnly ? testProductsPath : resultBundlePath)
+        if FileManager.default.fileExists(atPath: outputURL.path) {
+            try? FileManager.default.removeItem(at: outputURL)
         }
         
         // Ensure the output directory exists
-        let outputDirectory = resultBundleURL.deletingLastPathComponent()
+        let outputDirectory = outputURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+        
+        if buildOnly {
+            try await buildTests()
+            logger.info("\n✅ Tests built.\n")
+            return
+        }
         
         let cpuConstraint = CPUConstraint()
         if constrained {
@@ -133,19 +158,39 @@ struct RunTests: AsyncParsableCommand {
     
     // MARK: - Test Running
     
-    private func executeXcodeBuild() async throws {
-        var command = "set -o pipefail && xcodebuild test"
+    /// The device matters when building too, as Xcode only keeps the assets that match its screen scale.
+    private var destinationArgument: String {
+        " -destination 'platform=iOS Simulator,name=\(device),OS=\(osVersion),arch=arm64'"
+    }
+    
+    private var buildArguments: String {
         // The stale ElementX.xcodeproj is still tracked next to the generated one, so xcodebuild can't pick on its own.
-        command += " -project Gua.xcodeproj"
-        command += " -scheme \(scheme)"
-        command += " -destination 'platform=iOS Simulator,name=\(device),OS=\(osVersion),arch=arm64'"
-        command += " -resultBundlePath \(resultBundlePath)"
+        var arguments = " -project Gua.xcodeproj"
+        arguments += " -scheme \(scheme)"
         
         // Use a dedicated compilation cache for incremental builds on CI (as Xcode's DerivedData
         // is invalidated by a fresh checkout).
-        command += " COMPILATION_CACHE_ENABLE_CACHING=YES"
+        arguments += " COMPILATION_CACHE_ENABLE_CACHING=YES"
         // Store it outside DerivedData so CI can cache just what it needs.
-        command += " COMPILATION_CACHE_CAS_PATH=$HOME/Library/Developer/Xcode/CompilationCache.noindex"
+        arguments += " COMPILATION_CACHE_CAS_PATH=$HOME/Library/Developer/Xcode/CompilationCache.noindex"
+        return arguments
+    }
+    
+    private func buildTests() async throws {
+        var command = "set -o pipefail && xcodebuild build-for-testing"
+        command += buildArguments
+        command += destinationArgument
+        command += " -testProductsPath \(testProductsPath)"
+        command += " | \(formatter)"
+        
+        try await CI.run(.path("/bin/zsh"), ["-cu", command])
+    }
+    
+    private func executeXcodeBuild() async throws {
+        var command = "set -o pipefail && xcodebuild"
+        command += prebuilt ? " test-without-building -testProductsPath \(testProductsPath)" : " test\(buildArguments)"
+        command += destinationArgument
+        command += " -resultBundlePath \(resultBundlePath)"
         
         // Use xcodebuild's native retry support to re-run only failing tests
         // instead of re-running the entire suite. retries=0 means no retries (single run).
@@ -159,6 +204,10 @@ struct RunTests: AsyncParsableCommand {
         
         if let testName {
             command += " -only-testing:\(scheme)/\(testName)"
+        }
+        
+        if let configuration {
+            command += " -only-test-configuration '\(configuration)'"
         }
         
         command += " | \(formatter)"

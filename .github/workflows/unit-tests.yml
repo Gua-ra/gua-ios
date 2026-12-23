@@ -10,16 +10,19 @@ on:
 
 permissions: {}
 
-jobs:
-  tests:
-    name: Tests
-    runs-on: xcode-27
-    timeout-minutes: 150
+concurrency:
+  # Only allow a single run of this workflow on each branch, automatically cancelling older runs.
+  group: ${{ format('unit-tests-{0}', github.ref) }}
+  cancel-in-progress: true
 
-    concurrency:
-      # Only allow a single run of this workflow on each branch, automatically cancelling older runs.
-      group: ${{ format('unit-tests-{0}', github.ref) }}
-      cancel-in-progress: true
+jobs:
+  build:
+    name: Build
+    runs-on: xcode-27
+    timeout-minutes: 60
+
+    outputs:
+      parts: ${{ steps.test-scope.outputs.parts }}
 
     steps:
       - uses: nschloe/action-cached-lfs-checkout@385a8ecc719e50b8c71af6ab01a624b486b7c3bc # v1.2.5
@@ -79,6 +82,13 @@ jobs:
           fi
           echo "run-previews=$run_previews" >> "$GITHUB_OUTPUT"
 
+          # One part for the unit tests and one per configuration of the preview test plan.
+          parts=$(jq -c --argjson previews "$run_previews" '
+            [{id: "UnitTests", name: "Unit tests", scheme: "UnitTests", report: "unit"}]
+            + [select($previews) | .configurations[].name | {id: "PreviewTests-\(.)", name: "Previews (\(.))", scheme: "PreviewTests", report: "preview", configuration: .}]
+          ' PreviewTests/SupportingFiles/PreviewTests.xctestplan)
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
       - name: Restore compilation cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -86,14 +96,14 @@ jobs:
           key: compilation-cache-unit-tests-${{ github.sha }}
           restore-keys: compilation-cache-unit-tests-
 
-      - name: Run tests
+      - name: Build tests
         env:
           RUN_PREVIEW_TESTS: ${{ steps.test-scope.outputs.run-previews }}
         run: |
           if [ "$RUN_PREVIEW_TESTS" = "true" ]; then
-            swift run -q tools ci unit-tests
+            swift run -q tools ci build-tests
           else
-            swift run -q tools ci unit-tests --skip-previews
+            swift run -q tools ci build-tests --skip-previews
           fi
 
       - name: Save compilation cache
@@ -104,14 +114,115 @@ jobs:
           path: ~/Library/Developer/Xcode/CompilationCache.noindex
           key: compilation-cache-unit-tests-${{ github.sha }}
 
+      - name: Pack test builds
+        run: |
+          cp "$(swift build --show-bin-path)/tools" test_output/
+          cd test_output
+          for products in *.xctestproducts; do
+            # Artifacts drop file permissions, so the bundle travels in an archive.
+            tar --use-compress-program zstdmt -cf "${products%.xctestproducts}.tar.zst" "$products" tools
+          done
+          ls -lh ./*.tar.zst
+
+      - name: Upload unit test build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Build-UnitTests
+          path: test_output/UnitTests.tar.zst
+          # A failed part can be repeated for as long as the build is kept.
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload preview test build
+        if: steps.test-scope.outputs.run-previews == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Build-PreviewTests
+          path: test_output/PreviewTests.tar.zst
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+
+  parts:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    strategy:
+      fail-fast: false
+      # GitHub runs at most 5 macOS jobs at once for the whole organisation.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJson(needs.build.outputs.parts) }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: matrix.scheme == 'UnitTests'
+        with:
+          persist-credentials: false
+
+      # The preview tests compare with the pictures in the checkout.
+      - uses: nschloe/action-cached-lfs-checkout@385a8ecc719e50b8c71af6ab01a624b486b7c3bc # v1.2.5
+        if: matrix.scheme == 'PreviewTests'
+        with:
+          persist-credentials: false
+
+      - name: Setup Xcode and the iOS 27.0 simulator
+        run: |
+          source ci_scripts/ci_common.sh
+          xcode_select_for_github_actions
+          install_ios_simulator_runtime 27.0
+          ensure_ios_simulator "iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 27.0
+
+      - name: Download test build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Build-${{ matrix.scheme }}
+          path: test_output
+
+      - name: Unpack test build
+        env:
+          SCHEME: ${{ matrix.scheme }}
+        run: |
+          cd test_output
+          tar --use-compress-program unzstd -xf "$SCHEME.tar.zst"
+          rm "$SCHEME.tar.zst"
+
+      - name: Run tests
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: |
+          if [ "$SCHEME" = "UnitTests" ]; then
+            test_output/tools ci unit-tests --prebuilt --skip-previews
+          else
+            test_output/tools ci preview-tests --prebuilt --configuration "$CONFIGURATION"
+          fi
+
+      - name: Zip results
+        # A part that reaches its time limit counts as cancelled.
+        if: ${{ failure() || cancelled() }}
+        env:
+          SCHEME: ${{ matrix.scheme }}
+        run: |
+          cd test_output
+          if [ -d "$SCHEME.xcresult" ]; then
+            zip -rq "$SCHEME.zip" "$SCHEME.xcresult"
+          fi
+
       - name: Archive artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # We only care about artefacts if the tests fail
-        if: failure()
+        if: ${{ failure() || cancelled() }}
         with:
-          name: Results
-          path: test_output/UnitTests.zip
+          name: Results-${{ matrix.id }}
+          path: test_output/${{ matrix.scheme }}.zip
           retention-days: 1
+          overwrite: true
           if-no-files-found: ignore
 
       - name: Upload coverage to Codecov
@@ -121,7 +232,7 @@ jobs:
         continue-on-error: true # No CODECOV_TOKEN is configured for this repo yet; don't block CI on upload issues.
         with:
           report_type: coverage
-          files: test_output/unit-cobertura.xml,test_output/preview-cobertura.xml
+          files: test_output/${{ matrix.report }}-cobertura.xml
           disable_search: true
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -134,8 +245,24 @@ jobs:
         continue-on-error: true
         with:
           report_type: test_results
-          files: test_output/unit-junit.xml,test_output/preview-junit.xml
+          files: test_output/${{ matrix.report }}-junit.xml
           disable_search: true
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
           flags: unittests
+
+  tests:
+    name: Tests
+    needs: [build, parts]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check that every part passed
+        env:
+          BUILD: ${{ needs.build.result }}
+          PARTS: ${{ needs.parts.result }}
+        run: |
+          echo "Build: $BUILD, parts: $PARTS"
+          [ "$BUILD" = "success" ] && [ "$PARTS" = "success" ]

@@ -8,11 +8,29 @@ struct PreviewTests: AsyncParsableCommand {
     @Flag(help: "Re-record snapshots for tests that fail or are missing a reference image.")
     var record = false
     
+    @Flag(help: "Run the tests that build-tests has built.")
+    var prebuilt = false
+    
+    @Option(help: "Only run this configuration of the test plan (e.g. 'English').")
+    var configuration: String?
+    
     private static let scheme = "PreviewTests"
     private static let device = "iPhone SE (3rd generation)"
-    private static let osVersion = CI.defaultOSVersion
-    private static let simulatorType = "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation"
     private static let testPlanPath = "PreviewTests/SupportingFiles/PreviewTests.xctestplan"
+    
+    static let testArguments = [
+        "--scheme", scheme,
+        "--device", device,
+        "--os-version", CI.defaultOSVersion,
+        "--create-simulator-name", device,
+        "--create-simulator-type", "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation"
+    ]
+    
+    func validate() throws {
+        if record, prebuilt {
+            throw ValidationError("--record changes the test plan, so it can't be used with --prebuilt.")
+        }
+    }
     
     func run() async throws {
         if record {
@@ -22,13 +40,14 @@ struct PreviewTests: AsyncParsableCommand {
         var testsFailed = false
         do {
             logger.info("\n🧪 Running preview tests…\n")
-            try await RunTests.parse([
-                "--scheme", Self.scheme,
-                "--device", Self.device,
-                "--os-version", Self.osVersion,
-                "--create-simulator-name", Self.device,
-                "--create-simulator-type", Self.simulatorType
-            ]).run()
+            var arguments = Self.testArguments
+            if prebuilt {
+                arguments.append("--prebuilt")
+            }
+            if let configuration {
+                arguments += ["--configuration", configuration]
+            }
+            try await RunTests.parse(arguments).run()
         } catch {
             if record {
                 // In recording mode, test failures are expected — swift-snapshot-testing marks
