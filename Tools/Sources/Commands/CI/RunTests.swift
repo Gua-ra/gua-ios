@@ -107,8 +107,13 @@ struct RunTests: AsyncParsableCommand {
         }
         defer { cpuConstraint.stop() }
         
-        try await executeXcodeBuild()
-        
+        do {
+            try await executeXcodeBuild()
+        } catch {
+            // A simulator left running would slow down whatever runs next on this machine.
+            try? await shutdownSimulator()
+            throw error
+        }
         try await shutdownSimulator()
         
         logger.info("\n✅ Tests passed.\n")
@@ -150,7 +155,8 @@ struct RunTests: AsyncParsableCommand {
     private func shutdownSimulator() async throws {
         print("Shutting down simulator '\(device)'…")
         
-        let command = "xcrun simctl shutdown '\(device)' 2>/dev/null || true"
+        // CI machines have a simulator with this name for more than one iOS version.
+        let command = "xcrun simctl shutdown '\(isCI ? "all" : device)' 2>/dev/null || true"
         try await CI.run(.path("/bin/zsh"), ["-cu", command])
         
         print("Simulator shut down.")

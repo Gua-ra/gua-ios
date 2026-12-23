@@ -2,6 +2,11 @@ name: Unit Tests
 
 on:
   workflow_dispatch:
+    inputs:
+      simulator-load:
+        description: Run no tests, only measure the load of a booted simulator
+        type: boolean
+        default: false
 
   push:
     branches: [develop]
@@ -12,12 +17,13 @@ permissions: {}
 
 concurrency:
   # Only allow a single run of this workflow on each branch, automatically cancelling older runs.
-  group: ${{ format('unit-tests-{0}', github.ref) }}
+  group: ${{ format('unit-tests-{0}{1}', github.ref, inputs.simulator-load && '-simulator-load' || '') }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: Build
+    if: ${{ !inputs.simulator-load }}
     runs-on: xcode-27
     timeout-minutes: 60
 
@@ -171,12 +177,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Xcode and the iOS 27.0 simulator
+      - name: Setup Xcode and the iOS 27.0 simulators
         run: |
           source ci_scripts/ci_common.sh
           xcode_select_for_github_actions
           install_ios_simulator_runtime 27.0
           ensure_ios_simulator "iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 27.0
+          ensure_ios_simulator "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation 27.0
+
+      # A booted simulator can overload the runner until it is lost: https://github.com/actions/runner-images/issues/15553
+      - name: Switch off services the tests don't use
+        run: |
+          source ci_scripts/ci_common.sh
+          quiet_github_mac
+          quiet_ios_simulator "iPhone 17" 27.0
+          quiet_ios_simulator "iPhone SE (3rd generation)" 27.0
 
       - name: Download test build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -193,10 +208,14 @@ jobs:
           rm "$SCHEME.tar.zst"
 
       - name: Run tests
+        # Shorter than the job's limit, which would drop the log.
+        timeout-minutes: 100
         env:
           SCHEME: ${{ matrix.scheme }}
           CONFIGURATION: ${{ matrix.configuration }}
         run: |
+          source ci_scripts/ci_common.sh
+          start_printing_load
           if [ "$SCHEME" = "UnitTests" ]; then
             test_output/tools ci unit-tests --prebuilt --skip-previews
           else
@@ -204,11 +223,11 @@ jobs:
           fi
 
       - name: Zip results
-        # A part that reaches its time limit counts as cancelled.
         if: ${{ failure() || cancelled() }}
         env:
           SCHEME: ${{ matrix.scheme }}
         run: |
+          xcrun simctl shutdown all || true
           cd test_output
           if [ -d "$SCHEME.xcresult" ]; then
             zip -rq "$SCHEME.zip" "$SCHEME.xcresult"
@@ -254,7 +273,7 @@ jobs:
   tests:
     name: Tests
     needs: [build, parts]
-    if: always()
+    if: ${{ always() && !inputs.simulator-load }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -266,3 +285,51 @@ jobs:
         run: |
           echo "Build: $BUILD, parts: $PARTS"
           [ "$BUILD" = "success" ] && [ "$PARTS" = "success" ]
+
+  simulator-load:
+    name: Simulator load (${{ matrix.services }} services)
+    if: ${{ inputs.simulator-load }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        services: [all, reduced]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Xcode and an iOS 27.0 simulator
+        run: |
+          source ci_scripts/ci_common.sh
+          xcode_select_for_github_actions
+          install_ios_simulator_runtime 27.0
+          xcrun simctl create load-test com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-0
+          print_load
+
+      - name: Switch off services the tests don't use
+        if: matrix.services == 'reduced'
+        run: |
+          source ci_scripts/ci_common.sh
+          quiet_github_mac
+          quiet_ios_simulator load-test 27.0
+
+      - name: Boot the simulator
+        run: |
+          source ci_scripts/ci_common.sh
+          time xcrun simctl bootstatus load-test -b
+          print_load
+
+      - name: Print the load for 10 minutes
+        run: |
+          source ci_scripts/ci_common.sh
+          for _ in $(seq 10); do
+            print_load
+            sleep 60
+          done
+          xcrun simctl spawn load-test launchctl list | awk '$1 != "-"' | sort -k 3
+          top -l 2 -s 5 -o cpu -n 15 -stats pid,command,cpu,mem,state | tail -16
+          memory_pressure | tail -1
