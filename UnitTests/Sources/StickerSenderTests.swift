@@ -67,6 +67,16 @@ final class StickerSenderTests {
     }
     
     @Test
+    func aReplyToAChosenEventOfAThreadIsNotAFallback() async {
+        roomProxy.sendRawEventTypeContentReturnValue = .success("$sticker")
+        
+        _ = await sender.send(StickerImage(url: "mxc://gua.global/cat", body: "Cat", info: nil), relation: .threadReply(rootEventID: "$root", eventID: "$chosen"))
+        
+        #expect(roomProxy.sendRawEventTypeContentReceivedArguments?.content
+            == #"{"body":"Cat","info":{},"m.relates_to":{"event_id":"$root","is_falling_back":false,"m.in_reply_to":{"event_id":"$chosen"},"rel_type":"m.thread"},"url":"mxc://gua.global/cat"}"#)
+    }
+    
+    @Test
     func stickerWithoutABodyIsSentAsSticker() async throws {
         roomProxy.sendRawEventTypeContentReturnValue = .success("$sticker")
         

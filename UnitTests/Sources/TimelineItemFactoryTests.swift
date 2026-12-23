@@ -85,6 +85,22 @@ struct TimelineItemFactoryTests {
         }
     }
     
+    @Test
+    func everyRepliableKindKeepsTheRootOfItsThread() throws {
+        let stickerInfo = ImageInfo(height: 128, width: 128, mimetype: "image/png", size: 1000, thumbnailInfo: nil, thumbnailSource: nil, blurhash: nil, isAnimated: false)
+        let kinds: [MsgLikeKind] = try [.message(content: .init(msgType: .text(content: .init(body: "Hi", formatted: nil)), body: "Hi", isEdited: false, mentions: nil)),
+                                        .sticker(body: "Cat", info: stickerInfo, source: MediaSource.fromUrl(url: "mxc://gua.global/cat")),
+                                        .poll(question: "Lunch?", kind: .disclosed, maxSelections: 1, answers: [PollAnswer(id: "yes", text: "Yes")], votes: [:], endTime: nil, hasBeenEdited: false),
+                                        .unableToDecrypt(msg: .megolmV1AesSha2(sessionId: "session", cause: .unknown))]
+        
+        for kind in kinds {
+            let content = TimelineItemContent.msgLike(content: .init(kind: kind, inReplyTo: nil, threadRoot: "$root", threadSummary: nil))
+            let item = try #require(buildItem(content: content) as? EventBasedTimelineItemProtocol)
+            
+            #expect(item.properties.threadRootEventID == "$root", "\(kind)")
+        }
+    }
+    
     private func buildItem(content: TimelineItemContent) -> RoomTimelineItemProtocol? {
         let factory = RoomTimelineItemFactory(userID: "@alice:matrix.org",
                                               attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()),

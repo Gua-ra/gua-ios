@@ -8,6 +8,7 @@ import Combine
 @testable import ElementX
 import Foundation
 import ImageIO
+import MatrixRustSDKMocks
 import Testing
 
 @MainActor
@@ -23,6 +24,7 @@ final class ExpressionPanelViewModelTests {
     private var packClient: StickerPackClientMock!
     private var stickerSender: StickerSenderMock!
     private var gifSender: GifSenderMock!
+    private var roomProxy: JoinedRoomProxyMock!
     private var stickersAndGifs: StickersAndGifs!
     private let userIndicatorController = UserIndicatorControllerMock()
     private var viewModel: ExpressionPanelViewModel!
@@ -234,6 +236,119 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aStickerReplyInAThreadAnswersTheChosenMessage() async throws {
+        makeViewModel(threadRootEventID: "$root")
+        replyTo("$chosen", isThread: true)
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.stickerSender.sendRelationCalled }
+        
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .threadReply(rootEventID: "$root", eventID: "$chosen"))
+    }
+    
+    @Test
+    func aStickerReplyFromTheChatToAThreadedMessageStaysInItsThread() async throws {
+        makeViewModel(loadedEvents: ["$chosen": "$root"])
+        replyTo("$chosen", isThread: true)
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { !self.actions.isEmpty }
+        
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .thread(rootEventID: "$root", latestEventID: "$chosen"))
+        #expect(actions == [.didSendReply])
+    }
+    
+    @Test
+    func aReplyToTheThreadRootFromTheChatStaysInTheChat() async throws {
+        makeViewModel(loadedEvents: ["$chosen": "$root"])
+        
+        replyTo("$chosen", isThread: true)
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.stickerSender.sendRelationCallsCount == 1 }
+        replyTo("$root", isThread: false)
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("dog"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.stickerSender.sendRelationCallsCount == 2 }
+        
+        #expect(stickerSender.sendRelationReceivedInvocations.map(\.relation) == [.thread(rootEventID: "$root", latestEventID: "$chosen"), .reply(eventID: "$root")])
+    }
+    
+    @Test
+    func aThreadedStickerIsFoundInTheTimelineAsTheSDKReadsNoThreadFromIt() async throws {
+        makeViewModel(loadedEvents: ["$sticker": "$root"])
+        // The menu offers a plain Reply for a sticker, poll or undecryptable event, even in a thread.
+        replyTo("$sticker", isThread: false)
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.stickerSender.sendRelationCalled }
+        
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .thread(rootEventID: "$root", latestEventID: "$sticker"))
+        #expect(!roomProxy.loadOrFetchEventDetailsForCalled)
+    }
+    
+    @Test
+    func aPlainReplyToALoadedEventGoesOutWithoutAskingTheSDK() async throws {
+        makeViewModel(loadedEvents: ["$chosen": nil])
+        replyTo("$chosen", isThread: false)
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.stickerSender.sendRelationCalled }
+        
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .reply(eventID: "$chosen"))
+        #expect(!roomProxy.loadOrFetchEventDetailsForCalled)
+    }
+    
+    @Test
+    func theTimelineLookupReadsTheThreadOfTheRepliedToItem() {
+        var threaded = RoomTimelineItemProperties()
+        threaded.isThreaded = true
+        threaded.threadRootEventID = "$root"
+        let items: [RoomTimelineItemProtocol] = [
+            StickerRoomTimelineItem(id: event("$sticker"), body: "Cat", timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                    sender: .init(id: "@bob:gua.test"), imageInfo: .mockImage, properties: threaded),
+            TextRoomTimelineItem(id: event("$text"), timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
+                                 sender: .init(id: "@bob:gua.test"), content: .init(body: "Hello"))
+        ]
+        
+        #expect(LoadedReplyTarget(eventID: "$sticker", in: items) == .loaded(threadRootEventID: "$root"))
+        #expect(LoadedReplyTarget(eventID: "$text", in: items) == .loaded(threadRootEventID: nil))
+        #expect(LoadedReplyTarget(eventID: "$missing", in: items) == .notLoaded)
+    }
+    
+    @Test
+    func aThreadedEventTheTimelineHasNotLoadedIsAskedOfTheSDK() async throws {
+        makeViewModel()
+        let event = TimelineEventSDKMock()
+        event.threadRootEventIdReturnValue = "$root"
+        roomProxy.loadOrFetchEventDetailsForReturnValue = .success(event)
+        // A reply restored from a draft can't tell whether its event is in a thread.
+        replyTo("$old", isThread: false)
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.stickerSender.sendRelationCalled }
+        
+        #expect(roomProxy.loadOrFetchEventDetailsForReceivedEventID == "$old")
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .thread(rootEventID: "$root", latestEventID: "$old"))
+    }
+    
+    @Test
+    func aReplyToAnEventThatCannotBeLoadedFailsLikeATextReply() async throws {
+        makeViewModel()
+        roomProxy.loadOrFetchEventDetailsForReturnValue = .failure(.eventNotFound)
+        replyTo("$gone", isThread: false)
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+        
+        #expect(viewModel.state.bindings.alertInfo?.id == .stickerSendFailed)
+        #expect(!stickerSender.sendRelationCalled)
+        
+        roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
+        viewModel.state.bindings.alertInfo?.secondaryButton?.action?()
+        try await waitUntil { self.stickerSender.sendRelationCalled }
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .reply(eventID: "$gone"))
+    }
+    
+    @Test
     func aStickerSentToTheRoomPulsesItsLiveWallpaperAsItGoesOut() async throws {
         var pulsedBeforeSending = false
         stickerSender.sendRelationClosure = { [roomID] _, _ in
@@ -436,22 +551,34 @@ final class ExpressionPanelViewModelTests {
         #expect(ExpressionPanelViewModel.makeIfEnabled(userSession: userSession, roomProxy: JoinedRoomProxyMock(.init()), timelineController: timelineController, userIndicatorController: userIndicatorController) != nil)
     }
     
-    private func makeViewModel(threadRootEventID: String? = nil, searchDebounce: Duration = .milliseconds(10)) {
+    private func event(_ eventID: String) -> TimelineItemIdentifier {
+        .event(uniqueID: .init(eventID), eventOrTransactionID: .eventID(eventID))
+    }
+    
+    /// `loadedEvents` maps an event the open timeline holds to the root of its thread, or nil outside a thread.
+    private func makeViewModel(threadRootEventID: String? = nil, loadedEvents: [String: String?] = [:], searchDebounce: Duration = .milliseconds(10)) {
         stickersAndGifs = makeStickersAndGifs()
+        roomProxy = JoinedRoomProxyMock(.init(id: roomID, name: "Family"))
+        roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
         viewModel = ExpressionPanelViewModel(stickersAndGifs: stickersAndGifs,
-                                             roomProxy: JoinedRoomProxyMock(.init(id: roomID, name: "Family")),
+                                             roomProxy: roomProxy,
                                              stickerSender: stickerSender,
                                              gifSender: gifSender,
                                              cutoutService: StickerCutoutServiceMock(),
                                              appSettings: appSettings,
                                              threadRootEventID: threadRootEventID,
                                              latestEventID: { "$latest" },
+                                             loadedReplyTarget: { loadedEvents[$0].map { .loaded(threadRootEventID: $0) } ?? .notLoaded },
                                              mediaProvider: MediaProviderMock(.init()),
                                              userIndicatorController: userIndicatorController,
                                              searchDebounce: searchDebounce)
         viewModel.actions
             .sink { [weak self] in self?.actions.append($0) }
             .store(in: &cancellables)
+    }
+    
+    private func replyTo(_ eventID: String, isThread: Bool) {
+        viewModel.process(composerAction: .composerModeChanged(mode: .reply(eventID: eventID, replyDetails: .loading(eventID: eventID), isThread: isThread)))
     }
     
     private func makeStickersAndGifs() -> StickersAndGifs {

@@ -8,6 +8,7 @@ import Combine
 @testable import ElementX
 import Foundation
 import MatrixRustSDK
+import MatrixRustSDKMocks
 import Testing
 import WysiwygComposer
 
@@ -36,6 +37,8 @@ final class ExpressionPanelComposerTests {
                                             composerDraftService: ComposerDraftServiceMock(.init()))
         composer.context.composerFormattingEnabled = false
         
+        let roomProxy = JoinedRoomProxyMock(.init())
+        roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
         stickerSender = StickerSenderMock()
         stickerSender.sendRelationReturnValue = .success("$sticker")
         gifSender = GifSenderMock()
@@ -54,13 +57,14 @@ final class ExpressionPanelComposerTests {
                                                                                                                  cacheDirectory: directory.appending(path: "cache")),
                                                                           gifProvider: gifProvider,
                                                                           packClient: packClient),
-                                         roomProxy: JoinedRoomProxyMock(.init()),
+                                         roomProxy: roomProxy,
                                          stickerSender: stickerSender,
                                          gifSender: gifSender,
                                          cutoutService: StickerCutoutServiceMock(),
                                          appSettings: appSettings,
                                          threadRootEventID: nil,
                                          latestEventID: { nil },
+                                         loadedReplyTarget: { _ in .notLoaded },
                                          mediaProvider: MediaProviderMock(.init()),
                                          userIndicatorController: UserIndicatorControllerMock())
         

@@ -18,6 +18,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private let appSettings: AppSettings
     private let threadRootEventID: String?
     private let latestEventID: () -> String?
+    private let loadedReplyTarget: (_ eventID: String) -> LoadedReplyTarget
     private let userIndicatorController: UserIndicatorControllerProtocol
     private let searchDebounce: Duration
     
@@ -45,6 +46,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
          appSettings: AppSettings,
          threadRootEventID: String?,
          latestEventID: @escaping () -> String?,
+         loadedReplyTarget: @escaping (_ eventID: String) -> LoadedReplyTarget,
          mediaProvider: MediaProviderProtocol?,
          userIndicatorController: UserIndicatorControllerProtocol,
          searchDebounce: Duration = .milliseconds(300)) {
@@ -56,6 +58,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         self.appSettings = appSettings
         self.threadRootEventID = threadRootEventID
         self.latestEventID = latestEventID
+        self.loadedReplyTarget = loadedReplyTarget
         self.userIndicatorController = userIndicatorController
         self.searchDebounce = searchDebounce
         
@@ -99,6 +102,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
                                                 .compactMap { ($0 as? EventBasedTimelineItemProtocol)?.id.eventID }
                                                 .first
                                         },
+                                        loadedReplyTarget: { LoadedReplyTarget(eventID: $0, in: timelineController.timelineItems) },
                                         mediaProvider: userSession.mediaProvider,
                                         userIndicatorController: userIndicatorController)
     }
@@ -216,14 +220,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    private var stickerRelation: StickerRelation? {
-        let replyEventID = composerMode.replyEventID
-        if let threadRootEventID {
-            return .thread(rootEventID: threadRootEventID, latestEventID: replyEventID ?? latestEventID() ?? threadRootEventID)
-        }
-        return replyEventID.map { .reply(eventID: $0) }
-    }
-    
     private func rebuildStickerSections() {
         let library = stickersAndGifs.library.libraryPublisher.value
         let query = state.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -284,14 +280,18 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     }
     
     private func sendNow(_ image: StickerImage, tileID: String?, isRetry: Bool = false) async {
-        let relation = stickerRelation
-        let answersReply = composerMode.replyEventID != nil
+        let replyEventID = composerMode.replyEventID
         // A sticker has no local echo for the timeline to pulse the wallpaper on, and a thread shows no wallpaper.
         // A retry stays still, like a text retry, which resends its existing local echo.
         if threadRootEventID == nil, !isRetry {
             ChatWallpaperSendPulse.forRoom(roomProxy.id).recordSend()
         }
-        let result = await stickerSender.send(image.essentials, relation: relation)
+        let result: Result<String, StickerSenderError> = switch await stickerRelation(replyingTo: replyEventID) {
+        case .success(let relation):
+            await stickerSender.send(image.essentials, relation: relation)
+        case .failure(let error):
+            .failure(error)
+        }
         if let tileID {
             state.sendingStickerIDs.remove(tileID)
         }
@@ -299,7 +299,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         switch result {
         case .success:
             stickersAndGifs.recentStickers.add(image.essentials)
-            if answersReply {
+            if replyEventID != nil {
                 actionsSubject.send(.didSendReply)
             }
         case .failure:
@@ -309,6 +309,33 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
                                                  secondaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
                                                      self?.send(image, tileID: tileID, isRetry: true)
                                                  })
+        }
+    }
+    
+    /// Carries what a text sent from the same place carries. From the chat, a reply to an event of a thread joins that thread
+    /// as a fallback reply; in a thread view, a chosen reply is a real one. A thread root is not in its own thread.
+    private func stickerRelation(replyingTo replyEventID: String?) async -> Result<StickerRelation?, StickerSenderError> {
+        guard let replyEventID else {
+            return .success(threadRootEventID.map { .thread(rootEventID: $0, latestEventID: latestEventID() ?? $0) })
+        }
+        if let threadRootEventID {
+            return .success(.threadReply(rootEventID: threadRootEventID, eventID: replyEventID))
+        }
+        return await threadRoot(of: replyEventID).map { rootEventID in
+            rootEventID.map { .thread(rootEventID: $0, latestEventID: replyEventID) } ?? .reply(eventID: replyEventID)
+        }
+    }
+    
+    /// The timeline is asked first, as the SDK reads no thread from an `m.sticker` event.
+    /// A replied-to event that can't be loaded fails the send, as it does for a text reply.
+    private func threadRoot(of eventID: String) async -> Result<String?, StickerSenderError> {
+        switch loadedReplyTarget(eventID) {
+        case .loaded(let threadRootEventID):
+            return .success(threadRootEventID)
+        case .notLoaded:
+            return await roomProxy.loadOrFetchEventDetails(for: eventID)
+                .map { $0.threadRootEventId() }
+                .mapError(StickerSenderError.sendFailed)
         }
     }
     
@@ -522,5 +549,18 @@ private extension ExpressionPanelViewAction {
              .removeRecentSticker, .deleteSticker, .saveSticker, .createSticker, .pickedPhoto:
             false
         }
+    }
+}
+
+/// What the open timeline knows of the event a sticker replies to.
+enum LoadedReplyTarget: Equatable {
+    case notLoaded
+    case loaded(threadRootEventID: String?)
+    
+    init(eventID: String, in timelineItems: [RoomTimelineItemProtocol]) {
+        let item = timelineItems.lazy
+            .compactMap { $0 as? EventBasedTimelineItemProtocol }
+            .first { $0.id.eventID == eventID }
+        self = item.map { .loaded(threadRootEventID: $0.properties.threadRootEventID) } ?? .notLoaded
     }
 }

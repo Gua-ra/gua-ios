@@ -84,6 +84,7 @@ enum ExpressionPanelPreviewFixtures {
                                                  appSettings: appSettings,
                                                  threadRootEventID: nil,
                                                  latestEventID: { nil },
+                                                 loadedReplyTarget: { _ in .notLoaded },
                                                  mediaProvider: mediaProvider,
                                                  userIndicatorController: UserIndicatorControllerMock())
         if gifContent != .unavailable {
