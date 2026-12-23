@@ -38,6 +38,7 @@ struct ChatThemePreview: View {
                             .environment(\.chatWallpaperSendPulse, sendPulse)
                             // Presented above any call overlay, so the overlay never hides this preview.
                             .environment(\.isChatHiddenByOverlay, false)
+                            .environment(\.loadsBothChatPhotoFiles, true)
                     }
                     .environment(\.colorScheme, previewColorScheme)
                     .ignoresSafeArea(edges: [.horizontal, .bottom])
@@ -54,7 +55,7 @@ struct ChatThemePreview: View {
                                          extra: { photoCredit })
                     .reportsChatWallpaperComposerTop(to: sendPulse)
             }
-            .navigationTitle(UntranslatedL10n.guaChatThemeTitle)
+            .navigationTitle(context.viewState.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -71,7 +72,7 @@ struct ChatThemePreview: View {
     
     @ViewBuilder
     private var photoCredit: some View {
-        if let credit = draft.shownTheme.wallpaper.artwork?.credit {
+        if let credit = draft.photoCredit(appColorScheme: colorScheme) {
             ChatPhotoCreditLine(credit: credit) {
                 isPhotoCreditsPresented = true
             }
@@ -98,8 +99,7 @@ struct ChatThemePreviewControls<Extra: View>: View {
                 .pickerStyle(.segmented)
                 
                 if let onPreviewSend {
-                    SendButton(action: onPreviewSend)
-                        .accessibilityLabel(UntranslatedL10n.guaChatBackgroundPreviewSendA11y)
+                    ChatWallpaperEffectButton(action: onPreviewSend)
                 }
             }
             
@@ -111,6 +111,22 @@ struct ChatThemePreviewControls<Extra: View>: View {
         }
         .padding(16)
         .background(Color.compound.bgCanvasDefault.ignoresSafeArea())
+    }
+}
+
+/// Plays the effect a live wallpaper shows when a message is sent. Sized like the composer's send button.
+private struct ChatWallpaperEffectButton: View {
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            CompoundIcon(\.playSolid, size: .medium, relativeTo: .compound.headingLG)
+                .foregroundStyle(.compound.iconPrimary)
+                .scaledPadding(Compound.supportsGlass ? 10 : 6, relativeTo: .compound.headingLG)
+                .background(.compound.bgSubtleSecondary, in: .circle)
+        }
+        .accessibilityLabel(UntranslatedL10n.guaChatBackgroundPreviewSendA11y)
+        .accessibilityHint(UntranslatedL10n.guaChatBackgroundPreviewSendHint)
     }
 }
 
@@ -156,6 +172,16 @@ struct ChatThemePreview_Previews: PreviewProvider, TestablePreview {
                          draft: artworkDraft(.photoPeytoLake, previewColorScheme: .dark),
                          saveTitle: UntranslatedL10n.guaChatThemeActionSetTheme)
             .previewDisplayName("Photo dark")
+        
+        ChatThemePreview(context: viewModel.context,
+                         draft: artworkDraft(.photoLencoisLagoon, previewColorScheme: .light),
+                         saveTitle: UntranslatedL10n.guaChatThemeActionSetTheme)
+            .previewDisplayName("Two-file photo")
+        
+        ChatThemePreview(context: viewModel.context,
+                         draft: artworkDraft(.photoLencoisLagoon, previewColorScheme: .dark),
+                         saveTitle: UntranslatedL10n.guaChatThemeActionSetTheme)
+            .previewDisplayName("Two-file photo dark")
     }
     
     static func artworkDraft(_ artwork: ChatArtwork, previewColorScheme: ColorScheme) -> ChatThemePreviewDraft {

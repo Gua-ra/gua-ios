@@ -46,7 +46,7 @@ struct PollOptionView: View {
                         } else {
                             Text(L10n.commonPollVotesCount(pollOption.votes))
                                 .font(.compound.bodySM)
-                                .foregroundColor(.compound.textSecondary)
+                                .bubbleSecondaryText() // GUA FORK
                         }
                     }
                 }

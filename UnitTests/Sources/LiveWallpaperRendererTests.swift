@@ -35,17 +35,18 @@ final class LiveWallpaperRendererTests {
         
         for dark in [false, true] {
             let appearance = dark ? "dark" : "light"
-            let still = try render(pipeline, time: stillTime, dark: dark, pulse: 0)
-            #expect(try render(pipeline, time: stillTime, dark: dark, pulse: 0) == still, "\(artwork.id) \(appearance) draws the same frame twice")
+            let plate = try await plate(of: artwork, dark: dark)
+            let still = try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0)
+            #expect(try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0) == still, "\(artwork.id) \(appearance) draws the same frame twice")
             
             let difference = try meanDifference(still, stillImage(of: artwork, dark: dark))
             #expect(difference < 3, "\(artwork.id) \(appearance) differs from its still by \(difference) levels")
             #expect(try difference < meanDifference(still, stillImage(of: artwork, dark: !dark)), "\(artwork.id) \(appearance) draws the other appearance")
             
-            let later = try render(pipeline, time: stillTime + 1, dark: dark, pulse: 0)
+            let later = try render(pipeline, plate: plate, time: stillTime + 1, dark: dark, pulse: 0)
             #expect(changedShare(still, later) > 0.01, "\(artwork.id) \(appearance) doesn't move within a second")
             
-            let pulsed = try render(pipeline, time: stillTime, dark: dark, pulse: 0.6)
+            let pulsed = try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0.6)
             #expect(changedShare(still, pulsed) > 0.05, "\(artwork.id) \(appearance) doesn't show the send pulse")
         }
     }
@@ -57,10 +58,11 @@ final class LiveWallpaperRendererTests {
         let layout = LiveWallpaperLayout(artwork: artwork, viewSize: CGSize(width: Self.width, height: Self.height), displayScale: 2)
         try #require(layout.drawableSize == CGSize(width: Self.width, height: Self.height))
         let origin = layout.pulseOrigin(visibleTop: 0, visibleBottom: CGFloat(Self.height))
+        let plate = try await plate(of: artwork, dark: false)
         
-        let shadersOwnSpot = try render(pipeline, time: stillTime, dark: false, pulse: 0.6)
-        let layoutSpot = try render(pipeline, time: stillTime, dark: false, pulse: 0.6, origin: origin)
-        let upsideDown = try render(pipeline, time: stillTime, dark: false, pulse: 0.6, origin: SIMD2(origin.x, Float(Self.height) - origin.y))
+        let shadersOwnSpot = try render(pipeline, plate: plate, time: stillTime, dark: false, pulse: 0.6)
+        let layoutSpot = try render(pipeline, plate: plate, time: stillTime, dark: false, pulse: 0.6, origin: origin)
+        let upsideDown = try render(pipeline, plate: plate, time: stillTime, dark: false, pulse: 0.6, origin: SIMD2(origin.x, Float(Self.height) - origin.y))
         
         // A fully visible view shaped like the still puts the spot at the shaders' default.
         #expect(meanDifference(shadersOwnSpot, layoutSpot) < 0.1, "\(artwork.id) moves the pulse")
@@ -75,8 +77,43 @@ final class LiveWallpaperRendererTests {
         #expect(first === second)
     }
     
+    @Test
+    func aPlateIsDecodedAtTheAskedSizeAndNeverLarger() async throws {
+        for (maxPixelSize, size) in [(100, (46, 100)), (2796, (215, 466))] {
+            let plate = try await makeTestPlate("plate-test-light.webp", maxPixelSize: maxPixelSize)
+            #expect((plate.width, plate.height) == size)
+            #expect(plate.mipmapLevelCount == 1)
+        }
+    }
+    
+    /// The test shader draws its plate as it is, so the frame must hold the picture's own quarters and levels.
+    @Test(arguments: [("plate-test-light.webp", [[200, 40, 40], [40, 180, 60], [50, 70, 210], [128, 128, 128]]),
+                      ("plate-test-dark.webp", [[60, 20, 90], [20, 80, 100], [96, 64, 16], [32, 32, 32]])])
+    func aPlateReachesTheShaderUprightWithItsStoredLevels(file: String, quarters: [[Int]]) async throws {
+        let plate = try await makeTestPlate(file, maxPixelSize: Self.height)
+        let frame = try await render(makePlateTestPipeline(), plate: plate, time: 0, dark: false, pulse: 0)
+        
+        let points = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)]
+        for ((x, y), expected) in zip(points, quarters) {
+            let pixel = (Int(Double(Self.height) * y) * Self.width + Int(Double(Self.width) * x)) * 4
+            let levels = frame[pixel..<(pixel + 3)].map { Int($0) }
+            #expect(zip(levels, expected).allSatisfy { abs($0 - $1) <= 1 }, "\(levels) instead of \(expected) at \(x), \(y)")
+        }
+    }
+    
+    private func plate(of artwork: ChatArtwork, dark: Bool) async throws -> MTLTexture? {
+        guard let files = artwork.plateFileNames else { return nil }
+        let url = try #require(ChatArtworkLoader.url(for: dark ? files.dark : files.light))
+        return try await LiveWallpaperShader.makePlate(from: url, maxPixelSize: Self.height, device: #require(LiveWallpaperShader.device))
+    }
+    
     /// Read back through a buffer, which the simulator needs.
-    private func render(_ pipeline: MTLRenderPipelineState, time: Float, dark: Bool, pulse: Float, origin: SIMD2<Float> = .zero) throws -> [UInt8] {
+    private func render(_ pipeline: MTLRenderPipelineState,
+                        plate: MTLTexture? = nil,
+                        time: Float,
+                        dark: Bool,
+                        pulse: Float,
+                        origin: SIMD2<Float> = .zero) throws -> [UInt8] {
         let device = try #require(LiveWallpaperShader.device)
         let queue = try #require(LiveWallpaperShader.commandQueue)
         let width = Self.width, height = Self.height, bytesPerRow = Self.width * 4
@@ -95,6 +132,7 @@ final class LiveWallpaperRendererTests {
         let commandBuffer = try #require(queue.makeCommandBuffer())
         LiveWallpaperShader.encode(pipeline,
                                    uniforms: LiveWallpaperUniforms(res: SIMD2(Float(width), Float(height)), origin: origin, time: time, dark: dark ? 1 : 0, pulse: pulse),
+                                   plate: plate,
                                    pass: pass,
                                    into: commandBuffer)
         let blit = try #require(commandBuffer.makeBlitCommandEncoder())

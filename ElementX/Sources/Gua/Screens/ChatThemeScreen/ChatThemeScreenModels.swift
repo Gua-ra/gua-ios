@@ -16,9 +16,12 @@ struct ChatBackgroundPhotoDraft: Equatable, Identifiable {
     var alignY = ChatBackground.Photo.defaultAlign
     /// Nil follows the app's appearance.
     var previewColorScheme: ColorScheme?
+    /// Set once the photo is uploaded, so a retry does not upload it again.
+    var uploadedURL: String?
     
     static func == (lhs: ChatBackgroundPhotoDraft, rhs: ChatBackgroundPhotoDraft) -> Bool {
-        lhs.id == rhs.id && lhs.dim == rhs.dim && lhs.alignX == rhs.alignX && lhs.alignY == rhs.alignY && lhs.previewColorScheme == rhs.previewColorScheme
+        lhs.id == rhs.id && lhs.dim == rhs.dim && lhs.alignX == rhs.alignX && lhs.alignY == rhs.alignY
+            && lhs.previewColorScheme == rhs.previewColorScheme && lhs.uploadedURL == rhs.uploadedURL
     }
 }
 
@@ -37,6 +40,10 @@ struct ChatThemePreviewDraft: Equatable, Identifiable {
             return .wallpaper(theme.wallpaper)
         }
         return theme.isStock ? .remove : .theme(theme)
+    }
+    
+    func photoCredit(appColorScheme: ColorScheme) -> ChatArtwork.Credit? {
+        shownTheme.wallpaper.artwork?.credit(for: previewColorScheme ?? appColorScheme)
     }
 }
 
@@ -60,6 +67,10 @@ struct ChatThemeScreenViewState: BindableState {
     
     let sections = ChatThemeGallerySection.all
     
+    var title: String {
+        mode == .chat ? UntranslatedL10n.guaChatThemeTitle : UntranslatedL10n.guaChatThemeSettingsTitle
+    }
+    
     var firstTileTheme: ChatTheme {
         mode == .chat ? defaultTheme : .stock
     }
@@ -77,10 +88,6 @@ struct ChatThemeScreenViewState: BindableState {
     
     var shownWallpaper: ChatBackground {
         isPhotoHidden && baseTheme.wallpaper.photo != nil ? .none : baseTheme.wallpaper
-    }
-    
-    var photoCredit: ChatArtwork.Credit? {
-        shownWallpaper.artwork?.credit
     }
     
     /// Saving `.stock` makes a chat follow the default, so the preview shows the default. A photo this chat hides stays hidden.
@@ -105,12 +112,18 @@ struct ChatThemeScreenViewState: BindableState {
         return UntranslatedL10n.guaChatThemeDefaultPhotoUploadedNote
     }
     
-    var photoNote: String {
-        mode == .chat ? UntranslatedL10n.guaChatBackgroundPhotoNote : UntranslatedL10n.guaChatThemeDefaultPhotoLocalNote
+    var photoCaption: String {
+        mode == .chat ? UntranslatedL10n.guaChatThemePhotoCaptionChat : UntranslatedL10n.guaChatThemePhotoCaptionDefault
     }
     
-    var photoPrivacyNote: String? {
-        mode == .chat ? UntranslatedL10n.guaChatBackgroundPhotoPrivacyNote : nil
+    /// For Choose a photo. Nil while the default is an uploaded photo, which the caption would contradict.
+    var choosePhotoCaption: String? {
+        uploadedPhotoNote == nil ? photoCaption : nil
+    }
+    
+    /// Nil in a chat, where the confirmation says who can see the photo.
+    var photoEditorNote: String? {
+        mode == .chat ? nil : photoCaption
     }
     
     func isSelected(_ tile: ChatTheme) -> Bool {
@@ -142,12 +155,13 @@ struct ChatThemeScreenViewStateBindings {
     var isWallpaperPickerPresented = false
     var wallpaperPreview: ChatThemePreviewDraft?
     var photoDraft: ChatBackgroundPhotoDraft?
+    var isPhotoShareConfirmationPresented = false
     var alertInfo: AlertInfo<ChatThemeScreenAlertType>?
 }
 
 extension ChatThemeScreenViewStateBindings {
     var isScreenTopmost: Bool {
-        themePreview == nil && bubbleChoice == nil && !isWallpaperPickerPresented
+        themePreview == nil && bubbleChoice == nil && !isWallpaperPickerPresented && photoDraft == nil
     }
     
     var isWallpaperPickerTopmost: Bool {
@@ -173,6 +187,7 @@ enum ChatThemeScreenViewAction {
     case movePhoto(alignX: Double, alignY: Double)
     case discardPhoto
     case setPhoto
+    case sharePhoto
     case setPreviewColorScheme(ColorScheme)
     case cancelPreview
     case savePreview
