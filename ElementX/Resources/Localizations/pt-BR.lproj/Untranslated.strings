@@ -243,6 +243,7 @@
 "gua_gifs_trending" = "Em alta";
 "gua_gifs_search_placeholder" = "Buscar GIFs";
 "gua_gifs_no_results" = "Nenhum GIF para “%1$@”";
+"gua_gifs_none_found" = "Nenhum GIF encontrado";
 "gua_gifs_source_a11y" = "Fonte dos GIFs";
 "gua_sticker_create" = "Criar figurinha";
 "gua_stickers_search_placeholder" = "Buscar figurinhas";

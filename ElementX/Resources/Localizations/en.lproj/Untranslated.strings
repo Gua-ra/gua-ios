@@ -292,6 +292,7 @@
 "gua_gifs_trending" = "Trending";
 "gua_gifs_search_placeholder" = "Search GIFs";
 "gua_gifs_no_results" = "No GIFs for “%1$@”";
+"gua_gifs_none_found" = "No GIFs found";
 "gua_gifs_source_a11y" = "GIF source";
 "gua_sticker_create" = "Create sticker";
 "gua_stickers_search_placeholder" = "Search stickers";

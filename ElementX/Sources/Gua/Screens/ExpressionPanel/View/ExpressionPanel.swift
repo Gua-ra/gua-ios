@@ -150,6 +150,7 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
     static let gifErrorViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, gifContent: .failed)
     static let gifSourcesViewModel = ExpressionPanelPreviewFixtures.gifSourcesViewModel()
     static let gifNoResultsViewModel = ExpressionPanelPreviewFixtures.gifNoResultsViewModel()
+    static let emptyGifsViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, withContent: false)
     
     static var previews: some View {
         ExpressionPanel(context: stickersViewModel.context, screenHeight: screenHeight)
@@ -169,6 +170,8 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("GIF sources and categories")
         ExpressionPanel(context: gifNoResultsViewModel.context, screenHeight: screenHeight)
             .previewDisplayName("GIF no results")
+        ExpressionPanel(context: emptyGifsViewModel.context, screenHeight: screenHeight)
+            .previewDisplayName("GIF empty")
     }
     
     /// The preview device's height, so the panel renders at its opening height.
