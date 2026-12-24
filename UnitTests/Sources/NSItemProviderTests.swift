@@ -8,6 +8,7 @@
 @testable import ElementX
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 
 struct NSItemProviderTests {
     // MARK: - hasPathExtension
@@ -69,6 +70,22 @@ struct NSItemProviderTests {
         let storedURL = try #require(await provider.storeData())
         
         #expect(storedURL.lastPathComponent == "IMG_1234.png")
+    }
+    
+    /// GUA FORK: web clients show a picture whose name has no extension as a file to download.
+    @Test(arguments: [nil, "Happy Birthday", "Happy Birthday.gif"])
+    func storeDataNamesAGIFWithItsExtension(suggestedName: String?) async throws {
+        let gif = Data("GIF89a".utf8)
+        let provider = NSItemProvider(item: gif as NSData, typeIdentifier: UTType.gif.identifier)
+        provider.suggestedName = suggestedName
+        
+        let storedURL = try #require(await provider.storeData())
+        
+        #expect(try Data(contentsOf: storedURL) == gif)
+        #expect(storedURL.pathExtension == "gif")
+        if suggestedName != nil {
+            #expect(storedURL.lastPathComponent == "Happy Birthday.gif")
+        }
     }
 }
 

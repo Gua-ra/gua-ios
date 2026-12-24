@@ -265,13 +265,25 @@ final class GifSenderTests {
     
     @Test
     func theNameShownInTheAppHasNoExtension() throws {
-        #expect(try Self.content("Good morning.webp").displayName == "Good morning")
+        let gif = try Self.content("Happy Birthday.webp")
+        #expect(gif.displayName == "Happy Birthday")
+        #expect(gif.filename == "Happy Birthday.webp")
         #expect(try Self.content("GIF.GIF").displayName == "GIF")
         #expect(try Self.content("cat.gif", isAnimated: false, contentType: .gif).displayName == "cat")
         #expect(try Self.content("Hello").displayName == "Hello")
         #expect(try Self.content(".gif").displayName == ".gif")
         // A photo keeps its name.
         #expect(try Self.content("photo.webp", isAnimated: false, contentType: .webP).displayName == "photo.webp")
+        
+        let id = TimelineItemIdentifier.randomEvent
+        #expect(GalleryItem.image(id: GalleryItemID(timelineItemID: id, mediaIndex: 0), gif).displayName == "Happy Birthday")
+        
+        let sender = TimelineItemSender(id: "@bob:example.org")
+        let item = ImageRoomTimelineItem(id: id, timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true, sender: sender, content: gif)
+        #expect(item.body == "Happy Birthday")
+        
+        let result = SearchServiceResult(roomID: "!room:example.org", eventID: "$event", sender: sender, content: .message(.image(gif)), timestamp: .mock)
+        #expect(SearchScreenMessage(result, roomSummary: nil, isOutgoing: false).mediaPreview?.title == "Happy Birthday")
     }
     
     private static func content(_ filename: String, isAnimated: Bool = true, contentType: UTType? = nil) throws -> ImageRoomTimelineItemContent {
