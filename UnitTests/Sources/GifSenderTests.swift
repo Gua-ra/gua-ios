@@ -86,6 +86,29 @@ final class GifSenderTests {
     }
     
     @Test
+    func aStillThatDoesNotArriveIsMadeFromTheGIF() async throws {
+        let gif = try Self.image(.gif, width: 4, height: 3)
+        provider.dataFromClosure = { $0.pathExtension == "webp" ? .success(gif) : .failure(.server(status: 404)) }
+        
+        try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
+        
+        #expect(sent?.imageInfo.thumbnailInfo?.mimetype == "image/jpeg")
+        #expect(sent?.imageInfo.thumbnailInfo?.width == 4)
+    }
+    
+    @Test
+    func aStillThatIsRefusedStopsTheSend() async {
+        for error in [GifProviderError.disallowedURL, .tooLarge] {
+            provider.dataFromClosure = { $0.pathExtension == "webp" ? .success(Self.webp) : .failure(error) }
+            guard case .failure(.downloadFailed) = await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil) else {
+                Issue.record("Expected \(error) to stop the send")
+                return
+            }
+        }
+        #expect(!timelineController.sendAnimatedImageUrlThumbnailURLImageInfoCaptionInReplyToEventIDCalled)
+    }
+    
+    @Test
     func itemWithoutARenditionIsRefused() async {
         guard case .failure(.noRendition) = await sender.send(GifItem(id: "x", title: "", renditions: [:]), from: provider, caption: nil, inReplyToEventID: nil) else {
             Issue.record("Expected no rendition")

@@ -41,6 +41,9 @@ final class GifSender: GifSenderProtocol {
         switch await (animatedDownload, stillDownload) {
         case (.success(let animated), .success(let still)):
             (animatedData, stillData) = (animated, still)
+        case (.success(let animated), .failure(let error)) where error.isMissingFile:
+            guard let firstFrame = Self.firstFrame(of: animated) else { return .failure(.invalidImage) }
+            (animatedData, stillData) = (animated, firstFrame)
         case (.failure(let error), _), (_, .failure(let error)):
             return .failure(.downloadFailed(error))
         }
@@ -83,6 +86,12 @@ final class GifSender: GifSenderProtocol {
             .mapError(GifSenderError.sendFailed)
     }
     
+    nonisolated static func firstFrame(of animated: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(animated as CFData, nil),
+              let frame = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return UIImage(cgImage: frame).jpegData(compressionQuality: 0.8)
+    }
+    
     /// The credit a licence asks for goes out as visible text, below what the user wrote.
     static func text(caption: String?, credit: String?) -> String? {
         let lines = [caption, credit].compactMap { $0 }
@@ -94,6 +103,16 @@ final class GifSender: GifSenderProtocol {
         let name = body.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters)).joined(separator: " ")
         let trimmed = String(name.trimmingCharacters(in: .whitespaces).prefix(100))
         return trimmed.isEmpty || trimmed.hasPrefix(".") ? GifSendChoice.defaultBody : trimmed
+    }
+}
+
+private extension GifProviderError {
+    /// A refused host or an oversized file is a reason to send nothing, a file that did not arrive is not.
+    var isMissingFile: Bool {
+        switch self {
+        case .unavailable, .network, .server: true
+        case .cancelled, .disallowedURL, .tooLarge, .decoding: false
+        }
     }
 }
 
