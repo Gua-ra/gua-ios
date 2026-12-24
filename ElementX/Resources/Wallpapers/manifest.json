@@ -504,7 +504,7 @@
       },
       "sha256": {
         "canyon-glow-light.webp": "abc25293a40da85b30555a443111c829b72b94b772fda8da72095188cf593820",
-        "canyon-glow-dark.webp": "55a2bab53c6c145032b9ef64be3ea6bcc99e1eeb1d0a92c7a71c0c63c4a41e72"
+        "canyon-glow-dark.webp": "77a5bff777e902d343c9624e1548bc94aaad010134d2490edb7c76a3117beec2"
       },
       "anchor": {
         "x": 0.5,
@@ -526,7 +526,7 @@
       },
       "sha256": {
         "polar-ice-light.webp": "b393a3cd6240b2dddf1e51dfd68751663265cbf86053d77842c55a2982c239d3",
-        "polar-ice-dark.webp": "500859a303608aea72dd53cd45985798a3c21a3143c4f77987dee5e8d055d0d9"
+        "polar-ice-dark.webp": "fa4ad13f1a27d7eb7ca14b976d9313cf58defa294c4b212198b7303e543dad0f"
       },
       "anchor": {
         "x": 0.5,
@@ -547,7 +547,7 @@
         "dark": "guara-dark.webp"
       },
       "sha256": {
-        "guara-light.webp": "d23c5c8d9c29371e119441169cbca7c4afce25ce1ed6d836a91d01290699320e",
+        "guara-light.webp": "6578d49656255913108b7e86ba3fe84102dfdb1a8948f850b6cf39ce31ac8966",
         "guara-dark.webp": "4fff0fa187bf0433151544f2c1b6b88e31ccecb0ed76b5f06f0e7be47571a37b"
       },
       "anchor": {
