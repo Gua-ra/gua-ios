@@ -37,7 +37,7 @@ nonisolated struct GifService: Hashable, Sendable {
         
         var attribution: GifProviderInfo.Attribution?
         if let field = Self.optional(fields["attribution"]) {
-            guard let value = Self.attribution(field, allowsLocalHTTP: allowsLocalHTTP) else { return nil }
+            guard let value = Self.attribution(field) else { return nil }
             attribution = value
         }
         
@@ -81,10 +81,11 @@ nonisolated struct GifService: Hashable, Sendable {
         return hosts.count == values.count ? hosts : nil
     }
     
+    /// Without the blank ones, so that the next best is picked.
     private static func placeholders(_ field: JSONValue) -> [String: String]? {
         guard let fields = field.objectValue else { return nil }
-        let placeholders = fields.compactMapValues { text($0) }
-        return placeholders.count == fields.count ? placeholders : nil
+        let placeholders = fields.compactMapValues(\.stringValue)
+        return placeholders.count == fields.count ? placeholders.filter { text(.string($0.value)) != nil } : nil
     }
     
     /// The exact tag, then the language alone.
@@ -94,11 +95,11 @@ nonisolated struct GifService: Hashable, Sendable {
         return placeholders[tag] ?? placeholders[String(tag.prefix { $0 != "-" })]
     }
     
-    private static func attribution(_ field: JSONValue, allowsLocalHTTP: Bool) -> GifProviderInfo.Attribution? {
+    private static func attribution(_ field: JSONValue) -> GifProviderInfo.Attribution? {
         guard let fields = field.objectValue, let text = text(fields["text"], maxLength: maxAttributionLength) else { return nil }
         guard let urlField = optional(fields["url"]) else { return .init(text: text, url: nil) }
         guard let string = urlField.stringValue, let url = URL(string: string, encodingInvalidCharacters: false), url.host()?.isEmpty == false,
-              GifHost.isSchemeAllowed(of: url, allowsLocalHTTP: allowsLocalHTTP) else {
+              GifHost.isSchemeAllowed(of: url, allowsLocalHTTP: false) else {
             return nil
         }
         return .init(text: text, url: url)

@@ -52,6 +52,7 @@ nonisolated enum GifResponse {
         let cover: Lossy<Item>?
         
         func gifCategory(from provider: GifProviderInfo) -> GifCategory? {
+            let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !id.isEmpty, !title.isEmpty else { return nil }
             return GifCategory(id: id, title: title, cover: cover?.value?.gifItem(from: provider))
         }
@@ -79,8 +80,8 @@ nonisolated enum GifResponse {
                 return GifItem(id: slug, title: title ?? "", renditions: renditions)
             }
             // Its licence does not allow showing or sending it without the credit.
-            guard let author = source?["credit"]?.stringValue, !author.isEmpty,
-                  let licence = source?["licence"]?.stringValue, !licence.isEmpty else {
+            guard let author = source?["credit"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty,
+                  let licence = source?["licence"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !licence.isEmpty else {
                 return nil
             }
             return GifItem(id: slug, title: title ?? "", renditions: renditions, credit: GifCredit(author: author, licence: licence))

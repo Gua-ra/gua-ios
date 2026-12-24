@@ -15,6 +15,7 @@ final class GuaGifProviderTests {
       \(item("g2", source: #"{"credit":"Example Studio","licence":"CC-BY-4.0","licence_url":null,"page_url":null,"attribution_required":true}"#)),
       \(item("g3", source: #"{"credit":"","licence":"CC-BY-4.0","attribution_required":true}"#)),
       \(item("g4", host: "evil.example.com", source: "null")),
+      \(item("g6", source: #"{"credit":"Example Studio","licence":" ","attribution_required":true}"#)),
       {"slug":"g5"}
     ]}}
     """

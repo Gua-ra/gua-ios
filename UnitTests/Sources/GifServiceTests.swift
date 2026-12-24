@@ -149,11 +149,16 @@ final class GifServiceTests {
         #expect(service(["search_placeholder": placeholders], language: "en-CA")?.info.searchPlaceholder == "Search GIFs")
         #expect(service(["search_placeholder": placeholders], language: "fr")?.info.id == "gua")
         #expect(service(["search_placeholder": placeholders], language: "fr")?.info.searchPlaceholder == nil)
+        
+        let blank: JSONValue = .object(["en": .string(" "), "pt": .string("Procurar GIF"), "pt-BR": .string("")])
+        #expect(service(["search_placeholder": blank], language: "pt-BR")?.info.searchPlaceholder == "Procurar GIF")
+        #expect(service(["search_placeholder": blank], language: "en")?.info.id == "gua")
+        #expect(service(["search_placeholder": blank], language: "en")?.info.searchPlaceholder == nil)
     }
     
     @Test
     func anInvalidPlaceholderRefusesTheService() {
-        for placeholder: JSONValue in [.string("Search GIFs"), .array([]), .object(["en": .int(1)]), .object(["en": .string(" ")])] {
+        for placeholder: JSONValue in [.string("Search GIFs"), .array([]), .object(["en": .int(1)])] {
             #expect(service(["search_placeholder": placeholder]) == nil, "\(placeholder)")
         }
     }
@@ -171,6 +176,9 @@ final class GifServiceTests {
         for attribution in invalid {
             #expect(service(["attribution": attribution]) == nil, "\(attribution)")
         }
+        // Local HTTP is for the service itself, not for a link opened in the browser.
+        let localLink: JSONValue = .object(["text": .string("GIFs by Gua"), "url": .string("http://localhost:8080/about")])
+        #expect(service(["attribution": localLink], allowsLocalHTTP: true) == nil)
     }
     
     /// The smallest valid service, with `changes` to its fields. A `nil` leaves the field out.
