@@ -54,6 +54,7 @@ struct GifPreviewSheet: View {
             .padding(16)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+            .alert(item: $context.gifPreviewAlertInfo)
         }
     }
     

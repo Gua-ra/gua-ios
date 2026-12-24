@@ -166,6 +166,8 @@ struct ExpressionPanelViewState: BindableState {
 struct ExpressionPanelViewStateBindings {
     var alertInfo: AlertInfo<ExpressionPanelAlert>?
     var gifPreview: GifPreview?
+    /// The preview's own alert: the panel cannot show one while it presents the preview.
+    var gifPreviewAlertInfo: AlertInfo<ExpressionPanelAlert>?
     var isPhotoPickerPresented = false
     var stickerEditor: StickerEditorScreenViewModel?
 }

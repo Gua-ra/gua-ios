@@ -666,7 +666,7 @@ final class ExpressionPanelViewModelTests {
         
         clientProxy.readChatGifClosure = { _ in .gone }
         viewModel.context.send(viewAction: .sendGif)
-        try await waitUntil { self.viewModel.state.bindings.alertInfo?.id == .gifSendFailed }
+        try await waitUntil { self.viewModel.state.bindings.gifPreviewAlertInfo?.id == .gifSendFailed }
         
         #expect(!gifSender.sendThroughCaptionInReplyToEventIDCalled)
         #expect(viewModel.state.bindings.gifPreview?.isSending == false)
@@ -723,6 +723,35 @@ final class ExpressionPanelViewModelTests {
         #expect(stickersAndGifs.chatGifs.entries.isEmpty)
         try await waitUntil { self.viewModel.state.gifContent == .loaded && self.viewModel.state.chatGifs.isEmpty }
         #expect(!viewModel.state.canClearChatGifs)
+    }
+    
+    @Test
+    func aGifThatWasNotSentStaysInItsPreviewWhichSaysSo() async throws {
+        gifSender.sendFromCaptionInReplyToEventIDReturnValue = .failure(.noRendition)
+        makeViewModel()
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        
+        try await waitUntil { self.viewModel.context.gifPreviewAlertInfo != nil }
+        #expect(viewModel.context.gifPreviewAlertInfo?.title == UntranslatedL10n.guaGifSendError)
+        #expect(viewModel.context.gifPreview?.isSending == false)
+        #expect(viewModel.context.alertInfo == nil)
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value.isEmpty)
+    }
+    
+    @Test
+    func aFailedSendIsAlsoSaidWhenThePreviewWasClosed() async throws {
+        gifSender.sendFromCaptionInReplyToEventIDClosure = { [weak self] _, _, _, _ in
+            self?.viewModel.context.gifPreview = nil
+            return .failure(.noRendition)
+        }
+        makeViewModel()
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        
+        try await waitUntil { self.viewModel.context.alertInfo != nil }
+        #expect(viewModel.context.alertInfo?.title == UntranslatedL10n.guaGifSendError)
+        #expect(viewModel.context.gifPreviewAlertInfo == nil)
     }
     
     @Test

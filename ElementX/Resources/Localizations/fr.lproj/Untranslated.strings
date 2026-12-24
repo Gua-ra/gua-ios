@@ -231,6 +231,7 @@
 
 "gua_sticker_send_error" = "Impossible d’envoyer l’autocollant";
 "gua_sticker_limit_error" = "Vous pouvez avoir jusqu’à %1$d autocollants";
+"gua_gif_send_error" = "Impossible d’envoyer le GIF";
 "gua_gifs_load_error" = "Impossible de charger les GIF";
 "gua_expression_open_a11y" = "Autocollants et GIF";
 "gua_expression_open_no_gifs_a11y" = "Autocollants";
