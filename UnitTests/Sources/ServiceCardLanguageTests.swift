@@ -212,7 +212,8 @@ struct ServiceCardLanguageTests {
             CodeCase(name: "pay", step: .pay, code: ownCode),
             CodeCase(name: "copied", step: .pay, code: ownCode) { $0.copyState = .copied; $0.lastUsedAppID = "app2" },
             CodeCase(name: "copy first", step: .pay, code: ownCode) { $0.isCopyFirstShown = true },
-            CodeCase(name: "amount changed", step: .pay, code: partCode) { $0.earlierMinor = 159_000 },
+            CodeCase(name: "amount changed", step: .pay, code: partCode) { $0.amountNotice = .changed(earlierMinor: 159_000) },
+            CodeCase(name: "another amount chosen", step: .pay, code: ownCode) { $0.amountNotice = .selectedOther },
             CodeCase(name: "copy failed", step: .pay, code: ownCode) { $0.copyState = .failed; $0.isCodeShown = true; $0.isCodeRevealed = true },
             CodeCase(name: "bank did not open", step: .pay, code: ownCode) { state in
                 state.copyState = .copied
@@ -304,6 +305,7 @@ struct ServiceCardLanguageTests {
                 "copy_again": "Copiar de novo", "copy_failed": "Não deu para copiar. Tente de novo.",
                 "show_code": "Mostrar o código", "hide_code": "Ocultar o código", "hold_to_copy": "Toque e segure o código para copiar.",
                 "changed": "O valor mudou. Copie o código novo e não use o anterior, de {amount}.",
+                "selected_other": "Você escolheu outro valor. Copie o código novo antes de abrir o banco.",
                 "copy_first": "Copie o código antes de abrir o banco.",
                 "step_open": "Abra o app do seu banco", "paste": "Escolha pagar com código e cole.",
                 "paste_after_manual_copy": "Depois de copiar o código, abra o banco e cole.",

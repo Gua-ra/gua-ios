@@ -67,7 +67,7 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
 }
 
 nonisolated struct ServicePaymentTexts: Hashable, Sendable {
-    /// The names the service uses. A sheet that misses one is not shown.
+    /// The names of the texts every service sends. A sheet that misses one is not shown.
     enum Key: String, CaseIterable, Sendable {
         case title, choose
         case chooseLoading = "choose_loading"
@@ -130,6 +130,8 @@ nonisolated struct ServicePaymentTexts: Hashable, Sendable {
     static let maxLength = 240
     
     private let texts: [Key: String]
+    /// Nil from a service that does not send it.
+    let selectedOther: String?
     
     subscript(key: Key) -> String {
         texts[key] ?? ""
@@ -275,13 +277,15 @@ nonisolated extension ServicePaymentSheet {
 private nonisolated extension ServicePaymentTexts {
     init(_ object: ServiceCardObject) throws {
         texts = try Dictionary(uniqueKeysWithValues: Key.allCases.map { try ($0, object.sheetText($0.rawValue)) })
+        // Unlike `optionalSheetText`, this refuses a blank one.
+        selectedOther = try object.string("selected_other") == nil ? nil : object.sheetText("selected_other")
     }
 }
 
 private nonisolated extension ServicePaymentApp {
     init(_ object: ServiceCardObject) throws {
         id = try object.identifier("id")
-        name = try object.sheetName("name")
+        name = try object.sheetText("name")
         logo = try object.string("logo").flatMap(ServicePaymentLogo.init)
         darkLogo = try object.string("logo_dark").flatMap(ServicePaymentLogo.init)
         background = try object.color("background")
@@ -305,8 +309,8 @@ private nonisolated extension ServicePaymentApp.Choice {
 private nonisolated extension ServicePaymentTarget {
     init(_ object: ServiceCardObject) throws {
         id = try object.identifier("id")
-        name = try object.sheetName("name")
-        detail = try object.string("detail") == nil ? nil : object.sheetText("detail")
+        name = try object.sheetText("name")
+        detail = try object.optionalSheetText("detail")
         links = try object.strings("ios_links").map(Self.link)
         storeURL = try object.string("app_store").map(Self.storeURL)
         guard links.count <= ServicePaymentSheet.maxLinks else {
@@ -359,20 +363,16 @@ nonisolated extension UInt32 {
 
 private nonisolated extension ServiceCardObject {
     func sheetText(_ key: String) throws -> String {
-        let text = try required(string(key), key)
+        try required(optionalSheetText(key), key)
+    }
+    
+    /// Blank text reads as missing.
+    func optionalSheetText(_ key: String) throws -> String? {
+        guard let text = try string(key), !text.trimmingGuaWhiteSpace().isEmpty else { return nil }
         guard text.unicodeScalars.count <= ServicePaymentTexts.maxLength else {
             throw ServiceCardFormatError(field: key)
         }
         return text
-    }
-    
-    /// A name stands alone when a logo is missing, so it cannot be blank.
-    func sheetName(_ key: String) throws -> String {
-        let name = try sheetText(key)
-        guard !name.trimmingGuaWhiteSpace().isEmpty else {
-            throw ServiceCardFormatError(field: key)
-        }
-        return name
     }
     
     func identifier(_ key: String) throws -> String {

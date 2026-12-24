@@ -62,9 +62,8 @@ struct ServicePaymentPayStep: View {
         VStack(alignment: .leading, spacing: 6) {
             stepTitle(1, texts[.stepCopy], isCurrent: viewState.copyState != .copied)
             
-            if let earlierMinor = viewState.earlierMinor {
-                ServiceNoticeBox(style: .warning,
-                                 text: AttributedString.boldingFirstSentence(of: texts.text(.changed, .amount, sheet.formatted(minor: earlierMinor))))
+            if let notice = viewState.amountNotice, let text = viewState.amountNoticeText {
+                noticeBox(notice, text: text)
                     .padding(.bottom, 4)
             }
             if viewState.isCopyFirstShown {
@@ -93,6 +92,14 @@ struct ServicePaymentPayStep: View {
             if viewState.copyState == .failed, let code = viewState.code {
                 failedCopy(code: code)
             }
+        }
+    }
+    
+    @ViewBuilder
+    private func noticeBox(_ notice: ServicePaymentScreenViewState.AmountNotice, text: String) -> some View {
+        switch notice {
+        case .selectedOther: ServiceNoticeBox(style: .neutral, text: AttributedString(text))
+        case .changed: ServiceNoticeBox(style: .warning, text: AttributedString.boldingFirstSentence(of: text))
         }
     }
     
@@ -175,7 +182,7 @@ struct ServicePaymentPayStep: View {
             }
             
             apps
-                .padding(.top, isLastOpenedTagAboveApps ? 15 : hintsComeFirst ? 12 : 10)
+                .padding(.top, hintsComeFirst ? 12 : 10)
             if let failedLaunch = viewState.failedLaunch {
                 failure(failedLaunch)
                     .padding(.top, 10)
@@ -214,11 +221,6 @@ struct ServicePaymentPayStep: View {
     
     private var columnCount: Int {
         dynamicTypeSize.isAccessibilitySize ? 1 : 2
-    }
-    
-    /// The tag stands on the upper edge of its button, so in the first row it needs room below the text.
-    private var isLastOpenedTagAboveApps: Bool {
-        dynamicTypeSize < .xxLarge && sheet.apps.prefix(columnCount).contains { $0.id == viewState.lastUsedAppID }
     }
     
     private var apps: some View {
@@ -288,7 +290,7 @@ struct ServicePaymentPayStep: View {
                 .frame(width: numberCircleSize, height: numberCircleSize)
                 .background(isCurrent ? .compound.bgActionPrimaryRest : ServiceCardColors.box, in: .circle)
                 // Beside the first line of the title, at the middle of its capitals.
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + titleMiddle }
+                .alignmentGuide(.firstTextBaseline) { [titleMiddle] in $0[VerticalAlignment.center] + titleMiddle }
             ServiceBalancedText(title)
                 .font(.compound.bodyLGSemibold)
                 .foregroundStyle(isCurrent ? .compound.textPrimary : ServiceCardColors.secondaryText)
@@ -362,7 +364,7 @@ private struct ServicePaymentAppButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                if isLastOpened, dynamicTypeSize >= .xxLarge {
+                if isLastOpened {
                     lastOpenedTag
                         // The tag keeps the colours of the sheet on an app of any colour.
                         .environment(\.colorScheme, colorScheme)
@@ -388,12 +390,6 @@ private struct ServicePaymentAppButton: View {
                 }
             }
             .contentShape(.rect(cornerRadius: 12))
-            .overlay(alignment: .topTrailing) {
-                if isLastOpened, dynamicTypeSize < .xxLarge {
-                    lastOpenedTag
-                        .offset(x: -7, y: -12)
-                }
-            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(app.name)
@@ -429,6 +425,7 @@ private struct ServicePaymentAppButton: View {
         Text(texts[.lastOpened])
             .font(.compound.bodySMSemibold)
             .foregroundStyle(.compound.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 9)
             .padding(.vertical, 2)
             .background(.compound.bgCanvasDefault, in: .rect(cornerRadius: 11))

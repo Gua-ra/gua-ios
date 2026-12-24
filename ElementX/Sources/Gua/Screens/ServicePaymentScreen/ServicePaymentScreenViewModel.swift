@@ -17,10 +17,15 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     /// After more than this the person had time to pay.
     private static let longAbsence: TimeInterval = 60
     
-    private struct TakenPayment: Equatable {
-        let ref: String?
-        let optionID: String
+    private struct CopiedAmount {
         let minor: Int64
+        /// The service changed the amounts since.
+        var isOutdated = false
+        
+        func notice(for newMinor: Int64) -> ServicePaymentScreenViewState.AmountNotice? {
+            guard newMinor != minor else { return nil }
+            return isOutdated ? .changed(earlierMinor: minor) : .selectedOther
+        }
     }
     
     /// The card the sheet was opened from.
@@ -35,8 +40,8 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     private var requestTask: Task<Void, Never>?
     private var expiryTask: Task<Void, Never>?
     private var codeExpiresAt: Date?
-    /// What the last code pays that the person took from here.
-    private var takenPayment: TakenPayment?
+    /// By the button, or possibly by hand.
+    private var lastCopy: CopiedAmount?
     private var copiedAt: Date?
     private var leftAt: Date?
     private var isOpeningApp = false
@@ -51,7 +56,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
          serviceCards: ServiceCards,
          appLauncher: ServicePaymentAppLauncher,
          canSendReceipt: Bool,
-         pasteboard: ServicePaymentPasteboardProtocol = ServicePaymentPasteboard.shared,
+         pasteboard: ServicePaymentPasteboardProtocol = ServicePaymentPasteboard(),
          notificationCenter: NotificationCenter = .default,
          now: @escaping () -> Date = Date.init) {
         openedMessage = message
@@ -106,7 +111,6 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
             guard state.step == .pay, state.code != nil else { return }
             state.isCodeShown = false
             state.step = .qrCode
-            tookCode()
         case .notPaid:
             guard state.step == .returned else { return }
             state.step = .pay
@@ -217,7 +221,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         case .success(.code(let code)):
             show(code)
         case .success(.changed(let message, let payment)):
-            pasteboard.clear()
+            lastCopy?.isOutdated = true
             state.selectedOption = nil
             show(payment)
             state.changeMessage = message
@@ -258,15 +262,11 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     
     private func requestCode() {
         guard let optionID = state.selectedOption?.id, let minor = state.selectedMinor else { return }
-        let payment = TakenPayment(ref: message.card.ref, optionID: optionID, minor: minor)
         
         dropCode()
+        pasteboard.clear()
         state.details = nil
         state.step = .pay
-        // Also a code from an earlier sheet, which nothing here knows about.
-        if takenPayment != payment {
-            pasteboard.clear()
-        }
         
         startRequest { [weak self, serviceCards, message] in
             let result = await serviceCards.paymentCode(for: message, option: optionID, minor: minor)
@@ -278,9 +278,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     private func show(_ code: ServicePaymentCode) {
         state.details = .init(code)
         state.code = code.code
-        if let takenPayment, takenPayment.minor != code.minor {
-            state.earlierMinor = takenPayment.minor
-        }
+        state.amountNotice = lastCopy?.notice(for: code.minor)
         
         codeExpiresAt = now().addingTimeInterval(code.showFor)
         expiryTask = Task { [weak self] in
@@ -296,14 +294,14 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         copiedAt = now()
         state.isCopyFirstShown = false
         
-        guard pasteboard.copy(code, expirationDate: codeExpiresAt) else {
+        if pasteboard.copy(code, expirationDate: codeExpiresAt) {
+            state.copyState = .copied
+            state.isCodeShown = false
+            state.amountNotice = nil
+        } else {
             state.copyState = .failed
-            return
         }
-        state.copyState = .copied
-        state.isCodeShown = false
-        state.earlierMinor = nil
-        tookCode()
+        rememberCopy()
     }
     
     private func toggleCode() {
@@ -311,13 +309,13 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         state.isCodeShown.toggle()
         if state.isCodeShown {
             state.isCodeRevealed = true
-            tookCode()
+            rememberCopy()
         }
     }
     
-    private func tookCode() {
-        guard let optionID = state.selectedOption?.id, let minor = state.details?.minor else { return }
-        takenPayment = TakenPayment(ref: message.card.ref, optionID: optionID, minor: minor)
+    private func rememberCopy() {
+        guard state.hasCodeToPaste, let minor = state.details?.minor else { return }
+        lastCopy = CopiedAmount(minor: minor)
     }
     
     private func expire() {
@@ -334,7 +332,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         state.copyState = .notCopied
         state.isCodeShown = false
         state.isCodeRevealed = false
-        state.earlierMinor = nil
+        state.amountNotice = nil
         state.isCopyFirstShown = false
         state.failedLaunch = nil
         state.bindings.appToChoose = nil
@@ -356,7 +354,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         if let copiedAt, (0..<Self.copyPause).contains(now().timeIntervalSince(copiedAt)) {
             return false
         }
-        guard state.hasCodeToPaste else {
+        guard state.copyState == .copied else {
             state.isCopyFirstShown = true
             return false
         }
@@ -364,7 +362,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     }
     
     private func open(_ target: ServicePaymentTarget, of app: ServicePaymentApp) {
-        guard state.step == .pay, state.hasCodeToPaste, let code = state.code, !isOpeningApp else { return }
+        guard state.step == .pay, state.copyState == .copied, let code = state.code, !isOpeningApp else { return }
         isOpeningApp = true
         state.failedLaunch = nil
         

@@ -167,7 +167,7 @@ struct ServicePaymentScreenViewModelTests {
         try await eventually { viewModel.state.code != nil }
         #expect(viewModel.state.details == .init(.mock()))
         #expect(viewModel.state.copyState == .notCopied)
-        #expect(viewModel.state.earlierMinor == nil)
+        #expect(viewModel.state.amountNotice == nil)
     }
     
     @Test(arguments: [("", Int64?.none, false), ("0", nil, false), ("1.000,00", 100_000, false), ("1000", 100_000, false), ("1590.00", 159_000, false),
@@ -316,9 +316,7 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.payment?.payFirst == nil)
         #expect(actions.received.isEmpty)
         
-        #expect(pasteboard.clearCallsCount == 1)
         viewModel.context.send(viewAction: .select(.mockChildTickets))
-        #expect(pasteboard.clearCallsCount == 2, "The same option and amount of another card is another payment.")
         try await eventually { viewModel.state.code != nil }
         #expect(api.paymentCodeRefOptionMinorServiceTokenReceivedArguments?.ref == "drawing")
         await settle()
@@ -353,11 +351,30 @@ struct ServicePaymentScreenViewModelTests {
     }
     
     @Test
-    func aFailedCodeIsRequestedAgain() async throws {
-        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in .failure(.unavailable) }
+    func aLateCodeForAnAbandonedChoiceChangesNothing() async throws {
+        try await expectNoEffect(ofLate: .success(.code(.mock())))
+    }
+    
+    @Test
+    func aLateConflictForAnAbandonedChoiceChangesNothing() async throws {
+        try await expectNoEffect(ofLate: .success(.changed(message: "The price changed", payment: .mock(options: [.mockAllTickets]))))
+    }
+    
+    @Test
+    func aLateFailureOfAnAbandonedChoiceChangesNothing() async throws {
+        try await expectNoEffect(ofLate: .failure(.unavailable))
+    }
+    
+    // A code for another amount than the requested one is an invalid answer.
+    @Test(arguments: [ServiceCardsError.unavailable, .invalidAnswer])
+    func aFailedCodeIsRequestedAgain(error: ServiceCardsError) async throws {
+        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in .failure(error) }
         let viewModel = try await makeViewModelAtChoice()
         viewModel.context.send(viewAction: .select(.mockChildTickets))
         try await eventually { viewModel.state.step == .unavailable }
+        #expect(viewModel.state.code == nil)
+        viewModel.context.send(viewAction: .copyCode)
+        #expect(!pasteboard.copyExpirationDateCalled)
         
         api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor))) }
         viewModel.context.send(viewAction: .retry)
@@ -366,33 +383,62 @@ struct ServicePaymentScreenViewModelTests {
         #expect(api.paymentRefServiceTokenCallsCount == 1)
     }
     
-    // MARK: - Changed amounts
+    // MARK: - Another amount
     
     @Test
-    func aConflictOffersTheNewAmounts() async throws {
+    func aConflictAfterACopyWarnsUntilTheNewCodeIsCopied() async throws {
         let viewModel = try await makeViewModelAtCode()
         viewModel.context.send(viewAction: .copyCode)
         viewModel.context.send(viewAction: .back)
         
         let newOption = ServicePayment.Option(id: "child", label: "Child tickets", detail: "Before: R$ 1.590,00", note: nil, amount: .fixed(59000))
-        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in .success(.changed(message: "The price changed", payment: .mock(options: [newOption]))) }
-        viewModel.context.send(viewAction: .select(.mockChildTickets))
-        try await eventually { viewModel.state.step == .choose }
-        
+        try await meetConflict(viewModel, payment: .mock(options: [newOption]))
         #expect(viewModel.state.changeMessage == "The price changed")
         #expect(viewModel.state.payment?.options == [newOption])
         #expect(viewModel.state.selectedOption == nil)
         #expect(viewModel.state.code == nil)
-        #expect(pasteboard.clearCallsCount == 2)
         
-        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor))) }
         viewModel.context.send(viewAction: .select(newOption))
         try await eventually { viewModel.state.code != nil }
         #expect(viewModel.state.copyState == .notCopied)
-        #expect(viewModel.state.earlierMinor == 159_000)
+        #expect(viewModel.state.amountNotice == .changed(earlierMinor: 159_000))
+        #expect(viewModel.state.amountNoticeText?.contains("1.590,00") == true)
         
         viewModel.context.send(viewAction: .copyCode)
-        #expect(viewModel.state.earlierMinor == nil, "The pasteboard now holds the new code.")
+        #expect(viewModel.state.amountNotice == nil, "The pasteboard now holds the new code.")
+        
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == .selectedOther, "The conflict was about the code before.")
+    }
+    
+    @Test
+    func aConflictWarnsOnlyBesideAnotherAmount() async throws {
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .copyCode)
+        viewModel.context.send(viewAction: .back)
+        try await meetConflict(viewModel)
+        
+        viewModel.context.send(viewAction: .select(.mockChildTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == nil)
+        
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == .changed(earlierMinor: 159_000))
+    }
+    
+    @Test
+    func aConflictBeforeAnyCopyLeavesNoNotice() async throws {
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .back)
+        try await meetConflict(viewModel)
+        
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == nil)
     }
     
     @Test
@@ -404,28 +450,109 @@ struct ServicePaymentScreenViewModelTests {
     }
     
     @Test
-    func anotherAmountClearsTheCopiedCode() async throws {
+    func choosingAnotherAmountAfterACopyIsNoWarning() async throws {
         let viewModel = try await makeViewModelAtCode()
         viewModel.context.send(viewAction: .copyCode)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        #expect(viewModel.state.amountNotice == nil, "There is no new code to copy yet.")
+        
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == .selectedOther)
+        #expect(viewModel.state.amountNoticeText == "You chose another amount. Copy the new code before you open the bank.")
+        
+        viewModel.context.send(viewAction: .copyCode)
+        #expect(viewModel.state.amountNotice == nil)
+    }
+    
+    @Test
+    func aServiceWithoutTheTextShowsNoNoticeForAChosenAmount() async throws {
+        api.paymentSheetServiceTokenReturnValue = try .success(ServicePaymentSheet(ServiceCardObject(ServicePaymentFixtures.sheet, field: "answer")))
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .copyCode)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNoticeText == nil)
+    }
+    
+    @Test
+    func theSameAmountAgainHasNoNotice() async throws {
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .copyCode)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockChildTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == nil)
+        
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockTyped))
+        viewModel.context.amount = "1.590,00"
+        viewModel.context.send(viewAction: .confirmAmount)
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == nil, "Another option for the same amount is no other amount.")
+    }
+    
+    @Test
+    func aCodeOnlyShownAsAQRCodeWasNotCopied() async throws {
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .payWithOtherDevice)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == nil)
+    }
+    
+    @Test(arguments: [true, false])
+    func aFailedCopyCountsOnceTheCodeWasOnScreen(isCodeShown: Bool) async throws {
+        pasteboard.copyExpirationDateReturnValue = false
+        let notice: ServicePaymentScreenViewState.AmountNotice? = isCodeShown ? .selectedOther : nil
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .copyCode)
+        if isCodeShown {
+            viewModel.context.send(viewAction: .toggleCode)
+        }
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == notice)
+        
+        viewModel.context.send(viewAction: .copyCode)
+        #expect(viewModel.state.amountNotice == notice, "The new code was not copied.")
+    }
+    
+    @Test
+    func aFailedCopyCountsForACodeThatWasOnScreenBefore() async throws {
+        pasteboard.copyExpirationDateReturnValue = false
+        let viewModel = try await makeViewModelAtCode()
+        viewModel.context.send(viewAction: .payWithOtherDevice)
+        viewModel.context.send(viewAction: .toggleCode)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .copyCode)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == .selectedOther)
+    }
+    
+    @Test
+    func everyRequestInvalidatesTheCopiedCode() async throws {
+        let viewModel = try await makeViewModelCopied()
         #expect(viewModel.state.copyState == .copied)
         
         viewModel.context.send(viewAction: .back)
         #expect(pasteboard.clearCallsCount == 1, "Going back changes nothing yet.")
-        viewModel.context.send(viewAction: .select(.mockAllTickets))
-        #expect(pasteboard.clearCallsCount == 2)
+        viewModel.context.send(viewAction: .select(.mockChildTickets))
+        #expect(pasteboard.clearCallsCount == 2, "The same payment gets a new code too.")
         #expect(viewModel.state.copyState == .notCopied)
         
         try await eventually { viewModel.state.code != nil }
-        #expect(viewModel.state.earlierMinor == 159_000)
-    }
-    
-    @Test
-    func aCodeNobodyTookLeavesNoWarning() async throws {
-        let viewModel = try await makeViewModelAtCode()
-        viewModel.context.send(viewAction: .back)
-        viewModel.context.send(viewAction: .select(.mockAllTickets))
-        try await eventually { viewModel.state.code != nil }
-        #expect(viewModel.state.earlierMinor == nil)
+        #expect(viewModel.state.copyState == .notCopied)
+        viewModel.context.send(viewAction: .openApp(otherBank))
+        await settle()
+        #expect(viewModel.state.isCopyFirstShown)
+        #expect(!opener.openUniversalLinksOnlyCalled)
     }
     
     @Test
@@ -442,18 +569,6 @@ struct ServicePaymentScreenViewModelTests {
         viewModel.context.amount = "10"
         viewModel.context.send(viewAction: .confirmAmount)
         #expect(pasteboard.clearCallsCount == clears + 1)
-    }
-    
-    @Test
-    func theSamePaymentKeepsItsCopiedCode() async throws {
-        let viewModel = try await makeViewModelAtCode()
-        viewModel.context.send(viewAction: .copyCode)
-        let clears = pasteboard.clearCallsCount
-        viewModel.context.send(viewAction: .back)
-        viewModel.context.send(viewAction: .select(.mockChildTickets))
-        try await eventually { viewModel.state.code != nil }
-        #expect(pasteboard.clearCallsCount == clears)
-        #expect(viewModel.state.copyState == .notCopied)
     }
     
     // MARK: - Copying
@@ -474,25 +589,42 @@ struct ServicePaymentScreenViewModelTests {
     }
     
     @Test
-    func aFailedCopyIsNeverShownAsCopied() async throws {
+    func aFailedCopyLeavesTheBankToThePerson() async throws {
         pasteboard.copyExpirationDateReturnValue = false
         let viewModel = try await makeViewModelAtCode()
         viewModel.context.send(viewAction: .copyCode)
         #expect(viewModel.state.copyState == .failed)
+        #expect(!viewModel.state.hasCodeToPaste)
         clock.advance(by: 2)
+        
+        viewModel.context.send(viewAction: .toggleCode)
+        viewModel.context.send(viewAction: .toggleCode)
+        #expect(!viewModel.state.isCodeShown)
+        #expect(viewModel.state.hasCodeToPaste, "Once the code was on screen, the person may have copied it by hand.")
         
         viewModel.context.send(viewAction: .openApp(otherBank))
         await settle()
         #expect(viewModel.state.isCopyFirstShown)
         #expect(!opener.openUniversalLinksOnlyCalled)
         
-        // Once the code was on screen, the person may have copied it by hand.
-        viewModel.context.send(viewAction: .toggleCode)
-        viewModel.context.send(viewAction: .toggleCode)
-        #expect(!viewModel.state.isCodeShown)
+        leave(for: 120)
+        #expect(viewModel.state.step == .returned)
+    }
+    
+    @Test
+    func aSecondCopyThatFailsLocksTheAppsAgain() async throws {
+        let viewModel = try await makeViewModelCopied()
+        pasteboard.copyExpirationDateReturnValue = false
+        viewModel.context.send(viewAction: .copyCode)
+        clock.advance(by: 1)
         viewModel.context.send(viewAction: .openApp(otherBank))
-        try await eventually { viewModel.state.step == .returned }
-        #expect(viewModel.state.copyState == .failed)
+        await settle()
+        #expect(!opener.openUniversalLinksOnlyCalled)
+        
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        try await eventually { viewModel.state.code != nil }
+        #expect(viewModel.state.amountNotice == .selectedOther, "The first copy worked.")
     }
     
     // MARK: - Opening an app
@@ -514,7 +646,6 @@ struct ServicePaymentScreenViewModelTests {
     func appsAreIgnoredForOneSecondAfterACopy(isCopied: Bool) async throws {
         pasteboard.copyExpirationDateReturnValue = isCopied
         let viewModel = try await makeViewModelAtCode()
-        viewModel.context.send(viewAction: .toggleCode)
         viewModel.context.send(viewAction: .copyCode)
         
         for wait in [0, 0.5, 0.4] {
@@ -527,7 +658,8 @@ struct ServicePaymentScreenViewModelTests {
         
         clock.advance(by: 0.2)
         viewModel.context.send(viewAction: .openApp(otherBank))
-        try await eventually { viewModel.state.step == .returned }
+        try await eventually { viewModel.state.step == .returned || viewModel.state.isCopyFirstShown }
+        #expect(opener.openUniversalLinksOnlyCalled == isCopied)
     }
     
     @Test
@@ -666,9 +798,10 @@ struct ServicePaymentScreenViewModelTests {
         
         viewModel.context.send(viewAction: .requestNewCode)
         #expect(viewModel.state.step == .pay)
+        #expect(pasteboard.clearCallsCount == 2)
         try await eventually { viewModel.state.code != nil }
         #expect(viewModel.state.copyState == .notCopied)
-        #expect(viewModel.state.earlierMinor == nil)
+        #expect(viewModel.state.amountNotice == nil)
         #expect(api.paymentCodeRefOptionMinorServiceTokenCallsCount == 2)
     }
     
@@ -799,6 +932,50 @@ struct ServicePaymentScreenViewModelTests {
         viewModel.context.send(viewAction: .copyCode)
         clock.advance(by: 1)
         return viewModel
+    }
+    
+    /// Leaves the view model at the choice. Later requests get their code again.
+    private func meetConflict(_ viewModel: ServicePaymentScreenViewModel, payment: ServicePayment = .mock()) async throws {
+        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in .success(.changed(message: "The price changed", payment: payment)) }
+        viewModel.context.send(viewAction: .select(.mockChildTickets))
+        try await eventually { viewModel.state.step == .choose }
+        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor))) }
+    }
+    
+    /// After going back, after another choice and after the sheet closed.
+    private func expectNoEffect(ofLate answer: Result<ServicePaymentCodeAnswer, ServiceCardsError>, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let codes = Pending<Result<ServicePaymentCodeAnswer, ServiceCardsError>>()
+        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in await codes.wait() }
+        let viewModel = try await makeViewModelAtChoice()
+        
+        viewModel.context.send(viewAction: .select(.mockChildTickets))
+        try await eventually({ codes.count == 1 }, sourceLocation: sourceLocation)
+        viewModel.context.send(viewAction: .back)
+        codes.answerAll(answer)
+        await settle()
+        #expect(viewModel.state.step == .choose, sourceLocation: sourceLocation)
+        #expect(viewModel.state.payment == .mock(), sourceLocation: sourceLocation)
+        #expect(viewModel.state.changeMessage == nil, sourceLocation: sourceLocation)
+        #expect(viewModel.state.code == nil, sourceLocation: sourceLocation)
+        
+        viewModel.context.send(viewAction: .select(.mockChildTickets))
+        try await eventually({ codes.count == 1 }, sourceLocation: sourceLocation)
+        viewModel.context.send(viewAction: .back)
+        viewModel.context.send(viewAction: .select(.mockAllTickets))
+        codes.answerAll(answer)
+        try await eventually({ codes.count == 1 }, sourceLocation: sourceLocation)
+        #expect(viewModel.state.step == .pay, sourceLocation: sourceLocation)
+        #expect(viewModel.state.selectedOption == .mockAllTickets, sourceLocation: sourceLocation)
+        #expect(viewModel.state.payment == .mock(), sourceLocation: sourceLocation)
+        #expect(viewModel.state.code == nil, sourceLocation: sourceLocation)
+        
+        viewModel.stop()
+        codes.answerAll(answer)
+        await settle()
+        #expect(viewModel.state.step == .pay, sourceLocation: sourceLocation)
+        #expect(viewModel.state.payment == .mock(), sourceLocation: sourceLocation)
+        #expect(viewModel.state.code == nil, sourceLocation: sourceLocation)
+        #expect(actions.received.isEmpty, sourceLocation: sourceLocation)
     }
     
     private func leave(for seconds: TimeInterval) {

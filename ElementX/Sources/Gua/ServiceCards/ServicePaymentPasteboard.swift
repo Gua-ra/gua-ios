@@ -17,31 +17,27 @@ protocol ServicePaymentPasteboardProtocol {
     func clear()
 }
 
-final class ServicePaymentPasteboard: ServicePaymentPasteboardProtocol {
-    /// One for all sheets, so that the next one still recognises a code copied in an earlier one.
-    static let shared = ServicePaymentPasteboard()
+struct ServicePaymentPasteboard: ServicePaymentPasteboardProtocol {
+    /// Put on the item itself, so that a code copied before the app was closed is still recognised.
+    private static let codeType = "global.gua.payment-code"
     
-    private let pasteboard = UIPasteboard.general
-    private var changeCount: Int?
+    private let pasteboard: UIPasteboard
     
-    private init() { }
+    init(pasteboard: UIPasteboard = .general) {
+        self.pasteboard = pasteboard
+    }
     
     func copy(_ code: ServiceSecret, expirationDate: Date) -> Bool {
         let previousChangeCount = pasteboard.changeCount
-        pasteboard.setItems([[UTType.utf8PlainText.identifier: code.value]],
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: code.value, Self.codeType: Data([1])]],
                             options: [.localOnly: true, .expirationDate: expirationDate])
         
         // The system reports no failure, so this is the only way to notice one.
-        guard pasteboard.changeCount != previousChangeCount, pasteboard.hasStrings else {
-            return false
-        }
-        changeCount = pasteboard.changeCount
-        return true
+        return pasteboard.changeCount != previousChangeCount && pasteboard.hasStrings
     }
     
     func clear() {
-        guard let changeCount, changeCount == pasteboard.changeCount else { return }
+        guard pasteboard.contains(pasteboardTypes: [Self.codeType]) else { return }
         pasteboard.items = []
-        self.changeCount = nil
     }
 }

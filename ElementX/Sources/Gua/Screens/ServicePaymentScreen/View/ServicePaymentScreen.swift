@@ -237,7 +237,7 @@ private extension ServicePaymentScreenViewState {
             switch copyState {
             case .copied: sheet.texts[.copied]
             case .failed: sheet.texts[.copyFailed]
-            case .notCopied: earlierMinor.map { sheet.texts.text(.changed, .amount, sheet.formatted(minor: $0)) }
+            case .notCopied: amountNoticeText
             }
         }
     }
@@ -359,8 +359,9 @@ struct ServicePaymentSteps_Previews: PreviewProvider, TestablePreview {
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Pay small screen")
         variants(of: "Copied", [.previewPay(copyState: .copied) { $0.lastUsedAppID = "app2" }])
-        variants(of: "Changed", [.previewPay(code: .mock(minor: 100_000, open: 159_000)) { $0.earlierMinor = 159_000 },
+        variants(of: "Changed", [.previewPay(code: .mock(minor: 100_000, open: 159_000)) { $0.amountNotice = .changed(earlierMinor: 159_000) },
                                  .previewPay { $0.isCopyFirstShown = true }])
+        variants(of: "Another amount", [.previewPay { $0.amountNotice = .selectedOther; $0.lastUsedAppID = "app4" }])
         variants(of: "Copy failed", [.previewPay(copyState: .failed) { $0.isCodeShown = true; $0.isCodeRevealed = true }])
         variants(of: "App failed", [.previewPay(copyState: .copied) { state in
             state.chosenTargetIDs = ["app1": "app1b"]
