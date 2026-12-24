@@ -1430,7 +1430,8 @@ extension TimelineViewModel {
     }
     
     private func rememberGifs(among ids: [TimelineItemIdentifier.UniqueID]) {
-        guard appMediator.appState == .active else { return }
+        // The list of pinned messages is not the chat.
+        guard appMediator.appState == .active, state.timelineKind != .pinned else { return }
         // Where media is hidden this also leaves out a GIF the user revealed by hand.
         let items = state.hideTimelineMedia ? [] : ids.compactMap { state.timelineState.itemsDictionary[$0]?.type }
         userSession.stickersAndGifs.chatGifs.didShow(items.compactMap { ChatGifEntry(item: $0, roomID: roomProxy.id) })

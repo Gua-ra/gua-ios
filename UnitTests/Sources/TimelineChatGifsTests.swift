@@ -44,6 +44,16 @@ final class TimelineChatGifsTests {
     }
     
     @Test
+    func theListOfPinnedMessagesIsNotTheChat() throws {
+        let gif = try makeImage("$gif")
+        makeViewModel(gif, timelineKind: .pinned)
+        
+        show(gif)
+        
+        #expect(chatGifs.entries.isEmpty)
+    }
+    
+    @Test
     func hiddenMediaIsNotRememberedEvenWhenItIsRevealedByHand() async throws {
         mediaVisibility.send(.never)
         let received = try makeImage("$received")
@@ -98,7 +108,7 @@ final class TimelineChatGifsTests {
                                                     thumbnailInfo: nil))
     }
     
-    private func makeViewModel(_ items: ImageRoomTimelineItem..., appState: UIApplication.State = .active, isPublic: Bool = false) {
+    private func makeViewModel(_ items: ImageRoomTimelineItem..., appState: UIApplication.State = .active, timelineKind: TimelineKind = .live, isPublic: Bool = false) {
         clientProxy = ClientProxyMock(.init())
         clientProxy.timelineMediaVisibilityPublisher = mediaVisibility.asCurrentValuePublisher()
         let appSettings = AppSettings.volatile()
@@ -116,7 +126,7 @@ final class TimelineChatGifsTests {
         chatGifs = stickersAndGifs.chatGifs
         
         viewModel = TimelineViewModel(roomProxy: JoinedRoomProxyMock(.init(id: "!family:gua.test", name: "Family", joinRule: isPublic ? .public : .invite)),
-                                      timelineController: TimelineControllerMock(.init(timelineItems: items)),
+                                      timelineController: TimelineControllerMock(.init(timelineKind: timelineKind, timelineItems: items)),
                                       userSession: UserSessionMock(.init(clientProxy: clientProxy, userSettings: userSettings, stickersAndGifs: stickersAndGifs)),
                                       mediaPlayerProvider: MediaPlayerProviderMock(),
                                       userIndicatorController: UserIndicatorControllerMock(),
