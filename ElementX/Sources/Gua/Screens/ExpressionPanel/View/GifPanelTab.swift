@@ -187,20 +187,18 @@ private struct GifMasonry: View {
     @ViewBuilder
     private func tile(_ item: GifItem) -> some View {
         if let preview = item.preview {
-            Button {
-                send(.openGif(item))
-            } label: {
-                GifImage(file: preview.animated, provider: provider)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-            .simultaneousGesture(LongPressGesture().onEnded { _ in
-                send(.toggleGifFavourite(item))
-            })
-            .accessibilityLabel(item.accessibilityLabel)
-            .accessibilityAction(named: favouriteIDs.contains(item.id) ? UntranslatedL10n.guaStickerRemoveFavourite : UntranslatedL10n.guaStickerAddFavourite) {
-                send(.toggleGifFavourite(item))
-            }
+            // Not a button, whose action also runs at the end of a hold.
+            GifImage(file: preview.animated, provider: provider)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .contentShape(.rect)
+                .onTapGesture { send(.openGif(item)) }
+                .onLongPressGesture { send(.toggleGifFavourite(item)) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(item.accessibilityLabel)
+                .accessibilityAction(named: favouriteIDs.contains(item.id) ? UntranslatedL10n.guaStickerRemoveFavourite : UntranslatedL10n.guaStickerAddFavourite) {
+                    send(.toggleGifFavourite(item))
+                }
         }
     }
 }
