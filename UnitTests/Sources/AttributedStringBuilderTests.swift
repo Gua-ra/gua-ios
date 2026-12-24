@@ -423,19 +423,15 @@ class AttributedStringBuilderV1Tests: XCTestCase {
             return
         }
         
-        let coalescedComponents = attributedString.formattedComponents
+        let components = attributedString.formattedComponents
         
-        // Both parsers produce 5 runs since the iOS 18.6 runtime under the Xcode 26.5 toolchain:
-        // the system HTML importer no longer emits the extra run it used to for this fixture.
-        XCTAssertEqual(attributedString.runs.count, 5)
-        XCTAssertEqual(coalescedComponents.count, 5)
-        
-        var numberOfBlockquotes = 0
-        for run in attributedString.runs where run.elementX.blockquote ?? false {
-            numberOfBlockquotes += 1
-        }
-        
-        XCTAssertEqual(numberOfBlockquotes, 2, "Couldn't find all the blockquotes")
+        // A paragraph can be split into more than one run, so check the components that get displayed.
+        XCTAssertEqual(components.map(\.attributedString.string), ["Text before blockquote",
+                                                                   "Some blockquote",
+                                                                   "Text after first blockquote",
+                                                                   "Some other blockquote",
+                                                                   "Text after second blockquote"])
+        XCTAssertEqual(components.map(\.isBlockquote), [false, true, false, true, false])
     }
     
     func testUserPermalinkMentionAtachment() {
@@ -1085,7 +1081,81 @@ class AttributedStringBuilderV1Tests: XCTestCase {
             return
         }
     }
-
+    
+    func testEventPermalinkWithItsOwnTextStaysALink() throws {
+        for permalink in ["https://matrix.to/#/!room:example.org/$event?via=example.org",
+                          "https://matrix.to/#/%23room:example.org/$event?via=example.org"] {
+            let attributedString = try XCTUnwrap(attributedStringBuilder.fromHTML("<a href=\"\(permalink)\">View message</a>"))
+            
+            XCTAssertEqual(String(attributedString.characters), "View message")
+            XCTAssertEqual(attributedString.runs.count, 1)
+            XCTAssertEqual(attributedString.link?.absoluteString, permalink)
+            XCTAssertNil(attributedString.attachment)
+            XCTAssertNil(attributedString.eventOnRoomID)
+            XCTAssertNil(attributedString.eventOnRoomAlias)
+        }
+    }
+    
+    func testEventPermalinkWithItsOwnTextGetsNoLinkPreview() {
+        for permalink in ["https://matrix.to/#/!room:example.org/$event?via=example.org",
+                          "https://matrix.to/#/%23room:example.org/$event?via=example.org"] {
+            let html = "<a href=\"\(permalink)\">View message</a> and <a href=\"https://example.org/page\">a page</a>"
+            let item = TextRoomTimelineItem(id: .randomEvent,
+                                            timestamp: .mock,
+                                            isOutgoing: false,
+                                            isEditable: false,
+                                            canBeRepliedTo: true,
+                                            sender: .init(id: "@bot:example.org"),
+                                            content: .init(body: "", formattedBody: attributedStringBuilder.fromHTML(html)))
+            
+            XCTAssertEqual(item.links, ["https://example.org/page"])
+        }
+    }
+    
+    func testEventPermalinkShowingItsOwnURLIsAPill() throws {
+        let roomIDPermalink = "https://matrix.to/#/!room:example.org/$event?via=example.org"
+        let roomIDString = try XCTUnwrap(attributedStringBuilder.fromHTML("<a href=\"\(roomIDPermalink)\">\(roomIDPermalink)</a>"))
+        XCTAssertNotNil(roomIDString.attachment)
+        XCTAssertEqual(roomIDString.eventOnRoomID, .some(.init(roomID: "!room:example.org", eventID: "$event")))
+        XCTAssertEqual(roomIDString.link?.absoluteString, roomIDPermalink)
+        
+        let aliasPermalink = "https://matrix.to/#/#room:example.org/$event?via=example.org"
+        let aliasString = try XCTUnwrap(attributedStringBuilder.fromHTML("<a href=\"\(aliasPermalink)\">\(aliasPermalink)</a>"))
+        XCTAssertNotNil(aliasString.attachment)
+        XCTAssertEqual(aliasString.eventOnRoomAlias, .some(.init(alias: "#room:example.org", eventID: "$event")))
+        XCTAssertEqual(aliasString.link?.absoluteString, "https://matrix.to/#/%23room:example.org/$event?via=example.org")
+    }
+    
+    func testEventPermalinkFollowedByPunctuationIsAPill() throws {
+        let string = "See https://matrix.to/#/!room:example.org/$event."
+        
+        // The cache is keyed on the input alone, so the plain path needs a builder of its own.
+        let plainBuilder = AttributedStringBuilder(cacheKey: "eventPermalinkFollowedByPunctuation", mentionBuilder: MentionBuilder())
+        for attributedString in [attributedStringBuilder.fromHTML(string), plainBuilder.fromPlain(string)] {
+            let pill = try XCTUnwrap(attributedString?.runs.first { $0.attachment != nil })
+            XCTAssertEqual(pill.eventOnRoomID, .some(.init(roomID: "!room:example.org", eventID: "$event")))
+            XCTAssertEqual(pill.link?.absoluteString, "https://matrix.to/#/!room:example.org/$event")
+        }
+    }
+    
+    func testEventPermalinkShowingItsURLWithoutTheSchemeIsAPill() throws {
+        let permalink = "https://matrix.to/#/!room:example.org/$event"
+        let attributedString = try XCTUnwrap(attributedStringBuilder.fromHTML("<a href=\"\(permalink)\">matrix.to/#/!room:example.org/$event</a>"))
+        
+        XCTAssertNotNil(attributedString.attachment)
+        XCTAssertEqual(attributedString.eventOnRoomID, .some(.init(roomID: "!room:example.org", eventID: "$event")))
+        XCTAssertEqual(attributedString.link?.absoluteString, permalink)
+    }
+    
+    func testUserPermalinkWithItsOwnTextIsStillAPill() throws {
+        let permalink = "https://matrix.to/#/@alice:example.org"
+        let attributedString = try XCTUnwrap(attributedStringBuilder.fromHTML("<a href=\"\(permalink)\">Alice</a>"))
+        
+        XCTAssertNotNil(attributedString.attachment)
+        XCTAssertEqual(attributedString.userID, "@alice:example.org")
+        XCTAssertEqual(attributedString.link?.absoluteString, permalink)
+    }
+    
     // MARK: - Private
     
     private func checkLinkIn(attributedString: AttributedString?, expectedLink: String, expectedRuns: Int) {

@@ -13,24 +13,37 @@ struct NoticeRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
     
     var body: some View {
         TimelineStyler(timelineItem: timelineItem) {
-            // Don't use RoomTimelineViewLabelStyle with FormattedBodyText as the formatted text
-            // adds additional padding so the spacing between the icon and text is inconsistent.
-            
-            // Spacing: 6 = label spacing - formatted text padding
-            
-            Label {
-                if let attributedString = timelineItem.content.formattedBody {
-                    FormattedBodyText(attributedString: attributedString, additionalWhitespacesCount: timelineItem.additionalWhitespaces())
-                } else {
-                    FormattedBodyText(text: timelineItem.content.body, additionalWhitespacesCount: timelineItem.additionalWhitespaces())
+            if timelineItem.content.actions.isEmpty {
+                label(additionalWhitespacesCount: timelineItem.additionalWhitespaces())
+            } else {
+                // GUA FORK: the send info sits under the buttons, so nothing is reserved for it in the text.
+                GuaMessageActionsStack(actions: timelineItem.content.actions) {
+                    if timelineItem.content.hasBubbleBody {
+                        label(additionalWhitespacesCount: 0)
+                    }
                 }
-            } icon: {
-                CompoundIcon(\.info, size: .small, relativeTo: .compound.bodyLG)
-                    .foregroundColor(.compound.iconSecondary)
             }
-            .labelStyle(.custom(spacing: 6.0, alignment: .top))
-            .padding(.leading, 4) // Trailing padding is provided by FormattedBodyText
         }
+    }
+    
+    private func label(additionalWhitespacesCount: Int) -> some View {
+        // Don't use RoomTimelineViewLabelStyle with FormattedBodyText as the formatted text
+        // adds additional padding so the spacing between the icon and text is inconsistent.
+        
+        // Spacing: 6 = label spacing - formatted text padding
+        
+        Label {
+            if let attributedString = timelineItem.content.bubbleFormattedBody {
+                FormattedBodyText(attributedString: attributedString, additionalWhitespacesCount: additionalWhitespacesCount)
+            } else {
+                FormattedBodyText(text: timelineItem.content.body, additionalWhitespacesCount: additionalWhitespacesCount)
+            }
+        } icon: {
+            CompoundIcon(\.info, size: .small, relativeTo: .compound.bodyLG)
+                .foregroundColor(.compound.iconSecondary)
+        }
+        .labelStyle(.custom(spacing: 6.0, alignment: .top))
+        .padding(.leading, 4) // Trailing padding is provided by FormattedBodyText
     }
 }
 
