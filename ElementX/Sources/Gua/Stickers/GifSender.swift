@@ -6,7 +6,6 @@
 
 import MatrixRustSDK
 import SwiftUI
-import UniformTypeIdentifiers
 
 enum GifSenderError: Error {
     case noRendition
@@ -22,6 +21,8 @@ protocol GifSenderProtocol {
 }
 
 final class GifSender: GifSenderProtocol {
+    nonisolated static let maxDownloadSize = 10_000_000
+    
     private let provider: GifProvider
     private let timelineController: TimelineControllerProtocol
     private let temporaryDirectory: URL
@@ -46,7 +47,8 @@ final class GifSender: GifSenderProtocol {
             return .failure(.downloadFailed(error))
         }
         
-        guard let animated = DownloadedImage(data: animatedData), let still = DownloadedImage(data: stillData) else {
+        guard let animated = DownloadedImage(data: animatedData, formats: [.animatedWebP, .gif]),
+              let still = DownloadedImage(data: stillData, formats: [.jpeg]) else {
             return .failure(.invalidImage)
         }
         
@@ -65,11 +67,11 @@ final class GifSender: GifSenderProtocol {
         
         let imageInfo = ImageInfo(height: UInt64(animated.height),
                                   width: UInt64(animated.width),
-                                  mimetype: animated.mimeType ?? "image/webp",
+                                  mimetype: animated.mimeType,
                                   size: UInt64(animatedData.count),
                                   thumbnailInfo: ThumbnailInfo(height: UInt64(still.height),
                                                                width: UInt64(still.width),
-                                                               mimetype: still.mimeType ?? "image/jpeg",
+                                                               mimetype: still.mimeType,
                                                                size: UInt64(stillData.count)),
                                   thumbnailSource: nil,
                                   blurhash: UIImage(data: stillData)?.blurHash(numberOfComponents: (3, 3)),
@@ -94,10 +96,12 @@ final class GifSender: GifSenderProtocol {
 private nonisolated struct DownloadedImage {
     let width: Int
     let height: Int
-    let mimeType: String?
+    let mimeType: String
     
-    init?(data: Data) {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+    init?(data: Data, formats: [GifFileFormat]) {
+        guard data.count <= GifSender.maxDownloadSize,
+              let format = GifFileFormat(data: data), formats.contains(format),
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int else {
@@ -105,6 +109,6 @@ private nonisolated struct DownloadedImage {
         }
         self.width = width
         self.height = height
-        mimeType = (CGImageSourceGetType(source) as String?).flatMap { UTType($0)?.preferredMIMEType }
+        mimeType = format.mimeType
     }
 }

@@ -560,6 +560,7 @@
 		499589E9F4BA8423AAF0E700 /* TombstonedAvatarImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2747A3160EFBF97D621A6795 /* TombstonedAvatarImage.swift */; };
 		4998591D2CCEAB2A01396AA2 /* SearchServiceProxyProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD2EA1DF08ECB86A3AC67340 /* SearchServiceProxyProtocol.swift */; };
 		49E4F105A6893B394F59F0E5 /* StateMachineFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A993427641913D77DFB1972F /* StateMachineFactory.swift */; };
+		4A0DDCC2A7BAF4C05BCB8D00 /* GifFileFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E7A580C6C4EEB523183CC6 /* GifFileFormat.swift */; };
 		4A0F214D80B861C0564E5A08 /* PlaceholderAvatarImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91E4B1F8B599570F7BBD0A0 /* PlaceholderAvatarImage.swift */; };
 		4A10A08554A481064D0E41BE /* SecureBackupRecoveryKeyScreenCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58AA8EF48451C5552CFF02E3 /* SecureBackupRecoveryKeyScreenCoordinator.swift */; };
 		4A16EC04997ED0D89B196F9C /* HTMLParserStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF9EF785AC42D197C7013DC6 /* HTMLParserStyle.swift */; };
@@ -2909,6 +2910,7 @@
 		84FFE9166DDF3CC61B9CF435 /* Array.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Array.swift; sourceTree = "<group>"; };
 		85527554145BBD4D54C9134D /* Pagination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pagination.swift; sourceTree = "<group>"; };
 		858C14F41C45AE7D05CB3F3C /* TopBannerModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBannerModifier.swift; sourceTree = "<group>"; };
+		85E7A580C6C4EEB523183CC6 /* GifFileFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GifFileFormat.swift; sourceTree = "<group>"; };
 		85FACCCFBA2802D13157E288 /* SecurityAndPrivacyScreenViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityAndPrivacyScreenViewModelTests.swift; sourceTree = "<group>"; };
 		86627B3D683473A72470444C /* StickersAndGifs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickersAndGifs.swift; sourceTree = "<group>"; };
 		866EFC92A65B78DAEC9C28CA /* SecureBackupController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureBackupController.swift; sourceTree = "<group>"; };
@@ -5468,6 +5470,7 @@
 				F4C3DA4C841BA96403551F63 /* AccountDataSetting.swift */,
 				B6F3BD78809644D45C706439 /* GifFavourites.swift */,
 				A648814C60097E6C24849F9A /* GifFavouritesSetting.swift */,
+				85E7A580C6C4EEB523183CC6 /* GifFileFormat.swift */,
 				264E0799CF6EFAAFE109E145 /* GifProvider.swift */,
 				B5DA638B3469EC45D4E5490D /* GifProviderConfiguration.swift */,
 				1FB6937D8AD1FD87140433A2 /* GifProviderInfo.swift */,
@@ -9701,6 +9704,7 @@
 				6F1F489104F17796BA8744DC /* GeoURI.swift in Sources */,
 				3D8CE43EA8041D23C2775850 /* GifFavourites.swift in Sources */,
 				73BB7BDDE43A0FC7C317B8A1 /* GifFavouritesSetting.swift in Sources */,
+				4A0DDCC2A7BAF4C05BCB8D00 /* GifFileFormat.swift in Sources */,
 				0156B6CAECFD15BE2ED0CAE4 /* GifImage.swift in Sources */,
 				535512264EC876339D9E7349 /* GifPanelTab.swift in Sources */,
 				990E493D25188933618D162A /* GifPreviewSheet.swift in Sources */,

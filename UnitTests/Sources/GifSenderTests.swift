@@ -14,7 +14,9 @@ import UniformTypeIdentifiers
 @MainActor
 final class GifSenderTests {
     /// A 1×1 lossless WebP.
-    private static let webp = Data(base64Encoded: "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
+    private static let stillWebP = Data(base64Encoded: "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
+    /// The same picture as two frames of 100 ms.
+    private static let webp = Data(base64Encoded: "UklGRoAAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAAAAAAAAABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcAQU5NRiYAAAAAAAAAAAAAAAAAAABkAAAAVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
     
     private let item = GifItem(id: "hello-42",
                                title: "Hello",
@@ -93,6 +95,56 @@ final class GifSenderTests {
     }
     
     @Test
+    func aGIFFileIsSentAsOne() async throws {
+        let gif = try Self.image(.gif, width: 4, height: 3)
+        try serve(animated: gif, still: Self.jpeg(width: 4, height: 3))
+        
+        try await sender.send(item, caption: nil, inReplyToEventID: nil).get()
+        
+        #expect(sent?.image == gif)
+        #expect(sent?.imageInfo.mimetype == "image/gif")
+    }
+    
+    @Test
+    func filesThatAreNotWhatTheProviderSaysAreRefused() async throws {
+        let jpeg = try Self.jpeg(width: 4, height: 3)
+        let png = try Self.image(.png, width: 4, height: 3)
+        let html = Data("<html></html>".utf8)
+        
+        for (animated, still) in [(Self.stillWebP, jpeg), (jpeg, jpeg), (png, jpeg), (html, jpeg), (Data(), jpeg),
+                                  (Self.webp, png), (Self.webp, Self.webp), (Self.webp, html), (Self.webp, Data())] {
+            serve(animated: animated, still: still)
+            guard case .failure(.invalidImage) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+                Issue.record("Expected \(animated) and \(still) to be refused")
+                return
+            }
+        }
+        #expect(!timelineController.sendAnimatedImageUrlThumbnailURLImageInfoCaptionInReplyToEventIDCalled)
+    }
+    
+    @Test
+    func filesOverTenMegabytesAreRefused() async throws {
+        let jpeg = try Self.jpeg(width: 4, height: 3)
+        // Bytes after the end of a WebP or a JPEG are ignored, so both still open as images.
+        let padding = Data(count: GifSender.maxDownloadSize)
+        serve(animated: Self.webp + padding, still: jpeg)
+        guard case .failure(.invalidImage) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+            Issue.record("Expected the GIF to be refused")
+            return
+        }
+        
+        serve(animated: Self.webp, still: jpeg + padding)
+        guard case .failure(.invalidImage) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+            Issue.record("Expected the still to be refused")
+            return
+        }
+        
+        serve(animated: Self.webp + padding.dropLast(Self.webp.count), still: jpeg)
+        try await sender.send(item, caption: nil, inReplyToEventID: nil).get()
+        #expect(sent?.image.count == GifSender.maxDownloadSize)
+    }
+    
+    @Test
     func filenameIsTheTitleMadeSafe() {
         #expect(GifSender.filename(for: "Hello") == "Hello")
         #expect(GifSender.filename(for: "Yes/No: maybe") == "Yes No  maybe")
@@ -101,14 +153,22 @@ final class GifSenderTests {
         #expect(GifSender.filename(for: String(repeating: "a", count: 300)).count == 100)
     }
     
+    private func serve(animated: Data, still: Data) {
+        provider.dataFromClosure = { .success($0.pathExtension == "webp" ? animated : still) }
+    }
+    
     private static func jpeg(width: Int, height: Int) throws -> Data {
+        try image(.jpeg, width: width, height: height)
+    }
+    
+    private static func image(_ type: UTType, width: Int, height: Int) throws -> Data {
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         context.setFillColor(red: 0.2, green: 0.6, blue: 0.9, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let image = try #require(context.makeImage())
         let data = NSMutableData()
-        let destination = try #require(CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil))
+        let destination = try #require(CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         #expect(CGImageDestinationFinalize(destination))
         return data as Data
