@@ -32,10 +32,10 @@
         "agsl": "glass-drops.agsl"
       },
       "sha256": {
-        "glass-drops-light.webp": "dc0b2290ac1da6244977d794f826ba26ad1518f8be0f0fa1a140398dbe545351",
+        "glass-drops-light.webp": "2fa5058a574437d7ae260c7b0c77efe66bbc8efcb98e9e23aafc193d4c706580",
         "glass-drops-dark.webp": "2b2dc750d41ceb717c78f1f160f483934e7b00f8db0536166fe26c06f9fe96e7",
-        "glass-drops.msl": "58394855ac34b442475528611c91d84ea51d7d3b0c1303341aab4f91b054c48e",
-        "glass-drops.agsl": "08f46544d8cbd05c552c59fb8c3792cde05f809cca2d4649ea22c5a1dc4aca00"
+        "glass-drops.msl": "bde2e86ebaa5d80ba1f99a9263583cb2cb2d2290bb44013ab76acef4c07fc8cc",
+        "glass-drops.agsl": "de1f9ff508712a38664c12365094d39d45b23a245bca7c6dc65b545f21a722c2"
       },
       "anchor": {
         "x": 0.5,
@@ -59,10 +59,10 @@
         "agsl": "glass-drops-blue.agsl"
       },
       "sha256": {
-        "glass-drops-blue-light.webp": "78c9c0c282a7895b1a5e4e345b22178e5f4fa23e91d26fcfe0039ae8f78404a3",
+        "glass-drops-blue-light.webp": "61f5349b9b91c219520a22c4a615ed90cd47b372908c401a518ee8116eecb5e3",
         "glass-drops-blue-dark.webp": "67d11e538343a2b9757b709caee89f1267c767cb1764ded7a42897d4da63f145",
-        "glass-drops-blue.msl": "f27b4ff6d59bb59cd8291f802ef57a9b62ffc34d3c9a54edf40700dd87d6266b",
-        "glass-drops-blue.agsl": "477d14c468d2cf9124dd32ae2b3625d7488414de3088166c200a60a3561ea8c5"
+        "glass-drops-blue.msl": "ed7712024c73d9e4ae927a6f4f5e0ed0f5d69b58fe2328d4d690cb9c8706255b",
+        "glass-drops-blue.agsl": "5e79595d2ba919768e003fea83ca3d504da05533741c07bf2d57a1811890490a"
       },
       "anchor": {
         "x": 0.5,
@@ -86,10 +86,10 @@
         "agsl": "molten-pearl.agsl"
       },
       "sha256": {
-        "molten-pearl-light.webp": "222a509f340fa44c62ee03db5d62565dd74e109572dc1bee34f6207f28d0c07a",
+        "molten-pearl-light.webp": "1b679b2eebe426d45697ca7508c793e08edff8ff886f69402c34b3188b8ae503",
         "molten-pearl-dark.webp": "ecc7e7c84f7fe69066dc5c743f55e2455ab00aaa65092923b5ce508886e1d2be",
-        "molten-pearl.msl": "0b3ebd7d0d3b86297abeac0fdf139fae29716a68a4465e5fe4830f781f7db04d",
-        "molten-pearl.agsl": "91f7d62be581100c2389c93f0bcb22349bd7a2d83e52a6a377726cb9b3824e5a"
+        "molten-pearl.msl": "5fc28c8ae4f685c8c6d1a1114ad2061d3ae12627c1095bfecfbe520caa4cff88",
+        "molten-pearl.agsl": "a0f28d9e0337711161acdf49a26c26e40209327f2fc8246cc68eb8143fd41b62"
       },
       "anchor": {
         "x": 0.5,
@@ -113,10 +113,10 @@
         "agsl": "silk.agsl"
       },
       "sha256": {
-        "silk-light.webp": "130d75ca6bafb98f89924dad64083e10a0610b45b458c4306c54ff692f1da9ec",
+        "silk-light.webp": "74d9fa391a6a42109dde0e99703aa9b8c263392648dd3e91ed2e6596a6c476b0",
         "silk-dark.webp": "f92d81e2ea92a9c7a011d585c679fd2c78856e7a4d2e50063d417996236f7fd6",
-        "silk.msl": "6e6387fda3231839e548abc7c26d6b89af512e00c271dddf167f5de32f673a30",
-        "silk.agsl": "1a50716f28a34bee8c46bbb782aacb0106241990a211cf7174109d53fd86fb89"
+        "silk.msl": "530bb8cd228f8a5d6188d71c91ea7a9323e9458ee3363885c96fc0487a078d3f",
+        "silk.agsl": "cda8d5e9322177392678b358de8bd7847d9c4fb2ab8d09a59ab72c61ed137c62"
       },
       "anchor": {
         "x": 0.5,
@@ -140,10 +140,10 @@
         "agsl": "ipe.agsl"
       },
       "sha256": {
-        "ipe-light.webp": "679298d2838fb676a965435b8b4122d5c67095dc2b1d5a8d88c060b748d82f07",
+        "ipe-light.webp": "4d59852c9a5a0158ea76f43c60477424aafa080ffcb76532c4ac2bf3bc7f2a7f",
         "ipe-dark.webp": "219bdff93170faf7f9ba85058beda1b79accff5657e715a3ce23a09f49a1359c",
-        "ipe.msl": "58dc9b202ba25b1c38bbf42a46c71ed21b091dff731d0b3991c69f1059402cc3",
-        "ipe.agsl": "fd30d6884ed8567eb24725ee5b94603eac288799e56522bba0061dbc7c0547ab"
+        "ipe.msl": "b302a3920eaebe2dbfe6fd14a109e8d7618e1294cf2e0ca7a3c6227d921071a6",
+        "ipe.agsl": "fd00e2505f81467b13b104bf29f87d1f565ba5650e68b893ab5a11664cf5a20a"
       },
       "anchor": {
         "x": 0.5,
@@ -256,10 +256,10 @@
         "agsl": "boreal.agsl"
       },
       "sha256": {
-        "boreal-light.webp": "39f42f91c7f18adfa8c0e3838bac44bffdb4a6ff44ac7a304b30fb1c4db9b7d1",
-        "boreal-dark.webp": "20f7eddb1cf5a745dfa65feedcaa3bbce32b6a31c96221ddd256dc1d1076ef34",
-        "boreal.msl": "c7b556733cdc492daefeed340f031ab2f9cb8a2f617a96df8b7e32f8c75761eb",
-        "boreal.agsl": "80ddd0846de9e228b3b0f76f3e08f0f862bfe5d12526d697f4eaf17cda4e0424"
+        "boreal-light.webp": "4cafa6e98f4a9543101850dbb056c4bfbcf4562495f68b104500c47c46851824",
+        "boreal-dark.webp": "4cbcd342ebbd190c5b89abba641b70c9359ab44ba7228bb03379a578d5bcff03",
+        "boreal.msl": "714a000eedbee499e96ae5ce14530cfee0b7e0a215b5a4c50a9522b4d5b058e6",
+        "boreal.agsl": "c6f41bbb0ddd6111d19b20274435cdee71232db1e387a83f630a9c6e946fa293"
       },
       "anchor": {
         "x": 0.5,
@@ -283,10 +283,10 @@
         "agsl": "lagoon.agsl"
       },
       "sha256": {
-        "lagoon-light.webp": "ed866acd24bfc8927eeee26b394108c994d95ba8fa8f0ac36e952a194c7a1e66",
+        "lagoon-light.webp": "3364aee59eae66ca80b0f44cd113e52358dc0ad0deb23ee25f631526d25734ed",
         "lagoon-dark.webp": "299f4842a3c7e17fdf81fe04ef59b2a54d96bee3fe8a26b6e8ff225a45739b90",
-        "lagoon.msl": "fb25edaa045c360f825fe2da5ee4b2dfa9c5fd88a3d99faee6fc99f9c8f087cc",
-        "lagoon.agsl": "8cc20fb3cbf291ff6cd60733038da096df9beb8679b3ace10328b06068e83038"
+        "lagoon.msl": "b4f5ba303709a7ae4b9f1333c38bd3da4640084db683c125fffff9fb88a22339",
+        "lagoon.agsl": "1c93a6a201de85d7548d4a3251dba8328e088226b6833ccc3ab5f6ae7284fc84"
       },
       "anchor": {
         "x": 0.5,
@@ -310,10 +310,10 @@
         "agsl": "sea-sparks.agsl"
       },
       "sha256": {
-        "sea-sparks-light.webp": "a37dcaa4dfef71757558098061f8f3aed94d2e8deb8483572060323853138a2d",
+        "sea-sparks-light.webp": "a5c8545d8175058323fd8855f2753b1128fa5bfeac4fa0a91409a89e9ba61189",
         "sea-sparks-dark.webp": "5d3049cd27de9b1ec713782f4e3e2dc00066a4b2b8130f53612426ba47606915",
-        "sea-sparks.msl": "247a4530344306bba9737c3abdfe7dc7dfedf95867a0fed62bcd91578f0bee4d",
-        "sea-sparks.agsl": "af26718dd1861e1977e58b8335775f256ff8e07050355b4261fbec86d2ef550f"
+        "sea-sparks.msl": "c258aa5dfcbac130053b739278cf74f9b27036e1499a0d6b9943242a359c4e21",
+        "sea-sparks.agsl": "2d3ef087aae2315fc5371568372319352599485f5043944cf71ee105339df02e"
       },
       "anchor": {
         "x": 0.5,
@@ -393,7 +393,7 @@
         "dark": "dune-lagoons-dark.webp"
       },
       "sha256": {
-        "dune-lagoons-light.webp": "249b66f4be190a7b67138520d3d998f0775f7d3adfe7aa4a88cdf3056fbec453",
+        "dune-lagoons-light.webp": "c85cf2fb893f13227ea1bcbe1d3a0f999569535215aca41bcef49c095d0b54ae",
         "dune-lagoons-dark.webp": "d89c70e9a7b235298ddc5b430876d396e4e3574c7031773b064b0b62a7e553b8"
       },
       "anchor": {
@@ -481,8 +481,8 @@
         "dark": "harbour-fog-dark.webp"
       },
       "sha256": {
-        "harbour-fog-light.webp": "ff890f4096e7004c38b261a5e45a3bf2adad57fd738a3375651b2ec448db279b",
-        "harbour-fog-dark.webp": "eab733fc42a941cdb47df4b9c54ae64faec45ee20035c60b7880c04fe2d037f9"
+        "harbour-fog-light.webp": "48a71c131bc5dc4a550f97c0d7d5439f2274fb787852d3c0687d511209ad4850",
+        "harbour-fog-dark.webp": "46efc424936f92d33d3dfb0f40b1c8c1114411d51dd515bd77ab65ac4fcf55b4"
       },
       "anchor": {
         "x": 0.7,
@@ -972,7 +972,7 @@
         "dark": "currents-dark.webp"
       },
       "sha256": {
-        "currents-light.webp": "f17f7a456aa0a62bc7df7386a7472c2de8f925aa16dba14df04ebb672f23f479",
+        "currents-light.webp": "c102789cfdeb104aa28b3ca17edc2a033b9b8aead2f177862389f9f4adc0db22",
         "currents-dark.webp": "af54077c43d0fb05a1a9017417be74b705a5b96b8131380af7f0fc04d724266a"
       },
       "anchor": {
@@ -994,7 +994,7 @@
         "dark": "azulejo-dark.webp"
       },
       "sha256": {
-        "azulejo-light.webp": "f175a4262ecc1bb6e8f0e20157ccf315671bf994a87a863caf3917c02336b312",
+        "azulejo-light.webp": "c789d95cbc81d07bbdf45b86e52ec5401c585a49708ce849073e3ebd1a673422",
         "azulejo-dark.webp": "4d3db6e5fd18b3694902a7b5d38f845a64c1459e4321d653552207d9d300cf04"
       },
       "anchor": {
@@ -1016,7 +1016,7 @@
         "dark": "calcadao-dark.webp"
       },
       "sha256": {
-        "calcadao-light.webp": "3a33bcc20543d5c608d104126f040032da9416f616961fb20915197128c9e25e",
+        "calcadao-light.webp": "024403faf333440edbb2d1a33079ac8bb1ac12fb47ee01fc9b85cce3adbfd625",
         "calcadao-dark.webp": "523a4c068abaeed0c869edff0bc8368cfdebf628594952a762c46e481a0ae3d5"
       },
       "anchor": {
@@ -1060,8 +1060,8 @@
         "dark": "doodles-brasil-dark.webp"
       },
       "sha256": {
-        "doodles-brasil-light.webp": "75d3b57f2b5e9535aa0e40ef7ea9285d5ae9fac8206ec3437772a2a5a5bdde03",
-        "doodles-brasil-dark.webp": "1f9318136721b0222ebb0e401451460a9423447833295d940d5ef28dd9dc7525"
+        "doodles-brasil-light.webp": "369705111b138290a5a7e64ddbf4e3b42224c8f16da43c3cf3933a8e1eeb8a68",
+        "doodles-brasil-dark.webp": "511991ba4a568fe55ff4778b540bd0d7dcd2f2b8597e25188d5d49b28db66c92"
       },
       "anchor": {
         "x": 0.5,
@@ -1082,8 +1082,8 @@
         "dark": "doodles-canada-dark.webp"
       },
       "sha256": {
-        "doodles-canada-light.webp": "c8274cb99ccc15f69d01794ce1b6262eef1898c26d1c0107721444798e47ea56",
-        "doodles-canada-dark.webp": "1e98dfd7207ddb7f56fcb0d603112a7091f4c9a00d097d6b4c32767ef1c29b3f"
+        "doodles-canada-light.webp": "2ff7a0b61443aaa5bb743a54faa0611993ccdf1c9e320569aa4053d4cdc0bafa",
+        "doodles-canada-dark.webp": "db53843d4c284f0966a4cd635c924db90129f06318d7e7073ea128c9ff6598e8"
       },
       "anchor": {
         "x": 0.5,
@@ -1104,7 +1104,7 @@
         "dark": "paper-dark.webp"
       },
       "sha256": {
-        "paper-light.webp": "9a62b636dcaaa07f374342e61a2877604cfb022a5661fe574ffe9ea73ee8c917",
+        "paper-light.webp": "1c411c0023795f6b8511a717e54d24f133cc3ed895c861320c8963ec813b971d",
         "paper-dark.webp": "fc43f0c44438226e1e22f2567a401666c59672134900dfdd4193042cfa775244"
       },
       "anchor": {
