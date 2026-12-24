@@ -435,8 +435,11 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         state.gifHasNextPage = false
         state.gifContent = .loading
         updateGifFavourites(stickersAndGifs.gifFavourites.favouritesPublisher.value)
-        if case .category = gifBrowseSource {
-            gifBrowseSource = .trending
+        // The tab starts over, so that no provider is asked for what was typed or picked in another.
+        gifBrowseSource = .trending
+        if state.tab == .gifs, !state.searchText.isEmpty {
+            state.searchText = ""
+            rebuildStickerSections()
         }
         if state.presentation != .hidden, state.tab == .gifs {
             showGifs()

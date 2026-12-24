@@ -203,7 +203,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aSearchMovesToTheOtherProviderOnlyWhenItIsPicked() async throws {
+    func aSearchNeverMovesToAnotherProvider() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         gifProviders.send([homeserverProvider, gifProvider])
         makeViewModel()
@@ -216,8 +216,29 @@ final class ExpressionPanelViewModelTests {
         #expect(!gifProvider.searchPageCalled)
         
         viewModel.context.send(viewAction: .selectGifProvider(id: "klipy"))
-        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["cat"] }
-        #expect(homeserverProvider.searchPageCallsCount == 1)
+        #expect(viewModel.state.searchText.isEmpty)
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(viewModel.state.gifSource == .trending)
+        
+        viewModel.context.send(viewAction: .updateSearch("dog"))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["dog"] }
+        gifProviders.send([homeserverProvider])
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-trending"] }
+        #expect(gifProvider.searchPageReceivedInvocations.map(\.query) == ["dog"])
+        #expect(homeserverProvider.searchPageReceivedInvocations.map(\.query) == ["cat"])
+    }
+    
+    @Test
+    func aStickerSearchStaysWhenTheListOfProvidersChanges() {
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        
+        gifProviders.send([gifProvider])
+        
+        #expect(viewModel.state.gifProvider?.id == "klipy")
+        #expect(viewModel.state.searchText == "cat")
     }
     
     @Test
@@ -283,6 +304,9 @@ final class ExpressionPanelViewModelTests {
         
         viewModel.context.send(viewAction: .selectGifProvider(id: "klipy"))
         #expect(viewModel.state.gifFavouriteIDs == ["hello"])
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(!gifProvider.itemsIdsCalled)
     }
     
     @Test
