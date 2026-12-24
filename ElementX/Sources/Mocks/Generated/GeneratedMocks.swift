@@ -4648,6 +4648,48 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
             return setAccountDataTypeContentReturnValue
         }
     }
+    //MARK: - readChatGif
+
+    private let readChatGifCallsCountLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingCallsCount = 0
+    var readChatGifCallsCount: Int {
+        get { readChatGifCallsCountLock.withLock { readChatGifUnderlyingCallsCount } }
+        set { readChatGifCallsCountLock.withLock { readChatGifUnderlyingCallsCount = newValue } }
+    }
+    var readChatGifCalled: Bool {
+        return readChatGifCallsCount > 0
+    }
+    private let readChatGifReceivedEntryLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingReceivedEntry: ChatGifEntry?
+    var readChatGifReceivedEntry: ChatGifEntry? {
+        get { readChatGifReceivedEntryLock.withLock { readChatGifUnderlyingReceivedEntry } }
+        set { readChatGifReceivedEntryLock.withLock { readChatGifUnderlyingReceivedEntry = newValue } }
+    }
+    private let readChatGifReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingReceivedInvocations: [ChatGifEntry] = []
+    var readChatGifReceivedInvocations: [ChatGifEntry] {
+        get { readChatGifReceivedInvocationsLock.withLock { readChatGifUnderlyingReceivedInvocations } }
+        set { readChatGifReceivedInvocationsLock.withLock { readChatGifUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let readChatGifReturnValueLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingReturnValue: ChatGifReading!
+    var readChatGifReturnValue: ChatGifReading! {
+        get { readChatGifReturnValueLock.withLock { readChatGifUnderlyingReturnValue } }
+        set { readChatGifReturnValueLock.withLock { readChatGifUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var readChatGifClosure: ((ChatGifEntry) async -> ChatGifReading)?
+
+    @concurrent func readChatGif(_ entry: ChatGifEntry) async -> ChatGifReading {
+        readChatGifCallsCountLock.withLock { readChatGifUnderlyingCallsCount += 1 }
+        readChatGifReceivedEntry = entry
+        readChatGifReceivedInvocationsLock.withLock { readChatGifUnderlyingReceivedInvocations.append(entry) }
+        if let readChatGifClosure = readChatGifClosure {
+            return await readChatGifClosure(entry)
+        } else {
+            return readChatGifReturnValue
+        }
+    }
     //MARK: - ignoreUser
 
     private let ignoreUserCallsCountLock = NSLock()

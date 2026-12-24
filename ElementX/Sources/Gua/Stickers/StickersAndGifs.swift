@@ -14,6 +14,7 @@ final class StickersAndGifs {
     let glyphCache: StickerGlyphCache
     let packClient: StickerPackClientProtocol
     let gifProviders: GifProvidersProtocol
+    let chatGifs: ChatGifs
     
     private let dataDirectory: URL
     private var recentGifStores: [String: RecentsStore<String>] = [:]
@@ -30,7 +31,9 @@ final class StickersAndGifs {
         recentStickers = .stickers(directory: sessionDirectories.dataDirectory)
         glyphCache = StickerGlyphCache(directory: sessionDirectories.dataDirectory)
         self.packClient = packClient ?? StickerPackClient(homeserver: { clientProxy.homeserver }, accessToken: { clientProxy.accessToken })
-        self.gifProviders = gifProviders ?? GifProviders(appSettings: appSettings) { clientProxy.userIDServerName }
+        let gifProviders = gifProviders ?? GifProviders(appSettings: appSettings) { clientProxy.userIDServerName }
+        self.gifProviders = gifProviders
+        chatGifs = ChatGifs(directory: sessionDirectories.dataDirectory, clientProxy: clientProxy, gifProviders: gifProviders)
         dataDirectory = sessionDirectories.dataDirectory
         
         // Production builds never read the account data until the feature is turned on.
