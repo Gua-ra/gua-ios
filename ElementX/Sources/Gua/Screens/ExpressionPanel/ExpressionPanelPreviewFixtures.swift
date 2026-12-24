@@ -106,6 +106,15 @@ enum ExpressionPanelPreviewFixtures {
         return viewModel
     }
     
+    static func chatGifsViewModel(withContent: Bool) -> ExpressionPanelViewModel {
+        let viewModel = viewModel(tab: .gifs)
+        viewModel.state.gifSource = .chats
+        viewModel.state.chatGifs = withContent ? chatGifs : []
+        viewModel.state.hiddenChatsCount = 1
+        viewModel.state.canClearChatGifs = withContent
+        return viewModel
+    }
+    
     static func gifNoResultsViewModel() -> ExpressionPanelViewModel {
         let viewModel = viewModel(tab: .gifs, withContent: false)
         viewModel.state.searchText = "qwerty"
@@ -117,7 +126,7 @@ enum ExpressionPanelPreviewFixtures {
         let viewModel = viewModel(tab: .gifs)
         var item = gifItems[0]
         item.credit = credit
-        viewModel.state.bindings.gifPreview = GifPreview(item: item, caption: "So true")
+        viewModel.state.bindings.gifPreview = GifPreview(content: .item(item), caption: "So true")
         return viewModel
     }
     
@@ -126,6 +135,15 @@ enum ExpressionPanelPreviewFixtures {
         let file = GifFile(url: URL(string: "https://static.klipy.com/preview/\(index).webp") ?? .homeDirectory, width: 220, height: height, size: 1000)
         let still = GifFile(url: URL(string: "https://static.klipy.com/preview/\(index).jpg") ?? .homeDirectory, width: 220, height: height, size: 100)
         return GifItem(id: "preview-\(index)", title: "Preview \(index)", renditions: [.sm: GifRendition(name: .sm, animated: file, still: still)]) // l10n-ignore
+    }
+    
+    static let chatGifs: [ChatGif] = gifItems.enumerated().compactMap { index, item in
+        guard let file = item.preview?.animated,
+              let url = URL(string: "mxc://gua.global/chat\(index)"),
+              let source = try? MediaSourceProxy(url: url, mimeType: "image/gif") else { return nil }
+        return ChatGif(entry: ChatGifEntry(roomID: "!room\(index):gua.global", eventID: "$\(index)", lastSeen: .mock, width: file.width, height: file.height),
+                       roomName: "Family",
+                       imageInfo: ImageInfoProxy(source: source, width: nil, height: nil, mimeType: "image/gif", fileSize: nil))
     }
     
     static let gifImages: [URL: UIImage] = Dictionary(uniqueKeysWithValues: gifItems.enumerated().flatMap { index, item in
@@ -138,7 +156,10 @@ enum ExpressionPanelPreviewFixtures {
             let index = Int(source?.url.lastPathComponent.filter(\.isNumber) ?? "") ?? 0
             return UIImage(cgImage: StickerPreviewImages.sticker(index))
         }
-        mediaProvider.imageFromSourceSizeClosure = { source, _ in image(source) }
+        mediaProvider.imageFromSourceSizeClosure = { source, _ in
+            guard source?.mimeType == "image/gif" else { return image(source) }
+            return StickerPreviewImages.animatedSticker(Int(source?.url.lastPathComponent.filter(\.isNumber) ?? "") ?? 0)
+        }
         mediaProvider.loadImageRetryingOnReconnectionSizeClosure = { source, _ in
             let loaded = image(source)
             return Task { loaded }

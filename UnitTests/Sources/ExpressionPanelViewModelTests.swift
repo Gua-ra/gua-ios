@@ -64,6 +64,7 @@ final class ExpressionPanelViewModelTests {
         stickerSender.sendRelationReturnValue = .success("$sticker")
         gifSender = GifSenderMock()
         gifSender.sendFromCaptionInReplyToEventIDReturnValue = .success(())
+        gifSender.sendThroughCaptionInReplyToEventIDReturnValue = .success(())
     }
     
     deinit {
@@ -589,6 +590,127 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func theUsersChatsAreShownWithoutAskingAProvider() async throws {
+        clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        makeViewModel()
+        stickersAndGifs.chatGifs.didShow([chatGifEntry("$b"), chatGifEntry("$a")])
+        #expect(!clientProxy.readChatGifCalled)
+        
+        viewModel.context.send(viewAction: .selectGifSource(.chats))
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        try await waitUntil { self.viewModel.state.chatGifs.count == 2 }
+        #expect(viewModel.state.chatGifs.map(\.entry.eventID) == ["$b", "$a"])
+        #expect(viewModel.state.chatGifs.first?.accessibilityLabel == UntranslatedL10n.guaGifsChatsA11y("Family"))
+        #expect(viewModel.state.gifContent == .loaded)
+        
+        let gif = try #require(viewModel.state.chatGifs.last)
+        viewModel.context.send(viewAction: .openChatGif(gif))
+        viewModel.state.bindings.gifPreview?.caption = "So true"
+        replyTo("$reply", isThread: false)
+        viewModel.context.send(viewAction: .sendGif)
+        try await waitUntil { self.viewModel.state.bindings.gifPreview == nil }
+        #expect(gifSender.sendThroughCaptionInReplyToEventIDReceivedArguments?.gif == gif)
+        #expect(gifSender.sendThroughCaptionInReplyToEventIDReceivedArguments?.caption == "So true")
+        #expect(gifSender.sendThroughCaptionInReplyToEventIDReceivedArguments?.inReplyToEventID == "$reply")
+        #expect(actions.count == 1)
+        
+        viewModel.context.send(viewAction: .hideGifsFromChat(gif))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        #expect(!gifProvider.trendingPageCalled)
+        #expect(!gifProvider.searchPageCalled)
+        #expect(!gifProvider.categoriesCalled)
+        #expect(!gifProvider.categoryIdPageCalled)
+        #expect(!gifProvider.itemsIdsCalled)
+        #expect(!gifProvider.dataFromCalled)
+        #expect(!gifSender.sendFromCaptionInReplyToEventIDCalled)
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value.isEmpty)
+        #expect(!clientProxy.setAccountDataTypeContentCalled)
+        
+        viewModel.context.send(viewAction: .selectGifSource(.trending))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(viewModel.state.chatGifs.isEmpty)
+        #expect(gifProvider.categoriesCalled)
+    }
+    
+    @Test
+    func theUsersChatsAreReadAgainOnEveryOpening() async throws {
+        clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        try await showChatGifs("$b", "$a")
+        
+        viewModel.context.send(viewAction: .setPresentation(.hidden))
+        clientProxy.readChatGifClosure = { [weak self] in $0.eventID == "$b" ? .gone : self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        #expect(viewModel.state.chatGifs.isEmpty)
+        try await waitUntil { self.viewModel.state.chatGifs.map(\.entry.eventID) == ["$a"] }
+        #expect(stickersAndGifs.chatGifs.entries.map(\.eventID) == ["$a"])
+        
+        clientProxy.readChatGifClosure = { _ in .unavailable }
+        viewModel.context.send(viewAction: .selectTab(.stickers))
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        try await waitUntil { self.viewModel.state.gifContent == .failed }
+        #expect(stickersAndGifs.chatGifs.entries.map(\.eventID) == ["$a"])
+        
+        clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        viewModel.context.send(viewAction: .retryGifs)
+        try await waitUntil { self.viewModel.state.chatGifs.count == 1 }
+        #expect(!gifProvider.trendingPageCalled)
+        #expect(!gifProvider.categoriesCalled)
+    }
+    
+    @Test
+    func gifsLeaveTheGridWhenTheMediaPreviewsSettingHidesThem() async throws {
+        let mediaVisibility = CurrentValueSubject<TimelineMediaVisibility, Never>(.always)
+        clientProxy.timelineMediaVisibilityPublisher = mediaVisibility.asCurrentValuePublisher()
+        clientProxy.readChatGifClosure = { [weak self] in
+            mediaVisibility.value == .never ? .hidden : self?.chatGif($0).map(ChatGifReading.gif) ?? .gone
+        }
+        try await showChatGifs("$a")
+        
+        mediaVisibility.send(.never)
+        try await waitUntil { self.viewModel.state.chatGifs.isEmpty && self.viewModel.state.gifContent == .loaded }
+        #expect(stickersAndGifs.chatGifs.entries.count == 1)
+        
+        mediaVisibility.send(.always)
+        try await waitUntil { self.viewModel.state.chatGifs.count == 1 }
+    }
+    
+    @Test
+    func aChatCanBeHiddenAndShownAgain() async throws {
+        clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        try await showChatGifs("$b", "$a")
+        #expect(viewModel.state.hiddenChatsCount == 0)
+        #expect(viewModel.state.canClearChatGifs)
+        
+        try viewModel.context.send(viewAction: .hideGifsFromChat(#require(viewModel.state.chatGifs.first)))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded && self.viewModel.state.chatGifs.isEmpty }
+        #expect(viewModel.state.hiddenChatsCount == 1)
+        #expect(!viewModel.state.canClearChatGifs)
+        
+        viewModel.context.send(viewAction: .showHiddenChatsGifs)
+        #expect(viewModel.state.hiddenChatsCount == 0)
+        stickersAndGifs.chatGifs.didShow([chatGifEntry("$a")])
+        #expect(stickersAndGifs.chatGifs.entries.count == 1)
+    }
+    
+    @Test
+    func theListIsClearedOnlyAfterAConfirmation() async throws {
+        clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        try await showChatGifs("$b", "$a")
+        
+        viewModel.context.send(viewAction: .clearChatGifs)
+        let alert = try #require(viewModel.state.bindings.alertInfo)
+        #expect(alert.id == .clearChatGifs)
+        #expect(alert.primaryButton.action == nil)
+        #expect(stickersAndGifs.chatGifs.entries.count == 2)
+        
+        alert.secondaryButton?.action?()
+        #expect(stickersAndGifs.chatGifs.entries.isEmpty)
+        try await waitUntil { self.viewModel.state.gifContent == .loaded && self.viewModel.state.chatGifs.isEmpty }
+        #expect(!viewModel.state.canClearChatGifs)
+    }
+    
+    @Test
     func longPressTogglesAGifFavourite() async throws {
         makeViewModel()
         
@@ -721,6 +843,26 @@ final class ExpressionPanelViewModelTests {
         let file = GifFile(url: URL(string: "https://static.klipy.com/\(id).webp") ?? .homeDirectory, width: 200, height: 100, size: 1000)
         let still = GifFile(url: URL(string: "https://static.klipy.com/\(id).jpg") ?? .homeDirectory, width: 200, height: 100, size: 100)
         return GifItem(id: id, title: id, renditions: [.sm: GifRendition(name: .sm, animated: file, still: still)])
+    }
+    
+    private func showChatGifs(_ eventIDs: String...) async throws {
+        makeViewModel()
+        stickersAndGifs.chatGifs.didShow(eventIDs.map(chatGifEntry))
+        viewModel.context.send(viewAction: .selectGifSource(.chats))
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.chatGifs.count == eventIDs.count }
+    }
+    
+    private func chatGifEntry(_ eventID: String) -> ChatGifEntry {
+        ChatGifEntry(roomID: "!family:gua.test", eventID: eventID, lastSeen: .mock, width: 200, height: 100)
+    }
+    
+    private func chatGif(_ entry: ChatGifEntry) -> ChatGif? {
+        guard let url = URL(string: "mxc://gua.test/\(entry.eventID.dropFirst())"), let source = try? MediaSourceProxy(url: url, mimeType: "image/gif") else { return nil }
+        return ChatGif(entry: entry,
+                       roomName: "Family",
+                       imageInfo: ImageInfoProxy(source: source, width: 200, height: 100, mimeType: "image/gif", fileSize: nil))
     }
     
     private static func imageData() throws -> Data {

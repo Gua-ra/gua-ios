@@ -15,6 +15,8 @@ struct GifImage: View {
     
     let file: GifFile
     let provider: GifProvider
+    /// Draws the image only when it was fetched before, and never asks the provider for it.
+    var onlyFromCache = false
     
     var body: some View {
         Group {
@@ -25,12 +27,13 @@ struct GifImage: View {
                 KFAnimatedImage(source: .provider(GifDataProvider(url: file.url, provider: provider)))
                     .setProcessor(AnimatedImageProcessor())
                     .cacheMemoryOnly()
+                    .onlyFromCache(onlyFromCache)
                     .configure { view in
                         view.autoPlayAnimatedImage = playAnimatedImages
                     }
                     .placeholder { Color.compound.bgSubtleSecondary }
-                    // `configure` only runs when the view is made, so a change to the setting needs a new view.
-                    .id(playAnimatedImages)
+                    // The options are only read when the view is made, so a change to one needs a new view.
+                    .id([playAnimatedImages, onlyFromCache])
             }
         }
         .aspectRatio(CGFloat(max(file.width, 1)) / CGFloat(max(file.height, 1)), contentMode: .fit)

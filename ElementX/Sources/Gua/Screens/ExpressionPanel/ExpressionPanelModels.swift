@@ -44,6 +44,11 @@ enum ExpressionPanelViewAction {
     case openGif(GifItem)
     case toggleGifFavourite(GifItem)
     case sendGif
+    
+    case openChatGif(ChatGif)
+    case hideGifsFromChat(ChatGif)
+    case showHiddenChatsGifs
+    case clearChatGifs
 }
 
 struct StickerPanelSection: Identifiable, Equatable {
@@ -76,6 +81,8 @@ struct StickerPanelItem: Identifiable, Hashable {
 }
 
 enum GifPanelSource: Hashable {
+    /// The user's own chats on this device. No provider is asked for it.
+    case chats
     case recent
     case favourites
     case trending
@@ -90,12 +97,20 @@ enum GifPanelContent: Equatable {
 }
 
 struct GifPreview: Identifiable {
-    let item: GifItem
+    enum Content {
+        case item(GifItem)
+        case chatGif(ChatGif)
+    }
+    
+    let content: Content
     var caption = ""
     var isSending = false
     
     var id: String {
-        item.id
+        switch content {
+        case .item(let item): item.id
+        case .chatGif(let gif): gif.id
+        }
     }
 }
 
@@ -103,6 +118,7 @@ enum ExpressionPanelAlert: Hashable {
     case stickerSendFailed
     case deleteSticker
     case gifSendFailed
+    case clearChatGifs
 }
 
 struct ExpressionPanelViewState: BindableState {
@@ -124,6 +140,10 @@ struct ExpressionPanelViewState: BindableState {
     var gifPage = 0
     var gifHasNextPage = false
     var gifFavouriteIDs: Set<String> = []
+    
+    var chatGifs: [ChatGif] = []
+    var hiddenChatsCount = 0
+    var canClearChatGifs = false
     
     var bindings = ExpressionPanelViewStateBindings()
     

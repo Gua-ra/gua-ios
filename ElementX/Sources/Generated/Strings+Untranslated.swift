@@ -390,6 +390,26 @@ internal nonisolated enum UntranslatedL10n {
   }
   /// This took too long. Please start again.
   internal static var guaFlowExpired: String { return UntranslatedL10n.tr("Untranslated", "gua_flow_expired") }
+  /// From your chats
+  internal static var guaGifsChats: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats") }
+  /// GIF from %1$@
+  internal static func guaGifsChatsA11y(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_a11y", String(describing: p1))
+  }
+  /// GIFs you have seen so far will no longer show up here. Your messages stay as they are, and hidden chats stay hidden.
+  internal static var guaGifsChatsClearMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_clear_message") }
+  /// Clear these GIFs?
+  internal static var guaGifsChatsClearTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_clear_title") }
+  /// GIFs you see in your chats will show up here. This stays on your device.
+  internal static var guaGifsChatsEmpty: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_empty") }
+  /// Plural format key: "%#@COUNT@"
+  internal static func guaGifsChatsHidden(_ p1: Int) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_hidden", p1)
+  }
+  /// Hide GIFs from this chat
+  internal static var guaGifsChatsHide: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_hide") }
+  /// Show them again
+  internal static var guaGifsChatsShowAgain: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_show_again") }
   /// Couldn’t load GIFs
   internal static var guaGifsLoadError: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_load_error") }
   /// No GIFs for “%1$@”

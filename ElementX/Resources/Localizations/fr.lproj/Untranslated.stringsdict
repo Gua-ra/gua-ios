@@ -66,5 +66,21 @@
 			<string>%1$d contacts sont sur Gua</string>
 		</dict>
 	</dict>
+	<key>gua_gifs_chats_hidden</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@COUNT@</string>
+		<key>COUNT</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d conversation masquée</string>
+			<key>other</key>
+			<string>%1$d conversations masquées</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -243,6 +243,13 @@
 "gua_gifs_search_placeholder" = "Buscar GIF";
 "gua_gifs_no_results" = "No hay GIF para “%1$@”";
 "gua_gifs_source_a11y" = "Fuente de los GIF";
+"gua_gifs_chats" = "De tus chats";
+"gua_gifs_chats_empty" = "Los GIF que veas en tus chats aparecerán aquí. Esto se queda en tu dispositivo.";
+"gua_gifs_chats_hide" = "Ocultar los GIF de este chat";
+"gua_gifs_chats_show_again" = "Mostrar de nuevo";
+"gua_gifs_chats_clear_title" = "¿Borrar estos GIF?";
+"gua_gifs_chats_clear_message" = "Los GIF que ya has visto dejarán de aparecer aquí. Tus mensajes no cambian y los chats ocultos siguen ocultos.";
+"gua_gifs_chats_a11y" = "GIF de %1$@";
 "gua_sticker_create" = "Crear sticker";
 "gua_stickers_search_placeholder" = "Buscar stickers";
 "gua_sticker_add_favourite" = "Añadir a favoritos";
