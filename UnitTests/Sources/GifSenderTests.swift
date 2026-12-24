@@ -60,7 +60,7 @@ final class GifSenderTests {
         let sent = try #require(sent)
         #expect(sent.caption == "So true")
         #expect(sent.inReplyToEventID == "$reply")
-        #expect(sent.url.lastPathComponent == "Hello")
+        #expect(sent.url.lastPathComponent == "Hello.webp")
         #expect(sent.image == Self.webp)
         #expect(sent.imageInfo.isAnimated == true)
         #expect(sent.imageInfo.mimetype == "image/webp")
@@ -134,6 +134,7 @@ final class GifSenderTests {
         try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
         
         #expect(try #require(sent).caption == nil)
+        #expect(sent?.url.lastPathComponent == "Hello.webp")
     }
     
     @Test
@@ -145,6 +146,8 @@ final class GifSenderTests {
         
         #expect(sent?.image == gif)
         #expect(sent?.imageInfo.mimetype == "image/gif")
+        // The provider's address ends in .webp, which says nothing about the file.
+        #expect(sent?.url.lastPathComponent == "Hello.gif")
     }
     
     @Test
@@ -187,12 +190,32 @@ final class GifSenderTests {
     }
     
     @Test
-    func filenameIsTheTitleMadeSafe() {
-        #expect(GifSender.filename(for: "Hello") == "Hello")
-        #expect(GifSender.filename(for: "Yes/No: maybe") == "Yes No  maybe")
-        #expect(GifSender.filename(for: "  ") == "GIF")
-        #expect(GifSender.filename(for: "../etc") == "GIF")
-        #expect(GifSender.filename(for: String(repeating: "a", count: 300)).count == 100)
+    func filenameIsTheTitleMadeSafeWithTheExtensionOfTheFile() {
+        #expect(GifSender.filename(for: "Hello", format: .animatedWebP) == "Hello.webp")
+        #expect(GifSender.filename(for: "Hello", format: .gif) == "Hello.gif")
+        #expect(GifSender.filename(for: "Good morning: the sun rises", format: .animatedWebP) == "Good morning the sun rises.webp")
+        #expect(GifSender.filename(for: " Yes/No:  a\nb \\ c ", format: .animatedWebP) == "Yes No a b c.webp")
+        #expect(GifSender.filename(for: "  ", format: .animatedWebP) == "GIF.webp")
+        #expect(GifSender.filename(for: "../etc", format: .gif) == "GIF.gif")
+        #expect(GifSender.filename(for: String(repeating: "a", count: 300), format: .gif) == String(repeating: "a", count: 100) + ".gif")
+    }
+    
+    @Test
+    func theNameShownInTheAppHasNoExtension() throws {
+        #expect(try Self.content("Good morning.webp").displayName == "Good morning")
+        #expect(try Self.content("GIF.GIF").displayName == "GIF")
+        #expect(try Self.content("cat.gif", isAnimated: false, contentType: .gif).displayName == "cat")
+        #expect(try Self.content("Hello").displayName == "Hello")
+        #expect(try Self.content(".gif").displayName == ".gif")
+        // A photo keeps its name.
+        #expect(try Self.content("photo.webp", isAnimated: false, contentType: .webP).displayName == "photo.webp")
+    }
+    
+    private static func content(_ filename: String, isAnimated: Bool = true, contentType: UTType? = nil) throws -> ImageRoomTimelineItemContent {
+        try ImageRoomTimelineItemContent(filename: filename,
+                                         imageInfo: ImageInfoProxy(source: MediaSourceProxy(url: "mxc://example.org/gif", mimeType: nil), width: nil, height: nil, mimeType: nil, fileSize: nil, isAnimated: isAnimated),
+                                         thumbnailInfo: nil,
+                                         contentType: contentType)
     }
     
     private func serve(animated: Data, still: Data) {

@@ -55,7 +55,7 @@ final class GifSender: GifSenderProtocol {
         
         let folder = temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let imageURL = folder.appending(path: Self.filename(for: choice.body))
+        let imageURL = folder.appending(path: Self.filename(for: choice.body, format: animated.format))
         let thumbnailURL = folder.appending(path: "thumbnail.jpg")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -68,11 +68,11 @@ final class GifSender: GifSenderProtocol {
         
         let imageInfo = ImageInfo(height: UInt64(animated.height),
                                   width: UInt64(animated.width),
-                                  mimetype: animated.mimeType,
+                                  mimetype: animated.format.mimeType,
                                   size: UInt64(animatedData.count),
                                   thumbnailInfo: ThumbnailInfo(height: UInt64(still.height),
                                                                width: UInt64(still.width),
-                                                               mimetype: still.mimeType,
+                                                               mimetype: still.format.mimeType,
                                                                size: UInt64(stillData.count)),
                                   thumbnailSource: nil,
                                   blurhash: UIImage(data: stillData)?.blurHash(numberOfComponents: (3, 3)),
@@ -98,11 +98,12 @@ final class GifSender: GifSenderProtocol {
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
     
-    /// Without a caption the file name is the message body, so it is the title without an extension.
-    static func filename(for body: String) -> String {
-        let name = body.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters)).joined(separator: " ")
-        let trimmed = String(name.trimmingCharacters(in: .whitespaces).prefix(100))
-        return trimmed.isEmpty || trimmed.hasPrefix(".") ? GifSendChoice.defaultBody : trimmed
+    /// Web clients show an image whose name has no extension as a file to download.
+    static func filename(for title: String, format: GifFileFormat) -> String {
+        let separators = CharacterSet(charactersIn: "/:\\").union(.controlCharacters).union(.whitespacesAndNewlines)
+        let words = title.components(separatedBy: separators).filter { !$0.isEmpty }
+        let name = words.joined(separator: " ").prefix(100).trimmingCharacters(in: .whitespaces)
+        return "\(name.isEmpty || name.hasPrefix(".") ? GifSendChoice.defaultBody : name).\(format.fileExtension)"
     }
 }
 
@@ -119,7 +120,7 @@ private extension GifProviderError {
 private nonisolated struct DownloadedImage {
     let width: Int
     let height: Int
-    let mimeType: String
+    let format: GifFileFormat
     
     init?(data: Data, formats: [GifFileFormat]) {
         guard data.count <= GifSender.maxDownloadSize,
@@ -132,6 +133,6 @@ private nonisolated struct DownloadedImage {
         }
         self.width = width
         self.height = height
-        mimeType = format.mimeType
+        self.format = format
     }
 }
