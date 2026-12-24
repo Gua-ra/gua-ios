@@ -693,7 +693,9 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         case .item(let item):
             return await gifSender.send(item, from: provider, caption: caption, inReplyToEventID: inReplyToEventID)
         case .chatGif(let gif):
-            guard let mediaProvider = context.mediaProvider else { return .failure(.downloadFailed(.unavailable)) }
+            guard let mediaProvider = context.mediaProvider, await stickersAndGifs.chatGifs.isStillThere(gif) else {
+                return .failure(.downloadFailed(.unavailable))
+            }
             return await gifSender.send(gif, through: mediaProvider, caption: caption, inReplyToEventID: inReplyToEventID)
         }
     }

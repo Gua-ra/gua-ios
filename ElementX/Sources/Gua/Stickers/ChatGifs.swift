@@ -128,6 +128,11 @@ final class ChatGifs {
         return page
     }
     
+    /// Its message may have been deleted, or its chat left, since it was shown.
+    func isStillThere(_ gif: ChatGif) async -> Bool {
+        await !page(of: [gif.entry], after: []).gifs.isEmpty
+    }
+    
     private func read(_ entries: [ChatGifEntry]) async -> [(entry: ChatGifEntry, reading: ChatGifReading)] {
         let readings = await withTaskGroup(of: (String, ChatGifReading).self) { group in
             for entry in entries {

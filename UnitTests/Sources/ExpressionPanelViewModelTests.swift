@@ -659,6 +659,21 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aGifDeletedSinceTheSectionOpenedIsNotSent() async throws {
+        clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
+        try await showChatGifs("$a")
+        try viewModel.context.send(viewAction: .openChatGif(#require(viewModel.state.chatGifs.first)))
+        
+        clientProxy.readChatGifClosure = { _ in .gone }
+        viewModel.context.send(viewAction: .sendGif)
+        try await waitUntil { self.viewModel.state.bindings.alertInfo?.id == .gifSendFailed }
+        
+        #expect(!gifSender.sendThroughCaptionInReplyToEventIDCalled)
+        #expect(viewModel.state.bindings.gifPreview?.isSending == false)
+        #expect(stickersAndGifs.chatGifs.entries.isEmpty)
+    }
+    
+    @Test
     func gifsLeaveTheGridWhenTheMediaPreviewsSettingHidesThem() async throws {
         let mediaVisibility = CurrentValueSubject<TimelineMediaVisibility, Never>(.always)
         clientProxy.timelineMediaVisibilityPublisher = mediaVisibility.asCurrentValuePublisher()
