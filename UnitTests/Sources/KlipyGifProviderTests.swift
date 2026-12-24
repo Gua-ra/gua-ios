@@ -29,7 +29,7 @@ final class KlipyGifProviderTests {
     @Test
     func searchSendsTheDocumentedParametersAndNothingElse() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/search", body: Self.searchResponse)
-        let provider = makeProvider(locale: "br")
+        let provider = try makeProvider(locale: "br")
         
         _ = try await provider.search("oi + tchau", page: 2).get()
         
@@ -81,39 +81,48 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func serverErrorsAndBadBodiesFail() async {
+    func itemsComeInTheOrderAsked() async throws {
+        let item = { (slug: String) in
+            #"{"slug":"\#(slug)","type":"gif","file":{"sm":{"webp":{"url":"https://static.klipy.com/\#(slug).webp","width":1,"height":1,"size":1}}}}"#
+        }
+        StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/items", body: #"{"data":{"data":[\#(item("first")),\#(item("second"))]}}"#)
+        
+        let items = try await makeProvider().items(ids: ["second", "gone", "first"]).get()
+        
+        #expect(items.map(\.id) == ["second", "first"])
+    }
+    
+    @Test
+    func thereAreNoCategoriesAndNothingIsRequestedForThem() async throws {
+        #expect(try await makeProvider().categories().get().isEmpty)
+        #expect(StickersHTTPStub.requests.isEmpty)
+    }
+    
+    @Test
+    func serverErrorsAndBadBodiesFail() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/trending", status: 401, body: #"{"result":false}"#)
-        guard case .failure(.server(status: 401)) = await makeProvider().trending(page: 1) else {
+        guard case .failure(.server(status: 401)) = try await makeProvider().trending(page: 1) else {
             Issue.record("Expected the server error")
             return
         }
         
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/trending", body: "<html>")
-        guard case .failure(.decoding) = await makeProvider().trending(page: 1) else {
+        guard case .failure(.decoding) = try await makeProvider().trending(page: 1) else {
             Issue.record("Expected a decoding error")
             return
         }
     }
     
     @Test
-    func withoutAKeyNothingIsRequested() async {
-        let provider = KlipyGifProvider(configuration: .init(apiKey: " ", proxyHost: nil),
-                                        locale: nil,
-                                        sessionConfiguration: StickersHTTPStub.sessionConfiguration())
-        
-        #expect(!provider.isAvailable)
-        guard case .failure(.unavailable) = await provider.search("hi", page: 1),
-              case .failure(.unavailable) = await provider.data(from: "https://static.klipy.com/a.webp") else {
-            Issue.record("Expected the provider to be unavailable")
-            return
-        }
-        #expect(StickersHTTPStub.requests.isEmpty)
+    func withoutAKeyThereIsNoProvider() {
+        #expect(KlipyGifProvider(configuration: .init(apiKey: " ", proxyHost: nil)) == nil)
+        #expect(KlipyGifProvider(configuration: .init(apiKey: nil, proxyHost: "gif-proxy.example.org")) == nil)
     }
     
     @Test
-    func mediaIsOnlyFetchedFromKlipyHosts() async {
+    func mediaIsOnlyFetchedFromKlipyHosts() async throws {
         StickersHTTPStub.respond(path: "/a.webp", body: "webp")
-        let provider = makeProvider()
+        let provider = try makeProvider()
         
         guard case .success(let data) = await provider.data(from: "https://static.klipy.com/a.webp") else {
             Issue.record("Expected the media")
@@ -137,16 +146,16 @@ final class KlipyGifProviderTests {
                               "https://evilstatic.klipy.com/a.webp", "https://cdn.klipy.com/a.webp"]
         
         for url in allowed {
-            #expect(KlipyGifProvider.isAllowed(url), "\(url)")
+            #expect(KlipyGifProvider.info.allows(url), "\(url)")
         }
         for url in refused {
-            #expect(!KlipyGifProvider.isAllowed(url), "\(url)")
+            #expect(!KlipyGifProvider.info.allows(url), "\(url)")
         }
     }
     
     @Test
     func redirectsLeavingKlipyAreRefused() async {
-        let delegate = KlipySessionDelegate()
+        let delegate = GifSessionDelegate(isAllowed: KlipyGifProvider.info.allows)
         let session = URLSession(configuration: .ephemeral)
         let task = session.dataTask(with: "https://api.klipy.com/api/v1/k/gifs/trending")
         guard let response = HTTPURLResponse(url: "https://api.klipy.com/api/v1/k/gifs/trending", statusCode: 302, httpVersion: nil, headerFields: nil) else {
@@ -205,10 +214,10 @@ final class KlipyGifProviderTests {
         #expect(KlipyGifProvider.locale(region: nil, language: nil) == nil)
     }
     
-    private func makeProvider(locale: String? = "ca") -> KlipyGifProvider {
-        KlipyGifProvider(configuration: .init(apiKey: "key-123", proxyHost: nil),
-                         locale: locale,
-                         sessionConfiguration: StickersHTTPStub.sessionConfiguration())
+    private func makeProvider(locale: String? = "ca") throws -> KlipyGifProvider {
+        try #require(KlipyGifProvider(configuration: .init(apiKey: "key-123", proxyHost: nil),
+                                      locale: locale,
+                                      sessionConfiguration: StickersHTTPStub.sessionConfiguration()))
     }
 }
 

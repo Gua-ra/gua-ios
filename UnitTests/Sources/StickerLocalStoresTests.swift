@@ -63,6 +63,26 @@ final class StickerLocalStoresTests {
     }
     
     @Test
+    func recentGifsBelongToAProvider() throws {
+        // Saved before recents had a provider.
+        try JSONEncoder().encode(["wave", "hello"]).write(to: directory.appending(path: "gua-recent-gifs.json"))
+        
+        let klipy = RecentsStore<String>.gifs(directory: directory, provider: "klipy")
+        let other = RecentsStore<String>.gifs(directory: directory, provider: "gua")
+        #expect(klipy.itemsPublisher.value == ["wave", "hello"])
+        #expect(other.itemsPublisher.value.isEmpty)
+        
+        for index in 0..<35 {
+            other.add("g\(index)")
+        }
+        klipy.add("hello")
+        SessionFile(url: directory).waitForWrites()
+        
+        #expect(RecentsStore<String>.gifs(directory: directory, provider: "klipy").itemsPublisher.value == ["hello", "wave"])
+        #expect(RecentsStore<String>.gifs(directory: directory, provider: "gua").itemsPublisher.value.count == 30)
+    }
+    
+    @Test
     func glyphUploadsAreRemembered() {
         let file = SessionFile(url: directory.appending(path: "glyphs.json"))
         StickerGlyphCache(file: file).store(sticker(1), forContentIdentifier: "genmoji-1")

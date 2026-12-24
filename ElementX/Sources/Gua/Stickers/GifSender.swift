@@ -17,23 +17,21 @@ enum GifSenderError: Error {
 // sourcery: AutoMockable
 protocol GifSenderProtocol {
     /// Sends the provider's file as is through the send queue, so it gets a local echo, retry and encrypted media.
-    func send(_ item: GifItem, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError>
+    func send(_ item: GifItem, from provider: GifProvider, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError>
 }
 
 final class GifSender: GifSenderProtocol {
     nonisolated static let maxDownloadSize = 10_000_000
     
-    private let provider: GifProvider
     private let timelineController: TimelineControllerProtocol
     private let temporaryDirectory: URL
     
-    init(provider: GifProvider, timelineController: TimelineControllerProtocol, temporaryDirectory: URL = FileManager.default.temporaryDirectory) {
-        self.provider = provider
+    init(timelineController: TimelineControllerProtocol, temporaryDirectory: URL = FileManager.default.temporaryDirectory) {
         self.timelineController = timelineController
         self.temporaryDirectory = temporaryDirectory
     }
     
-    func send(_ item: GifItem, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
+    func send(_ item: GifItem, from provider: GifProvider, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
         guard let choice = item.sendChoice else { return .failure(.noRendition) }
         
         async let animatedDownload = provider.data(from: choice.animated.url)

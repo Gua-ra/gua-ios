@@ -138,7 +138,7 @@ final class StickerFixturesTests {
         for fixture in cases {
             let name = try string(fixture["name"])
             let response: JSONValue = try .object(["data": .object(["data": .array([#require(fixture["item"])]), "has_next": .bool(false)])])
-            let page = try KlipyGifProvider.page(from: Data(response.jsonString.utf8), page: 1).get()
+            let page = try GifResponse.page(from: Data(response.jsonString.utf8), page: 1, provider: KlipyGifProvider.info).get()
             
             let choice = page.items.first?.sendChoice
             let normalised: JSONValue = choice.map { choice in

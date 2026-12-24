@@ -88,9 +88,7 @@ struct ExpressionPanel: View {
                 .pickerStyle(.segmented)
             }
             
-            if !(context.viewState.tab == .gifs && context.viewState.gifContent == .unavailable) {
-                searchField
-            }
+            searchField
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
@@ -150,7 +148,8 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
     static let emptyStickersViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .stickers, withContent: false)
     static let gifsViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, withContent: true)
     static let gifErrorViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, gifContent: .failed)
-    static let gifUnavailableViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, gifContent: .unavailable)
+    static let gifSourcesViewModel = ExpressionPanelPreviewFixtures.gifSourcesViewModel()
+    static let gifNoResultsViewModel = ExpressionPanelPreviewFixtures.gifNoResultsViewModel()
     
     static var previews: some View {
         ExpressionPanel(context: stickersViewModel.context, screenHeight: screenHeight)
@@ -165,8 +164,11 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("GIF results")
         ExpressionPanel(context: gifErrorViewModel.context, screenHeight: screenHeight)
             .previewDisplayName("GIF error")
-        ExpressionPanel(context: gifUnavailableViewModel.context, screenHeight: screenHeight)
-            .previewDisplayName("GIF unavailable")
+        ExpressionPanel(context: gifSourcesViewModel.context, screenHeight: screenHeight)
+            .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+            .previewDisplayName("GIF sources and categories")
+        ExpressionPanel(context: gifNoResultsViewModel.context, screenHeight: screenHeight)
+            .previewDisplayName("GIF no results")
     }
     
     /// The preview device's height, so the panel renders at its opening height.

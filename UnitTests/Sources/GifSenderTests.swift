@@ -49,12 +49,12 @@ final class GifSenderTests {
             }
             return .success(())
         }
-        sender = GifSender(provider: provider, timelineController: timelineController)
+        sender = GifSender(timelineController: timelineController)
     }
     
     @Test
     func sendsTheProvidersFileAsAnAnimatedImageThroughTheSendQueue() async throws {
-        try await sender.send(item, caption: "So true", inReplyToEventID: "$reply").get()
+        try await sender.send(item, from: provider, caption: "So true", inReplyToEventID: "$reply").get()
         
         #expect(provider.dataFromReceivedInvocations.map(\.absoluteString).sorted() == ["https://static.klipy.com/md.jpg", "https://static.klipy.com/md.webp"])
         let sent = try #require(sent)
@@ -78,7 +78,7 @@ final class GifSenderTests {
     func failedDownloadSendsNothing() async {
         provider.dataFromClosure = { _ in .failure(.network(URLError(.notConnectedToInternet))) }
         
-        guard case .failure(.downloadFailed) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+        guard case .failure(.downloadFailed) = await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil) else {
             Issue.record("Expected the download to fail")
             return
         }
@@ -87,7 +87,7 @@ final class GifSenderTests {
     
     @Test
     func itemWithoutARenditionIsRefused() async {
-        guard case .failure(.noRendition) = await sender.send(GifItem(id: "x", title: "", renditions: [:]), caption: nil, inReplyToEventID: nil) else {
+        guard case .failure(.noRendition) = await sender.send(GifItem(id: "x", title: "", renditions: [:]), from: provider, caption: nil, inReplyToEventID: nil) else {
             Issue.record("Expected no rendition")
             return
         }
@@ -99,7 +99,7 @@ final class GifSenderTests {
         let gif = try Self.image(.gif, width: 4, height: 3)
         try serve(animated: gif, still: Self.jpeg(width: 4, height: 3))
         
-        try await sender.send(item, caption: nil, inReplyToEventID: nil).get()
+        try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
         
         #expect(sent?.image == gif)
         #expect(sent?.imageInfo.mimetype == "image/gif")
@@ -114,7 +114,7 @@ final class GifSenderTests {
         for (animated, still) in [(Self.stillWebP, jpeg), (jpeg, jpeg), (png, jpeg), (html, jpeg), (Data(), jpeg),
                                   (Self.webp, png), (Self.webp, Self.webp), (Self.webp, html), (Self.webp, Data())] {
             serve(animated: animated, still: still)
-            guard case .failure(.invalidImage) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+            guard case .failure(.invalidImage) = await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil) else {
                 Issue.record("Expected \(animated) and \(still) to be refused")
                 return
             }
@@ -128,19 +128,19 @@ final class GifSenderTests {
         // Bytes after the end of a WebP or a JPEG are ignored, so both still open as images.
         let padding = Data(count: GifSender.maxDownloadSize)
         serve(animated: Self.webp + padding, still: jpeg)
-        guard case .failure(.invalidImage) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+        guard case .failure(.invalidImage) = await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil) else {
             Issue.record("Expected the GIF to be refused")
             return
         }
         
         serve(animated: Self.webp, still: jpeg + padding)
-        guard case .failure(.invalidImage) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
+        guard case .failure(.invalidImage) = await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil) else {
             Issue.record("Expected the still to be refused")
             return
         }
         
         serve(animated: Self.webp + padding.dropLast(Self.webp.count), still: jpeg)
-        try await sender.send(item, caption: nil, inReplyToEventID: nil).get()
+        try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
         #expect(sent?.image.count == GifSender.maxDownloadSize)
     }
     

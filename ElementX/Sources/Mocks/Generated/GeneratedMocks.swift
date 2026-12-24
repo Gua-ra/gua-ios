@@ -6020,16 +6020,11 @@ nonisolated class ElementCallWidgetDriverMock: ElementCallWidgetDriverProtocol, 
     }
 }
 nonisolated class GifProviderMock: GifProvider, @unchecked Sendable {
-    var id: String {
-        get { return underlyingId }
-        set(value) { underlyingId = value }
+    var info: GifProviderInfo {
+        get { return underlyingInfo }
+        set(value) { underlyingInfo = value }
     }
-    nonisolated(unsafe) var underlyingId: String!
-    var isAvailable: Bool {
-        get { return underlyingIsAvailable }
-        set(value) { underlyingIsAvailable = value }
-    }
-    nonisolated(unsafe) var underlyingIsAvailable: Bool!
+    nonisolated(unsafe) var underlyingInfo: GifProviderInfo!
 
     //MARK: - search
 
@@ -6113,6 +6108,76 @@ nonisolated class GifProviderMock: GifProvider, @unchecked Sendable {
             return await trendingPageClosure(page)
         } else {
             return trendingPageReturnValue
+        }
+    }
+    //MARK: - categories
+
+    private let categoriesCallsCountLock = NSLock()
+    private nonisolated(unsafe) var categoriesUnderlyingCallsCount = 0
+    var categoriesCallsCount: Int {
+        get { categoriesCallsCountLock.withLock { categoriesUnderlyingCallsCount } }
+        set { categoriesCallsCountLock.withLock { categoriesUnderlyingCallsCount = newValue } }
+    }
+    var categoriesCalled: Bool {
+        return categoriesCallsCount > 0
+    }
+
+    private let categoriesReturnValueLock = NSLock()
+    private nonisolated(unsafe) var categoriesUnderlyingReturnValue: Result<[GifCategory], GifProviderError>!
+    var categoriesReturnValue: Result<[GifCategory], GifProviderError>! {
+        get { categoriesReturnValueLock.withLock { categoriesUnderlyingReturnValue } }
+        set { categoriesReturnValueLock.withLock { categoriesUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var categoriesClosure: (() async -> Result<[GifCategory], GifProviderError>)?
+
+    @concurrent func categories() async -> Result<[GifCategory], GifProviderError> {
+        categoriesCallsCountLock.withLock { categoriesUnderlyingCallsCount += 1 }
+        if let categoriesClosure = categoriesClosure {
+            return await categoriesClosure()
+        } else {
+            return categoriesReturnValue
+        }
+    }
+    //MARK: - category
+
+    private let categoryIdPageCallsCountLock = NSLock()
+    private nonisolated(unsafe) var categoryIdPageUnderlyingCallsCount = 0
+    var categoryIdPageCallsCount: Int {
+        get { categoryIdPageCallsCountLock.withLock { categoryIdPageUnderlyingCallsCount } }
+        set { categoryIdPageCallsCountLock.withLock { categoryIdPageUnderlyingCallsCount = newValue } }
+    }
+    var categoryIdPageCalled: Bool {
+        return categoryIdPageCallsCount > 0
+    }
+    private let categoryIdPageReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var categoryIdPageUnderlyingReceivedArguments: (id: String, page: Int)?
+    var categoryIdPageReceivedArguments: (id: String, page: Int)? {
+        get { categoryIdPageReceivedArgumentsLock.withLock { categoryIdPageUnderlyingReceivedArguments } }
+        set { categoryIdPageReceivedArgumentsLock.withLock { categoryIdPageUnderlyingReceivedArguments = newValue } }
+    }
+    private let categoryIdPageReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var categoryIdPageUnderlyingReceivedInvocations: [(id: String, page: Int)] = []
+    var categoryIdPageReceivedInvocations: [(id: String, page: Int)] {
+        get { categoryIdPageReceivedInvocationsLock.withLock { categoryIdPageUnderlyingReceivedInvocations } }
+        set { categoryIdPageReceivedInvocationsLock.withLock { categoryIdPageUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let categoryIdPageReturnValueLock = NSLock()
+    private nonisolated(unsafe) var categoryIdPageUnderlyingReturnValue: Result<GifPage, GifProviderError>!
+    var categoryIdPageReturnValue: Result<GifPage, GifProviderError>! {
+        get { categoryIdPageReturnValueLock.withLock { categoryIdPageUnderlyingReturnValue } }
+        set { categoryIdPageReturnValueLock.withLock { categoryIdPageUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var categoryIdPageClosure: ((String, Int) async -> Result<GifPage, GifProviderError>)?
+
+    @concurrent func category(id: String, page: Int) async -> Result<GifPage, GifProviderError> {
+        categoryIdPageCallsCountLock.withLock { categoryIdPageUnderlyingCallsCount += 1 }
+        categoryIdPageReceivedArguments = (id: id, page: page)
+        categoryIdPageReceivedInvocationsLock.withLock { categoryIdPageUnderlyingReceivedInvocations.append((id: id, page: page)) }
+        if let categoryIdPageClosure = categoryIdPageClosure {
+            return await categoryIdPageClosure(id, page)
+        } else {
+            return categoryIdPageReturnValue
         }
     }
     //MARK: - items
@@ -6200,48 +6265,118 @@ nonisolated class GifProviderMock: GifProvider, @unchecked Sendable {
         }
     }
 }
+nonisolated class GifProvidersMock: GifProvidersProtocol, @unchecked Sendable {
+    var providersPublisher: CurrentValuePublisher<[GifProvider], Never> {
+        get { return underlyingProvidersPublisher }
+        set(value) { underlyingProvidersPublisher = value }
+    }
+    nonisolated(unsafe) var underlyingProvidersPublisher: CurrentValuePublisher<[GifProvider], Never>!
+
+    //MARK: - retryIfNeeded
+
+    private let retryIfNeededCallsCountLock = NSLock()
+    private nonisolated(unsafe) var retryIfNeededUnderlyingCallsCount = 0
+    var retryIfNeededCallsCount: Int {
+        get { retryIfNeededCallsCountLock.withLock { retryIfNeededUnderlyingCallsCount } }
+        set { retryIfNeededCallsCountLock.withLock { retryIfNeededUnderlyingCallsCount = newValue } }
+    }
+    var retryIfNeededCalled: Bool {
+        return retryIfNeededCallsCount > 0
+    }
+    nonisolated(unsafe) var retryIfNeededClosure: (() -> Void)?
+
+    func retryIfNeeded() {
+        retryIfNeededCallsCountLock.withLock { retryIfNeededUnderlyingCallsCount += 1 }
+        retryIfNeededClosure?()
+    }
+}
 nonisolated class GifSenderMock: GifSenderProtocol, @unchecked Sendable {
 
     //MARK: - send
 
-    private let sendCaptionInReplyToEventIDCallsCountLock = NSLock()
-    private nonisolated(unsafe) var sendCaptionInReplyToEventIDUnderlyingCallsCount = 0
-    var sendCaptionInReplyToEventIDCallsCount: Int {
-        get { sendCaptionInReplyToEventIDCallsCountLock.withLock { sendCaptionInReplyToEventIDUnderlyingCallsCount } }
-        set { sendCaptionInReplyToEventIDCallsCountLock.withLock { sendCaptionInReplyToEventIDUnderlyingCallsCount = newValue } }
+    private let sendFromCaptionInReplyToEventIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var sendFromCaptionInReplyToEventIDUnderlyingCallsCount = 0
+    var sendFromCaptionInReplyToEventIDCallsCount: Int {
+        get { sendFromCaptionInReplyToEventIDCallsCountLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingCallsCount } }
+        set { sendFromCaptionInReplyToEventIDCallsCountLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingCallsCount = newValue } }
     }
-    var sendCaptionInReplyToEventIDCalled: Bool {
-        return sendCaptionInReplyToEventIDCallsCount > 0
+    var sendFromCaptionInReplyToEventIDCalled: Bool {
+        return sendFromCaptionInReplyToEventIDCallsCount > 0
     }
-    private let sendCaptionInReplyToEventIDReceivedArgumentsLock = NSLock()
-    private nonisolated(unsafe) var sendCaptionInReplyToEventIDUnderlyingReceivedArguments: (item: GifItem, caption: String?, inReplyToEventID: String?)?
-    var sendCaptionInReplyToEventIDReceivedArguments: (item: GifItem, caption: String?, inReplyToEventID: String?)? {
-        get { sendCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendCaptionInReplyToEventIDUnderlyingReceivedArguments } }
-        set { sendCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendCaptionInReplyToEventIDUnderlyingReceivedArguments = newValue } }
+    private let sendFromCaptionInReplyToEventIDReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var sendFromCaptionInReplyToEventIDUnderlyingReceivedArguments: (item: GifItem, provider: GifProvider, caption: String?, inReplyToEventID: String?)?
+    var sendFromCaptionInReplyToEventIDReceivedArguments: (item: GifItem, provider: GifProvider, caption: String?, inReplyToEventID: String?)? {
+        get { sendFromCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReceivedArguments } }
+        set { sendFromCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReceivedArguments = newValue } }
     }
-    private let sendCaptionInReplyToEventIDReceivedInvocationsLock = NSLock()
-    private nonisolated(unsafe) var sendCaptionInReplyToEventIDUnderlyingReceivedInvocations: [(item: GifItem, caption: String?, inReplyToEventID: String?)] = []
-    var sendCaptionInReplyToEventIDReceivedInvocations: [(item: GifItem, caption: String?, inReplyToEventID: String?)] {
-        get { sendCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendCaptionInReplyToEventIDUnderlyingReceivedInvocations } }
-        set { sendCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendCaptionInReplyToEventIDUnderlyingReceivedInvocations = newValue } }
+    private let sendFromCaptionInReplyToEventIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var sendFromCaptionInReplyToEventIDUnderlyingReceivedInvocations: [(item: GifItem, provider: GifProvider, caption: String?, inReplyToEventID: String?)] = []
+    var sendFromCaptionInReplyToEventIDReceivedInvocations: [(item: GifItem, provider: GifProvider, caption: String?, inReplyToEventID: String?)] {
+        get { sendFromCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReceivedInvocations } }
+        set { sendFromCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReceivedInvocations = newValue } }
     }
 
-    private let sendCaptionInReplyToEventIDReturnValueLock = NSLock()
-    private nonisolated(unsafe) var sendCaptionInReplyToEventIDUnderlyingReturnValue: Result<Void, GifSenderError>!
-    var sendCaptionInReplyToEventIDReturnValue: Result<Void, GifSenderError>! {
-        get { sendCaptionInReplyToEventIDReturnValueLock.withLock { sendCaptionInReplyToEventIDUnderlyingReturnValue } }
-        set { sendCaptionInReplyToEventIDReturnValueLock.withLock { sendCaptionInReplyToEventIDUnderlyingReturnValue = newValue } }
+    private let sendFromCaptionInReplyToEventIDReturnValueLock = NSLock()
+    private nonisolated(unsafe) var sendFromCaptionInReplyToEventIDUnderlyingReturnValue: Result<Void, GifSenderError>!
+    var sendFromCaptionInReplyToEventIDReturnValue: Result<Void, GifSenderError>! {
+        get { sendFromCaptionInReplyToEventIDReturnValueLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReturnValue } }
+        set { sendFromCaptionInReplyToEventIDReturnValueLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReturnValue = newValue } }
     }
-    nonisolated(unsafe) var sendCaptionInReplyToEventIDClosure: ((GifItem, String?, String?) async -> Result<Void, GifSenderError>)?
+    nonisolated(unsafe) var sendFromCaptionInReplyToEventIDClosure: ((GifItem, GifProvider, String?, String?) async -> Result<Void, GifSenderError>)?
 
-    @concurrent func send(_ item: GifItem, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
-        sendCaptionInReplyToEventIDCallsCountLock.withLock { sendCaptionInReplyToEventIDUnderlyingCallsCount += 1 }
-        sendCaptionInReplyToEventIDReceivedArguments = (item: item, caption: caption, inReplyToEventID: inReplyToEventID)
-        sendCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendCaptionInReplyToEventIDUnderlyingReceivedInvocations.append((item: item, caption: caption, inReplyToEventID: inReplyToEventID)) }
-        if let sendCaptionInReplyToEventIDClosure = sendCaptionInReplyToEventIDClosure {
-            return await sendCaptionInReplyToEventIDClosure(item, caption, inReplyToEventID)
+    @concurrent func send(_ item: GifItem, from provider: GifProvider, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
+        sendFromCaptionInReplyToEventIDCallsCountLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingCallsCount += 1 }
+        sendFromCaptionInReplyToEventIDReceivedArguments = (item: item, provider: provider, caption: caption, inReplyToEventID: inReplyToEventID)
+        sendFromCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendFromCaptionInReplyToEventIDUnderlyingReceivedInvocations.append((item: item, provider: provider, caption: caption, inReplyToEventID: inReplyToEventID)) }
+        if let sendFromCaptionInReplyToEventIDClosure = sendFromCaptionInReplyToEventIDClosure {
+            return await sendFromCaptionInReplyToEventIDClosure(item, provider, caption, inReplyToEventID)
         } else {
-            return sendCaptionInReplyToEventIDReturnValue
+            return sendFromCaptionInReplyToEventIDReturnValue
+        }
+    }
+}
+nonisolated class GifServiceDiscoveryMock: GifServiceDiscoveryProtocol, @unchecked Sendable {
+
+    //MARK: - provider
+
+    private let providerServerNameCallsCountLock = NSLock()
+    private nonisolated(unsafe) var providerServerNameUnderlyingCallsCount = 0
+    var providerServerNameCallsCount: Int {
+        get { providerServerNameCallsCountLock.withLock { providerServerNameUnderlyingCallsCount } }
+        set { providerServerNameCallsCountLock.withLock { providerServerNameUnderlyingCallsCount = newValue } }
+    }
+    var providerServerNameCalled: Bool {
+        return providerServerNameCallsCount > 0
+    }
+    private let providerServerNameReceivedServerNameLock = NSLock()
+    private nonisolated(unsafe) var providerServerNameUnderlyingReceivedServerName: String?
+    var providerServerNameReceivedServerName: String? {
+        get { providerServerNameReceivedServerNameLock.withLock { providerServerNameUnderlyingReceivedServerName } }
+        set { providerServerNameReceivedServerNameLock.withLock { providerServerNameUnderlyingReceivedServerName = newValue } }
+    }
+    private let providerServerNameReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var providerServerNameUnderlyingReceivedInvocations: [String] = []
+    var providerServerNameReceivedInvocations: [String] {
+        get { providerServerNameReceivedInvocationsLock.withLock { providerServerNameUnderlyingReceivedInvocations } }
+        set { providerServerNameReceivedInvocationsLock.withLock { providerServerNameUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let providerServerNameReturnValueLock = NSLock()
+    private nonisolated(unsafe) var providerServerNameUnderlyingReturnValue: Result<GifProvider?, GifProviderError>!
+    var providerServerNameReturnValue: Result<GifProvider?, GifProviderError>! {
+        get { providerServerNameReturnValueLock.withLock { providerServerNameUnderlyingReturnValue } }
+        set { providerServerNameReturnValueLock.withLock { providerServerNameUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var providerServerNameClosure: ((String) async -> Result<GifProvider?, GifProviderError>)?
+
+    @concurrent func provider(serverName: String) async -> Result<GifProvider?, GifProviderError> {
+        providerServerNameCallsCountLock.withLock { providerServerNameUnderlyingCallsCount += 1 }
+        providerServerNameReceivedServerName = serverName
+        providerServerNameReceivedInvocationsLock.withLock { providerServerNameUnderlyingReceivedInvocations.append(serverName) }
+        if let providerServerNameClosure = providerServerNameClosure {
+            return await providerServerNameClosure(serverName)
+        } else {
+            return providerServerNameReturnValue
         }
     }
 }

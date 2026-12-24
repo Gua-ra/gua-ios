@@ -63,6 +63,12 @@ nonisolated struct GifPage: Hashable, Sendable {
     let hasNext: Bool
 }
 
+nonisolated struct GifCategory: Hashable, Sendable, Identifiable {
+    let id: String
+    let title: String
+    let cover: GifItem?
+}
+
 nonisolated enum GifProviderError: Error {
     case unavailable
     case cancelled
@@ -74,12 +80,21 @@ nonisolated enum GifProviderError: Error {
 
 // sourcery: AutoMockable
 nonisolated protocol GifProvider: Sendable {
-    var id: String { get }
-    var isAvailable: Bool { get }
+    var info: GifProviderInfo { get }
     
     /// Pages start at 1. Cancelling the calling task cancels the request.
     func search(_ query: String, page: Int) async -> Result<GifPage, GifProviderError>
     func trending(page: Int) async -> Result<GifPage, GifProviderError>
+    /// Empty when the provider has none.
+    func categories() async -> Result<[GifCategory], GifProviderError>
+    func category(id: String, page: Int) async -> Result<GifPage, GifProviderError>
+    /// In the order asked, without the ones that no longer exist.
     func items(ids: [String]) async -> Result<[GifItem], GifProviderError>
     func data(from url: URL) async -> Result<Data, GifProviderError>
+}
+
+nonisolated extension GifProvider {
+    var id: String {
+        info.id
+    }
 }

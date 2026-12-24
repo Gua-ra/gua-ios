@@ -42,20 +42,18 @@ final class ExpressionPanelComposerTests {
         stickerSender = StickerSenderMock()
         stickerSender.sendRelationReturnValue = .success("$sticker")
         gifSender = GifSenderMock()
-        gifSender.sendCaptionInReplyToEventIDReturnValue = .success(())
+        gifSender.sendFromCaptionInReplyToEventIDReturnValue = .success(())
         let gifProvider = GifProviderMock()
-        gifProvider.underlyingId = KlipyGifProvider.providerID
-        gifProvider.underlyingIsAvailable = true
+        gifProvider.underlyingInfo = KlipyGifProvider.info
         let packClient = StickerPackClientMock()
         packClient.packEventsRoomIDReturnValue = .success([])
         let appSettings = AppSettings.volatile()
-        appSettings.guaGifSearchEnabled = true
         
         panel = ExpressionPanelViewModel(stickersAndGifs: StickersAndGifs(clientProxy: ClientProxyMock(.init()),
                                                                           appSettings: appSettings,
                                                                           sessionDirectories: SessionDirectories(dataDirectory: directory.appending(path: "data"),
                                                                                                                  cacheDirectory: directory.appending(path: "cache")),
-                                                                          gifProvider: gifProvider,
+                                                                          gifProviders: GifProvidersMock([gifProvider]),
                                                                           packClient: packClient),
                                          roomProxy: roomProxy,
                                          stickerSender: stickerSender,
@@ -94,7 +92,7 @@ final class ExpressionPanelComposerTests {
         panel.context.send(viewAction: .sendGif)
         try await waitUntil { self.composer.state.composerMode == .default }
         
-        #expect(gifSender.sendCaptionInReplyToEventIDReceivedArguments?.inReplyToEventID == "$reply")
+        #expect(gifSender.sendFromCaptionInReplyToEventIDReceivedArguments?.inReplyToEventID == "$reply")
         #expect(composer.context.plainComposerText.string == "Hello")
     }
     

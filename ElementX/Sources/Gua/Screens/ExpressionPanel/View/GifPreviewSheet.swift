@@ -14,8 +14,8 @@ struct GifPreviewSheet: View {
         if let preview = context.gifPreview {
             VStack(spacing: 16) {
                 ZStack(alignment: .topTrailing) {
-                    if let file = preview.item.sendChoice?.animated ?? preview.item.preview?.animated {
-                        GifImage(file: file, provider: context.viewState.gifProvider)
+                    if let file = preview.item.sendChoice?.animated ?? preview.item.preview?.animated, let provider = context.viewState.gifProvider {
+                        GifImage(file: file, provider: provider)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             .accessibilityLabel(preview.item.accessibilityLabel)
                             // Opening a GIF asks for it to play, so the autoplay setting does not apply.

@@ -54,7 +54,9 @@ extension RecentsStore where Item == StickerImage {
 }
 
 extension RecentsStore where Item == String {
-    static func gifs(directory: URL) -> RecentsStore<String> {
-        RecentsStore(file: SessionFile(url: directory.appending(path: "gua-recent-gifs.json"))) { $0 }
+    static func gifs(directory: URL, provider: String) -> RecentsStore<String> {
+        // The file from before there were several providers has no name in it, and holds KLIPY's.
+        let name = provider == KlipyGifProvider.providerID ? "gua-recent-gifs" : "gua-recent-gifs-\(provider)"
+        return RecentsStore(file: SessionFile(url: directory.appending(path: "\(name).json"))) { $0 }
     }
 }
