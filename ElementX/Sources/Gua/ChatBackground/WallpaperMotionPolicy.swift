@@ -29,7 +29,7 @@ nonisolated struct WallpaperMotionPolicy: Equatable {
     var isRendererAvailable = true
     
     var motion: Motion {
-        if !isRendererAvailable || reducesMotion || isLowPowerModeEnabled || thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue || hasSlowFrames {
+        if !isRendererAvailable || reducesMotion || isLowPowerModeEnabled || Self.isTooHot(thermalState) || hasSlowFrames {
             return .still
         }
         if !isOnScreen || !isAppActive || isCovered {
@@ -52,6 +52,11 @@ nonisolated struct WallpaperMotionPolicy: Equatable {
         policy.isAppActive = isAppActive && isSceneActive
         policy.isCovered = self.isCovered || isCovered
         return policy
+    }
+    
+    /// Serious heat or worse, where iOS asks apps to cut back on work.
+    static func isTooHot(_ thermalState: ProcessInfo.ThermalState) -> Bool {
+        thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     }
 }
 
