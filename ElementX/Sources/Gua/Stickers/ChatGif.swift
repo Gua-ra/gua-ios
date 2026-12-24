@@ -71,7 +71,7 @@ enum ChatGifReading {
     case gif(ChatGif)
     /// Deleted, unreadable, no longer a GIF, or in a chat the user is not in any more.
     case gone
-    /// The media previews setting hides the media of its chat.
+    /// The media previews setting hides the media of its chat, or the user ignores its sender.
     case hidden
     /// It could not be read now, which says nothing about the message.
     case unavailable
@@ -79,7 +79,7 @@ enum ChatGifReading {
 
 extension ClientProtocol {
     /// Reads the message without opening its chat. Nothing here is logged, not even a failure, as its ids say where the user saw what.
-    func readChatGif(_ entry: ChatGifEntry, mediaVisibility: TimelineMediaVisibility, knowsAllRooms: Bool) async -> ChatGifReading {
+    func readChatGif(_ entry: ChatGifEntry, mediaVisibility: TimelineMediaVisibility, ignoredUsers: [String], knowsAllRooms: Bool) async -> ChatGifReading {
         guard let room = try? getRoom(roomId: entry.roomID) else { return knowsAllRooms ? .gone : .unavailable }
         guard room.membership() == .joined else { return .gone }
         guard await !mediaVisibility.hidesMedia(in: room) else { return .hidden }
@@ -92,6 +92,8 @@ extension ClientProtocol {
         } catch {
             return .unavailable
         }
+        
+        guard !ignoredUsers.contains(event.senderId()) else { return .hidden }
         
         // The SDK throws for the content of a deleted message.
         guard case .messageLike(content: .roomMessage(messageType: .image(let image), _)) = try? event.content() else { return .gone }

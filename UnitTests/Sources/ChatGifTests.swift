@@ -22,6 +22,7 @@ struct ChatGifTests {
         room.displayNameReturnValue = "Family"
         room.loadOrFetchEventEventIdReturnValue = event
         event.contentReturnValue = try Self.imageMessage(isAnimated: true)
+        event.senderIdReturnValue = "@bob:gua.test"
     }
     
     @Test
@@ -108,6 +109,12 @@ struct ChatGifTests {
     }
     
     @Test
+    func aGifIsHiddenWhileItsSenderIsIgnored() async {
+        #expect(await read(ignoredUsers: ["@bob:gua.test"]).isHidden)
+        #expect(await read(ignoredUsers: ["@ana:gua.test"]).gif != nil)
+    }
+    
+    @Test
     func aTileStaysInProportionWhateverSizeTheSenderWrote() throws {
         let source = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/gif")), mimeType: nil)
         let ratios = [(200, 100), (1, 1_000_000), (1_000_000, 1), (0, 100), (nil, nil)].map { (width: Int?, height: Int?) in
@@ -153,8 +160,8 @@ struct ChatGifTests {
                              roomID: "!family:gua.test") == nil)
     }
     
-    private func read(mediaVisibility: TimelineMediaVisibility = .always, knowsAllRooms: Bool = true) async -> ChatGifReading {
-        await client.readChatGif(entry, mediaVisibility: mediaVisibility, knowsAllRooms: knowsAllRooms)
+    private func read(mediaVisibility: TimelineMediaVisibility = .always, ignoredUsers: [String] = [], knowsAllRooms: Bool = true) async -> ChatGifReading {
+        await client.readChatGif(entry, mediaVisibility: mediaVisibility, ignoredUsers: ignoredUsers, knowsAllRooms: knowsAllRooms)
     }
     
     private static func imageMessage(mimeType: String = "image/webp", isAnimated: Bool?) throws -> MatrixRustSDK.TimelineEventContent {
