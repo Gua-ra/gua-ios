@@ -389,6 +389,112 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
+    func aRunningChatDrawsItsFirstFrameInTheNewAppearanceWithTheChange() async throws {
+        let chat = try await showLiveChat()
+        let metalView = try #require(chat.subviews.first as? MTKView)
+        try await waitUntil { chat.isMoving }
+        
+        for isDark in [true, false] {
+            chat.isDark = isDark
+            #expect(chat.drawnFrame?.isDark == isDark && chat.drawnFrame?.isShownWithTransaction == true)
+            #expect(chat.hasDrawnFrame && metalView.alpha == 1 && !metalView.isHidden && !metalView.presentsWithTransaction)
+        }
+    }
+    
+    @Test
+    func aPausedChatDrawsItsFrameInTheNewAppearanceWithTheChange() async throws {
+        let chat = try await showLiveChat()
+        let metalView = try #require(chat.subviews.first as? MTKView)
+        try await waitUntil { chat.hasDrawnFrame }
+        chat.policy = WallpaperMotionPolicy(isOnScreen: false)
+        try await waitUntil { metalView.isPaused }
+        let held = chat.clock.time(at: CACurrentMediaTime())
+        
+        chat.isDark = true
+        #expect(chat.drawnFrame?.isDark == true && chat.drawnFrame?.isShownWithTransaction == true)
+        #expect(chat.drawnFrame?.time == held && metalView.isPaused)
+    }
+    
+    @Test
+    func theSystemsAppearanceChangeHoldsTheFramesTheChatPresentsOnItsOwn() async throws {
+        let chat = try await showLiveChat(windowStyle: .light)
+        let window = try #require(chat.window)
+        try await waitUntil { chat.isMoving }
+        chat.appearanceHold = 2
+        
+        try changeAppearance(of: window)
+        chat.isDark = true
+        let changed = try #require(chat.drawnFrame)
+        #expect(changed.isDark && changed.isShownWithTransaction)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(chat.drawnFrame == changed)
+        try await waitUntil { chat.drawnFrame.map { $0.time > changed.time && !$0.isShownWithTransaction } == true }
+    }
+    
+    @Test
+    func thePreviewsAppearanceChangeHoldsNoFrame() async throws {
+        let chat = try await showLiveChat()
+        try await waitUntil { chat.isMoving }
+        chat.appearanceHold = 60
+        
+        chat.isDark = true
+        let changed = try #require(chat.drawnFrame)
+        #expect(changed.isDark && changed.isShownWithTransaction)
+        try await waitUntil { chat.drawnFrame.map { $0.time > changed.time } == true }
+    }
+    
+    @Test
+    func aChatThatCantDrawInTheNewAppearanceGivesWayToTheStillWithTheChange() async throws {
+        let chat = try await showLiveChat()
+        let metalView = try #require(chat.subviews.first as? MTKView)
+        try await waitUntil { chat.hasDrawnFrame }
+        conditions.updateThermalState(.serious)
+        try await waitUntil { metalView.isPaused }
+        #expect(chat.hasDrawnFrame && metalView.alpha == 1)
+        
+        chat.isDark = true
+        #expect(chat.drawnFrame?.isDark == false && !chat.hasDrawnFrame && metalView.alpha == 0)
+    }
+    
+    @Test
+    func aPlateFrameGivesWayWithTheSystemsAppearanceChangeAndStaysAwayWhileItIsHeld() async throws {
+        let chat = try showChat(windowStyle: .light)
+        let window = try #require(chat.window)
+        let metalView = try #require(chat.subviews.first as? MTKView)
+        try await decoder.finish(0)
+        try await waitUntil { chat.hasDrawnFrame }
+        chat.appearanceHold = 2
+        
+        try changeAppearance(of: window)
+        UIView.animate(withDuration: 1) {
+            chat.isDark = true
+        }
+        #expect(!chat.hasDrawnFrame && metalView.alpha == 0 && metalView.layer.animation(forKey: "opacity") == nil)
+        try await decoder.finish(1)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(chat.drawnFrame?.isDark == false && !chat.hasDrawnFrame)
+        try await waitUntil { chat.hasDrawnFrame && chat.drawnFrame?.isDark == true }
+    }
+    
+    @Test
+    func aChangeTheSceneAppliesOnceActiveAgainHoldsNoFrame() async throws {
+        let chat = try showChat(windowStyle: .light)
+        let window = try #require(chat.window)
+        try await decoder.finish(0)
+        try await waitUntil { chat.hasDrawnFrame }
+        chat.appearanceHold = 60
+        let scene = window.windowScene
+        
+        // Control Center over the app, where the system fades before the scene is active again.
+        NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
+        try changeAppearance(of: window)
+        chat.isDark = true
+        NotificationCenter.default.post(name: UIScene.didActivateNotification, object: scene)
+        try await decoder.finish(1)
+        try await waitUntil { chat.hasDrawnFrame && chat.drawnFrame?.isDark == true }
+    }
+    
+    @Test
     func reduceMotionCutsFromTheLiveFrameToTheStill() async throws {
         _ = try #require(await LiveWallpaperPipelines.shared.pipeline(for: .rainOnGlass))
         let composer = ChatWallpaperComposer()
@@ -514,19 +620,21 @@ final class LiveWallpaperPlateTests {
         LiveWallpaperPipelines(conditions: conditions) { _ in try await makePlateTestPipeline() }
     }
     
-    private func showChat(parallax: WallpaperParallax? = nil) throws -> ChatLiveWallpaperUIView {
+    private func showChat(parallax: WallpaperParallax? = nil, windowStyle: UIUserInterfaceStyle = .unspecified) throws -> ChatLiveWallpaperUIView {
         let chat = ChatLiveWallpaperUIView(artwork: .ipe, parallax: parallax, plate: makePlate(), pipelines: makePipelines())
         chat.policy = WallpaperMotionPolicy()
-        try show(chat, size: CGSize(width: 200, height: 400))
+        try show(chat, size: CGSize(width: 200, height: 400), windowStyle: windowStyle)
         return chat
     }
     
     /// Rain on Glass draws everything with its own shader, without a plate.
-    private func showLiveChat(size: CGSize = CGSize(width: 200, height: 400), parallax: WallpaperParallax? = nil) async throws -> ChatLiveWallpaperUIView {
+    private func showLiveChat(size: CGSize = CGSize(width: 200, height: 400),
+                              parallax: WallpaperParallax? = nil,
+                              windowStyle: UIUserInterfaceStyle = .unspecified) async throws -> ChatLiveWallpaperUIView {
         _ = try #require(await LiveWallpaperPipelines.shared.pipeline(for: .rainOnGlass))
         let chat = ChatLiveWallpaperUIView(artwork: .rainOnGlass, parallax: parallax, plate: nil, conditions: conditions)
         chat.policy = WallpaperMotionPolicy()
-        try show(chat, size: size)
+        try show(chat, size: size, windowStyle: windowStyle)
         return chat
     }
     
@@ -541,11 +649,18 @@ final class LiveWallpaperPlateTests {
             .environment(\._accessibilityReduceMotion, reducesMotion)
     }
     
-    private func show(_ view: UIView, size: CGSize) throws {
+    private func show(_ view: UIView, size: CGSize, windowStyle: UIUserInterfaceStyle = .unspecified) throws {
         let controller = UIViewController()
         view.frame = CGRect(origin: CGPoint(x: 20, y: 100), size: size)
         controller.view.addSubview(view)
-        try windows.show(controller)
+        try windows.show(controller, style: windowStyle)
+    }
+    
+    /// As the system does, the window's own appearance changes before SwiftUI passes it on.
+    private func changeAppearance(of window: UIWindow) throws {
+        window.overrideUserInterfaceStyle = .dark
+        window.updateTraitsIfNeeded()
+        try #require(window.traitCollection.userInterfaceStyle == .dark)
     }
 }
 
