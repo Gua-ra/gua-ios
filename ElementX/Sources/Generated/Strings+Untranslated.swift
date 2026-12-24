@@ -70,6 +70,12 @@ internal enum UntranslatedL10n {
   internal static var guaEncryptionRepairMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_encryption_repair_message") }
   /// Finish setting up this device
   internal static var guaEncryptionRepairTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_encryption_repair_title") }
+  /// Delete and reset
+  internal static var guaEncryptionResetConfirmationAction: String { return UntranslatedL10n.tr("Untranslated", "gua_encryption_reset_confirmation_action") }
+  /// Older messages that are only in your backup will be lost for good. Not even Gua can recover them.
+  internal static var guaEncryptionResetConfirmationMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_encryption_reset_confirmation_message") }
+  /// Delete your message backup?
+  internal static var guaEncryptionResetConfirmationTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_encryption_reset_confirmation_title") }
   /// Couldn’t finish setup. Please try again.
   internal static var guaEncryptionResetFailed: String { return UntranslatedL10n.tr("Untranslated", "gua_encryption_reset_failed") }
   /// Finishing setup…

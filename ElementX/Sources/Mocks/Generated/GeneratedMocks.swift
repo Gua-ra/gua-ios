@@ -2597,6 +2597,70 @@ class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
             return accountURLActionReturnValue
         }
     }
+    //MARK: - identityResetApprovalURL
+
+    var identityResetApprovalURLUnderlyingCallsCount = 0
+    var identityResetApprovalURLCallsCount: Int {
+        get {
+            if Thread.isMainThread {
+                return identityResetApprovalURLUnderlyingCallsCount
+            } else {
+                var returnValue: Int? = nil
+                DispatchQueue.main.sync {
+                    returnValue = identityResetApprovalURLUnderlyingCallsCount
+                }
+
+                return returnValue!
+            }
+        }
+        set {
+            if Thread.isMainThread {
+                identityResetApprovalURLUnderlyingCallsCount = newValue
+            } else {
+                DispatchQueue.main.sync {
+                    identityResetApprovalURLUnderlyingCallsCount = newValue
+                }
+            }
+        }
+    }
+    var identityResetApprovalURLCalled: Bool {
+        return identityResetApprovalURLCallsCount > 0
+    }
+
+    var identityResetApprovalURLUnderlyingReturnValue: Result<URL?, ClientProxyError>!
+    var identityResetApprovalURLReturnValue: Result<URL?, ClientProxyError>! {
+        get {
+            if Thread.isMainThread {
+                return identityResetApprovalURLUnderlyingReturnValue
+            } else {
+                var returnValue: Result<URL?, ClientProxyError>? = nil
+                DispatchQueue.main.sync {
+                    returnValue = identityResetApprovalURLUnderlyingReturnValue
+                }
+
+                return returnValue!
+            }
+        }
+        set {
+            if Thread.isMainThread {
+                identityResetApprovalURLUnderlyingReturnValue = newValue
+            } else {
+                DispatchQueue.main.sync {
+                    identityResetApprovalURLUnderlyingReturnValue = newValue
+                }
+            }
+        }
+    }
+    var identityResetApprovalURLClosure: (() async -> Result<URL?, ClientProxyError>)?
+
+    func identityResetApprovalURL() async -> Result<URL?, ClientProxyError> {
+        identityResetApprovalURLCallsCount += 1
+        if let identityResetApprovalURLClosure = identityResetApprovalURLClosure {
+            return await identityResetApprovalURLClosure()
+        } else {
+            return identityResetApprovalURLReturnValue
+        }
+    }
     //MARK: - directRoomForUserID
 
     var directRoomForUserIDUnderlyingCallsCount = 0
@@ -6455,15 +6519,15 @@ class IdentityResetGuardMock: IdentityResetGuardProtocol, @unchecked Sendable {
 
     //MARK: - runReset
 
-    var runResetAuthUnderlyingCallsCount = 0
-    var runResetAuthCallsCount: Int {
+    var runResetUnderlyingCallsCount = 0
+    var runResetCallsCount: Int {
         get {
             if Thread.isMainThread {
-                return runResetAuthUnderlyingCallsCount
+                return runResetUnderlyingCallsCount
             } else {
                 var returnValue: Int? = nil
                 DispatchQueue.main.sync {
-                    returnValue = runResetAuthUnderlyingCallsCount
+                    returnValue = runResetUnderlyingCallsCount
                 }
 
                 return returnValue!
@@ -6471,29 +6535,29 @@ class IdentityResetGuardMock: IdentityResetGuardProtocol, @unchecked Sendable {
         }
         set {
             if Thread.isMainThread {
-                runResetAuthUnderlyingCallsCount = newValue
+                runResetUnderlyingCallsCount = newValue
             } else {
                 DispatchQueue.main.sync {
-                    runResetAuthUnderlyingCallsCount = newValue
+                    runResetUnderlyingCallsCount = newValue
                 }
             }
         }
     }
-    var runResetAuthCalled: Bool {
-        return runResetAuthCallsCount > 0
+    var runResetCalled: Bool {
+        return runResetCallsCount > 0
     }
-    var runResetAuthReceivedArguments: (handle: IdentityResetHandle, auth: AuthData?)?
-    var runResetAuthReceivedInvocations: [(handle: IdentityResetHandle, auth: AuthData?)] = []
+    var runResetReceivedOperation: (() async throws -> Void)?
+    var runResetReceivedInvocations: [(() async throws -> Void)] = []
 
-    var runResetAuthUnderlyingReturnValue: Task<Result<Void, Error>, Never>!
-    var runResetAuthReturnValue: Task<Result<Void, Error>, Never>! {
+    var runResetUnderlyingReturnValue: Task<Result<Void, Error>, Never>!
+    var runResetReturnValue: Task<Result<Void, Error>, Never>! {
         get {
             if Thread.isMainThread {
-                return runResetAuthUnderlyingReturnValue
+                return runResetUnderlyingReturnValue
             } else {
                 var returnValue: Task<Result<Void, Error>, Never>? = nil
                 DispatchQueue.main.sync {
-                    returnValue = runResetAuthUnderlyingReturnValue
+                    returnValue = runResetUnderlyingReturnValue
                 }
 
                 return returnValue!
@@ -6501,26 +6565,26 @@ class IdentityResetGuardMock: IdentityResetGuardProtocol, @unchecked Sendable {
         }
         set {
             if Thread.isMainThread {
-                runResetAuthUnderlyingReturnValue = newValue
+                runResetUnderlyingReturnValue = newValue
             } else {
                 DispatchQueue.main.sync {
-                    runResetAuthUnderlyingReturnValue = newValue
+                    runResetUnderlyingReturnValue = newValue
                 }
             }
         }
     }
-    var runResetAuthClosure: ((IdentityResetHandle, AuthData?) -> Task<Result<Void, Error>, Never>)?
+    var runResetClosure: ((@escaping () async throws -> Void) -> Task<Result<Void, Error>, Never>)?
 
-    func runReset(_ handle: IdentityResetHandle, auth: AuthData?) -> Task<Result<Void, Error>, Never> {
-        runResetAuthCallsCount += 1
-        runResetAuthReceivedArguments = (handle: handle, auth: auth)
+    func runReset(_ operation: @escaping () async throws -> Void) -> Task<Result<Void, Error>, Never> {
+        runResetCallsCount += 1
+        runResetReceivedOperation = operation
         DispatchQueue.main.async {
-            self.runResetAuthReceivedInvocations.append((handle: handle, auth: auth))
+            self.runResetReceivedInvocations.append(operation)
         }
-        if let runResetAuthClosure = runResetAuthClosure {
-            return runResetAuthClosure(handle, auth)
+        if let runResetClosure = runResetClosure {
+            return runResetClosure(operation)
         } else {
-            return runResetAuthReturnValue
+            return runResetReturnValue
         }
     }
     //MARK: - releaseIfIdle

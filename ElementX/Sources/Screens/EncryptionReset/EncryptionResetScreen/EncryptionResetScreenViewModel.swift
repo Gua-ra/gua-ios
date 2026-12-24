@@ -23,11 +23,9 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     private var identityResetHandle: IdentityResetHandle?
     private var passwordCancellable: AnyCancellable?
     private var oidcCancellable: AnyCancellable?
-    /// GUA FORK: true while an upload is in flight, so a second one can never start on the same
-    /// handle. Each reset deletes the key backup and secret storage again, so a concurrent call is
-    /// destructive, not just noisy.
-    private var isResetInFlight = false
     private var resetGuard: IdentityResetGuardProtocol?
+    private var runningReset: Task<Result<Void, Error>, Never>?
+    private var isStopped = false
     private var hasReportedLanding = false
     private let approveReset: (URL, String) async -> Bool
     /// Bounds this screen's wait only; the reset call keeps running under the guard.
@@ -66,17 +64,14 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     override func process(viewAction: EncryptionResetScreenViewAction) {
         switch viewAction {
         case .reset:
-            // GUA FORK: straight through, no second confirmation. The screen behind this button
-            // already names what is lost and the button itself is destructive; the alert that used
-            // to sit here asked "are you sure you want to reset your digital identity?", which is
-            // jargon on top of a confirmation the user had just given.
-            // The flag is set here, synchronously, not inside startResetFlow: the handle it used
-            // to guard on is only assigned after resetIdentity() returns, and resetIdentity() is
-            // itself the call that deletes the key backup. A second press in that window started a
-            // second destructive reset.
             guard !state.isResetting else { return }
-            state.isResetting = true
-            Task { await startResetFlow() }
+            state.bindings.alertInfo = .init(id: UUID(),
+                                             title: UntranslatedL10n.guaEncryptionResetConfirmationTitle,
+                                             message: UntranslatedL10n.guaEncryptionResetConfirmationMessage,
+                                             primaryButton: .init(title: UntranslatedL10n.guaEncryptionResetConfirmationAction, role: .destructive) { [weak self] in
+                                                 self?.confirmReset()
+                                             },
+                                             secondaryButton: .init(title: L10n.actionCancel, role: .cancel, action: nil))
         case .recoverFromOtherDevice:
             guard !state.isResetting else { return }
             actionsSubject.send(.recoverFromOtherDevice)
@@ -86,6 +81,8 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     }
 
     func stop() {
+        isStopped = true
+        oidcCancellable = nil
         Task {
             await identityResetHandle?.cancel()
             await resetGuard?.releaseIfIdle()
@@ -94,7 +91,67 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
 
     // MARK: - Private
 
+    private func confirmReset() {
+        // Set synchronously, so a second press cannot get past the check while the approval is requested.
+        guard !state.isResetting else { return }
+        state.isResetting = true
+        Task { await startResetFlow() }
+    }
+
+    /// GUA FORK: resetIdentity() deletes the key backup and secret storage as soon as it is called,
+    /// so it only runs once the server has approved the reset.
     private func startResetFlow() async {
+        if let runningReset {
+            await awaitReset(runningReset)
+            return
+        }
+
+        showLoadingIndicator()
+        let approvalURL = await clientProxy.identityResetApprovalURL()
+        hideLoadingIndicator()
+
+        switch approvalURL {
+        case let .success(.some(url)):
+            await requestApproval(at: url)
+        case .success(.none):
+            await startPasswordReset()
+        case .failure:
+            state.isResetting = false
+            showErrorToast()
+        }
+    }
+
+    private func requestApproval(at url: URL) async {
+        // GUA FORK: approve with the app's own access token first. The web sheet uses the
+        // system browser's cookies, which may belong to another account.
+        showFinishingIndicator()
+        let isApproved = if let accessToken = clientProxy.accessToken {
+            await approveReset(url, accessToken)
+        } else {
+            false
+        }
+        hideFinishingIndicator()
+
+        guard !isStopped else { return }
+        guard !isApproved else {
+            await runApprovedReset()
+            return
+        }
+
+        // Older servers: fall back to the web sheet. The approval page hands control back to the
+        // app once the user has approved. The sheet closing by hand means no approval.
+        let outcomePublisher = PassthroughSubject<OIDCAccountSettingsPresenter.Outcome, Never>()
+        oidcCancellable = outcomePublisher.sink { [weak self] outcome in
+            guard let self else { return }
+            oidcCancellable = nil
+            Task { await self.handleApprovalSheet(outcome: outcome) }
+        }
+
+        actionsSubject.send(.requestOIDCAuthorisation(url: url, completionPublisher: outcomePublisher))
+    }
+
+    /// The SDK deletes the key backup before the password is asked for. No Gua server uses password sign-in.
+    private func startPasswordReset() async {
         showLoadingIndicator()
 
         defer {
@@ -111,60 +168,33 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
         }
 
         switch await clientProxy.resetIdentity() {
-        case let .success(handle):
+        case .success(.none):
             // If the handle is missing then interactive authentication wasn't
             // necessary and the reset proceeded as normal
-            guard let handle else {
+            await resetGuard.releaseIfIdle()
+            actionsSubject.send(.resetFinished)
+        case let .success(.some(handle)):
+            IdentityResetPendingStore.markPending(for: clientProxy.userID)
+
+            guard case .uiaa = handle.authType() else {
+                MXLog.error("The server offers no approval page but asks for an approval.")
+                await handle.cancel()
                 await resetGuard.releaseIfIdle()
-                actionsSubject.send(.resetFinished)
+                state.isResetting = false
+                showErrorToast()
                 return
             }
 
             identityResetHandle = handle
 
-            // GUA FORK: from here on this account carries a freshly minted identity that the
-            // server has never seen. Until an approval lands it, the setup banner must not try
-            // to repair around it. See IdentityResetPendingStore.
-            IdentityResetPendingStore.markPending(for: clientProxy.userID)
-
-            switch handle.authType() {
-            case .uiaa:
-                let passwordPublisher = PassthroughSubject<String, Never>()
-                passwordCancellable = passwordPublisher.sink { [weak self] password in
-                    guard let self else { return }
-                    passwordCancellable = nil
-                    Task { await self.resetWith(password: password) }
-                }
-
-                actionsSubject.send(.requestPassword(passwordPublisher: passwordPublisher))
-            case let .oAuth(oidcInfo):
-                guard let url = URL(string: oidcInfo.approvalUrl) else {
-                    fatalError("Invalid URL received through identity reset handle: \(oidcInfo.approvalUrl)")
-                }
-
-                hideLoadingIndicator()
-
-                // GUA FORK: approve with the app's own access token first. The web sheet uses the
-                // system browser's cookies, which may belong to another account.
-                showFinishingIndicator()
-                if let accessToken = clientProxy.accessToken, await approveReset(url, accessToken) {
-                    await finishApprovedReset()
-                    return
-                }
-                hideFinishingIndicator()
-
-                // Older servers: fall back to the web sheet. Nothing runs while it is open. The
-                // approval page hands control back to the app once the user has approved, and
-                // that is the moment to upload. The sheet closing by hand means no approval.
-                let outcomePublisher = PassthroughSubject<OIDCAccountSettingsPresenter.Outcome, Never>()
-                oidcCancellable = outcomePublisher.sink { [weak self] outcome in
-                    guard let self else { return }
-                    oidcCancellable = nil
-                    Task { await self.handleApprovalSheet(outcome: outcome) }
-                }
-
-                actionsSubject.send(.requestOIDCAuthorisation(url: url, completionPublisher: outcomePublisher))
+            let passwordPublisher = PassthroughSubject<String, Never>()
+            passwordCancellable = passwordPublisher.sink { [weak self] password in
+                guard let self else { return }
+                passwordCancellable = nil
+                Task { await self.resetWith(password: password) }
             }
+
+            actionsSubject.send(.requestPassword(passwordPublisher: passwordPublisher))
         case let .failure(error):
             MXLog.error("Failed resetting encryption with error \(error)")
             await resetGuard.releaseIfIdle()
@@ -178,8 +208,9 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
             fatalError("Requested reset flow continuation without a stored handle")
         }
 
-        let operation = resetGuard.runReset(identityResetHandle,
-                                            auth: .password(passwordDetails: .init(identifier: clientProxy.userID, password: password)))
+        let operation = resetGuard.runReset { [userID = clientProxy.userID] in
+            try await identityResetHandle.reset(auth: .password(passwordDetails: .init(identifier: userID, password: password)))
+        }
         self.identityResetHandle = nil
         await awaitReset(operation)
     }
@@ -220,34 +251,43 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     // MARK: Approval sheet outcome
 
     private func handleApprovalSheet(outcome: OIDCAccountSettingsPresenter.Outcome) async {
+        actionsSubject.send(.dismissOIDCPresentation)
+
         switch outcome {
         case .dismissed:
-            // Closed without approving. Nothing to upload, so nothing to wait for: say so, and
-            // put the button back. The pending marker stays, because the backup is already gone
-            // and only finishing the reset can put the account right.
-            MXLog.info("GUA-KEYSTORE: approval sheet dismissed without approving.")
-            await abandonAttempt()
+            MXLog.info("GUA-KEYSTORE: approval sheet dismissed without approving; nothing was reset.")
+            state.isResetting = false
             userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaEncryptionResetNotApproved))
         case .returned:
-            await finishApprovedReset()
+            await runApprovedReset()
         }
     }
 
-    private func finishApprovedReset() async {
-        guard let identityResetHandle, let resetGuard, !isResetInFlight else { return }
+    private func runApprovedReset() async {
+        let resetGuard = await clientProxy.acquireIdentityResetGuard()
+        self.resetGuard = resetGuard
+        if let inFlight = resetGuard.inFlightReset {
+            await awaitReset(inFlight)
+            return
+        }
 
-        isResetInFlight = true
-        defer { isResetInFlight = false }
+        // See IdentityResetPendingStore: from here on the setup banner must not repair around the reset.
+        IdentityResetPendingStore.markPending(for: clientProxy.userID)
 
-        let operation = resetGuard.runReset(identityResetHandle, auth: nil)
-        // Cleared so that nothing can cancel a call that has started.
-        self.identityResetHandle = nil
-        actionsSubject.send(.dismissOIDCPresentation)
-
+        let operation = resetGuard.runReset { [clientProxy] in
+            // No handle means the server accepted the new identity at once, because the reset was already approved.
+            guard let handle = try await clientProxy.resetIdentity().get() else { return }
+            guard case .oAuth = handle.authType() else {
+                await handle.cancel()
+                throw ClientProxyError.invalidResponse
+            }
+            try await handle.reset(auth: nil)
+        }
         await awaitReset(operation)
     }
 
     private func awaitReset(_ operation: Task<Result<Void, Error>, Never>) async {
+        runningReset = operation
         showFinishingIndicator()
         let outcome = await Self.race(operation, ceiling: resetCallCeiling)
         hideFinishingIndicator()
@@ -256,6 +296,7 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
         case .landed:
             reportLanded()
         case let .failed(error):
+            runningReset = nil
             MXLog.error("GUA-KEYSTORE: reset(auth:) failed: \(error)")
             state.isResetting = false
             userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaEncryptionResetFailed))
@@ -271,6 +312,7 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
                 case .success:
                     reportLanded()
                 case let .failure(error):
+                    runningReset = nil
                     MXLog.error("GUA-KEYSTORE: reset(auth:) failed after the ceiling: \(error)")
                     userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaEncryptionResetFailed))
                 }
@@ -284,16 +326,6 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
         MXLog.info("GUA-KEYSTORE: the new identity is on the server; handing over to provisioning.")
         // isResetting stays set: the flow coordinator keeps this screen up while key storage is provisioned.
         actionsSubject.send(.resetFinished)
-    }
-
-    private func abandonAttempt() async {
-        actionsSubject.send(.dismissOIDCPresentation)
-        if let identityResetHandle {
-            await identityResetHandle.cancel()
-        }
-        identityResetHandle = nil
-        await resetGuard?.releaseIfIdle()
-        state.isResetting = false
     }
 
     private enum ResetCallOutcome {

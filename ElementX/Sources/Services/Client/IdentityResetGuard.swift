@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import MatrixRustSDK
 
 // sourcery: AutoMockable
 protocol IdentityResetGuardProtocol: AnyObject {
@@ -14,7 +13,7 @@ protocol IdentityResetGuardProtocol: AnyObject {
 
     /// Releases the guard when the call returns, even if no one awaits the task. A call while one
     /// is running returns the running task.
-    func runReset(_ handle: IdentityResetHandle, auth: AuthData?) -> Task<Result<Void, Error>, Never>
+    func runReset(_ operation: @escaping () async throws -> Void) -> Task<Result<Void, Error>, Never>
 
     func releaseIfIdle() async
 }
@@ -74,7 +73,7 @@ final class IdentityResetGuard: IdentityResetGuardProtocol, @unchecked Sendable 
         startRefreshingMarker()
     }
 
-    func runReset(_ handle: IdentityResetHandle, auth: AuthData?) -> Task<Result<Void, Error>, Never> {
+    func runReset(_ operation: @escaping () async throws -> Void) -> Task<Result<Void, Error>, Never> {
         lock.lock()
         if let inFlight {
             lock.unlock()
@@ -84,7 +83,7 @@ final class IdentityResetGuard: IdentityResetGuardProtocol, @unchecked Sendable 
         let task = Task<Result<Void, Error>, Never> { [self] in
             let result: Result<Void, Error>
             do {
-                try await handle.reset(auth: auth)
+                try await operation()
                 result = .success(())
             } catch {
                 result = .failure(error)

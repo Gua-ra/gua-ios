@@ -44,6 +44,9 @@
 "gua_encryption_reset_required_title" = "Some previous messages can’t be recovered";
 "gua_encryption_reset_required_message" = "To finish setting up encrypted chats on this device, your encrypted backup needs to be reset. Messages stored only in that backup will be lost. Messages already on your devices won’t be affected.";
 "gua_encryption_reset_required_action" = "Reset and finish setup";
+"gua_encryption_reset_confirmation_title" = "Delete your message backup?";
+"gua_encryption_reset_confirmation_message" = "Older messages that are only in your backup will be lost for good. Not even Gua can recover them.";
+"gua_encryption_reset_confirmation_action" = "Delete and reset";
 "gua_encryption_recover_from_other_device_title" = "Restore your previous messages";
 "gua_encryption_recover_from_other_device_message" = "Use your other device to restore messages that aren’t available on this device yet.\n\nIf you don’t have access to it, you can reset and finish setup, but messages saved only in your backup will be permanently lost.";
 // MARK: - Gua: no homeserver in room-address copy

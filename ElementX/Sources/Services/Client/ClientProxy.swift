@@ -1221,6 +1221,17 @@ class ClientProxy: ClientProxyProtocol {
         await e2eeInitialization.value
     }
 
+    func identityResetApprovalURL() async -> Result<URL?, ClientProxyError> {
+        do {
+            guard let urlString = try await client.accountUrl(action: .crossSigningReset) else { return .success(nil) }
+            guard let url = URL(string: urlString) else { return .failure(.invalidResponse) }
+            return .success(url)
+        } catch {
+            MXLog.error("Failed retrieving the identity reset approval page: \(error)")
+            return .failure(.sdkError(error))
+        }
+    }
+
     func resetIdentity() async -> Result<IdentityResetHandle?, ClientProxyError> {
         do {
             return try await .success(client.encryption().resetIdentity())
