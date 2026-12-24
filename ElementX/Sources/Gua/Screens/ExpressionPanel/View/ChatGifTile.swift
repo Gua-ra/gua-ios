@@ -88,7 +88,7 @@ struct ChatGifTile: View {
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 8)
             .fill(Color.compound.bgSubtlePrimary)
-            .aspectRatio(gif.aspectRatio, contentMode: .fit)
+            .aspectRatio(gif.tileAspectRatio, contentMode: .fit)
     }
 }
 
@@ -98,21 +98,19 @@ struct ChatGifImage: View {
     let mediaProvider: MediaProviderProtocol?
     
     var body: some View {
-        LoadableImage(mediaSource: gif.imageInfo.source, isAnimated: true, mediaProvider: mediaProvider) {
-            Color.compound.bgSubtlePrimary
-        }
-        .aspectRatio(gif.aspectRatio, contentMode: .fit)
+        Color.compound.bgSubtlePrimary
+            .aspectRatio(gif.tileAspectRatio, contentMode: .fit)
+            .overlay {
+                LoadableImage(mediaSource: gif.imageInfo.source, isAnimated: true, mediaProvider: mediaProvider) {
+                    Color.clear
+                }
+                .aspectRatio(gif.aspectRatio, contentMode: .fit)
+            }
     }
 }
 
 extension ChatGif {
     var accessibilityLabel: String {
         roomName.map { UntranslatedL10n.guaGifsChatsA11y($0) } ?? L10n.commonGif
-    }
-    
-    /// Without it the picture keeps its own shape.
-    fileprivate var aspectRatio: CGFloat? {
-        guard let width = entry.width, let height = entry.height, width > 0, height > 0 else { return nil }
-        return CGFloat(width) / CGFloat(height)
     }
 }

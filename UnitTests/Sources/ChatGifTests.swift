@@ -108,6 +108,17 @@ struct ChatGifTests {
     }
     
     @Test
+    func aTileStaysInProportionWhateverSizeTheSenderWrote() throws {
+        let source = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/gif")), mimeType: nil)
+        let ratios = [(200, 100), (1, 1_000_000), (1_000_000, 1), (0, 100), (nil, nil)].map { (width: Int?, height: Int?) in
+            ChatGif(entry: ChatGifEntry(roomID: "!family:gua.test", eventID: "$gif", lastSeen: .mock, width: width, height: height),
+                    roomName: nil,
+                    imageInfo: ImageInfoProxy(source: source, width: nil, height: nil, mimeType: "image/gif", fileSize: nil)).tileAspectRatio
+        }
+        #expect(ratios == [2, 0.4, 2.5, 1, 1])
+    }
+    
+    @Test
     func onlySentAndReceivedAnimatedImagesAreRemembered() throws {
         let source = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/gif")), mimeType: nil)
         func entry(mimeType: String, isAnimated: Bool, id: TimelineItemIdentifier.EventOrTransactionID = .eventID("$gif"), isOutgoing: Bool = false) -> ChatGifEntry? {

@@ -64,7 +64,7 @@ struct GifPanelTab: View {
                 GifMasonry(items: context.viewState.gifItems,
                            hasNextPage: context.viewState.gifHasNextPage,
                            loadMore: { context.send(viewAction: .loadMoreGifs) },
-                           size: { ($0.preview?.animated.width, $0.preview?.animated.height) },
+                           relativeHeight: { CGFloat($0.preview?.animated.height ?? 1) / CGFloat(max($0.preview?.animated.width ?? 1, 1)) },
                            tile: { tile($0, provider: provider) })
                     .padding(.horizontal, 12)
             }
@@ -104,7 +104,7 @@ struct GifPanelTab: View {
                 GifMasonry(items: context.viewState.chatGifs,
                            hasNextPage: context.viewState.gifHasNextPage,
                            loadMore: { context.send(viewAction: .loadMoreGifs) },
-                           size: { ($0.entry.width, $0.entry.height) },
+                           relativeHeight: { 1 / $0.tileAspectRatio },
                            tile: { ChatGifTile(gif: $0, context: context) })
                     .padding(.horizontal, 12)
             }
@@ -188,7 +188,8 @@ private struct GifMasonry<Item: Identifiable, Tile: View>: View {
     let items: [Item]
     let hasNextPage: Bool
     let loadMore: () -> Void
-    let size: (Item) -> (width: Int?, height: Int?)
+    /// The height of a tile that is one point wide.
+    let relativeHeight: (Item) -> CGFloat
     @ViewBuilder let tile: (Item) -> Tile
     
     var body: some View {
@@ -215,11 +216,9 @@ private struct GifMasonry<Item: Identifiable, Tile: View>: View {
         var columns: [[Item]] = [[], []]
         var heights: [CGFloat] = [0, 0]
         for item in items {
-            let size = size(item)
-            let ratio = CGFloat(size.height ?? 1) / CGFloat(max(size.width ?? 1, 1))
             let column = heights[0] <= heights[1] ? 0 : 1
             columns[column].append(item)
-            heights[column] += ratio
+            heights[column] += relativeHeight(item)
         }
         return columns
     }

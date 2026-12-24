@@ -44,6 +44,17 @@ nonisolated struct ChatGif: Hashable, Identifiable {
         entry.id
     }
     
+    /// The sender's app wrote the size, so it can be anything.
+    var tileAspectRatio: CGFloat {
+        min(max(aspectRatio ?? 1, 0.4), 2.5)
+    }
+    
+    /// Without it the picture keeps its own shape.
+    var aspectRatio: CGFloat? {
+        guard let width = entry.width, let height = entry.height, width > 0, height > 0 else { return nil }
+        return CGFloat(width) / CGFloat(height)
+    }
+    
     /// Two GIFs with one of these in common are the same picture. A new upload has a new address, and a new key and hash
     /// in an encrypted chat, so the size in bytes and the shape have to tell.
     var pictures: Set<Picture> {
