@@ -40,7 +40,7 @@
 "a11y_poll_end" = "Sondage terminé";
 "a11y_polls_will_remove_selection" = "Supprimera la sélection précédente";
 "a11y_polls_winning_answer" = "C'est la réponse gagnante";
-"a11y_position" = "Position: %1$@";
+"a11y_position" = "Position : %1$@";
 "a11y_qr_code" = "Code QR";
 "a11y_react_with" = "Réagir avec %1$@";
 "a11y_react_with_other_emojis" = "Réagir avec d’autres émojis";
@@ -503,7 +503,7 @@
 "emoji_picker_search_placeholder" = "Chercher des emojis";
 "error_account_already_logged_in_title" = "Connexion en double";
 "error_account_creation_not_possible" = "Votre fournisseur de compte doit être mis à jour pour prendre en charge le protocole MAS (Matrix Authentication Service) et la création de compte.";
-"error_camera_unavailable" = "The camera is not available";
+"error_camera_unavailable" = "L’appareil photo n’est pas disponible";
 "error_failed_creating_the_permalink" = "Échec de la création du permalien";
 "error_failed_loading_map" = "%1$@ n’a pas pu charger la carte. Veuillez réessayer ultérieurement.";
 "error_failed_loading_messages" = "Échec du chargement des messages";
@@ -621,7 +621,7 @@
 "screen_advanced_settings_live_location_section_footer" = "Assurez-vous que la « Localisation précise » est activée pour cette application. Pour modifier l’autorisation, aller à: %1$@.";
 "screen_advanced_settings_live_location_section_footer_link" = "Paramètres de l'application";
 "screen_advanced_settings_live_location_section_title" = "Mises à jour en direct de la localisation";
-"screen_advanced_settings_media_compression_description" = "Téléchargez des photos et des vidéos plus rapidement et réduisez la consommation de données";
+"screen_advanced_settings_media_compression_description" = "Envoyez vos photos et vidéos plus rapidement et réduisez la consommation de données";
 "screen_advanced_settings_media_compression_title" = "Optimisez la qualité des médias";
 "screen_advanced_settings_moderation_and_safety_section_title" = "Modération et sécurité";
 "screen_advanced_settings_optimise_image_upload_quality_description" = "Optimiser automatiquement les images pour des envois plus rapides et des tailles de fichiers plus petites.";
@@ -640,7 +640,7 @@
 "screen_advanced_settings_show_media_timeline_always_show" = "Toujours montrer";
 "screen_advanced_settings_show_media_timeline_private_rooms" = "Afficher dans les salons privés";
 "screen_advanced_settings_show_media_timeline_subtitle" = "Un média caché peut toujours être affiché en appuyant dessus.";
-"screen_advanced_settings_show_media_timeline_title" = "Afficher les médias dans les discussions.";
+"screen_advanced_settings_show_media_timeline_title" = "Afficher les médias dans les discussions";
 "screen_advanced_settings_view_source_description" = "Activer cette option pour pouvoir voir la source des messages dans la discussion.";
 "screen_analytics_prompt_data_usage" = "Nous n’enregistrerons ni ne profilerons aucune donnée personnelle";
 "screen_analytics_prompt_help_us_improve" = "Partagez des données d’utilisation anonymes pour nous aider à identifier les problèmes.";
@@ -977,17 +977,17 @@
 "screen_knock_requests_list_empty_state_title" = "Personne ne demande à rejoindre le salon";
 "screen_knock_requests_list_initial_loading_title" = "Chargement...";
 "screen_knock_requests_list_title" = "Demandes en attente";
-"screen_labs_enable_gallery" = "Gallerie d'images";
+"screen_labs_enable_gallery" = "Galerie d’images";
 "screen_labs_enable_gallery_description" = "Envoyez plusieurs images ou vidéos en un seul message. Fonctionne parfaitement sur mobile, mais pas encore supporté sur le web.";
-"screen_labs_enable_knocking" = "Ask to join";
+"screen_labs_enable_knocking" = "Demander à rejoindre";
 "screen_labs_enable_knocking_description" = "Les utilisateurs peuvent demander l'accès à un salon privé. Stable sur mobile, une version web existe mais est encore expérimentale.";
-"screen_labs_enable_threads" = "Activez les fils de discussion.";
+"screen_labs_enable_threads" = "Activer les fils de discussion";
 "screen_labs_enable_threads_description" = "Un changement entraînera le redémarrage de l'application.";
 "screen_labs_header_description" = "Découvrez nos dernières idées en cours de développement. Ces fonctionnalités ne sont pas encore finalisées; elles peuvent être instables et évoluer.";
-"screen_labs_header_title" = "Envie d'expérimenter?";
+"screen_labs_header_title" = "Envie d’expérimenter ?";
 "screen_labs_title" = "Expérimental";
 "screen_leave_space_choose_owners_action" = "Choisir les propriétaires";
-"screen_leave_space_last_admin_info" = "%1$@ (Admin)";
+"screen_leave_space_last_admin_info" = "%1$@ (Administrateur)";
 "screen_leave_space_subtitle" = "Sélectionnez les salons que vous souhaitez quitter et dont vous n'êtes pas le seul administrateur:";
 "screen_leave_space_subtitle_last_admin" = "Vous devez désigner un autre administrateur pour cet espace avant de pouvoir partir.";
 "screen_leave_space_subtitle_last_owner" = "Vous êtes le seul propriétaire de %1$@. Vous devez transférer la propriété de l'espace à quelqu'un d'autre avant de le quitter.";
@@ -1173,7 +1173,7 @@
 "screen_onboarding_sign_up" = "Créer un compte";
 "screen_onboarding_welcome_back" = "Bon retour parmi nous";
 "screen_onboarding_welcome_title" = "Bienvenue sur Gua";
-"screen_pinned_timeline_empty_state_description" = "Cliquez (clic long) sur un message et choisissez « %1$@ » pour qu‘il apparaisse ici.";
+"screen_pinned_timeline_empty_state_description" = "Appuyez longuement sur un message et choisissez « %1$@ » pour qu’il apparaisse ici.";
 "screen_pinned_timeline_empty_state_headline" = "Épinglez les messages importants pour leur donner plus de visibilité";
 "screen_pinned_timeline_screen_title_empty" = "Messages épinglés";
 "screen_polls_history_empty_ongoing" = "Impossible de trouver des sondages en cours.";
@@ -1336,7 +1336,7 @@
 "screen_room_details_badge_encrypted" = "Chiffré";
 "screen_room_details_badge_not_encrypted" = "Non chiffré";
 "screen_room_details_badge_public" = "Salon public";
-"screen_room_details_edit_room_title" = "Modifier les détails";
+"screen_room_details_edit_room_title" = "Modifier";
 "screen_room_details_edition_error" = "Une erreur inconnue s’est produite et les informations n’ont pas pu être modifiées.";
 "screen_room_details_edition_error_title" = "Impossible de mettre à jour le salon";
 "screen_room_details_encryption_enabled_subtitle" = "Les messages sont sécurisés par des clés de chiffrement. Seuls vous et les destinataires possédez les clés uniques pour les déverrouiller.";
@@ -1481,8 +1481,8 @@
 "screen_roomlist_filter_invites_empty_state_title" = "Vous n'avez aucune invitation en attente.";
 "screen_roomlist_filter_low_priority" = "Priorité basse";
 "screen_roomlist_filter_low_priority_empty_state_title" = "Vous n'avez pas encore de salon à priorité basse";
-"screen_roomlist_filter_mention" = "Mention";
-"screen_roomlist_filter_mention_empty_state_title" = "You don’t have any unread mentions";
+"screen_roomlist_filter_mention" = "Mentions";
+"screen_roomlist_filter_mention_empty_state_title" = "Vous n’avez aucune mention non lue";
 "screen_roomlist_filter_mixed_empty_state_subtitle" = "Veuillez désélectionner des filtres pour voir vos discussions";
 "screen_roomlist_filter_mixed_empty_state_title" = "Vous n’avez pas de discussions pour cette sélection";
 "screen_roomlist_filter_people" = "Personnes";
@@ -1532,7 +1532,7 @@
 "screen_security_and_privacy_room_directory_visibility_toggle_title" = "Visible dans l'annuaire public";
 "screen_security_and_privacy_room_history_anyone_option_title" = "Tout le monde (l'historique est public)";
 "screen_security_and_privacy_room_history_section_footer" = "Les changements n'affecteront pas les anciens messages, seulement les nouveaux. %1$@";
-"screen_security_and_privacy_room_history_section_header" = "Qui peux lire l'historique";
+"screen_security_and_privacy_room_history_section_header" = "Qui peut lire l’historique";
 "screen_security_and_privacy_room_history_since_invite_option_title" = "Seulement les membres, depuis leur invitation";
 "screen_security_and_privacy_room_history_since_selecting_option_title" = "Membres (historique complet)";
 "screen_security_and_privacy_room_publishing_section_footer" = "Les adresses de salon sont un moyen de trouver et d'accéder aux salons. Cela vous permet également de partager facilement votre salon avec d'autres personnes.\nVous pouvez choisir de publier votre salon dans l'annuaire des salons publics de votre serveur d’accueil.";
