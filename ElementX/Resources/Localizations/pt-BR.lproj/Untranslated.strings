@@ -8,6 +8,9 @@
 "gua_encryption_reset_required_title" = "Algumas mensagens anteriores não podem ser recuperadas";
 "gua_encryption_reset_required_message" = "Para terminar de configurar as conversas criptografadas neste dispositivo, seu backup criptografado precisa ser redefinido. As mensagens guardadas apenas nesse backup serão perdidas. As mensagens já presentes nos seus dispositivos não serão afetadas.";
 "gua_encryption_reset_required_action" = "Redefinir e concluir";
+"gua_encryption_reset_confirmation_title" = "Apagar seu backup de mensagens?";
+"gua_encryption_reset_confirmation_message" = "As mensagens antigas que estão apenas no seu backup serão perdidas para sempre. Nem o Gua consegue recuperá-las.";
+"gua_encryption_reset_confirmation_action" = "Apagar e redefinir";
 "gua_signout_last_device_title" = "Sair vai remover suas mensagens deste dispositivo";
 "gua_signout_last_device_message" = "As mensagens guardadas apenas aqui não estarão disponíveis quando você entrar novamente.";
 "gua_encryption_reset_finishing" = "Concluindo a configuração…";

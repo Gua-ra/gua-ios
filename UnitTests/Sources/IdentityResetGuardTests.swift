@@ -56,7 +56,7 @@ class IdentityResetGuardTests: XCTestCase {
         let handle = IdentityResetHandleSDKMock()
         handle.resetAuthClosure = { _ in await signal.wait() }
 
-        let operation = guardUnderTest.runReset(handle, auth: nil)
+        let operation = guardUnderTest.runReset { try await handle.reset(auth: nil) }
 
         try? await Task.sleep(for: .milliseconds(150))
         XCTAssertTrue(guardUnderTest.isHeld)
@@ -69,7 +69,7 @@ class IdentityResetGuardTests: XCTestCase {
         XCTAssertEqual(events, [])
 
         let second = IdentityResetHandleSDKMock()
-        _ = guardUnderTest.runReset(second, auth: nil)
+        _ = guardUnderTest.runReset { try await second.reset(auth: nil) }
         XCTAssertEqual(second.resetAuthCallsCount, 0)
 
         signal.fire()
@@ -92,7 +92,7 @@ class IdentityResetGuardTests: XCTestCase {
         let handle = IdentityResetHandleSDKMock()
         handle.resetAuthThrowableError = SomeError()
 
-        let result = await guardUnderTest.runReset(handle, auth: nil).value
+        let result = await guardUnderTest.runReset { try await handle.reset(auth: nil) }.value
         try? await Task.sleep(for: .milliseconds(100))
 
         XCTAssertThrowsError(try result.get())
