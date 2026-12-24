@@ -58,6 +58,8 @@ feedback bot.
 
 GIF search is for QA builds only. Its key, `KLIPY_API_KEY`, is an **organisation** secret shared with this repository, so it is not added here. The workflow passes it only to `dev` builds, together with the optional **variable** `GIF_PROXY_HOST` (`host[:port]`, port 443 by default), which sends every GIF request through that CONNECT proxy. Production builds get neither, so they have no GIF search even with the developer setting on. Without the key, a QA build's GIF tab says GIFs aren't available.
 
+Service cards are drawn only for approved messages. The optional environment secret `SERVICE_CARD_APPROVALS` holds the approvals, separated by commas: each is the lower-case hex SHA-256 of the sender, the service's origin and the room ID (or `*` for any room), joined by line feeds. An approval may end in `:en`, `:pt-BR`, `:es` or `:fr`, the language of the texts, dates and amounts around its cards, which otherwise follow the app language. Without the secret the feature is off.
+
 Every build also needs, in both the `dev` and `production` environments, the variable `GUA_LICENSED_ASSETS_APP_ID` and the secret `GUA_LICENSED_ASSETS_APP_KEY`: the id and private key of a GitHub App installed only on `Gua-ra/gua-licensed-assets` with read-only contents access. The workflow uses them to stage artwork licensed for the official apps only (see `Tools/Scripts/README.md`), and fails without them.
 
 ## Two apps: prod and dev
