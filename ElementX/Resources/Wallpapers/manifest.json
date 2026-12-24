@@ -167,10 +167,10 @@
         "agsl": "rain-on-glass.agsl"
       },
       "sha256": {
-        "rain-on-glass-light.webp": "f9645411b3b955b049fac5c8aec89ed3b37832b6e435de504a522f80f1ba017d",
-        "rain-on-glass-dark.webp": "f7e95ddccf232fa17f8d8b4d32a69d3e4a9c4923b8f1e68bfd4848a5f4fdb614",
-        "rain-on-glass.msl": "b784f06f5406a8de0ccbd92333135ef409ec1b85c703d43ebc418f0cd98adce6",
-        "rain-on-glass.agsl": "88bb1608aaf39c58b1389df8007be80b91628ec281cc38228f9eeeaf2213a2de"
+        "rain-on-glass-light.webp": "d556fff532e763a71652c8babef536cf9df64b2a7113c60f2bf951535ecfce10",
+        "rain-on-glass-dark.webp": "ea4376feb2d36f23f6919e6e00ceadc5da09032742ef32063c7cea36ae90d4b3",
+        "rain-on-glass.msl": "cdb5a538beab252e4dd87459b8c4a544a17e3428d96dae67ef2f8997d870ed53",
+        "rain-on-glass.agsl": "9664188104218e173c316e75df799195a343e06ba047ba9752a9f6040565a597"
       },
       "anchor": {
         "x": 0.5,
