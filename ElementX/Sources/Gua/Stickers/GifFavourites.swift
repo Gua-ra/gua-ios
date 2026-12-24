@@ -9,6 +9,7 @@ import Foundation
 /// The `global.gua.gifs` account data. Only provider item ids are stored, never URLs or search terms.
 nonisolated struct GifFavourites: Hashable, Sendable {
     static let accountDataType = "global.gua.gifs"
+    /// Per provider, so that one never pushes out another's.
     static let maxFavourites = 50
     
     nonisolated struct Favourite: Hashable, Sendable {
@@ -65,7 +66,12 @@ nonisolated struct GifFavourites: Hashable, Sendable {
     
     mutating func favourite(id: String, provider: String, limit: Int = maxFavourites) {
         let favourite = Favourite(id: id, provider: provider)
-        favourites = Array(([favourite] + favourites.filter { $0.id != id || $0.provider != provider }).prefix(limit))
+        var count = 0
+        favourites = ([favourite] + favourites.filter { $0.id != id || $0.provider != provider }).filter {
+            guard $0.provider == provider else { return true }
+            count += 1
+            return count <= limit
+        }
     }
     
     mutating func unfavourite(id: String, provider: String) {
