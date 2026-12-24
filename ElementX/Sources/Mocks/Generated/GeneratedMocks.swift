@@ -6376,6 +6376,48 @@ nonisolated class GifSenderMock: GifSenderProtocol, @unchecked Sendable {
             return sendFromCaptionInReplyToEventIDReturnValue
         }
     }
+    //MARK: - send
+
+    private let sendThroughCaptionInReplyToEventIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingCallsCount = 0
+    var sendThroughCaptionInReplyToEventIDCallsCount: Int {
+        get { sendThroughCaptionInReplyToEventIDCallsCountLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingCallsCount } }
+        set { sendThroughCaptionInReplyToEventIDCallsCountLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingCallsCount = newValue } }
+    }
+    var sendThroughCaptionInReplyToEventIDCalled: Bool {
+        return sendThroughCaptionInReplyToEventIDCallsCount > 0
+    }
+    private let sendThroughCaptionInReplyToEventIDReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingReceivedArguments: (gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)?
+    var sendThroughCaptionInReplyToEventIDReceivedArguments: (gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)? {
+        get { sendThroughCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedArguments } }
+        set { sendThroughCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedArguments = newValue } }
+    }
+    private let sendThroughCaptionInReplyToEventIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations: [(gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)] = []
+    var sendThroughCaptionInReplyToEventIDReceivedInvocations: [(gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)] {
+        get { sendThroughCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations } }
+        set { sendThroughCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let sendThroughCaptionInReplyToEventIDReturnValueLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingReturnValue: Result<Void, GifSenderError>!
+    var sendThroughCaptionInReplyToEventIDReturnValue: Result<Void, GifSenderError>! {
+        get { sendThroughCaptionInReplyToEventIDReturnValueLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReturnValue } }
+        set { sendThroughCaptionInReplyToEventIDReturnValueLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDClosure: ((ChatGif, MediaProviderProtocol, String?, String?) async -> Result<Void, GifSenderError>)?
+
+    @concurrent func send(_ gif: ChatGif, through mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
+        sendThroughCaptionInReplyToEventIDCallsCountLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingCallsCount += 1 }
+        sendThroughCaptionInReplyToEventIDReceivedArguments = (gif: gif, mediaProvider: mediaProvider, caption: caption, inReplyToEventID: inReplyToEventID)
+        sendThroughCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations.append((gif: gif, mediaProvider: mediaProvider, caption: caption, inReplyToEventID: inReplyToEventID)) }
+        if let sendThroughCaptionInReplyToEventIDClosure = sendThroughCaptionInReplyToEventIDClosure {
+            return await sendThroughCaptionInReplyToEventIDClosure(gif, mediaProvider, caption, inReplyToEventID)
+        } else {
+            return sendThroughCaptionInReplyToEventIDReturnValue
+        }
+    }
 }
 nonisolated class GifServiceDiscoveryMock: GifServiceDiscoveryProtocol, @unchecked Sendable {
 

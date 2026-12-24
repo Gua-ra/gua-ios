@@ -187,12 +187,80 @@ final class GifSenderTests {
     }
     
     @Test
+    func aGifFromAChatIsSentAsANewFile() async throws {
+        let gif = try Self.image(.gif, width: 4, height: 3)
+        let mediaProvider = MediaProviderMock(.init())
+        mediaProvider.loadImageDataFromSourceClosure = { _ in .success(gif) }
+        
+        // The send queue encrypts the file for the chat it goes to, so all it may get is the file.
+        for isEncrypted in [true, false] {
+            let chatGif = try chatGif(isEncrypted: isEncrypted)
+            try await sender.send(chatGif, through: mediaProvider, caption: nil, inReplyToEventID: "$reply").get()
+            
+            #expect(mediaProvider.loadImageDataFromSourceReceivedSource == chatGif.imageInfo.source)
+            let sent = try #require(sent)
+            #expect(sent.image == gif)
+            #expect(sent.url.isFileURL)
+            #expect(sent.url.lastPathComponent == "GIF")
+            #expect(sent.caption == nil)
+            #expect(sent.inReplyToEventID == "$reply")
+            #expect(sent.imageInfo.isAnimated == true)
+            #expect(sent.imageInfo.mimetype == "image/gif")
+            #expect(sent.imageInfo.width == 4)
+            #expect(sent.imageInfo.height == 3)
+            #expect(sent.imageInfo.thumbnailInfo?.mimetype == "image/jpeg")
+            #expect(sent.imageInfo.thumbnailSource == nil)
+        }
+        
+        try await sender.send(chatGif(), through: mediaProvider, caption: "So true", inReplyToEventID: nil).get()
+        #expect(sent?.caption == "So true")
+        #expect(!provider.dataFromCalled)
+    }
+    
+    @Test
+    func aGifFromAChatPassesTheSameChecks() async throws {
+        let mediaProvider = MediaProviderMock(.init())
+        let gif = try Self.image(.gif, width: 4, height: 3)
+        for file in try [Self.stillWebP, Self.jpeg(width: 4, height: 3), Data("<html></html>".utf8), gif + Data(count: GifSender.maxDownloadSize)] {
+            mediaProvider.loadImageDataFromSourceClosure = { _ in .success(file) }
+            guard case .failure(.invalidImage) = try await sender.send(chatGif(), through: mediaProvider, caption: nil, inReplyToEventID: nil) else {
+                Issue.record("Expected \(file) to be refused")
+                return
+            }
+        }
+        
+        mediaProvider.loadImageDataFromSourceClosure = { _ in .failure(.failedRetrievingImage) }
+        guard case .failure(.downloadFailed(.unavailable)) = try await sender.send(chatGif(), through: mediaProvider, caption: nil, inReplyToEventID: nil) else {
+            Issue.record("Expected the download to fail")
+            return
+        }
+        
+        let loads = mediaProvider.loadImageDataFromSourceCallsCount
+        guard case .failure(.downloadFailed(.tooLarge)) = try await sender.send(chatGif(fileSize: UInt(GifSender.maxDownloadSize) + 1), through: mediaProvider, caption: nil, inReplyToEventID: nil) else {
+            Issue.record("Expected the GIF to be too large")
+            return
+        }
+        #expect(mediaProvider.loadImageDataFromSourceCallsCount == loads)
+        #expect(!timelineController.sendAnimatedImageUrlThumbnailURLImageInfoCaptionInReplyToEventIDCalled)
+    }
+    
+    @Test
     func filenameIsTheTitleMadeSafe() {
         #expect(GifSender.filename(for: "Hello") == "Hello")
         #expect(GifSender.filename(for: "Yes/No: maybe") == "Yes No  maybe")
         #expect(GifSender.filename(for: "  ") == "GIF")
         #expect(GifSender.filename(for: "../etc") == "GIF")
         #expect(GifSender.filename(for: String(repeating: "a", count: 300)).count == 100)
+    }
+    
+    private func chatGif(isEncrypted: Bool = false, fileSize: UInt = 1000) throws -> ChatGif {
+        let url = "mxc://gua.test/original"
+        let key = #"{"kty":"oct","key_ops":["encrypt","decrypt"],"alg":"A256CTR","k":"aWF6-32KGYaC3A_FEUCk1Bt0JA37zP0wrStgmdCaW-0","ext":true}"#
+        let file = #"{"url":"\#(url)","key":\#(key),"iv":"w+sE15fzSc0AAAAAAAAAAA","hashes":{"sha256":"fdSLu/YkRx3Wyh3KQabP3rd6+SFiKg5lsJZQHtkSAYA"},"v":"v2"}"#
+        let source = isEncrypted ? try MediaSource.fromJson(json: #"{"file":\#(file)}"#) : try MediaSource.fromUrl(url: url)
+        return ChatGif(entry: ChatGifEntry(roomID: "!family:gua.test", eventID: "$original", lastSeen: .mock, width: 4, height: 3),
+                       roomName: "Family",
+                       imageInfo: ImageInfoProxy(source: source, width: 4, height: 3, mimeType: "image/gif", fileSize: fileSize, isAnimated: true))
     }
     
     private func serve(animated: Data, still: Data) {
