@@ -488,6 +488,9 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private func updateGifFavourites(_ favourites: GifFavourites) {
         state.gifFavouriteIDs = Set(state.gifProvider.map { favourites.ids(provider: $0.id) } ?? [])
+        if state.gifSource == .favourites {
+            state.gifItems.removeAll { !state.gifFavouriteIDs.contains($0.id) }
+        }
     }
     
     private func showGifs() {

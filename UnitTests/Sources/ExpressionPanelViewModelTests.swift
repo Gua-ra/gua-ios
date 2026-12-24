@@ -9,6 +9,7 @@ import Combine
 import Foundation
 import ImageIO
 import MatrixRustSDKMocks
+import SwiftUI
 import Testing
 
 @MainActor
@@ -178,6 +179,37 @@ final class ExpressionPanelViewModelTests {
         #expect(viewModel.state.gifItems.map(\.id) == ["b", "a", "d", "c"])
         #expect(!viewModel.state.gifHasNextPage)
         #expect(gifProvider.trendingPageReceivedInvocations == [1, 2])
+    }
+    
+    @Test
+    func theGridAsksForEachPageWhenItsEndIsReached() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProvider.trendingPageClosure = { [weak self] page in
+            guard let self else { return .failure(.cancelled) }
+            return .success(GifPage(items: (0..<40).map { self.gif("\(page)-\($0)") }, page: page, hasNext: page < 4))
+        }
+        gifProvider.dataFromReturnValue = .failure(.cancelled)
+        makeViewModel()
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: GifPanelTab(context: viewModel.context))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(gifProvider.trendingPageReceivedInvocations == [1])
+        
+        for page in 2...4 {
+            try await waitUntil {
+                window.layoutIfNeeded()
+                self.verticalScrollView(in: window)?.scrollToEnd()
+                return self.viewModel.state.gifItems.count == page * 40
+            }
+        }
+        #expect(gifProvider.trendingPageReceivedInvocations == [1, 2, 3, 4])
     }
     
     @Test
@@ -765,6 +797,27 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aGifTakenOutOfTheFavouritesLeavesTheirGrid() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        try Data(#"{"favourites":[{"id":"g-stored","p":"gua"},{"id":"g-other","p":"gua"}],"v":1}"#.utf8)
+            .write(to: directory.appending(path: "cache/account-data-global.gua.gifs.json"))
+        homeserverProvider.itemsIdsReturnValue = .success([gif("g-stored"), gif("g-other")])
+        gifProviders.send([homeserverProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .selectGifSource(.favourites))
+        try await waitUntil { self.viewModel.state.gifItems.count == 2 }
+        
+        viewModel.context.send(viewAction: .toggleGifFavourite(gif("g-stored")))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-other"] }
+        
+        viewModel.context.send(viewAction: .selectGifSource(.trending))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-trending"] }
+        viewModel.context.send(viewAction: .toggleGifFavourite(gif("g-other")))
+        try await waitUntil { self.viewModel.state.gifFavouriteIDs.isEmpty }
+        #expect(viewModel.state.gifItems.map(\.id) == ["g-trending"])
+    }
+    
+    @Test
     func glyphsUploadOncePerDevice() async throws {
         stickerSender.uploadBodyReturnValue = .success(sticker("glyph"))
         makeViewModel()
@@ -918,10 +971,23 @@ final class ExpressionPanelViewModelTests {
         return data as Data
     }
     
+    private func verticalScrollView(in view: UIView) -> UIScrollView? {
+        if let scrollView = view as? UIScrollView, scrollView.contentSize.height > scrollView.bounds.height {
+            return scrollView
+        }
+        return view.subviews.lazy.compactMap { self.verticalScrollView(in: $0) }.first
+    }
+    
     private func waitUntil(_ condition: () -> Bool) async throws {
         for _ in 0..<300 where !condition() {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(condition())
+    }
+}
+
+private extension UIScrollView {
+    func scrollToEnd() {
+        contentOffset.y = max(contentSize.height - bounds.height, 0)
     }
 }

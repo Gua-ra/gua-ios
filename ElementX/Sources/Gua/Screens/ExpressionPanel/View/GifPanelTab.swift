@@ -78,20 +78,18 @@ struct GifPanelTab: View {
     @ViewBuilder
     private func tile(_ item: GifItem, provider: GifProvider) -> some View {
         if let preview = item.preview {
-            Button {
-                context.send(viewAction: .openGif(item))
-            } label: {
-                GifImage(file: preview.animated, provider: provider)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-            .simultaneousGesture(LongPressGesture().onEnded { _ in
-                context.send(viewAction: .toggleGifFavourite(item))
-            })
-            .accessibilityLabel(item.accessibilityLabel)
-            .accessibilityAction(named: context.viewState.gifFavouriteIDs.contains(item.id) ? UntranslatedL10n.guaStickerRemoveFavourite : UntranslatedL10n.guaStickerAddFavourite) {
-                context.send(viewAction: .toggleGifFavourite(item))
-            }
+            // Not a button, whose action also runs at the end of a hold.
+            GifImage(file: preview.animated, provider: provider)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .contentShape(.rect)
+                .onTapGesture { context.send(viewAction: .openGif(item)) }
+                .onLongPressGesture { context.send(viewAction: .toggleGifFavourite(item)) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(item.accessibilityLabel)
+                .accessibilityAction(named: context.viewState.gifFavouriteIDs.contains(item.id) ? UntranslatedL10n.guaStickerRemoveFavourite : UntranslatedL10n.guaStickerAddFavourite) {
+                    context.send(viewAction: .toggleGifFavourite(item))
+                }
         }
     }
     
@@ -199,6 +197,12 @@ private struct GifMasonry<Item: Identifiable, Tile: View>: View {
                 LazyVStack(spacing: 8) {
                     ForEach(columns[index]) { item in
                         tile(item)
+                            .onAppear {
+                                // The columns are lazy, while a view below them appears at once and only once.
+                                if item.id == items.last?.id {
+                                    loadMore()
+                                }
+                            }
                     }
                 }
             }
@@ -208,7 +212,6 @@ private struct GifMasonry<Item: Identifiable, Tile: View>: View {
         if hasNextPage {
             ProgressView()
                 .padding()
-                .onAppear(perform: loadMore)
         }
     }
     
