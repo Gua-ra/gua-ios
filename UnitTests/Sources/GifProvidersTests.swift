@@ -140,6 +140,15 @@ final class GifProvidersTests {
     }
     
     @Test
+    func onlyALocalTestServerIsReadOverPlainHTTP() async {
+        for name in ["localhost:18300", "10.0.2.2:18300", "localhost.example.org", "example.org"] {
+            _ = await makeDiscovery().provider(serverName: name)
+        }
+        
+        #expect(StickersHTTPStub.requests.compactMap { $0.url?.scheme } == ["http", "http", "https", "https"])
+    }
+    
+    @Test
     func aServerWithoutAServiceIsNotAFailure() async throws {
         #expect(try await makeDiscovery().provider(serverName: "example.org").get() == nil)
         
