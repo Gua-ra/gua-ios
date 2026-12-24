@@ -91,6 +91,25 @@ final class AnimatedImageAutoplayTests {
         #expect(animatedImageViews(in: stillWindow).isEmpty)
     }
     
+    @Test
+    func aGifThatWasJustSentLoadsFromItsNewAddress() async throws {
+        let echo = try MediaSourceProxy(url: #require(URL(string: "mxc://send-queue.localhost/1")), mimeType: "image/webp")
+        let sent = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/sent")), mimeType: "image/webp")
+        let data = StickerPreviewImages.pngData(0)
+        let mediaProvider = MediaProviderMock(.init())
+        mediaProvider.imageFromSourceSizeClosure = { _, _ in nil }
+        mediaProvider.loadImageDataFromSourceClosure = { $0 == sent ? .success(data) : .failure(.failedRetrievingImage) }
+        let model = SentImageModel(mediaSource: echo)
+        let window = try host(SentImage(model: model, mediaProvider: mediaProvider))
+        defer { window.isHidden = true }
+        try await waitUntil(window) { mediaProvider.loadImageDataFromSourceCallsCount == 1 }
+        
+        model.mediaSource = sent
+        
+        _ = try await animatedImageView(in: window)
+        #expect(mediaProvider.loadImageDataFromSourceReceivedSource == sent)
+    }
+    
     @Test(arguments: [true, false])
     func gifBadgeShowsOnlyWhenTheSettingIsOff(isOn: Bool) {
         let controller = UIHostingController(rootView: AnimatedImageBadge().environment(\.playsAnimatedImages, isOn))
@@ -193,6 +212,29 @@ final class AnimatedImageAutoplayTests {
         let nested = view.subviews.flatMap(animatedImageViews)
         guard let imageView = view as? AnimatedImageView else { return nested }
         return [imageView] + nested
+    }
+}
+
+@MainActor @Observable
+private final class SentImageModel {
+    var mediaSource: MediaSourceProxy
+    
+    init(mediaSource: MediaSourceProxy) {
+        self.mediaSource = mediaSource
+    }
+}
+
+/// A picture of the timeline, which stays the same view when its message gets a new address.
+private struct SentImage: View {
+    let model: SentImageModel
+    let mediaProvider: MediaProviderProtocol
+    
+    var body: some View {
+        LoadableImage(mediaSource: model.mediaSource, isAnimated: true, mediaType: .timelineItem(uniqueID: .init("sent")), mediaProvider: mediaProvider) {
+            Color.clear
+        }
+        .environment(\.playsAnimatedImages, true)
+        .frame(width: 100, height: 100)
     }
 }
 
