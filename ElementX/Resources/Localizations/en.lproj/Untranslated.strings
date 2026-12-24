@@ -302,3 +302,22 @@
 "gua_sticker_editor_cut_out" = "Cut out";
 "gua_sticker_editor_text_placeholder" = "Add text";
 "gua_sticker_editor_note" = "Stickers are stored on Gua’s servers without end-to-end encryption, so you can use them in any chat.";
+
+"gua_service_card_values_from" = "Values from %1$@";
+"gua_service_card_updated_today" = "Updated today at %1$@";
+"gua_service_card_updated_yesterday" = "Updated yesterday at %1$@";
+"gua_service_card_updated_on" = "Updated on %1$@";
+"gua_service_card_failed" = "%1$@. Couldn’t update now.";
+"gua_service_card_see_current_values" = "See current values";
+"gua_service_card_try_again" = "Try again";
+"gua_service_card_unavailable" = "No longer available";
+"gua_service_connect_title_values" = "Sign in to see current values here";
+"gua_service_connect_title_pay" = "Sign in to pay here";
+"gua_service_connect_title_named" = "Connect to %1$@";
+"gua_service_connect_message" = "After that, current values and payment options appear in this chat.";
+"gua_service_connect_message_pay" = "Sign in to check your current balance and pay directly in Gua.";
+"gua_service_connect_sign_in" = "Sign in";
+"gua_service_connect_open_portal" = "Open the portal";
+"gua_service_connect_error" = "Couldn’t sign in. Try again.";
+"gua_service_payment_unavailable_title" = "Couldn’t get the current amount";
+"gua_service_payment_unavailable_message" = "Try again in a few minutes.";

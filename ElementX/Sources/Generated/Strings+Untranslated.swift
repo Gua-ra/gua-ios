@@ -452,6 +452,54 @@ internal nonisolated enum UntranslatedL10n {
   }
   /// We couldn’t sign you back in. Please sign in again.
   internal static var guaRestoreSigninFailed: String { return UntranslatedL10n.tr("Untranslated", "gua_restore_signin_failed") }
+  /// %1$@. Couldn’t update now.
+  internal static func guaServiceCardFailed(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_service_card_failed", String(describing: p1))
+  }
+  /// See current values
+  internal static var guaServiceCardSeeCurrentValues: String { return UntranslatedL10n.tr("Untranslated", "gua_service_card_see_current_values") }
+  /// Try again
+  internal static var guaServiceCardTryAgain: String { return UntranslatedL10n.tr("Untranslated", "gua_service_card_try_again") }
+  /// No longer available
+  internal static var guaServiceCardUnavailable: String { return UntranslatedL10n.tr("Untranslated", "gua_service_card_unavailable") }
+  /// Updated on %1$@
+  internal static func guaServiceCardUpdatedOn(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_service_card_updated_on", String(describing: p1))
+  }
+  /// Updated today at %1$@
+  internal static func guaServiceCardUpdatedToday(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_service_card_updated_today", String(describing: p1))
+  }
+  /// Updated yesterday at %1$@
+  internal static func guaServiceCardUpdatedYesterday(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_service_card_updated_yesterday", String(describing: p1))
+  }
+  /// Values from %1$@
+  internal static func guaServiceCardValuesFrom(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_service_card_values_from", String(describing: p1))
+  }
+  /// Couldn’t sign in. Try again.
+  internal static var guaServiceConnectError: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_error") }
+  /// After that, current values and payment options appear in this chat.
+  internal static var guaServiceConnectMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_message") }
+  /// Sign in to check your current balance and pay directly in Gua.
+  internal static var guaServiceConnectMessagePay: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_message_pay") }
+  /// Open the portal
+  internal static var guaServiceConnectOpenPortal: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_open_portal") }
+  /// Sign in
+  internal static var guaServiceConnectSignIn: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_sign_in") }
+  /// Connect to %1$@
+  internal static func guaServiceConnectTitleNamed(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_service_connect_title_named", String(describing: p1))
+  }
+  /// Sign in to pay here
+  internal static var guaServiceConnectTitlePay: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_title_pay") }
+  /// Sign in to see current values here
+  internal static var guaServiceConnectTitleValues: String { return UntranslatedL10n.tr("Untranslated", "gua_service_connect_title_values") }
+  /// Try again in a few minutes.
+  internal static var guaServicePaymentUnavailableMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_service_payment_unavailable_message") }
+  /// Couldn’t get the current amount
+  internal static var guaServicePaymentUnavailableTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_service_payment_unavailable_title") }
   /// Automatically play GIFs and animated stickers in chat
   internal static var guaSettingsPlayGifsAutomatically: String { return UntranslatedL10n.tr("Untranslated", "gua_settings_play_gifs_automatically") }
   /// Opened GIFs always play.
@@ -570,6 +618,16 @@ nonisolated extension UntranslatedL10n {
     // Gua keeps its own translations in this table, so resolve the app language exactly like L10n does.
     let languages = Bundle.overrideLocalizations ?? Bundle.app.preferredLocalizations
 
+    for language in languages {
+      if let translation = trIn(language, table, key, args) {
+        return translation
+      }
+    }
+    return Bundle.app.developmentLocalization.flatMap { trIn($0, table, key, args) } ?? key
+  }
+
+  /// For a part of the app that is shown in a language of its own, whatever the app language.
+  static func tr(_ table: String, _ key: String, languages: [String], _ args: CVarArg...) -> String {
     for language in languages {
       if let translation = trIn(language, table, key, args) {
         return translation

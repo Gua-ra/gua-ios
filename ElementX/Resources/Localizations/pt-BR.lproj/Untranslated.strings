@@ -30,11 +30,11 @@
 "gua_encryption_reset_not_approved" = "A configuração não foi aprovada. Tente novamente.";
 "gua_verification_complete_subtitle" = "Agora suas mensagens vão aparecer neste dispositivo.";
 "gua_verification_new_sign_in_title" = "Novo acesso à sua conta";
-"gua_verification_new_sign_in_subtitle" = "Se foi você, confirme para mostrar suas mensagens lá. Você vai comparar alguns emojis nas duas telas.";
+"gua_verification_new_sign_in_subtitle" = "Se foi você, confirme para que suas mensagens apareçam lá. Você vai comparar alguns emojis nas duas telas.";
 "gua_verification_complete_other_device_subtitle" = "Agora suas mensagens vão aparecer no seu outro dispositivo.";
-"gua_identity_change_banner_description" = "Os dados de segurança de %1$@ mudaram. Isso acontece quando a pessoa reinstala o Gua ou troca de celular. %2$@";
+"gua_identity_change_banner_description" = "Os dados de segurança de %1$@ mudaram. Isso pode acontecer quando a pessoa reinstala o Gua ou troca de celular. %2$@";
 "gua_identity_change_undecryptable" = "Não é possível abrir esta mensagem porque os dados de segurança de quem enviou mudaram.";
-"gua_identity_change_profile" = "Os dados de segurança de %1$@ mudaram. Isso acontece quando a pessoa reinstala o Gua ou troca de celular.";
+"gua_identity_change_profile" = "Os dados de segurança de %1$@ mudaram. Isso pode acontecer quando a pessoa reinstala o Gua ou troca de celular.";
 "gua_soft_logout_signin_notice" = "Você foi desconectado da sua conta Gua. Entre novamente para continuar.";
 "gua_join_room_by_address_hint" = "Cole o endereço que você recebeu.";
 "gua_sign_in_with_passkey" = "Entrar com chave de acesso";
@@ -43,7 +43,7 @@
 "gua_resolver_claims_invalid" = "Não foi possível confirmar os dados da sua conta. Tente novamente.";
 "gua_resolver_routing_unavailable" = "Estamos com problemas de conexão no momento. Tente novamente em instantes.";
 "gua_resolver_routing_unavailable_retry_in" = "Estamos com problemas de conexão no momento. Tente novamente em %@.";
-"gua_resolver_rate_limited" = "Muitas tentativas. Aguarde um pouco e tente novamente.";
+"gua_resolver_rate_limited" = "Muitas tentativas. Aguarde um momento e tente novamente.";
 "gua_resolver_rate_limited_retry_in" = "Muitas tentativas. Tente novamente em %@.";
 "gua_resolver_registration_closed" = "No momento, não é possível criar novas contas. Tente novamente mais tarde.";
 "soft_logout_signin_title" = "Entrar";
@@ -53,7 +53,7 @@
 "soft_logout_clear_data_submit" = "Apagar todos os dados";
 "soft_logout_clear_data_dialog_title" = "Apagar dados";
 "soft_logout_clear_data_dialog_content" = "Apagar todos os dados guardados neste dispositivo?\nEntre novamente para acessar os dados da sua conta e suas mensagens.";
-"gua_error_rate_limited" = "Tentativas demais. Aguarde um momento e tente novamente.";
+"gua_error_rate_limited" = "Muitas tentativas. Aguarde um momento e tente novamente.";
 "gua_pin_incorrect" = "Esse PIN está incorreto. Tente novamente.";
 "gua_pin_locked_retry" = "Você errou o PIN muitas vezes. Tente novamente em %1$@.";
 "gua_pin_change_cooldown_retry" = "Por segurança, você poderá alterar seu PIN novamente em %1$@.";
@@ -138,7 +138,7 @@
 "gua_chat_theme_section_live" = "Animados";
 "gua_chat_theme_section_nature" = "Natureza";
 "gua_chat_theme_section_photos" = "Fotografia";
-"gua_chat_theme_section_patterns" = "Padrões";
+"gua_chat_theme_section_patterns" = "Estampas";
 "gua_chat_theme_section_minimal" = "Minimalistas";
 "gua_chat_theme_section_gradients" = "Degradês";
 "gua_chat_theme_classic" = "Clássico";
@@ -153,7 +153,7 @@
 "gua_chat_theme_photo_caption_default" = "Este papel de parede só aparece neste dispositivo.";
 "gua_chat_theme_photo_caption_chat" = "Compartilhe um papel de parede com todos nesta conversa.";
 "gua_chat_theme_photo_share_title" = "Compartilhar este papel de parede?";
-"gua_chat_theme_photo_share_message" = "Esta foto será compartilhada com a conversa sem criptografia de ponta a ponta. Mudar o papel de parede não apaga a foto enviada.";
+"gua_chat_theme_photo_share_message" = "Esta foto será compartilhada na conversa sem criptografia de ponta a ponta. Mudar o papel de parede não apaga a foto enviada.";
 "gua_chat_theme_photo_share_about" = "Sobre a privacidade das fotos";
 "gua_chat_theme_photo_share_link" = "Qualquer pessoa conectada ao Gua que tenha o link da foto pode abri-la.";
 "gua_chat_theme_photo_share_admins" = "Os administradores do servidor podem vê-la.";
@@ -253,3 +253,22 @@
 "gua_sticker_editor_cut_out" = "Recortar";
 "gua_sticker_editor_text_placeholder" = "Adicionar texto";
 "gua_sticker_editor_note" = "As figurinhas ficam guardadas nos servidores do Gua sem criptografia de ponta a ponta, para que você possa usá-las em qualquer conversa.";
+
+"gua_service_card_values_from" = "Valores de %1$@";
+"gua_service_card_updated_today" = "Atualizado hoje às %1$@";
+"gua_service_card_updated_yesterday" = "Atualizado ontem às %1$@";
+"gua_service_card_updated_on" = "Atualizado em %1$@";
+"gua_service_card_failed" = "%1$@. Não foi possível atualizar agora.";
+"gua_service_card_see_current_values" = "Ver valores atuais";
+"gua_service_card_try_again" = "Tentar novamente";
+"gua_service_card_unavailable" = "Não está mais disponível";
+"gua_service_connect_title_values" = "Entre para ver os valores atuais por aqui";
+"gua_service_connect_title_pay" = "Entre para pagar por aqui";
+"gua_service_connect_title_named" = "Conectar ao %1$@";
+"gua_service_connect_message" = "Depois, os valores atuais e as opções de pagamento aparecem nesta conversa.";
+"gua_service_connect_message_pay" = "Entre para consultar seu saldo atualizado e pagar diretamente pelo Gua.";
+"gua_service_connect_sign_in" = "Entrar";
+"gua_service_connect_open_portal" = "Abrir portal";
+"gua_service_connect_error" = "Não foi possível entrar. Tente novamente.";
+"gua_service_payment_unavailable_title" = "Não foi possível consultar o valor atual";
+"gua_service_payment_unavailable_message" = "Tente novamente em alguns minutos.";

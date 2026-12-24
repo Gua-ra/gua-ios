@@ -20,6 +20,8 @@ struct MediaUploadPreviewScreenCoordinatorParameters {
     let timelineController: TimelineControllerProtocol
     let clientProxy: ClientProxyProtocol
     let userIndicatorController: UserIndicatorControllerProtocol
+    /// GUA FORK: a receipt for a service's card is previewed in that card's language.
+    var language: ServiceLocale?
 }
 
 enum MediaUploadPreviewScreenCoordinatorAction {
@@ -28,6 +30,7 @@ enum MediaUploadPreviewScreenCoordinatorAction {
 
 final class MediaUploadPreviewScreenCoordinator: CoordinatorProtocol {
     private var viewModel: MediaUploadPreviewScreenViewModelProtocol
+    private let language: ServiceLocale? // GUA FORK
     private let actionsSubject: PassthroughSubject<MediaUploadPreviewScreenCoordinatorAction, Never> = .init()
     private var cancellables = Set<AnyCancellable>()
     
@@ -44,7 +47,9 @@ final class MediaUploadPreviewScreenCoordinator: CoordinatorProtocol {
                                                       mediaUploadingPreprocessor: parameters.mediaUploadingPreprocessor,
                                                       timelineController: parameters.timelineController,
                                                       clientProxy: parameters.clientProxy,
-                                                      userIndicatorController: parameters.userIndicatorController)
+                                                      userIndicatorController: parameters.userIndicatorController,
+                                                      strings: ServiceCardStrings(locale: parameters.language)) // GUA FORK
+        language = parameters.language
     }
     
     func start() {
@@ -65,6 +70,6 @@ final class MediaUploadPreviewScreenCoordinator: CoordinatorProtocol {
     }
     
     func toPresentable() -> AnyView {
-        AnyView(MediaUploadPreviewScreen(context: viewModel.context))
+        AnyView(MediaUploadPreviewScreen(context: viewModel.context).serviceLocale(language)) // GUA FORK
     }
 }

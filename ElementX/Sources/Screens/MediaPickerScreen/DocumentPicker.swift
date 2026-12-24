@@ -19,15 +19,18 @@ struct DocumentPicker: UIViewControllerRepresentable {
     private let selectionType: MediaPickerScreenSelectionType
     private let contentTypes: [UTType]
     private let userIndicatorController: UserIndicatorControllerProtocol
+    private let strings: ServiceCardStrings
     private let callback: (DocumentPickerAction) -> Void
     
     init(selectionType: MediaPickerScreenSelectionType,
          contentTypes: [UTType],
          userIndicatorController: UserIndicatorControllerProtocol,
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil), // GUA FORK
          callback: @escaping (DocumentPickerAction) -> Void) {
         self.selectionType = selectionType
         self.contentTypes = contentTypes
         self.userIndicatorController = userIndicatorController
+        self.strings = strings
         self.callback = callback
     }
     
@@ -73,7 +76,7 @@ struct DocumentPicker: UIViewControllerRepresentable {
         func documentPicker(_ picker: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
             picker.delegate = nil
             
-            documentPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier, type: .modal, title: L10n.commonLoading))
+            documentPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier, type: .modal, title: documentPicker.strings[.loading]))
             defer {
                 documentPicker.userIndicatorController.retractIndicatorWithId(Self.loadingIndicatorIdentifier)
             }

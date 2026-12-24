@@ -239,6 +239,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "GifPreviewSheet_Previews")
     }
 
+    func testGuaMessageActionsView() async throws {
+        try await performAccessibilityAudit(named: "GuaMessageActionsView_Previews")
+    }
+
     func testHighlightedTimelineItemModifier() async throws {
         try await performAccessibilityAudit(named: "HighlightedTimelineItemModifier_Previews")
     }
@@ -745,6 +749,22 @@ extension AccessibilityTests {
 
     func testServerSelection() async throws {
         try await performAccessibilityAudit(named: "ServerSelection_Previews")
+    }
+
+    func testServiceCardStack() async throws {
+        try await performAccessibilityAudit(named: "ServiceCardStack_Previews")
+    }
+
+    func testServiceConnectSheet() async throws {
+        try await performAccessibilityAudit(named: "ServiceConnectSheet_Previews")
+    }
+
+    func testServicePaymentScreen() async throws {
+        try await performAccessibilityAudit(named: "ServicePaymentScreen_Previews")
+    }
+
+    func testServicePaymentSteps() async throws {
+        try await performAccessibilityAudit(named: "ServicePaymentSteps_Previews")
     }
 
     func testSessionVerificationRequestDetailsView() async throws {

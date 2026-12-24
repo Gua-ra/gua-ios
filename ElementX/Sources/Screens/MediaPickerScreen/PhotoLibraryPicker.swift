@@ -23,13 +23,16 @@ enum PhotoLibraryPickerError: Error {
 struct PhotoLibraryPicker: UIViewControllerRepresentable {
     private let selectionType: MediaPickerScreenSelectionType
     private let userIndicatorController: UserIndicatorControllerProtocol
+    private let strings: ServiceCardStrings
     private let callback: (PhotoLibraryPickerAction) -> Void
     
     init(selectionType: MediaPickerScreenSelectionType,
          userIndicatorController: UserIndicatorControllerProtocol,
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil), // GUA FORK
          callback: @escaping (PhotoLibraryPickerAction) -> Void) {
         self.selectionType = selectionType
         self.userIndicatorController = userIndicatorController
+        self.strings = strings
         self.callback = callback
     }
     
@@ -107,7 +110,7 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
             
             photoLibraryPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier,
                                                                                      type: .modal,
-                                                                                     title: L10n.commonLoading))
+                                                                                     title: photoLibraryPicker.strings[.loading]))
             defer {
                 photoLibraryPicker.userIndicatorController.retractIndicatorWithId(Self.loadingIndicatorIdentifier)
             }

@@ -209,6 +209,21 @@ final class MediaUploadPreviewScreenViewModelTests {
     }
     
     @Test
+    func aReceiptIsPreviewedInTheLanguageOfItsCard() async throws {
+        // A receipt for a card approved in Portuguese, while the app is in English.
+        setUpViewModel(urls: [imageURL], expectedCaption: nil, maxUploadSizeResult: .success(100), language: ServiceLocale("pt-BR"))
+        let deferredAlert = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
+        context.send(viewAction: .send)
+        try await deferredAlert.fulfill()
+        
+        let alert = try #require(context.alertInfo)
+        #expect(alert.id == .maxUploadSizeExceeded(limit: 100))
+        #expect(alert.title == "O arquivo é muito grande para enviar")
+        #expect(alert.message?.hasPrefix("O tamanho de arquivo máximo permitido é 100") == true)
+        #expect(alert.primaryButton.title == "Cancelar")
+    }
+    
+    @Test
     func gallery() async throws {
         // Given an upload screen with multiple media files.
         setUpViewModel(urls: [fileURL, imageURL, fileURL], expectedCaption: nil)
@@ -323,7 +338,8 @@ final class MediaUploadPreviewScreenViewModelTests {
                                 maxUploadSizeResult: Result<UInt, ClientProxyError>? = nil,
                                 simulateGallerySendFailure: Bool = false,
                                 galleryEnabled: Bool = true,
-                                maxUploadSizeClosure: (() async -> Result<UInt, ClientProxyError>)? = nil) {
+                                maxUploadSizeClosure: (() async -> Result<UInt, ClientProxyError>)? = nil,
+                                language: ServiceLocale? = nil) {
         timelineProxy = TimelineProxyMock(.init())
         timelineProxy.sendAudioUrlAudioInfoCaptionRequestHandleClosure = { [weak self] _, _, caption, _ in
             self?.verifyCaption(caption, expectedCaption: expectedCaption) ?? .failure(.sdkError(TestError.unknown))
@@ -356,7 +372,8 @@ final class MediaUploadPreviewScreenViewModelTests {
                                                       mediaUploadingPreprocessor: MediaUploadingPreprocessor(userSettings: userSettings),
                                                       timelineController: TimelineControllerMock(.init(timelineProxy: timelineProxy)),
                                                       clientProxy: clientProxy,
-                                                      userIndicatorController: userIndicatorController)
+                                                      userIndicatorController: userIndicatorController,
+                                                      strings: ServiceCardStrings(locale: language))
     }
     
     private func verifyCaption(_ caption: String?, expectedCaption: String?) -> Result<Void, TimelineProxyError> {

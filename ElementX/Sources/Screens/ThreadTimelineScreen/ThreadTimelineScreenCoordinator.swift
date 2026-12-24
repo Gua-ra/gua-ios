@@ -121,6 +121,9 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
                 case .displayDocumentPicker:
                     actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: .documents(), selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled)),
                                                                   caption: composerViewModel.context.plainComposerText))
+                case .displayReceiptPicker(let source, let language): // GUA FORK
+                    actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: source, selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled), language: language),
+                                                                  caption: composerViewModel.context.plainComposerText))
                 case .displayMediaPreview(let mediaPreviewViewModel):
                     viewModel.displayMediaPreview(mediaPreviewViewModel)
                 case .displayLocationPicker:

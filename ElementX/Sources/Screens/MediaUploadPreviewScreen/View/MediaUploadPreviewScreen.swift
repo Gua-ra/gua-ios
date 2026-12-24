@@ -18,6 +18,8 @@ import UniformTypeIdentifiers
 struct MediaUploadPreviewScreen: View {
     @Bindable var context: MediaUploadPreviewScreenViewModel.Context
     
+    @Environment(\.serviceCardStrings) private var strings // GUA FORK
+    
     @State private var captionWarningFrame: CGRect = .zero
     @State private var currentIndex = 0
     @FocusState private var isComposerFocussed
@@ -69,7 +71,7 @@ struct MediaUploadPreviewScreen: View {
     @ViewBuilder
     private var galleryBadge: some View {
         if context.viewState.mediaURLs.count > 1 {
-            Text(L10n.screenMediaUploadPreviewItemCount(currentIndex + 1, context.viewState.mediaURLs.count))
+            Text(strings(.uploadItemCount, currentIndex + 1, context.viewState.mediaURLs.count))
                 .font(.compound.bodySMSemibold)
                 .foregroundStyle(.compound.textPrimary)
                 .padding(.horizontal, 12)
@@ -89,6 +91,7 @@ struct MediaUploadPreviewScreen: View {
         } else {
             PreviewView(mediaURLs: context.viewState.mediaURLs,
                         title: context.viewState.title,
+                        strings: strings,
                         mediaEditVersion: context.viewState.mediaEditVersion,
                         currentIndex: $currentIndex)
         }
@@ -97,7 +100,7 @@ struct MediaUploadPreviewScreen: View {
     private var composer: some View {
         HStack(spacing: 12) {
             HStack(spacing: 6) {
-                MessageComposerTextField(placeholder: L10n.richTextEditorComposerCaptionPlaceholder,
+                MessageComposerTextField(placeholder: strings[.captionPlaceholder],
                                          text: $context.caption,
                                          presendCallback: $context.presendCallback,
                                          selectedRange: $context.selectedRange,
@@ -114,7 +117,7 @@ struct MediaUploadPreviewScreen: View {
             SendButton {
                 context.send(viewAction: .send)
             }
-            .accessibilityLabel(L10n.actionSend)
+            .accessibilityLabel(strings[.send])
         }
     }
     
@@ -124,7 +127,7 @@ struct MediaUploadPreviewScreen: View {
         } label: {
             CompoundIcon(\.infoSolid, size: .xSmall, relativeTo: .compound.bodyLG)
         }
-        .accessibilityLabel(L10n.a11yInfo)
+        .accessibilityLabel(strings[.info])
         .tint(.compound.iconCriticalPrimary)
         .popover(isPresented: $context.isPresentingMediaCaptionWarning, arrowEdge: .bottom) {
             captionWarningContent
@@ -141,7 +144,7 @@ struct MediaUploadPreviewScreen: View {
             VStack(spacing: 16) {
                 BigIcon(icon: \.infoSolid, style: .alertSolid)
                 
-                Text(L10n.screenMediaUploadPreviewCaptionWarning)
+                Text(strings[.captionWarning])
                     .font(.compound.bodyMD)
                     .foregroundStyle(.compound.textPrimary)
                     .multilineTextAlignment(.center)
@@ -150,7 +153,7 @@ struct MediaUploadPreviewScreen: View {
             .padding(24)
             .padding(.bottom, 8)
             
-            Button(L10n.actionOk) {
+            Button(strings[.ok]) {
                 context.isPresentingMediaCaptionWarning = false
             }
             .buttonStyle(.compound(.secondary))
@@ -164,7 +167,7 @@ struct MediaUploadPreviewScreen: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button { context.send(viewAction: .cancel) } label: {
-                Text(L10n.actionCancel)
+                Text(strings[.cancel])
             }
         }
         
@@ -216,6 +219,7 @@ struct MediaUploadPreviewScreen: View {
 private struct PreviewView: UIViewControllerRepresentable {
     let mediaURLs: [URL]
     let title: String?
+    let strings: ServiceCardStrings // GUA FORK
     let mediaEditVersion: Int
     @Binding var currentIndex: Int
     
@@ -271,10 +275,10 @@ private struct PreviewView: UIViewControllerRepresentable {
         private func previewItemTitle(for url: URL) -> String? {
             guard let type = UTType(filenameExtension: url.pathExtension) else { return view.title }
             if type.conforms(to: .image) {
-                return L10n.a11yPhotoPreview
+                return view.strings[.photoPreview]
             }
             if type.conforms(to: .movie) || type.conforms(to: .video) {
-                return L10n.a11yVideoPreview
+                return view.strings[.videoPreview]
             }
             return view.title
         }

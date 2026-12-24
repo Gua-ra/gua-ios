@@ -418,6 +418,13 @@ extension PreviewTests {
     }
 
     @Test
+    func guaMessageActionsView() async throws {
+        for (index, preview) in GuaMessageActionsView_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func highlightedTimelineItemModifier() async throws {
         for (index, preview) in HighlightedTimelineItemModifier_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
@@ -1302,6 +1309,34 @@ extension PreviewTests {
     @Test
     func serverSelection() async throws {
         for (index, preview) in ServerSelection_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func serviceCardStack() async throws {
+        for (index, preview) in ServiceCardStack_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func serviceConnectSheet() async throws {
+        for (index, preview) in ServiceConnectSheet_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func servicePaymentScreen() async throws {
+        for (index, preview) in ServicePaymentScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func servicePaymentSteps() async throws {
+        for (index, preview) in ServicePaymentSteps_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }
