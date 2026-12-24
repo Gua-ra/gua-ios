@@ -175,7 +175,7 @@ private struct LoadableImageContent<TransformerView: View, PlaceholderView: View
                 return
             }
             
-            await contentLoader.load()
+            await contentLoader.load(mediaSource)
         }
         .onDisappear {
             guard contentLoader.content == nil else {
@@ -278,7 +278,7 @@ private class ContentLoader: ObservableObject {
     }
     
     private let mediaProvider: MediaProviderProtocol?
-    private let mediaSource: MediaSourceProxy
+    private var mediaSource: MediaSourceProxy
     private let isAnimated: Bool
     private let size: CGSize?
     private var imageLoadingCancellable: AnyCancellable?
@@ -309,7 +309,9 @@ private class ContentLoader: ObservableObject {
         self.mediaProvider = mediaProvider
     }
     
-    func load() async {
+    /// GUA FORK: takes the current source. A message that was just sent gets a new one, and the file at the old one is gone.
+    func load(_ mediaSource: MediaSourceProxy) async {
+        self.mediaSource = mediaSource
         if isGIF {
             if case let .success(data) = await mediaProvider?.loadImageDataFromSource(mediaSource) {
                 cachedContent = .gifData(data)
