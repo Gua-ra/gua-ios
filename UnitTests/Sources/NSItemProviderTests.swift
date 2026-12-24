@@ -153,7 +153,7 @@ struct NSItemProviderTests {
     
     // MARK: - Private
     
-    private func makeProvider(_ representations: [(type: UTType, data: Data)], suggestedName: String? = nil) -> NSItemProvider {
+    private func makeProvider(_ representations: [(type: UTType, data: Data)], suggestedName: String? = nil) -> sending NSItemProvider {
         let provider = NSItemProvider()
         provider.suggestedName = suggestedName
         for (type, data) in representations {
