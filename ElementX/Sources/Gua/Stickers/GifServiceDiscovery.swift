@@ -28,7 +28,7 @@ final nonisolated class GifServiceDiscovery: GifServiceDiscoveryProtocol {
     }
     
     func provider(serverName: String) async -> Result<GifProvider?, GifProviderError> {
-        guard let url = URL(string: "https://\(serverName)/.well-known/matrix/client") else { return .success(nil) }
+        guard let url = Self.wellKnownURL(serverName: serverName) else { return .success(nil) }
         
         switch await client.data(for: URLRequest(url: url, timeoutInterval: Self.timeout)) {
         case .success(let data):
@@ -40,5 +40,11 @@ final nonisolated class GifServiceDiscovery: GifServiceDiscoveryProtocol {
         case .failure(let error):
             return .failure(error)
         }
+    }
+    
+    /// Plain `http` only for a test server on the developer's computer.
+    private static func wellKnownURL(serverName: String) -> URL? {
+        let path = "\(serverName)/.well-known/matrix/client"
+        return URL(string: "http://\(path)").flatMap { GifHost.isSchemeAllowed(of: $0) ? $0 : nil } ?? URL(string: "https://\(path)")
     }
 }

@@ -24,7 +24,7 @@ nonisolated struct ImageRoomTimelineItem: EventBasedMessageTimelineItemProtocol,
     var properties = RoomTimelineItemProperties()
     
     var body: String {
-        content.caption ?? content.filename
+        content.caption ?? content.displayName
     }
     
     var contentType: EventBasedMessageTimelineItemContentType {

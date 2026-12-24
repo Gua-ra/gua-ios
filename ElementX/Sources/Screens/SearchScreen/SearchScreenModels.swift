@@ -167,7 +167,7 @@ struct SearchScreenMessage: Identifiable, Equatable {
                          details: mediaDetails(filename: content.filename, fileSize: content.fileSize),
                          kind: .audio)
         case .image(let content):
-            return .init(title: content.caption ?? content.filename,
+            return .init(title: content.caption ?? content.displayName,
                          details: mediaDetails(filename: content.filename, fileSize: content.imageInfo.fileSize),
                          kind: .image(thumbnail: content.thumbnailInfo ?? content.imageInfo, blurhash: content.blurhash))
         case .video(let content):

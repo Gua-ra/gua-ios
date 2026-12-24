@@ -20,6 +20,14 @@ nonisolated enum GifFileFormat {
         }
     }
     
+    var fileExtension: String {
+        switch self {
+        case .animatedWebP: "webp"
+        case .gif: "gif"
+        case .jpeg: "jpg"
+        }
+    }
+    
     init?(data: Data) {
         let bytes = [UInt8](data.prefix(21))
         if bytes.starts(with: "GIF87a".utf8) || bytes.starts(with: "GIF89a".utf8) {

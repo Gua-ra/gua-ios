@@ -21,4 +21,13 @@ nonisolated struct ImageRoomTimelineItemContent: Hashable {
     
     var blurhash: String?
     var contentType: UTType?
+    
+    /// GUA FORK: the name to show or read out. A GIF is named after its title, and the extension is only there for other apps.
+    var displayName: String {
+        guard imageInfo.isAnimated || contentType == .gif,
+              let match = filename.wholeMatch(of: /(.+)\.(?:webp|gif)/.ignoresCase()) else {
+            return filename
+        }
+        return String(match.1)
+    }
 }

@@ -111,7 +111,7 @@ struct TimelineReplyView: View {
                                   icon: .init(kind: .icon(\.attachment)))
                     case .image(let content):
                         ReplyView(sender: sender,
-                                  plainBody: content.caption ?? content.filename,
+                                  plainBody: content.caption ?? content.displayName,
                                   formattedBody: content.formattedCaption,
                                   icon: .init(kind: .mediaSource(content.thumbnailInfo?.source ?? content.imageInfo.source)))
                     case .notice(let content):
