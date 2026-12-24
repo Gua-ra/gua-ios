@@ -119,6 +119,7 @@
 "gua_chat_background_dim" = "Assombrir en mode sombre";
 "gua_chat_background_preview_light" = "Clair";
 "gua_chat_background_preview_dark" = "Sombre";
+"gua_chat_background_preview_appearance_note" = "Suit votre paramètre Apparence. Ici, Clair et Sombre ne modifient que cet aperçu.";
 "gua_chat_background_position_hint" = "Faites glisser pour placer la photo";
 "gua_chat_background_error_generic" = "Impossible de modifier l’arrière-plan. Veuillez réessayer.";
 "gua_chat_background_error_too_large" = "Cette photo est trop volumineuse. Choisissez-en une autre.";
@@ -224,6 +225,8 @@
 "gua_chat_theme_photo_source" = "Source";
 "gua_chat_theme_photo_changes" = "Recadrées et redimensionnées pour les téléphones.";
 "gua_chat_theme_photo_licence_all_rights_reserved" = "Tous droits réservés";
+"gua_chat_theme_photo_licence_notice_title" = "Licence de la photo";
+"gua_chat_theme_photo_licence_notice_bonfa" = "Gabriel Bonfa a accordé à Gua une licence d’utilisation de cette photo uniquement dans les applications officielles de Gua sur iOS, Android et le Web. Cette photo n’est couverte par aucune licence open source, y compris celles des applications Gua. Elle ne peut être ni utilisée ni redistribuée sans autorisation.";
 "gua_chat_theme_notice_changed_by_you" = "Vous avez modifié le thème de la conversation";
 "gua_chat_theme_notice_changed" = "%1$@ a modifié le thème de la conversation";
 "gua_chat_theme_notice_removed_by_you" = "Vous avez supprimé le thème de la conversation";
