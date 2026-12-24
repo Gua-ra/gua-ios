@@ -86,7 +86,7 @@ private struct GalleryListRow: View {
     private func row(icon: some View) -> some View {
         Label {
             VStack(alignment: .leading, spacing: 0) {
-                Text(item.filename)
+                Text(item.displayName)
                     .foregroundStyle(.compound.textPrimary)
                     .font(.compound.bodyLG)
                 Text(fileDescription)
