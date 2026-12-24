@@ -244,11 +244,11 @@
 "gua_gifs_no_results" = "Aucun GIF pour « %1$@ »";
 "gua_gifs_source_a11y" = "Source des GIF";
 "gua_gifs_chats" = "De vos conversations";
-"gua_gifs_chats_empty" = "Les GIF que vous verrez dans vos conversations apparaîtront ici. Tout reste sur votre appareil.";
+"gua_gifs_chats_empty" = "Les GIF que vous voyez dans vos conversations apparaîtront ici. La liste reste uniquement sur cet appareil.";
 "gua_gifs_chats_hide" = "Masquer les GIF de cette conversation";
-"gua_gifs_chats_show_again" = "Afficher à nouveau";
-"gua_gifs_chats_clear_title" = "Effacer ces GIF ?";
-"gua_gifs_chats_clear_message" = "Les GIF déjà vus n’apparaîtront plus ici. Vos messages ne changent pas et les conversations masquées le restent.";
+"gua_gifs_chats_show_again" = "Les afficher à nouveau";
+"gua_gifs_chats_clear_title" = "Effacer cette liste de GIF ?";
+"gua_gifs_chats_clear_message" = "Rien n’est supprimé de vos conversations. Les conversations masquées le restent.";
 "gua_gifs_chats_a11y" = "GIF de %1$@";
 "gua_sticker_create" = "Créer un autocollant";
 "gua_stickers_search_placeholder" = "Rechercher des autocollants";

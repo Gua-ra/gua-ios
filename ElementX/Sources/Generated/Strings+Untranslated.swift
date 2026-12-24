@@ -396,11 +396,11 @@ internal nonisolated enum UntranslatedL10n {
   internal static func guaGifsChatsA11y(_ p1: Any) -> String {
     return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_a11y", String(describing: p1))
   }
-  /// GIFs you have seen so far will no longer show up here. Your messages stay as they are, and hidden chats stay hidden.
+  /// Nothing is deleted from your chats. Hidden chats stay hidden.
   internal static var guaGifsChatsClearMessage: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_clear_message") }
-  /// Clear these GIFs?
+  /// Clear this list of GIFs?
   internal static var guaGifsChatsClearTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_clear_title") }
-  /// GIFs you see in your chats will show up here. This stays on your device.
+  /// GIFs you see in your chats will show up here. The list stays on this device.
   internal static var guaGifsChatsEmpty: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_chats_empty") }
   /// Plural format key: "%#@COUNT@"
   internal static func guaGifsChatsHidden(_ p1: Int) -> String {
