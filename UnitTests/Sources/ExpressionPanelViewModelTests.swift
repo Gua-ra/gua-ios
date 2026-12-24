@@ -628,6 +628,27 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aGifTakenOutOfTheFavouritesLeavesTheirGrid() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        try Data(#"{"favourites":[{"id":"g-stored","p":"gua"},{"id":"g-other","p":"gua"}],"v":1}"#.utf8)
+            .write(to: directory.appending(path: "cache/account-data-global.gua.gifs.json"))
+        homeserverProvider.itemsIdsReturnValue = .success([gif("g-stored"), gif("g-other")])
+        gifProviders.send([homeserverProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .selectGifSource(.favourites))
+        try await waitUntil { self.viewModel.state.gifItems.count == 2 }
+        
+        viewModel.context.send(viewAction: .toggleGifFavourite(gif("g-stored")))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-other"] }
+        
+        viewModel.context.send(viewAction: .selectGifSource(.trending))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-trending"] }
+        viewModel.context.send(viewAction: .toggleGifFavourite(gif("g-other")))
+        try await waitUntil { self.viewModel.state.gifFavouriteIDs.isEmpty }
+        #expect(viewModel.state.gifItems.map(\.id) == ["g-trending"])
+    }
+    
+    @Test
     func glyphsUploadOncePerDevice() async throws {
         stickerSender.uploadBodyReturnValue = .success(sticker("glyph"))
         makeViewModel()
