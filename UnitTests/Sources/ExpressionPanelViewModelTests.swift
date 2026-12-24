@@ -213,6 +213,38 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func theGridIsDrawnDownToTheEdgeOfThePanel() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        let items = (0..<30).map { self.gif("edge-\($0)", height: 200) }
+        gifProvider.trendingPageReturnValue = .success(GifPage(items: items, page: 1, hasNext: true))
+        let picture = try Self.imageData()
+        gifProvider.dataFromClosure = { _ in
+            // The pictures come after the tiles.
+            try? await Task.sleep(for: .milliseconds(80))
+            return .success(picture)
+        }
+        makeViewModel()
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ExpressionPanel(context: viewModel.context)
+            .frame(maxHeight: .infinity, alignment: .bottom))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        try await Task.sleep(for: .milliseconds(500))
+        window.layoutIfNeeded()
+        
+        let grid = try #require(verticalScrollView(in: window))
+        for offset in [0, grid.bounds.height] {
+            grid.contentOffset.y = offset
+            try await waitUntil { self.columnsDrawnToTheEdges(of: grid) == 2 }
+        }
+        #expect(gifProvider.trendingPageReceivedInvocations == [1])
+    }
+    
+    @Test
     func theHomeserversProviderIsUsedFirstAndTheLastPickedOneIsRemembered() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         gifProviders.send([homeserverProvider, gifProvider])
@@ -936,8 +968,8 @@ final class ExpressionPanelViewModelTests {
         StickerImage(url: "mxc://gua.global/\(name)", body: body ?? name, info: info)
     }
     
-    private func gif(_ id: String) -> GifItem {
-        let file = GifFile(url: URL(string: "https://static.klipy.com/\(id).webp") ?? .homeDirectory, width: 200, height: 100, size: 1000)
+    private func gif(_ id: String, height: Int = 100) -> GifItem {
+        let file = GifFile(url: URL(string: "https://static.klipy.com/\(id).webp") ?? .homeDirectory, width: 200, height: height, size: 1000)
         let still = GifFile(url: URL(string: "https://static.klipy.com/\(id).jpg") ?? .homeDirectory, width: 200, height: 100, size: 100)
         return GifItem(id: id, title: id, renditions: [.sm: GifRendition(name: .sm, animated: file, still: still)])
     }
@@ -976,6 +1008,25 @@ final class ExpressionPanelViewModelTests {
             return scrollView
         }
         return view.subviews.lazy.compactMap { self.verticalScrollView(in: $0) }.first
+    }
+    
+    /// How many of the grid's columns have pictures from its upper to its lower edge, with no more than the space between two tiles left out.
+    private func columnsDrawnToTheEdges(of grid: UIScrollView) -> Int {
+        let pictures = subviews(of: grid)
+            .filter { ($0 as? UIImageView)?.image != nil }
+            .map { $0.convert($0.bounds, to: grid) }
+            .filter { $0.width > 100 && $0.intersects(grid.bounds) }
+        return Dictionary(grouping: pictures) { $0.midX < grid.bounds.midX }.values.count { column in
+            var edge = grid.bounds.minY
+            for picture in column.sorted(using: KeyPathComparator(\.minY)) where picture.minY - edge <= 9 {
+                edge = picture.maxY
+            }
+            return grid.bounds.maxY - edge <= 9
+        }
+    }
+    
+    private func subviews(of view: UIView) -> [UIView] {
+        view.subviews.flatMap { [$0] + subviews(of: $0) }
     }
     
     private func waitUntil(_ condition: () -> Bool) async throws {

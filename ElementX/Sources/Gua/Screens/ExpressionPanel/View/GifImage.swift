@@ -19,24 +19,26 @@ struct GifImage: View {
     var onlyFromCache = false
     
     var body: some View {
-        Group {
-            if let previewImage = previewImages[file.url] {
-                Image(uiImage: previewImage)
-                    .resizable()
-            } else {
-                KFAnimatedImage(source: .provider(GifDataProvider(url: file.url, provider: provider)))
-                    .setProcessor(AnimatedImageProcessor())
-                    .cacheMemoryOnly()
-                    .onlyFromCache(onlyFromCache)
-                    .configure { view in
-                        view.autoPlayAnimatedImage = playAnimatedImages
-                    }
-                    .placeholder { Color.compound.bgSubtleSecondary }
-                    // The options are only read when the view is made, so a change to one needs a new view.
-                    .id([playAnimatedImages, onlyFromCache])
+        Color.clear
+            .aspectRatio(CGFloat(max(file.width, 1)) / CGFloat(max(file.height, 1)), contentMode: .fit)
+            .overlay {
+                if let previewImage = previewImages[file.url] {
+                    Image(uiImage: previewImage)
+                        .resizable()
+                } else {
+                    KFAnimatedImage(source: .provider(GifDataProvider(url: file.url, provider: provider)))
+                        .setProcessor(AnimatedImageProcessor())
+                        .cacheMemoryOnly()
+                        .onlyFromCache(onlyFromCache)
+                        .configure { view in
+                            view.autoPlayAnimatedImage = playAnimatedImages
+                        }
+                        .placeholder { Color.compound.bgSubtleSecondary }
+                        // The options are only read when the view is made, so a change to one needs a new view.
+                        // Outside the overlay it would be the identity of the tile, and a lazy stack draws one of those that share it.
+                        .id([playAnimatedImages, onlyFromCache])
+                }
             }
-        }
-        .aspectRatio(CGFloat(max(file.width, 1)) / CGFloat(max(file.height, 1)), contentMode: .fit)
     }
 }
 
