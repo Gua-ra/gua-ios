@@ -231,6 +231,7 @@
 
 "gua_sticker_send_error" = "No se pudo enviar el sticker";
 "gua_sticker_limit_error" = "Puedes tener hasta %1$d stickers";
+"gua_gif_send_error" = "No se pudo enviar el GIF";
 "gua_gifs_load_error" = "No se pudieron cargar los GIF";
 "gua_expression_open_a11y" = "Stickers y GIF";
 "gua_expression_open_no_gifs_a11y" = "Stickers";

@@ -280,6 +280,7 @@
 
 "gua_sticker_send_error" = "Couldn’t send the sticker";
 "gua_sticker_limit_error" = "You can have up to %1$d stickers";
+"gua_gif_send_error" = "Couldn’t send the GIF";
 "gua_gifs_load_error" = "Couldn’t load GIFs";
 "gua_expression_open_a11y" = "Stickers and GIFs";
 "gua_expression_open_no_gifs_a11y" = "Stickers";

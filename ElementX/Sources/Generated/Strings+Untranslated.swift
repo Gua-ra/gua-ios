@@ -390,6 +390,8 @@ internal nonisolated enum UntranslatedL10n {
   }
   /// This took too long. Please start again.
   internal static var guaFlowExpired: String { return UntranslatedL10n.tr("Untranslated", "gua_flow_expired") }
+  /// Couldn’t send the GIF
+  internal static var guaGifSendError: String { return UntranslatedL10n.tr("Untranslated", "gua_gif_send_error") }
   /// Couldn’t load GIFs
   internal static var guaGifsLoadError: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_load_error") }
   /// No GIFs for “%1$@”

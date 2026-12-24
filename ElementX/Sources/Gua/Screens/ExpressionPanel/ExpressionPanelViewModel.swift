@@ -595,8 +595,14 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
             }
             state.bindings.gifPreview = nil
         case .failure:
-            state.bindings.gifPreview?.isSending = false
-            state.bindings.alertInfo = AlertInfo(id: .gifSendFailed, title: UntranslatedL10n.guaGifsLoadError)
+            let alertInfo = AlertInfo(id: ExpressionPanelAlert.gifSendFailed, title: UntranslatedL10n.guaGifSendError)
+            // The user may have closed the preview while the GIF was being sent.
+            if state.bindings.gifPreview == nil {
+                state.bindings.alertInfo = alertInfo
+            } else {
+                state.bindings.gifPreview?.isSending = false
+                state.bindings.gifPreviewAlertInfo = alertInfo
+            }
         }
     }
     

@@ -589,6 +589,35 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aGifThatWasNotSentStaysInItsPreviewWhichSaysSo() async throws {
+        gifSender.sendFromCaptionInReplyToEventIDReturnValue = .failure(.noRendition)
+        makeViewModel()
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        
+        try await waitUntil { self.viewModel.context.gifPreviewAlertInfo != nil }
+        #expect(viewModel.context.gifPreviewAlertInfo?.title == UntranslatedL10n.guaGifSendError)
+        #expect(viewModel.context.gifPreview?.isSending == false)
+        #expect(viewModel.context.alertInfo == nil)
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value.isEmpty)
+    }
+    
+    @Test
+    func aFailedSendIsAlsoSaidWhenThePreviewWasClosed() async throws {
+        gifSender.sendFromCaptionInReplyToEventIDClosure = { [weak self] _, _, _, _ in
+            self?.viewModel.context.gifPreview = nil
+            return .failure(.noRendition)
+        }
+        makeViewModel()
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        
+        try await waitUntil { self.viewModel.context.alertInfo != nil }
+        #expect(viewModel.context.alertInfo?.title == UntranslatedL10n.guaGifSendError)
+        #expect(viewModel.context.gifPreviewAlertInfo == nil)
+    }
+    
+    @Test
     func longPressTogglesAGifFavourite() async throws {
         makeViewModel()
         

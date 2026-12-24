@@ -231,6 +231,7 @@
 
 "gua_sticker_send_error" = "Não foi possível enviar a figurinha";
 "gua_sticker_limit_error" = "Você pode ter até %1$d figurinhas";
+"gua_gif_send_error" = "Não foi possível enviar o GIF";
 "gua_gifs_load_error" = "Não foi possível carregar os GIFs";
 "gua_expression_open_a11y" = "Figurinhas e GIFs";
 "gua_expression_open_no_gifs_a11y" = "Figurinhas";
