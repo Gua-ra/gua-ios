@@ -3,7 +3,7 @@
 */
 
 "gua_encryption_repair_title" = "Termina de configurar este dispositivo";
-"gua_encryption_repair_message" = "Completa la configuración para ver tus chats cifrados y el historial de mensajes en este dispositivo.";
+"gua_encryption_repair_message" = "Termina la configuración para ver tus chats cifrados y el historial de mensajes en este dispositivo.";
 "gua_encryption_repair_action" = "Finalizar configuración";
 "gua_encryption_reset_required_title" = "Algunos mensajes anteriores no se pueden recuperar";
 "gua_encryption_reset_required_message" = "Para terminar de configurar los chats cifrados en este dispositivo, es necesario restablecer tu copia de seguridad cifrada. Los mensajes guardados solo en esa copia se perderán. Los mensajes que ya están en tus dispositivos no se verán afectados.";
@@ -28,7 +28,7 @@
 "gua_verification_compare_emojis_subtitle" = "Asegúrate de que los emojis que aparecen a continuación coinciden con los de tu otro dispositivo.";
 "gua_encryption_reset_not_approved" = "No se aprobó la configuración. Inténtalo de nuevo.";
 "gua_verification_complete_subtitle" = "Ahora tus mensajes aparecerán en este dispositivo.";
-"gua_verification_new_sign_in_title" = "Nuevo acceso a tu cuenta";
+"gua_verification_new_sign_in_title" = "Nuevo inicio de sesión en tu cuenta";
 "gua_verification_new_sign_in_subtitle" = "Si fuiste tú, confírmalo para que tus mensajes aparezcan allí. Compararás unos emojis en ambas pantallas.";
 "gua_verification_complete_other_device_subtitle" = "Ahora tus mensajes aparecerán en tu otro dispositivo.";
 "gua_identity_change_banner_description" = "Los datos de seguridad de %1$@ han cambiado. Esto puede ocurrir cuando reinstala Gua o cambia de teléfono. %2$@";
@@ -37,13 +37,13 @@
 "gua_soft_logout_signin_notice" = "Se cerró tu sesión en la cuenta de Gua. Vuelve a iniciar sesión para continuar.";
 "gua_join_room_by_address_hint" = "Pega la dirección que te dieron.";
 "gua_sign_in_with_passkey" = "Iniciar sesión con llave de acceso";
-"gua_account_genesis_setup_failed" = "No se pudo finalizar la configuración de tu cuenta en este dispositivo. Inténtalo de nuevo.";
+"gua_account_genesis_setup_failed" = "No pudimos terminar de configurar tu cuenta en este dispositivo. Inténtalo de nuevo.";
 "gua_encryption_repair_action_in_progress" = "Configurando…";
 "gua_encryption_reset_still_finishing" = "Estamos terminando la configuración en segundo plano. Puedes seguir usando Gua.";
 "gua_resolver_claims_invalid" = "No pudimos confirmar los datos de tu cuenta. Inténtalo de nuevo.";
 "gua_resolver_routing_unavailable" = "Estamos teniendo problemas para conectarnos. Inténtalo de nuevo en un momento.";
 "gua_resolver_routing_unavailable_retry_in" = "Estamos teniendo problemas para conectarnos. Inténtalo de nuevo en %@.";
-"gua_resolver_rate_limited" = "Demasiados intentos. Espera un momento y vuelve a intentarlo.";
+"gua_resolver_rate_limited" = "Demasiados intentos. Espera un momento e inténtalo de nuevo.";
 "gua_resolver_rate_limited_retry_in" = "Demasiados intentos. Inténtalo de nuevo en %@.";
 "gua_resolver_registration_closed" = "En este momento no podemos crear cuentas nuevas. Inténtalo de nuevo más tarde.";
 "soft_logout_signin_title" = "Iniciar sesión";
@@ -72,7 +72,7 @@
 "gua_find_friends_loading" = "Buscando tus contactos en Gua…";
 "gua_find_friends_permission_title" = "Permitir acceso a contactos";
 "gua_find_friends_permission_message" = "Gua consulta tus contactos de forma privada para saber cuáles ya están aquí. Tus contactos nunca se almacenan.";
-"gua_find_friends_open_settings" = "Abrir Configuración";
+"gua_find_friends_open_settings" = "Abrir Ajustes";
 "gua_find_friends_view_profile_a11y" = "Ver el perfil de %1$@";
 "gua_find_friends_start_chat_failed_title" = "No se pudo iniciar el chat";
 "gua_find_friends_start_chat_failed_message" = "Algo salió mal al iniciar un chat con %1$@. Inténtalo de nuevo.";
@@ -84,7 +84,7 @@
 "gua_message_text_selection_title" = "Seleccionar texto";
 
 "common_account_settings" = "Ajustes de la cuenta";
-"common_app_settings" = "Ajustes de la app";
+"common_app_settings" = "Ajustes de la aplicación";
 "action_manage_account_and_devices" = "Gestionar cuenta y dispositivos";
 "action_delete_account" = "Eliminar cuenta";
 "gua_action_delete" = "Eliminar";
@@ -94,7 +94,7 @@
 
 "common_moderation_and_safety" = "Moderación y seguridad";
 "screen_moderation_and_safety_invites_heading" = "Invitaciones";
-"screen_moderation_and_safety_share_presence_heading" = "Cómo apareces";
+"screen_moderation_and_safety_share_presence_heading" = "Cómo te ven los demás";
 
 "gua_join_space_action" = "Activar Espacios y unirse";
 "gua_join_space_turns_on_spaces" = "Este es un espacio. Al unirte, se activan los Espacios para que veas sus chats.";
@@ -102,7 +102,7 @@
 "gua_settings_spaces_description" = "Organiza chats y comunidades relacionados en un solo lugar";
 
 "gua_notification_sound_default" = "Predeterminado de Gua";
-"gua_notification_sound_fade" = "Desvanecimiento de Gua";
+"gua_notification_sound_fade" = "Gua suave";
 "gua_chat_theme_preset_aurora" = "Aurora";
 "gua_chat_theme_preset_mint" = "Menta";
 "gua_chat_theme_preset_sky" = "Cielo";
@@ -119,12 +119,11 @@
 "gua_chat_background_dim" = "Oscurecer en modo oscuro";
 "gua_chat_background_preview_light" = "Claro";
 "gua_chat_background_preview_dark" = "Oscuro";
+"gua_chat_background_preview_appearance_note" = "Se adapta a tu ajuste de Apariencia. Aquí, Claro y Oscuro solo cambian esta vista previa.";
 "gua_chat_background_position_hint" = "Arrastra para colocar la foto";
 "gua_chat_background_error_generic" = "No se pudo cambiar el fondo. Inténtalo de nuevo.";
 "gua_chat_background_error_too_large" = "Esta foto es demasiado grande. Elige otra.";
 "gua_chat_background_preview_a11y" = "Vista previa del fondo";
-"gua_chat_background_preview_send_a11y" = "Reproducir el efecto del fondo de pantalla";
-"gua_chat_background_preview_send_hint" = "Muestra cómo reacciona el fondo de pantalla cuando envías un mensaje.";
 "gua_chat_background_sample_incoming" = "¿Qué tal se ve?";
 "gua_chat_background_sample_outgoing" = "¡Se ve genial!";
 "gua_chat_background_sample_today" = "Hoy";
@@ -215,7 +214,7 @@
 "gua_chat_theme_art_currents" = "Corrientes";
 "gua_chat_theme_art_azulejo" = "Azulejo";
 "gua_chat_theme_art_calcadao" = "Calçadão";
-"gua_chat_theme_art_knit" = "Punto";
+"gua_chat_theme_art_knit" = "Tejido de punto";
 "gua_chat_theme_art_doodles_brasil" = "Brasil";
 "gua_chat_theme_art_doodles_canada" = "Canadá";
 "gua_chat_theme_art_paper" = "Papel";
@@ -224,8 +223,10 @@
 "gua_chat_theme_photo_credit_licence" = "Foto: %1$@ · %2$@";
 "gua_chat_theme_photo_credits" = "Créditos de las fotos";
 "gua_chat_theme_photo_source" = "Fuente";
-"gua_chat_theme_photo_changes" = "Recortadas y redimensionadas para móviles.";
+"gua_chat_theme_photo_changes" = "Recortadas y redimensionadas para teléfonos.";
 "gua_chat_theme_photo_licence_all_rights_reserved" = "Todos los derechos reservados";
+"gua_chat_theme_photo_licence_notice_title" = "Licencia de la foto";
+"gua_chat_theme_photo_licence_notice_bonfa" = "Gabriel Bonfa ha concedido a Gua una licencia para usar esta foto solo en las apps oficiales de Gua para iOS, Android y web. La foto no está cubierta por ninguna licencia de código abierto, incluidas las de las apps de Gua. No se puede usar ni redistribuir sin autorización.";
 "gua_chat_theme_notice_changed_by_you" = "Cambiaste el tema del chat";
 "gua_chat_theme_notice_changed" = "%1$@ cambió el tema del chat";
 "gua_chat_theme_notice_removed_by_you" = "Quitaste el tema del chat";
@@ -255,3 +256,22 @@
 "gua_sticker_editor_cut_out" = "Recortar";
 "gua_sticker_editor_text_placeholder" = "Añadir texto";
 "gua_sticker_editor_note" = "Los stickers se guardan en los servidores de Gua sin cifrado de extremo a extremo, para que puedas usarlos en cualquier chat.";
+
+"gua_service_card_values_from" = "Valores del %1$@";
+"gua_service_card_updated_today" = "Actualizado hoy a las %1$@";
+"gua_service_card_updated_yesterday" = "Actualizado ayer a las %1$@";
+"gua_service_card_updated_on" = "Actualizado el %1$@";
+"gua_service_card_failed" = "%1$@. No se pudo actualizar ahora.";
+"gua_service_card_see_current_values" = "Ver los valores actuales";
+"gua_service_card_try_again" = "Intentar de nuevo";
+"gua_service_card_unavailable" = "Ya no está disponible";
+"gua_service_connect_title_values" = "Inicia sesión para ver los valores actuales aquí";
+"gua_service_connect_title_pay" = "Inicia sesión para pagar aquí";
+"gua_service_connect_title_named" = "Conectar con %1$@";
+"gua_service_connect_message" = "Después, los valores actuales y las opciones de pago aparecen en este chat.";
+"gua_service_connect_message_pay" = "Inicia sesión para consultar tu saldo actualizado y pagar directamente en Gua.";
+"gua_service_connect_sign_in" = "Iniciar sesión";
+"gua_service_connect_open_portal" = "Abrir el portal";
+"gua_service_connect_error" = "No se pudo iniciar sesión. Inténtalo de nuevo.";
+"gua_service_payment_unavailable_title" = "No se pudo consultar el importe actual";
+"gua_service_payment_unavailable_message" = "Inténtalo de nuevo en unos minutos.";

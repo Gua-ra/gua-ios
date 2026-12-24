@@ -27,9 +27,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Gallery, %1$d more media</string>
+			<string>Galeria, mais %1$d item de mídia</string>
 			<key>other</key>
-			<string>Gallery, %1$d more medias</string>
+			<string>Galeria, mais %1$d itens de mídia</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -75,9 +75,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Forward %1$d message</string>
+			<string>Encaminhar %1$d mensagem</string>
 			<key>other</key>
-			<string>Forward %1$d messages</string>
+			<string>Encaminhar %1$d mensagens</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -91,9 +91,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d attachment…</string>
+			<string>%1$d anexo…</string>
 			<key>other</key>
-			<string>%1$d attachments…</string>
+			<string>%1$d anexos…</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -107,9 +107,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d media item…</string>
+			<string>%1$d item de mídia…</string>
 			<key>other</key>
-			<string>%1$d media items…</string>
+			<string>%1$d itens de mídia…</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -267,9 +267,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>You have %d new message.</string>
+			<string>Você tem %d mensagem nova.</string>
 			<key>other</key>
-			<string>You have %d new messages.</string>
+			<string>Você tem %d mensagens novas.</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -283,9 +283,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Shared %1$d attachment</string>
+			<string>Compartilhou %1$d anexo</string>
 			<key>other</key>
-			<string>Shared %1$d attachments</string>
+			<string>Compartilhou %1$d anexos</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -363,9 +363,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d removed message</string>
+			<string>%1$d mensagem removida</string>
 			<key>other</key>
-			<string>%1$d removed messages</string>
+			<string>%1$d mensagens removidas</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -379,9 +379,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Every %1$d meter</string>
+			<string>A cada %1$d metro</string>
 			<key>other</key>
-			<string>Every %1$d meters</string>
+			<string>A cada %1$d metros</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -427,9 +427,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Minimum %1$d character. Do not use your account password</string>
+			<string>Mínimo de %1$d caractere. Não use a senha da sua conta</string>
 			<key>other</key>
-			<string>Minimum %1$d characters. Do not use your account password</string>
+			<string>Mínimo de %1$d caracteres. Não use a senha da sua conta</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -443,9 +443,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d degree</string>
+			<string>%1$d grau</string>
 			<key>other</key>
-			<string>%1$d degrees</string>
+			<string>%1$d graus</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -475,9 +475,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d person</string>
+			<string>%1$d pessoa</string>
 			<key>other</key>
-			<string>%1$d people</string>
+			<string>%1$d pessoas</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -555,9 +555,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d message forwarded</string>
+			<string>%1$d mensagem encaminhada</string>
 			<key>other</key>
-			<string>%1$d messages forwarded</string>
+			<string>%1$d mensagens encaminhadas</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -587,9 +587,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d message selected</string>
+			<string>%1$d mensagem selecionada</string>
 			<key>other</key>
-			<string>%1$d messages selected</string>
+			<string>%1$d mensagens selecionadas</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -699,9 +699,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d joined</string>
+			<string>%1$d na chamada</string>
 			<key>other</key>
-			<string>%1$d joined</string>
+			<string>%1$d na chamada</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>

@@ -23,6 +23,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
     private var requestHandle: SendAttachmentJoinHandleProtocol?
     private let clientProxy: ClientProxyProtocol
     private let galleryEnabled: Bool
+    private let strings: ServiceCardStrings // GUA FORK
     
     private var actionsSubject: PassthroughSubject<MediaUploadPreviewScreenViewModelAction, Never> = .init()
     
@@ -38,8 +39,10 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
          mediaUploadingPreprocessor: MediaUploadingPreprocessor,
          timelineController: TimelineControllerProtocol,
          clientProxy: ClientProxyProtocol,
-         userIndicatorController: UserIndicatorControllerProtocol) {
+         userIndicatorController: UserIndicatorControllerProtocol,
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil)) { // GUA FORK
         self.mediaURLs = mediaURLs
+        self.strings = strings
         self.mediaUploadingPreprocessor = mediaUploadingPreprocessor
         self.timelineController = timelineController
         self.clientProxy = clientProxy
@@ -76,7 +79,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
                             break
                         case .failure(let error):
                             MXLog.error("Failed sending gallery with error: \(error)")
-                            showError(label: L10n.screenMediaUploadPreviewErrorFailedSending)
+                            showError(label: strings[.uploadFailedSending])
                         }
                     } else {
                         var perItemCaption = caption
@@ -86,7 +89,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
                                 perItemCaption = nil // Set the caption only on the first uploaded file.
                             case .failure(let error):
                                 MXLog.error("Failed sending media with error: \(error)")
-                                showError(label: L10n.screenMediaUploadPreviewErrorFailedSending)
+                                showError(label: strings[.uploadFailedSending])
                             }
                         }
                     }
@@ -98,7 +101,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
                     showAlert(.maxUploadSizeExceeded(limit: limit))
                 case .failure(let error):
                     MXLog.error("Failed processing media to upload with error: \(error)")
-                    showError(label: L10n.screenMediaUploadPreviewErrorFailedProcessing)
+                    showError(label: strings[.uploadFailedProcessing])
                 }
             }
         case .cancel:
@@ -208,7 +211,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
     private func startLoading() {
         userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier,
                                                               type: .modal(progress: .indeterminate, interactiveDismissDisabled: false, allowsInteraction: true),
-                                                              title: L10n.commonPreparing,
+                                                              title: strings[.preparing],
                                                               persistent: true),
                                                 delay: .milliseconds(100))
         
@@ -229,19 +232,19 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
         switch alertType {
         case .maxUploadSizeUnknown:
             state.bindings.alertInfo = .init(id: alertType,
-                                             title: L10n.commonSomethingWentWrong,
-                                             message: L10n.screenMediaUploadPreviewErrorCouldNotBeUploaded,
-                                             primaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
+                                             title: strings[.somethingWentWrong],
+                                             message: strings[.uploadFailed],
+                                             primaryButton: .init(title: strings[.retry]) { [weak self] in
                                                  guard let self else { return }
                                                  processingTask = Self.processMedia(at: mediaURLs, preprocessor: mediaUploadingPreprocessor, clientProxy: clientProxy)
                                                  process(viewAction: .send)
                                              },
-                                             secondaryButton: .init(title: L10n.actionCancel, role: .cancel) { })
+                                             secondaryButton: .init(title: strings[.cancel], role: .cancel) { })
         case .maxUploadSizeExceeded(let limit):
             state.bindings.alertInfo = .init(id: alertType,
-                                             title: L10n.screenMediaUploadPreviewErrorTooLargeTitle,
-                                             message: L10n.screenMediaUploadPreviewErrorTooLargeMessage(limit.formatted(.byteCount(style: .file))),
-                                             primaryButton: .init(title: L10n.actionCancel, role: .cancel) { })
+                                             title: strings[.uploadTooLargeTitle],
+                                             message: strings(.uploadTooLargeMessage, limit.formatted(.byteCount(style: .file).locale(strings.locale?.locale ?? .current))),
+                                             primaryButton: .init(title: strings[.cancel], role: .cancel) { })
         }
     }
 }

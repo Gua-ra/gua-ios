@@ -49,6 +49,79 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
+    func everyPhotoFileHasAnAuthorAndALicence() throws {
+        let manifestCredits = try Self.manifestCredits()
+        #expect(manifestCredits.count == Self.catalogCredits.count)
+        
+        for (name, credit) in manifestCredits {
+            #expect(!(credit["author"] as? String ?? "").isEmpty, "\(name)")
+            #expect(!(credit["licence"] as? String ?? "").isEmpty, "\(name)")
+        }
+        for (name, credit) in Self.catalogCredits {
+            #expect(!credit.author.isEmpty, "\(name)")
+            #expect(!credit.licence.rawValue.isEmpty && !credit.licence.name.isEmpty, "\(name)")
+        }
+    }
+    
+    @Test
+    func everyCreditLinkIsHTTPSToALicenceOrPhotoSite() throws {
+        for (name, credit) in try Self.manifestCredits() {
+            for key in ["licence_url", "source_url"] {
+                if let link = credit[key] as? String {
+                    Self.expectAllowedLink(link, "\(name) \(key)")
+                }
+            }
+        }
+        for (name, credit) in Self.catalogCredits {
+            for url in [credit.licence.deedURL, credit.sourceURL].compactMap(\.self) {
+                Self.expectAllowedLink(url.absoluteString, name)
+            }
+        }
+    }
+    
+    @Test
+    func noCreditLinksToACodeRepository() throws {
+        var checked = 0
+        for (name, credit) in try Self.manifestCredits() {
+            // Every text field, so a link added under any key is caught.
+            for link in Self.links(in: credit.values.compactMap { $0 as? String }) {
+                checked += 1
+                #expect(!Self.isRepositoryLink(link), "\(name): \(link)")
+            }
+        }
+        for (name, credit) in Self.catalogCredits {
+            let texts = [credit.licence.deedURL?.absoluteString, credit.sourceURL?.absoluteString, credit.text, credit.author].compactMap(\.self)
+            for link in Self.links(in: texts) {
+                checked += 1
+                #expect(!Self.isRepositoryLink(link), "\(name): \(link)")
+            }
+        }
+        #expect(checked > 0)
+    }
+    
+    @Test
+    func allRightsReservedAlwaysComesWithABundledNoticeAndNoLink() throws {
+        let allRightsReserved = ChatArtwork.Licence.allRightsReserved
+        let manifestCredits = try Self.manifestCredits().filter { $0.credit["licence"] as? String == allRightsReserved.rawValue }
+        let catalogCredits = Self.catalogCredits.filter { $0.credit.licence == allRightsReserved }
+        #expect(!manifestCredits.isEmpty)
+        #expect(manifestCredits.map(\.name) == catalogCredits.map(\.name))
+        
+        for (name, credit) in manifestCredits {
+            #expect(credit["licence_url"] is NSNull, "\(name) has the licence link \(credit["licence_url"] ?? "nil")")
+            let id = credit["licence_notice"] as? String
+            #expect(id.flatMap { ChatArtwork.LicenceNotice(rawValue: $0) } != nil, "\(name) has no notice this app bundles: \(id ?? "nil")")
+        }
+        for (name, credit) in catalogCredits {
+            #expect(credit.notice != nil, "\(name) has no notice")
+            #expect(credit.licence.deedURL == nil, "\(name) links to \(credit.licence.deedURL?.absoluteString ?? "")")
+        }
+        for notice in ChatArtwork.LicenceNotice.allCases {
+            #expect(!notice.copyright.isEmpty && !notice.terms.isEmpty, "\(notice.rawValue)")
+        }
+    }
+    
+    @Test
     func aliasesMatchTheManifest() throws {
         let aliases = try #require(Self.manifest()["aliases"] as? [String: String])
         let listed = try Set(Self.artworkEntries().compactMap { $0["id"] as? String })
@@ -237,12 +310,66 @@ final class ChatArtworkManifestTests {
         Set(files.values.filter { !$0.hasSuffix(".agsl") })
     }
     
+    /// Each photo's credit, and its dark file's own credit where it has one.
+    private static func manifestCredits() throws -> [(name: String, credit: [String: Any])] {
+        var credits = [(name: String, credit: [String: Any])]()
+        for entry in try artworkEntries() where entry["section"] as? String == ChatArtwork.Section.photos.rawValue {
+            let id = try #require(entry["id"] as? String)
+            try credits.append(("\(id) light", #require(entry["credit"] as? [String: Any], "\(id) has no credit")))
+            if let dark = entry["credit_dark"] as? [String: Any] {
+                credits.append(("\(id) dark", dark))
+            }
+        }
+        return credits
+    }
+    
+    /// Restricted photos included, as their credits ship in every build.
+    private static var catalogCredits: [(name: String, credit: ChatArtwork.Credit)] {
+        var credits = [(name: String, credit: ChatArtwork.Credit)]()
+        for photo in ChatArtwork.allCases where photo.isPhoto {
+            if let credit = photo.credit {
+                credits.append(("\(photo.id) light", credit))
+            }
+            if let creditDark = photo.creditDark {
+                credits.append(("\(photo.id) dark", creditDark))
+            }
+        }
+        return credits
+    }
+    
+    private static func expectAllowedLink(_ link: String, _ name: String) {
+        let components = URLComponents(string: link)
+        #expect(components?.scheme == "https", "\(name): \(link)")
+        #expect(["creativecommons.org", "commons.wikimedia.org", "nationalzoo.si.edu"].contains(components?.host), "\(name): \(link)")
+    }
+    
+    private static func links(in texts: [String]) -> [String] {
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return [] }
+        return texts.flatMap { text in
+            detector.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { $0.url?.absoluteString }
+        }
+    }
+    
+    private static func isRepositoryLink(_ link: String) -> Bool {
+        guard let url = URL(string: link), let host = url.host()?.lowercased() else { return false }
+        let codeHosts = ["github.com", "githubusercontent.com", "gitlab.com", "bitbucket.org", "codeberg.org"]
+        if codeHosts.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) {
+            return true
+        }
+        // Self-hosted forges link files and history with these path segments.
+        let repositorySegments: Set = ["blob", "tree", "raw", "src", "commit", "commits", "-"]
+        return url.pathExtension == "git" || !repositorySegments.isDisjoint(with: url.pathComponents)
+    }
+    
     private static func expect(_ credit: ChatArtwork.Credit?, matches entry: [String: Any]?, _ name: String) {
         #expect((credit == nil) == (entry == nil), "\(name)")
-        #expect(credit?.author == entry?["author"] as? String, "\(name)")
+        // By code points: Swift's == also accepts a decomposed accent, which Android and the web compare as different text.
+        #expect(credit.map { Array($0.author.unicodeScalars) } == (entry?["author"] as? String).map { Array($0.unicodeScalars) }, "\(name)")
         #expect(credit?.text == entry?["text"] as? String, "\(name)")
         #expect(credit?.licence.rawValue == entry?["licence"] as? String, "\(name)")
-        #expect(credit?.licence.deedURL.absoluteString == entry?["licence_url"] as? String, "\(name)")
+        #expect(entry.map { $0["licence_url"] != nil } ?? true, "\(name) lists no licence_url")
+        #expect(credit?.licence.deedURL?.absoluteString == entry?["licence_url"] as? String, "\(name)")
+        #expect(credit?.notice?.rawValue == entry?["licence_notice"] as? String, "\(name)")
         #expect(credit?.sourceURL?.absoluteString == entry?["source_url"] as? String, "\(name)")
         #expect(entry?["modified"] as? String == (credit == nil ? nil : "cropped and resized"), "\(name)")
     }

@@ -12,6 +12,8 @@ import UniformTypeIdentifiers
 struct MediaPickerScreenMode: Hashable {
     let source: MediaPickerScreenSource
     let selectionType: MediaPickerScreenSelectionType
+    /// GUA FORK: a receipt for a service's card is picked and previewed in that card's language.
+    var language: ServiceLocale?
 }
 
 enum MediaPickerScreenSource: Hashable {
@@ -81,7 +83,7 @@ class MediaPickerScreenCoordinator: CoordinatorProtocol {
         case .camera:
             cameraPicker
         case .photoLibrary:
-            PhotoLibraryPicker(selectionType: mode.selectionType, userIndicatorController: userIndicatorController) { [weak self] action in
+            PhotoLibraryPicker(selectionType: mode.selectionType, userIndicatorController: userIndicatorController, strings: strings) { [weak self] action in
                 switch action {
                 case .cancel:
                     self?.callback(.cancel)
@@ -97,7 +99,8 @@ class MediaPickerScreenCoordinator: CoordinatorProtocol {
             // Strongly retain self in the callback to forward actions correctly
             DocumentPicker(selectionType: mode.selectionType,
                            contentTypes: types,
-                           userIndicatorController: userIndicatorController) { action in
+                           userIndicatorController: userIndicatorController,
+                           strings: strings) { action in
                 switch action {
                 case .cancel:
                     self.callback(.cancel)
@@ -112,7 +115,7 @@ class MediaPickerScreenCoordinator: CoordinatorProtocol {
     }
     
     private var cameraPicker: some View {
-        CameraPicker(userIndicatorController: userIndicatorController) { [weak self] action in
+        CameraPicker(userIndicatorController: userIndicatorController, strings: strings) { [weak self] action in
             switch action {
             case .cancel:
                 self?.callback(.cancel)
@@ -126,7 +129,11 @@ class MediaPickerScreenCoordinator: CoordinatorProtocol {
         .background(.black, ignoresSafeAreaEdges: .bottom)
     }
     
+    private var strings: ServiceCardStrings {
+        ServiceCardStrings(locale: mode.language) // GUA FORK
+    }
+    
     private func showError() {
-        userIndicatorController.submitIndicator(UserIndicator(title: L10n.screenMediaPickerErrorFailedSelection))
+        userIndicatorController.submitIndicator(UserIndicator(title: strings[.pickerFailed]))
     }
 }

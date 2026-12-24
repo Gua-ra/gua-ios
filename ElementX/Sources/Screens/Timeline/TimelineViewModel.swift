@@ -34,6 +34,8 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
     private let emojiProvider: EmojiProviderProtocol
     
     private let timelineInteractionHandler: TimelineInteractionHandler
+    /// GUA FORK: created with the first card, because most rooms have none.
+    private var serviceCardInteractionHandler: ServiceCardInteractionHandler?
     
     private let composerFocusedSubject = PassthroughSubject<Bool, Never>()
     
@@ -119,8 +121,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         
         setupSubscriptions()
         setupDirectRoomSubscriptionsIfNeeded()
-        setupChatBackgroundSubscriptionsIfNeeded()
-        setupStickerSubscription()
+        setupGuaFeatures()
         
         state.audioPlayerStateProvider = { [weak self] itemID -> AudioPlayerState? in
             guard let self else {
@@ -144,7 +145,6 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         
         state.timelineState.paginationState = timelineController.paginationState
         buildTimelineViews(timelineItems: timelineController.timelineItems)
-        reportChatBackgroundChange(in: timelineController.timelineItems)
         
         updateRoomInfo(roomProxy.infoPublisher.value)
         updateMembers(roomProxy.membersPublisher.value)
@@ -253,6 +253,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             actionsSubject.send(.displayRoom(roomID: predecessorID, via: Array(serverNames)))
         case .joinActiveCall(let isVoiceCall):
             actionsSubject.send(.presentCallScreen(isVoiceCall: isVoiceCall))
+        case .handleServiceCardAction(let action): handleServiceCardAction(action)
         }
     }
     
@@ -483,7 +484,6 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                     buildTimelineViews(timelineItems: updatedItems, isSwitchingTimelines: isSwitchingTimelines)
                     reconcileSelection(with: updatedItems, isSwitchingTimelines: isSwitchingTimelines)
                     reportChatBackgroundChange(in: updatedItems)
-                    ChatWallpaperSendPulse.recordLocalEchoes(in: updatedItems, isSwitchingTimelines: isSwitchingTimelines, roomID: roomProxy.id, timelineKind: timelineController.timelineKind)
                     
                     if !updatedItems.isEmpty {
                         analyticsService.signpost.finishTransaction(.openRoom)
@@ -1457,5 +1457,87 @@ extension TimelineViewModel {
                 displayErrorToast(error.message)
             }
         }
+    }
+}
+
+extension TimelineViewModel {
+    private func setupGuaFeatures() {
+        setupChatBackgroundSubscriptionsIfNeeded()
+        reportChatBackgroundChange(in: timelineController.timelineItems)
+        setupStickerSubscription()
+        
+        state.serviceCardPresentationProvider = { [serviceCards = userSession.serviceCards] in
+            serviceCards.presentation(of: $0)
+        }
+    }
+    
+    /// GUA FORK: the pickers belong to the room and thread screens, and the other timelines ignore them.
+    private var canSendReceipt: Bool {
+        switch timelineController.timelineKind {
+        case .live, .detached, .thread: state.canCurrentUserSendMessage
+        case .pinned, .media: false
+        }
+    }
+    
+    private func handleServiceCardAction(_ action: TimelineViewServiceCardAction) {
+        if state.bindings.serviceCardSheet != nil {
+            switch action {
+            // Also reported between two sheets, when there is still one to show.
+            case .sheetDismissed: return
+            // The second half of a double tap.
+            case .connect, .pay: return
+            case .appeared, .disappeared, .refresh: break
+            }
+        }
+        if serviceCardInteractionHandler == nil {
+            setupServiceCardInteractionHandler()
+        }
+        serviceCardInteractionHandler?.process(action)
+    }
+    
+    private func setupServiceCardInteractionHandler() {
+        let handler = ServiceCardInteractionHandler(serviceCards: userSession.serviceCards,
+                                                    makeConnectPresenter: { [appMediator] locale in
+                                                        ServiceConnectPresenter(presentationAnchor: appMediator.windowManager.mainWindow,
+                                                                                language: locale?.language)
+                                                    },
+                                                    canSendReceipt: { [weak self] in self?.canSendReceipt ?? false })
+        serviceCardInteractionHandler = handler
+        
+        handler.actions
+            .sink { [weak self] action in
+                guard let self else { return }
+                switch action {
+                case .present(let sheet):
+                    state.bindings.serviceCardSheet = sheet
+                case .openPortal(let url):
+                    appMediator.open(url)
+                case .attach(let attachment, let language):
+                    attachReceipt(attachment, language: language)
+                }
+            }
+            .store(in: &cancellables)
+    }
+    
+    /// GUA FORK: a receipt goes through the room's own pickers and preview, in the language of the card it pays.
+    private func attachReceipt(_ attachment: ComposerAttachmentType, language: ServiceLocale?) {
+        let source: MediaPickerScreenSource
+        switch attachment {
+        case .camera:
+            guard appMediator.isCameraAvailable else {
+                MXLog.info("Camera unavailable, not presenting the picker.")
+                displayErrorToast(ServiceCardStrings(locale: language)[.cameraUnavailable])
+                return
+            }
+            source = .camera
+        case .photoLibrary:
+            source = .photoLibrary
+        case .file:
+            source = .documents()
+        case .location, .poll:
+            attach(attachment)
+            return
+        }
+        actionsSubject.send(.displayReceiptPicker(source: source, language: language))
     }
 }

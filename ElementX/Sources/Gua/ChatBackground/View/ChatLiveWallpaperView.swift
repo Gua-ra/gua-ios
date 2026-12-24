@@ -11,22 +11,39 @@ import SwiftUI
 
 extension EnvironmentValues {
     /// Set only in the chat and the theme preview; elsewhere an artwork shows its still.
-    @Entry var chatWallpaperSendPulse: ChatWallpaperSendPulse?
+    @Entry var chatWallpaperComposer: ChatWallpaperComposer?
     /// A full-screen call hides the chat without presenting over it, so the cover check can't see it.
     @Entry var isChatHiddenByOverlay = false
 }
 
 extension View {
-    /// Places the send pulse above this view's top edge.
-    func reportsChatWallpaperComposerTop(to sendPulse: ChatWallpaperSendPulse) -> some View {
-        onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sendPulse.composerTop = $0 }
+    /// Lets the live wallpaper pause once this view's top edge reaches the top bar.
+    func reportsChatWallpaperComposerTop(to composer: ChatWallpaperComposer) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { composer.top = $0 }
+    }
+}
+
+/// Shared per room, as the chat's wallpaper and its composer are separate views.
+final class ChatWallpaperComposer {
+    private static var rooms: [String: ChatWallpaperComposer] = [:]
+    
+    /// The top edge of the composer, or of the theme preview's controls, in SwiftUI's global space.
+    var top: CGFloat?
+    
+    static func forRoom(_ roomID: String) -> ChatWallpaperComposer {
+        if let composer = rooms[roomID] {
+            return composer
+        }
+        let composer = ChatWallpaperComposer()
+        rooms[roomID] = composer
+        return composer
     }
 }
 
 /// The still, moved by the tilt, with a live artwork's shader drawn over it once its first frame is ready.
 struct ChatLiveWallpaperView: View {
     let artwork: ChatArtwork
-    let sendPulse: ChatWallpaperSendPulse
+    let composer: ChatWallpaperComposer
     
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -54,7 +71,7 @@ struct ChatLiveWallpaperView: View {
                     ChatLiveWallpaperRepresentable(artwork: artwork,
                                                    policy: policy,
                                                    isDark: colorScheme == .dark,
-                                                   sendPulse: sendPulse,
+                                                   composer: composer,
                                                    parallax: stillParallax,
                                                    globalTop: globalTop)
                         .id(artwork)
@@ -71,15 +88,10 @@ struct ChatLiveWallpaperView: View {
     }
     
     static func isShown(for artwork: ChatArtwork,
-                        sendPulse: ChatWallpaperSendPulse?,
+                        composer: ChatWallpaperComposer?,
                         isEnabled: Bool = isEnabled,
                         isTiltSupported: Bool = WallpaperTiltSensor.shared.isSupported) -> Bool {
-        isEnabled && sendPulse != nil && (artwork.isLive || isTiltSupported)
-    }
-    
-    /// Ignores the conditions that only pause the artwork.
-    static func canAnimate(_ artwork: ChatArtwork, reducesMotion: Bool, isEnabled: Bool = isEnabled) -> Bool {
-        isEnabled && artwork.isLive && LiveWallpaperConditions.shared.policy(for: artwork, isOnScreen: true, reducesMotion: reducesMotion).motion != .still
+        isEnabled && composer != nil && (artwork.isLive || isTiltSupported)
     }
     
     /// Eases the still back to rest from the last applied tilt, or snaps there under Reduce Motion.
@@ -108,8 +120,6 @@ struct ChatLiveWallpaperView: View {
 struct LiveWallpaperLayout: Equatable {
     /// Caps the drawable at this multiple of the visible area, so a wide view never holds a huge, mostly hidden one.
     static let maximumAreaRatio: CGFloat = 2
-    /// The shaders' default send-pulse spot, as a share of the render target from its bottom-left corner.
-    static let pulseSpot = CGPoint(x: 0.83, y: 0.113)
     /// Any less and the composer has reached the top bar, give or take rounding.
     static let minimumVisibleChatHeight: CGFloat = 4
     
@@ -155,22 +165,6 @@ struct LiveWallpaperLayout: Equatable {
         }
     }
     
-    /// `u_origin`: the shaders' default spot placed on the visible chat rather than the whole `rect`, which reaches under the
-    /// composer and the keyboard. In drawable pixels from the bottom left.
-    func pulseOrigin(visibleTop: CGFloat, visibleBottom: CGFloat) -> SIMD2<Float> {
-        guard rect.width > 0, rect.height > 0, drawableSize.width >= 1, drawableSize.height >= 1 else { return .zero }
-        
-        // With no chat left (landscape with the keyboard open), the spot sits on the top bar's edge.
-        let top = min(max(visibleTop, 0), viewSize.height)
-        let bottom = min(max(visibleBottom, top), viewSize.height)
-        let spotX = viewSize.width * Self.pulseSpot.x
-        let spotY = bottom - (bottom - top) * Self.pulseSpot.y
-        
-        let scaleX = drawableSize.width / rect.width
-        let scaleY = drawableSize.height / rect.height
-        return SIMD2(Float((spotX - rect.minX) * scaleX), Float(drawableSize.height - (spotY - rect.minY) * scaleY))
-    }
-    
     /// The visible chat's unclamped edges in the canvas: from the top inset down to the composer, or to the home indicator
     /// until both global tops are known.
     static func visibleChat(canvasHeight: CGFloat,
@@ -213,7 +207,7 @@ private struct ChatLiveWallpaperRepresentable: UIViewRepresentable {
     let artwork: ChatArtwork
     let policy: WallpaperMotionPolicy
     let isDark: Bool
-    let sendPulse: ChatWallpaperSendPulse
+    let composer: ChatWallpaperComposer
     let parallax: WallpaperParallax?
     let globalTop: CGFloat?
     
@@ -222,7 +216,7 @@ private struct ChatLiveWallpaperRepresentable: UIViewRepresentable {
     }
     
     func updateUIView(_ view: ChatLiveWallpaperUIView, context: Context) {
-        view.sendPulse = sendPulse
+        view.composer = composer
         view.globalTop = globalTop
         view.isDark = isDark
         view.policy = policy
@@ -234,7 +228,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     /// Polled, since presentations, hidden windows and the composer's position post no notification.
     static let coverCheckInterval: TimeInterval = 0.25
     
-    var sendPulse: ChatWallpaperSendPulse?
+    var composer: ChatWallpaperComposer?
     var globalTop: CGFloat?
     
     var isDark = false {
@@ -277,7 +271,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private var isCovered = false
     private var coverCheck: Timer?
     private var cancellables = Set<AnyCancellable>()
-    private var lastPulse: Float = 0
     private(set) var hasDrawnFrame = false
     /// Below 1 while the wallpaper fades through the still where its time restarts.
     private var frameOpacity: CGFloat = 1
@@ -305,16 +298,10 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private var visibleChat: (top: CGFloat, bottom: CGFloat) {
         LiveWallpaperLayout.visibleChat(canvasHeight: bounds.height,
                                         canvasGlobalTop: globalTop,
-                                        composerGlobalTop: sendPulse?.composerTop,
+                                        composerGlobalTop: composer?.top,
                                         topInset: safeAreaInsets.top,
                                         bottomInset: safeAreaInsets.bottom,
                                         windowBottomInset: window?.safeAreaInsets.bottom)
-    }
-    
-    private var pulseOrigin: SIMD2<Float> {
-        guard let layout else { return .zero }
-        let chat = visibleChat
-        return layout.pulseOrigin(visibleTop: chat.top, visibleBottom: chat.bottom)
     }
     
     /// Apps must not use the GPU in the background, but an inactive scene (Control Center, the app switcher) still may.
@@ -417,11 +404,11 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         // Every pixel that can be seen is drawn, so there is nothing to load or clear.
         pass.colorAttachments[0].loadAction = .dontCare
         let uniforms = LiveWallpaperUniforms.frame(in: layout,
-                                                   origin: pulseOrigin,
+                                                   origin: .zero,
                                                    tilt: parallax?.appliedTilt ?? .zero,
                                                    isDark: drawsDark,
                                                    time: clock.time(at: now),
-                                                   pulse: Float(sendPulse?.value(at: now) ?? 0),
+                                                   pulse: 0,
                                                    animates: animates)
         LiveWallpaperShader.encode(pipeline,
                                    uniforms: uniforms,
@@ -442,7 +429,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         }
         commandBuffer.present(drawable)
         commandBuffer.commit()
-        lastPulse = uniforms.pulse
         needsPausedFrame = false
         fadeAtRestart(at: now)
     }
@@ -520,7 +506,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
             metalView.enableSetNeedsDisplay = false
             metalView.isPaused = false
         case .paused, .still:
-            let wasAnimating = !metalView.isPaused
             clock.pause(at: CACurrentMediaTime())
             watchdog.restart()
             watchdogRun += 1
@@ -529,14 +514,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
             if motion == .still {
                 // A plate can fail after the first frame.
                 hideFrame()
-            } else if wasAnimating, lastPulse > 0 {
-                // A held frame shows no pulse. Drawn at once, as the scene may be on its way to the background.
-                needsPausedFrame = true
-                if canUseGPU {
-                    metalView.draw()
-                } else {
-                    hideFrame()
-                }
             } else {
                 drawPausedFrameIfNeeded()
             }

@@ -53,7 +53,7 @@
 "soft_logout_clear_data_submit" = "Effacer toutes les données";
 "soft_logout_clear_data_dialog_title" = "Effacer les données";
 "soft_logout_clear_data_dialog_content" = "Effacer toutes les données stockées sur cet appareil ?\nReconnectez-vous pour accéder aux données de votre compte et à vos messages.";
-"gua_error_rate_limited" = "Trop de tentatives. Patientez un instant et réessayez.";
+"gua_error_rate_limited" = "Trop de tentatives. Veuillez patienter un moment, puis réessayer.";
 "gua_pin_incorrect" = "Ce code PIN est incorrect. Veuillez réessayer.";
 "gua_pin_locked_retry" = "Trop de codes PIN incorrects. Réessayez dans %1$@.";
 "gua_pin_change_cooldown_retry" = "Pour des raisons de sécurité, vous pourrez modifier à nouveau votre code PIN dans %1$@.";
@@ -101,8 +101,8 @@
 
 "gua_settings_spaces_description" = "Regroupez les conversations et communautés liées en un seul endroit";
 
-"gua_notification_sound_default" = "Gua - défaut";
-"gua_notification_sound_fade" = "Gua - doux";
+"gua_notification_sound_default" = "Gua par défaut";
+"gua_notification_sound_fade" = "Gua doux";
 "gua_chat_theme_preset_aurora" = "Aurore";
 "gua_chat_theme_preset_mint" = "Menthe";
 "gua_chat_theme_preset_sky" = "Ciel";
@@ -110,7 +110,7 @@
 "gua_chat_theme_preset_blush" = "Rose";
 "gua_chat_theme_preset_lavender" = "Lavande";
 "gua_chat_theme_preset_graphite" = "Graphite";
-"gua_chat_theme_preset_sunset" = "Crépuscule";
+"gua_chat_theme_preset_sunset" = "Coucher de soleil";
 "gua_chat_theme_preset_ocean" = "Océan";
 "gua_chat_theme_preset_night" = "Nuit";
 "gua_chat_background_value_default" = "Par défaut";
@@ -119,12 +119,11 @@
 "gua_chat_background_dim" = "Assombrir en mode sombre";
 "gua_chat_background_preview_light" = "Clair";
 "gua_chat_background_preview_dark" = "Sombre";
+"gua_chat_background_preview_appearance_note" = "Suit votre paramètre Apparence. Ici, Clair et Sombre ne modifient que cet aperçu.";
 "gua_chat_background_position_hint" = "Faites glisser pour placer la photo";
 "gua_chat_background_error_generic" = "Impossible de modifier l’arrière-plan. Veuillez réessayer.";
 "gua_chat_background_error_too_large" = "Cette photo est trop volumineuse. Choisissez-en une autre.";
 "gua_chat_background_preview_a11y" = "Aperçu de l’arrière-plan";
-"gua_chat_background_preview_send_a11y" = "Lire l’effet du fond d’écran";
-"gua_chat_background_preview_send_hint" = "Montre comment le fond d’écran réagit quand vous envoyez un message.";
 "gua_chat_background_sample_incoming" = "Qu’en pensez-vous ?";
 "gua_chat_background_sample_outgoing" = "C’est très réussi !";
 "gua_chat_background_sample_today" = "Aujourd’hui";
@@ -174,7 +173,7 @@
 "gua_chat_theme_bubble_graphite" = "Graphite";
 "gua_chat_theme_preset_dawn" = "Aube";
 "gua_chat_theme_preset_forest" = "Forêt";
-"gua_chat_theme_preset_dusk" = "Soir";
+"gua_chat_theme_preset_dusk" = "Crépuscule";
 "gua_chat_theme_preset_citrus" = "Agrumes";
 "gua_chat_theme_live_badge" = "Animé";
 "gua_chat_theme_art_glass_drops" = "Gouttes de verre";
@@ -184,10 +183,10 @@
 "gua_chat_theme_art_ipe" = "Ipê";
 "gua_chat_theme_art_rain_on_glass" = "Pluie sur la vitre";
 "gua_chat_theme_art_pantanal" = "Pantanal";
-"gua_chat_theme_art_boreal" = "Boreal";
+"gua_chat_theme_art_boreal" = "Boréal";
 "gua_chat_theme_art_lagoon" = "Lagon";
 "gua_chat_theme_art_sea_sparks" = "Étincelles marines";
-"gua_chat_theme_art_tropic_dusk" = "Soir tropical";
+"gua_chat_theme_art_tropic_dusk" = "Crépuscule tropical";
 "gua_chat_theme_art_dune_lagoons" = "Lagunes des dunes";
 "gua_chat_theme_art_palm_coast" = "Côte des palmiers";
 "gua_chat_theme_art_highland_mist" = "Brume des hauts plateaux";
@@ -226,6 +225,8 @@
 "gua_chat_theme_photo_source" = "Source";
 "gua_chat_theme_photo_changes" = "Recadrées et redimensionnées pour les téléphones.";
 "gua_chat_theme_photo_licence_all_rights_reserved" = "Tous droits réservés";
+"gua_chat_theme_photo_licence_notice_title" = "Licence de la photo";
+"gua_chat_theme_photo_licence_notice_bonfa" = "Gabriel Bonfa a accordé à Gua une licence d’utilisation de cette photo uniquement dans les applications officielles de Gua sur iOS, Android et le Web. Cette photo n’est couverte par aucune licence open source, y compris celles des applications Gua. Elle ne peut être ni utilisée ni redistribuée sans autorisation.";
 "gua_chat_theme_notice_changed_by_you" = "Vous avez modifié le thème de la conversation";
 "gua_chat_theme_notice_changed" = "%1$@ a modifié le thème de la conversation";
 "gua_chat_theme_notice_removed_by_you" = "Vous avez supprimé le thème de la conversation";
@@ -250,8 +251,27 @@
 "gua_sticker_remove_recent" = "Retirer des récents";
 "gua_sticker_save" = "Ajouter à mes autocollants";
 "gua_sticker_saved" = "Ajouté à mes autocollants";
-"gua_sticker_delete_title" = "Supprimer cet autocollant ?";
+"gua_sticker_delete_title" = "Supprimer cet autocollant ?";
 "gua_sticker_from_pack" = "De %1$@";
 "gua_sticker_editor_cut_out" = "Détourer";
 "gua_sticker_editor_text_placeholder" = "Ajouter du texte";
-"gua_sticker_editor_note" = "Les autocollants sont stockés sur les serveurs de Gua sans chiffrement de bout en bout, afin que vous puissiez les utiliser dans toutes vos conversations.";
+"gua_sticker_editor_note" = "Les autocollants sont stockés sur les serveurs de Gua sans chiffrement de bout en bout, pour que vous puissiez les utiliser dans toutes vos conversations.";
+
+"gua_service_card_values_from" = "Montants au %1$@";
+"gua_service_card_updated_today" = "Mis à jour aujourd’hui à %1$@";
+"gua_service_card_updated_yesterday" = "Mis à jour hier à %1$@";
+"gua_service_card_updated_on" = "Mis à jour le %1$@";
+"gua_service_card_failed" = "%1$@. Impossible de mettre à jour pour le moment.";
+"gua_service_card_see_current_values" = "Voir les montants actuels";
+"gua_service_card_try_again" = "Réessayer";
+"gua_service_card_unavailable" = "N’est plus disponible";
+"gua_service_connect_title_values" = "Connectez-vous pour voir ici les montants actuels";
+"gua_service_connect_title_pay" = "Connectez-vous pour payer ici";
+"gua_service_connect_title_named" = "Se connecter à %1$@";
+"gua_service_connect_message" = "Ensuite, les montants actuels et les options de paiement apparaîtront dans cette conversation.";
+"gua_service_connect_message_pay" = "Connectez-vous pour consulter votre solde à jour et payer directement dans Gua.";
+"gua_service_connect_sign_in" = "Se connecter";
+"gua_service_connect_open_portal" = "Ouvrir le portail";
+"gua_service_connect_error" = "Impossible de se connecter. Veuillez réessayer.";
+"gua_service_payment_unavailable_title" = "Impossible d’obtenir le montant actuel";
+"gua_service_payment_unavailable_message" = "Veuillez réessayer dans quelques minutes.";

@@ -22,11 +22,14 @@ enum CameraPickerError: Error {
 
 struct CameraPicker: UIViewControllerRepresentable {
     private let userIndicatorController: UserIndicatorControllerProtocol
+    private let strings: ServiceCardStrings
     private let callback: (CameraPickerAction) -> Void
     
     init(userIndicatorController: UserIndicatorControllerProtocol,
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil), // GUA FORK
          callback: @escaping (CameraPickerAction) -> Void) {
         self.userIndicatorController = userIndicatorController
+        self.strings = strings
         self.callback = callback
     }
     
@@ -62,7 +65,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             picker.delegate = nil
             
-            cameraPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier, type: .modal, title: L10n.commonLoading))
+            cameraPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier, type: .modal, title: cameraPicker.strings[.loading]))
             defer {
                 cameraPicker.userIndicatorController.retractIndicatorWithId(Self.loadingIndicatorIdentifier)
             }

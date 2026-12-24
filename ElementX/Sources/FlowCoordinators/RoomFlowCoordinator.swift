@@ -542,7 +542,11 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
                     fatalError("Missing required TimelineController")
                 }
                 
-                presentMediaUploadPreviewScreen(for: mediaURLs, caption: caption, timelineController: timelineController, animated: animated)
+                presentMediaUploadPreviewScreen(for: mediaURLs,
+                                                caption: caption,
+                                                language: (context.userInfo as? EventUserInfo)?.receiptLanguage, // GUA FORK
+                                                timelineController: timelineController,
+                                                animated: animated)
                 
             case (_, .presentInviteUsersScreen(let flow), .inviteUsersScreen):
                 presentInviteUsersScreen(flow: flow)
@@ -660,7 +664,8 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
         let userID = userSession.clientProxy.userID
         let timelineItemFactory = RoomTimelineItemFactory(userID: userID,
                                                           attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()),
-                                                          stateEventStringBuilder: RoomStateEventStringBuilder(userID: userID, isDirectOneToOneRoom: roomProxy.infoPublisher.value.isDM))
+                                                          stateEventStringBuilder: RoomStateEventStringBuilder(userID: userID, isDirectOneToOneRoom: roomProxy.infoPublisher.value.isDM),
+                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy)) // GUA FORK
         let timelineController = flowParameters.timelineControllerFactory.buildTimelineController(roomProxy: roomProxy,
                                                                                                   initialFocussedEventID: presentationAction?.focusedEvent?.eventID,
                                                                                                   timelineItemFactory: timelineItemFactory,
@@ -774,7 +779,8 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
         
         let timelineItemFactory = RoomTimelineItemFactory(userID: userSession.clientProxy.userID,
                                                           attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()),
-                                                          stateEventStringBuilder: RoomStateEventStringBuilder(userID: userSession.clientProxy.userID, isDirectOneToOneRoom: roomProxy.infoPublisher.value.isDM))
+                                                          stateEventStringBuilder: RoomStateEventStringBuilder(userID: userSession.clientProxy.userID, isDirectOneToOneRoom: roomProxy.infoPublisher.value.isDM),
+                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy)) // GUA FORK
         
         guard case let .success(timelineController) = await flowParameters.timelineControllerFactory.buildThreadTimelineController(threadRootEventID: threadRootEventID,
                                                                                                                                    initialFocussedEventID: focusEventID,
@@ -1103,7 +1109,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
                 navigationStackCoordinator.setSheetCoordinator(nil)
             case .selectedMediaAtURLs(let urls):
                 stateMachine.tryEvent(.presentMediaUploadPreview(mediaURLs: urls, caption: caption),
-                                      userInfo: EventUserInfo(animated: animated, timelineController: timelineController))
+                                      userInfo: EventUserInfo(animated: animated, timelineController: timelineController, receiptLanguage: mode.language)) // GUA FORK
             }
         }
         
@@ -1118,6 +1124,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
     
     private func presentMediaUploadPreviewScreen(for mediaURLs: [URL],
                                                  caption: NSAttributedString?,
+                                                 language: ServiceLocale? = nil, // GUA FORK
                                                  timelineController: TimelineControllerProtocol,
                                                  animated: Bool) {
         let stackCoordinator = NavigationStackCoordinator()
@@ -1136,7 +1143,8 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
                                                                        mediaUploadingPreprocessor: MediaUploadingPreprocessor(userSettings: userSession.userSettings),
                                                                        timelineController: timelineController,
                                                                        clientProxy: userSession.clientProxy,
-                                                                       userIndicatorController: flowParameters.userIndicatorController)
+                                                                       userIndicatorController: flowParameters.userIndicatorController,
+                                                                       language: language) // GUA FORK
         
         let mediaUploadPreviewScreenCoordinator = MediaUploadPreviewScreenCoordinator(parameters: parameters)
         

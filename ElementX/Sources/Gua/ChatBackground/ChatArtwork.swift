@@ -62,12 +62,18 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     }
     
     /// Shown under a preview of the photo and in the photo credits.
-    struct Credit: Hashable {
+    struct Credit: Hashable, Identifiable {
         let author: String
         let licence: Licence
         let sourceURL: URL?
         /// Worded by the licence, so it shows as is in every language in place of the translated "Photo: author".
         var text: String?
+        /// Opened in place of a licence link.
+        var notice: LicenceNotice?
+        
+        var id: Self {
+            self
+        }
         
         var label: String {
             text ?? UntranslatedL10n.guaChatThemePhotoCredit(author)
@@ -93,11 +99,30 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
             }
         }
         
-        var deedURL: URL {
+        /// Nil where the credit's notice holds the terms.
+        var deedURL: URL? {
             switch self {
             case .cc0: "https://creativecommons.org/publicdomain/zero/1.0/"
             case .ccBy4: "https://creativecommons.org/licenses/by/4.0/"
-            case .allRightsReserved: "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt"
+            case .allRightsReserved: nil
+            }
+        }
+    }
+    
+    /// Terms bundled with the app, so they read offline. Raw values are the manifest's `licence_notice` ids.
+    enum LicenceNotice: String, CaseIterable {
+        case gabrielBonfaPhoto = "LicenseRef-Gabriel-Bonfa-Photo"
+        
+        /// The same in every language.
+        var copyright: String {
+            switch self {
+            case .gabrielBonfaPhoto: "Copyright 2025 Gabriel Bonfa"
+            }
+        }
+        
+        var terms: String {
+            switch self {
+            case .gabrielBonfaPhoto: UntranslatedL10n.guaChatThemePhotoLicenceNoticeBonfa
             }
         }
     }
@@ -345,19 +370,19 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
             Credit(author: "Gerda Arendt", licence: .cc0,
                    sourceURL: "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg")
         case .photoGrutaAzul:
-            Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0,
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0,
                    sourceURL: "https://commons.wikimedia.org/wiki/File:Rock_walls_and_entrance_of_Gruta_Azul%2C_Arraial_do_Cabo%2C_Brazil.jpg")
         case .photoIpe:
             Credit(author: "Thyrome", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Handroanthus_ochraceus.jpg")
         case .photoAraucaria:
             Credit(author: "Themium", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Arauc%C3%A1ria_jordanense_1.jpg")
         case .photoManedWolf:
-            Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0,
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0,
                    sourceURL: "https://commons.wikimedia.org/wiki/File:Chrysocyon_brachyurus_in_S%C3%A3o_Paulo_Zoo.jpg")
         case .photoManedWolfStanding:
             Credit(author: "Gil Myers, Smithsonian's National Zoo", licence: .cc0, sourceURL: "https://nationalzoo.si.edu/object/nzp_NZP-20160729-011GM")
         case .photoManedWolfSmiling:
-            Credit(author: "Gabriel Bonfa", licence: .allRightsReserved, sourceURL: nil, text: "Foto: Gabriel Bonfa")
+            Credit(author: "Gabriel Bonfa", licence: .allRightsReserved, sourceURL: nil, text: "Foto: Gabriel Bonfa", notice: .gabrielBonfaPhoto)
         case .photoYukonTrail:
             Credit(author: "Sarah Lacerda", licence: .ccBy4, sourceURL: nil)
         case .photoPeytoLake:
@@ -367,11 +392,11 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case .photoJasperAurora:
             Credit(author: "Priscilla Du Preez", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Northern_lights_over_a_lake_(Unsplash).jpg")
         case .photoLacDelage:
-            Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg")
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg")
         case .photoQuebecIce:
-            Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg")
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg")
         case .photoQuebecLeaves:
-            Credit(author: "Wilfredo Rodriguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg")
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg")
         case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .glacierLake, .boreal, .lagoon, .seaSparks, .moonTide, .tropicDusk,
              .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara,
              .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada, .paper, .paperCut:

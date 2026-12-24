@@ -12718,6 +12718,402 @@ nonisolated class SecureBackupControllerMock: SecureBackupControllerProtocol, @u
         }
     }
 }
+nonisolated class ServiceCardsAPIMock: ServiceCardsAPIProtocol, @unchecked Sendable {
+
+    //MARK: - connect
+
+    private let connectServiceCodeVerifierCallsCountLock = NSLock()
+    private nonisolated(unsafe) var connectServiceCodeVerifierUnderlyingCallsCount = 0
+    var connectServiceCodeVerifierCallsCount: Int {
+        get { connectServiceCodeVerifierCallsCountLock.withLock { connectServiceCodeVerifierUnderlyingCallsCount } }
+        set { connectServiceCodeVerifierCallsCountLock.withLock { connectServiceCodeVerifierUnderlyingCallsCount = newValue } }
+    }
+    var connectServiceCodeVerifierCalled: Bool {
+        return connectServiceCodeVerifierCallsCount > 0
+    }
+    private let connectServiceCodeVerifierReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var connectServiceCodeVerifierUnderlyingReceivedArguments: (service: String, code: ServiceSecret, verifier: ServiceSecret)?
+    var connectServiceCodeVerifierReceivedArguments: (service: String, code: ServiceSecret, verifier: ServiceSecret)? {
+        get { connectServiceCodeVerifierReceivedArgumentsLock.withLock { connectServiceCodeVerifierUnderlyingReceivedArguments } }
+        set { connectServiceCodeVerifierReceivedArgumentsLock.withLock { connectServiceCodeVerifierUnderlyingReceivedArguments = newValue } }
+    }
+    private let connectServiceCodeVerifierReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var connectServiceCodeVerifierUnderlyingReceivedInvocations: [(service: String, code: ServiceSecret, verifier: ServiceSecret)] = []
+    var connectServiceCodeVerifierReceivedInvocations: [(service: String, code: ServiceSecret, verifier: ServiceSecret)] {
+        get { connectServiceCodeVerifierReceivedInvocationsLock.withLock { connectServiceCodeVerifierUnderlyingReceivedInvocations } }
+        set { connectServiceCodeVerifierReceivedInvocationsLock.withLock { connectServiceCodeVerifierUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let connectServiceCodeVerifierReturnValueLock = NSLock()
+    private nonisolated(unsafe) var connectServiceCodeVerifierUnderlyingReturnValue: Result<ServiceConnectionGrant, ServiceCardsError>!
+    var connectServiceCodeVerifierReturnValue: Result<ServiceConnectionGrant, ServiceCardsError>! {
+        get { connectServiceCodeVerifierReturnValueLock.withLock { connectServiceCodeVerifierUnderlyingReturnValue } }
+        set { connectServiceCodeVerifierReturnValueLock.withLock { connectServiceCodeVerifierUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var connectServiceCodeVerifierClosure: ((String, ServiceSecret, ServiceSecret) async -> Result<ServiceConnectionGrant, ServiceCardsError>)?
+
+    @concurrent func connect(service: String, code: ServiceSecret, verifier: ServiceSecret) async -> Result<ServiceConnectionGrant, ServiceCardsError> {
+        connectServiceCodeVerifierCallsCountLock.withLock { connectServiceCodeVerifierUnderlyingCallsCount += 1 }
+        connectServiceCodeVerifierReceivedArguments = (service: service, code: code, verifier: verifier)
+        connectServiceCodeVerifierReceivedInvocationsLock.withLock { connectServiceCodeVerifierUnderlyingReceivedInvocations.append((service: service, code: code, verifier: verifier)) }
+        if let connectServiceCodeVerifierClosure = connectServiceCodeVerifierClosure {
+            return await connectServiceCodeVerifierClosure(service, code, verifier)
+        } else {
+            return connectServiceCodeVerifierReturnValue
+        }
+    }
+    //MARK: - disconnect
+
+    private let disconnectServiceTokenCallsCountLock = NSLock()
+    private nonisolated(unsafe) var disconnectServiceTokenUnderlyingCallsCount = 0
+    var disconnectServiceTokenCallsCount: Int {
+        get { disconnectServiceTokenCallsCountLock.withLock { disconnectServiceTokenUnderlyingCallsCount } }
+        set { disconnectServiceTokenCallsCountLock.withLock { disconnectServiceTokenUnderlyingCallsCount = newValue } }
+    }
+    var disconnectServiceTokenCalled: Bool {
+        return disconnectServiceTokenCallsCount > 0
+    }
+    private let disconnectServiceTokenReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var disconnectServiceTokenUnderlyingReceivedArguments: (service: String, token: ServiceSecret)?
+    var disconnectServiceTokenReceivedArguments: (service: String, token: ServiceSecret)? {
+        get { disconnectServiceTokenReceivedArgumentsLock.withLock { disconnectServiceTokenUnderlyingReceivedArguments } }
+        set { disconnectServiceTokenReceivedArgumentsLock.withLock { disconnectServiceTokenUnderlyingReceivedArguments = newValue } }
+    }
+    private let disconnectServiceTokenReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var disconnectServiceTokenUnderlyingReceivedInvocations: [(service: String, token: ServiceSecret)] = []
+    var disconnectServiceTokenReceivedInvocations: [(service: String, token: ServiceSecret)] {
+        get { disconnectServiceTokenReceivedInvocationsLock.withLock { disconnectServiceTokenUnderlyingReceivedInvocations } }
+        set { disconnectServiceTokenReceivedInvocationsLock.withLock { disconnectServiceTokenUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var disconnectServiceTokenClosure: ((String, ServiceSecret) async -> Void)?
+
+    @concurrent func disconnect(service: String, token: ServiceSecret) async {
+        disconnectServiceTokenCallsCountLock.withLock { disconnectServiceTokenUnderlyingCallsCount += 1 }
+        disconnectServiceTokenReceivedArguments = (service: service, token: token)
+        disconnectServiceTokenReceivedInvocationsLock.withLock { disconnectServiceTokenUnderlyingReceivedInvocations.append((service: service, token: token)) }
+        await disconnectServiceTokenClosure?(service, token)
+    }
+    //MARK: - card
+
+    private let cardRefServiceTokenCallsCountLock = NSLock()
+    private nonisolated(unsafe) var cardRefServiceTokenUnderlyingCallsCount = 0
+    var cardRefServiceTokenCallsCount: Int {
+        get { cardRefServiceTokenCallsCountLock.withLock { cardRefServiceTokenUnderlyingCallsCount } }
+        set { cardRefServiceTokenCallsCountLock.withLock { cardRefServiceTokenUnderlyingCallsCount = newValue } }
+    }
+    var cardRefServiceTokenCalled: Bool {
+        return cardRefServiceTokenCallsCount > 0
+    }
+    private let cardRefServiceTokenReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var cardRefServiceTokenUnderlyingReceivedArguments: (ref: String, service: String, token: ServiceSecret)?
+    var cardRefServiceTokenReceivedArguments: (ref: String, service: String, token: ServiceSecret)? {
+        get { cardRefServiceTokenReceivedArgumentsLock.withLock { cardRefServiceTokenUnderlyingReceivedArguments } }
+        set { cardRefServiceTokenReceivedArgumentsLock.withLock { cardRefServiceTokenUnderlyingReceivedArguments = newValue } }
+    }
+    private let cardRefServiceTokenReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var cardRefServiceTokenUnderlyingReceivedInvocations: [(ref: String, service: String, token: ServiceSecret)] = []
+    var cardRefServiceTokenReceivedInvocations: [(ref: String, service: String, token: ServiceSecret)] {
+        get { cardRefServiceTokenReceivedInvocationsLock.withLock { cardRefServiceTokenUnderlyingReceivedInvocations } }
+        set { cardRefServiceTokenReceivedInvocationsLock.withLock { cardRefServiceTokenUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let cardRefServiceTokenReturnValueLock = NSLock()
+    private nonisolated(unsafe) var cardRefServiceTokenUnderlyingReturnValue: Result<ServiceCardSnapshot, ServiceCardsError>!
+    var cardRefServiceTokenReturnValue: Result<ServiceCardSnapshot, ServiceCardsError>! {
+        get { cardRefServiceTokenReturnValueLock.withLock { cardRefServiceTokenUnderlyingReturnValue } }
+        set { cardRefServiceTokenReturnValueLock.withLock { cardRefServiceTokenUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var cardRefServiceTokenClosure: ((String, String, ServiceSecret) async -> Result<ServiceCardSnapshot, ServiceCardsError>)?
+
+    @concurrent func card(ref: String, service: String, token: ServiceSecret) async -> Result<ServiceCardSnapshot, ServiceCardsError> {
+        cardRefServiceTokenCallsCountLock.withLock { cardRefServiceTokenUnderlyingCallsCount += 1 }
+        cardRefServiceTokenReceivedArguments = (ref: ref, service: service, token: token)
+        cardRefServiceTokenReceivedInvocationsLock.withLock { cardRefServiceTokenUnderlyingReceivedInvocations.append((ref: ref, service: service, token: token)) }
+        if let cardRefServiceTokenClosure = cardRefServiceTokenClosure {
+            return await cardRefServiceTokenClosure(ref, service, token)
+        } else {
+            return cardRefServiceTokenReturnValue
+        }
+    }
+    //MARK: - paymentSheet
+
+    private let paymentSheetServiceTokenCallsCountLock = NSLock()
+    private nonisolated(unsafe) var paymentSheetServiceTokenUnderlyingCallsCount = 0
+    var paymentSheetServiceTokenCallsCount: Int {
+        get { paymentSheetServiceTokenCallsCountLock.withLock { paymentSheetServiceTokenUnderlyingCallsCount } }
+        set { paymentSheetServiceTokenCallsCountLock.withLock { paymentSheetServiceTokenUnderlyingCallsCount = newValue } }
+    }
+    var paymentSheetServiceTokenCalled: Bool {
+        return paymentSheetServiceTokenCallsCount > 0
+    }
+    private let paymentSheetServiceTokenReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var paymentSheetServiceTokenUnderlyingReceivedArguments: (service: String, token: ServiceSecret)?
+    var paymentSheetServiceTokenReceivedArguments: (service: String, token: ServiceSecret)? {
+        get { paymentSheetServiceTokenReceivedArgumentsLock.withLock { paymentSheetServiceTokenUnderlyingReceivedArguments } }
+        set { paymentSheetServiceTokenReceivedArgumentsLock.withLock { paymentSheetServiceTokenUnderlyingReceivedArguments = newValue } }
+    }
+    private let paymentSheetServiceTokenReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var paymentSheetServiceTokenUnderlyingReceivedInvocations: [(service: String, token: ServiceSecret)] = []
+    var paymentSheetServiceTokenReceivedInvocations: [(service: String, token: ServiceSecret)] {
+        get { paymentSheetServiceTokenReceivedInvocationsLock.withLock { paymentSheetServiceTokenUnderlyingReceivedInvocations } }
+        set { paymentSheetServiceTokenReceivedInvocationsLock.withLock { paymentSheetServiceTokenUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let paymentSheetServiceTokenReturnValueLock = NSLock()
+    private nonisolated(unsafe) var paymentSheetServiceTokenUnderlyingReturnValue: Result<ServicePaymentSheet, ServiceCardsError>!
+    var paymentSheetServiceTokenReturnValue: Result<ServicePaymentSheet, ServiceCardsError>! {
+        get { paymentSheetServiceTokenReturnValueLock.withLock { paymentSheetServiceTokenUnderlyingReturnValue } }
+        set { paymentSheetServiceTokenReturnValueLock.withLock { paymentSheetServiceTokenUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var paymentSheetServiceTokenClosure: ((String, ServiceSecret) async -> Result<ServicePaymentSheet, ServiceCardsError>)?
+
+    @concurrent func paymentSheet(service: String, token: ServiceSecret) async -> Result<ServicePaymentSheet, ServiceCardsError> {
+        paymentSheetServiceTokenCallsCountLock.withLock { paymentSheetServiceTokenUnderlyingCallsCount += 1 }
+        paymentSheetServiceTokenReceivedArguments = (service: service, token: token)
+        paymentSheetServiceTokenReceivedInvocationsLock.withLock { paymentSheetServiceTokenUnderlyingReceivedInvocations.append((service: service, token: token)) }
+        if let paymentSheetServiceTokenClosure = paymentSheetServiceTokenClosure {
+            return await paymentSheetServiceTokenClosure(service, token)
+        } else {
+            return paymentSheetServiceTokenReturnValue
+        }
+    }
+    //MARK: - payment
+
+    private let paymentRefServiceTokenCallsCountLock = NSLock()
+    private nonisolated(unsafe) var paymentRefServiceTokenUnderlyingCallsCount = 0
+    var paymentRefServiceTokenCallsCount: Int {
+        get { paymentRefServiceTokenCallsCountLock.withLock { paymentRefServiceTokenUnderlyingCallsCount } }
+        set { paymentRefServiceTokenCallsCountLock.withLock { paymentRefServiceTokenUnderlyingCallsCount = newValue } }
+    }
+    var paymentRefServiceTokenCalled: Bool {
+        return paymentRefServiceTokenCallsCount > 0
+    }
+    private let paymentRefServiceTokenReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var paymentRefServiceTokenUnderlyingReceivedArguments: (ref: String, service: String, token: ServiceSecret)?
+    var paymentRefServiceTokenReceivedArguments: (ref: String, service: String, token: ServiceSecret)? {
+        get { paymentRefServiceTokenReceivedArgumentsLock.withLock { paymentRefServiceTokenUnderlyingReceivedArguments } }
+        set { paymentRefServiceTokenReceivedArgumentsLock.withLock { paymentRefServiceTokenUnderlyingReceivedArguments = newValue } }
+    }
+    private let paymentRefServiceTokenReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var paymentRefServiceTokenUnderlyingReceivedInvocations: [(ref: String, service: String, token: ServiceSecret)] = []
+    var paymentRefServiceTokenReceivedInvocations: [(ref: String, service: String, token: ServiceSecret)] {
+        get { paymentRefServiceTokenReceivedInvocationsLock.withLock { paymentRefServiceTokenUnderlyingReceivedInvocations } }
+        set { paymentRefServiceTokenReceivedInvocationsLock.withLock { paymentRefServiceTokenUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let paymentRefServiceTokenReturnValueLock = NSLock()
+    private nonisolated(unsafe) var paymentRefServiceTokenUnderlyingReturnValue: Result<ServicePayment, ServiceCardsError>!
+    var paymentRefServiceTokenReturnValue: Result<ServicePayment, ServiceCardsError>! {
+        get { paymentRefServiceTokenReturnValueLock.withLock { paymentRefServiceTokenUnderlyingReturnValue } }
+        set { paymentRefServiceTokenReturnValueLock.withLock { paymentRefServiceTokenUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var paymentRefServiceTokenClosure: ((String, String, ServiceSecret) async -> Result<ServicePayment, ServiceCardsError>)?
+
+    @concurrent func payment(ref: String, service: String, token: ServiceSecret) async -> Result<ServicePayment, ServiceCardsError> {
+        paymentRefServiceTokenCallsCountLock.withLock { paymentRefServiceTokenUnderlyingCallsCount += 1 }
+        paymentRefServiceTokenReceivedArguments = (ref: ref, service: service, token: token)
+        paymentRefServiceTokenReceivedInvocationsLock.withLock { paymentRefServiceTokenUnderlyingReceivedInvocations.append((ref: ref, service: service, token: token)) }
+        if let paymentRefServiceTokenClosure = paymentRefServiceTokenClosure {
+            return await paymentRefServiceTokenClosure(ref, service, token)
+        } else {
+            return paymentRefServiceTokenReturnValue
+        }
+    }
+    //MARK: - paymentCode
+
+    private let paymentCodeRefOptionMinorServiceTokenCallsCountLock = NSLock()
+    private nonisolated(unsafe) var paymentCodeRefOptionMinorServiceTokenUnderlyingCallsCount = 0
+    var paymentCodeRefOptionMinorServiceTokenCallsCount: Int {
+        get { paymentCodeRefOptionMinorServiceTokenCallsCountLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingCallsCount } }
+        set { paymentCodeRefOptionMinorServiceTokenCallsCountLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingCallsCount = newValue } }
+    }
+    var paymentCodeRefOptionMinorServiceTokenCalled: Bool {
+        return paymentCodeRefOptionMinorServiceTokenCallsCount > 0
+    }
+    private let paymentCodeRefOptionMinorServiceTokenReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedArguments: (ref: String, option: String, minor: Int64, service: String, token: ServiceSecret)?
+    var paymentCodeRefOptionMinorServiceTokenReceivedArguments: (ref: String, option: String, minor: Int64, service: String, token: ServiceSecret)? {
+        get { paymentCodeRefOptionMinorServiceTokenReceivedArgumentsLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedArguments } }
+        set { paymentCodeRefOptionMinorServiceTokenReceivedArgumentsLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedArguments = newValue } }
+    }
+    private let paymentCodeRefOptionMinorServiceTokenReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedInvocations: [(ref: String, option: String, minor: Int64, service: String, token: ServiceSecret)] = []
+    var paymentCodeRefOptionMinorServiceTokenReceivedInvocations: [(ref: String, option: String, minor: Int64, service: String, token: ServiceSecret)] {
+        get { paymentCodeRefOptionMinorServiceTokenReceivedInvocationsLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedInvocations } }
+        set { paymentCodeRefOptionMinorServiceTokenReceivedInvocationsLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let paymentCodeRefOptionMinorServiceTokenReturnValueLock = NSLock()
+    private nonisolated(unsafe) var paymentCodeRefOptionMinorServiceTokenUnderlyingReturnValue: Result<ServicePaymentCodeAnswer, ServiceCardsError>!
+    var paymentCodeRefOptionMinorServiceTokenReturnValue: Result<ServicePaymentCodeAnswer, ServiceCardsError>! {
+        get { paymentCodeRefOptionMinorServiceTokenReturnValueLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReturnValue } }
+        set { paymentCodeRefOptionMinorServiceTokenReturnValueLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var paymentCodeRefOptionMinorServiceTokenClosure: ((String, String, Int64, String, ServiceSecret) async -> Result<ServicePaymentCodeAnswer, ServiceCardsError>)?
+
+    @concurrent func paymentCode(ref: String, option: String, minor: Int64, service: String, token: ServiceSecret) async -> Result<ServicePaymentCodeAnswer, ServiceCardsError> {
+        paymentCodeRefOptionMinorServiceTokenCallsCountLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingCallsCount += 1 }
+        paymentCodeRefOptionMinorServiceTokenReceivedArguments = (ref: ref, option: option, minor: minor, service: service, token: token)
+        paymentCodeRefOptionMinorServiceTokenReceivedInvocationsLock.withLock { paymentCodeRefOptionMinorServiceTokenUnderlyingReceivedInvocations.append((ref: ref, option: option, minor: minor, service: service, token: token)) }
+        if let paymentCodeRefOptionMinorServiceTokenClosure = paymentCodeRefOptionMinorServiceTokenClosure {
+            return await paymentCodeRefOptionMinorServiceTokenClosure(ref, option, minor, service, token)
+        } else {
+            return paymentCodeRefOptionMinorServiceTokenReturnValue
+        }
+    }
+}
+nonisolated class ServiceConnectPresenterMock: ServiceConnectPresenterProtocol, @unchecked Sendable {
+
+    //MARK: - present
+
+    private let presentCallsCountLock = NSLock()
+    private nonisolated(unsafe) var presentUnderlyingCallsCount = 0
+    var presentCallsCount: Int {
+        get { presentCallsCountLock.withLock { presentUnderlyingCallsCount } }
+        set { presentCallsCountLock.withLock { presentUnderlyingCallsCount = newValue } }
+    }
+    var presentCalled: Bool {
+        return presentCallsCount > 0
+    }
+    private let presentReceivedUrlLock = NSLock()
+    private nonisolated(unsafe) var presentUnderlyingReceivedUrl: URL?
+    var presentReceivedUrl: URL? {
+        get { presentReceivedUrlLock.withLock { presentUnderlyingReceivedUrl } }
+        set { presentReceivedUrlLock.withLock { presentUnderlyingReceivedUrl = newValue } }
+    }
+    private let presentReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var presentUnderlyingReceivedInvocations: [URL] = []
+    var presentReceivedInvocations: [URL] {
+        get { presentReceivedInvocationsLock.withLock { presentUnderlyingReceivedInvocations } }
+        set { presentReceivedInvocationsLock.withLock { presentUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let presentReturnValueLock = NSLock()
+    private nonisolated(unsafe) var presentUnderlyingReturnValue: Result<URL, ServiceConnectError>!
+    var presentReturnValue: Result<URL, ServiceConnectError>! {
+        get { presentReturnValueLock.withLock { presentUnderlyingReturnValue } }
+        set { presentReturnValueLock.withLock { presentUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var presentClosure: ((URL) async -> Result<URL, ServiceConnectError>)?
+
+    @concurrent func present(_ url: URL) async -> Result<URL, ServiceConnectError> {
+        presentCallsCountLock.withLock { presentUnderlyingCallsCount += 1 }
+        presentReceivedUrl = url
+        presentReceivedInvocationsLock.withLock { presentUnderlyingReceivedInvocations.append(url) }
+        if let presentClosure = presentClosure {
+            return await presentClosure(url)
+        } else {
+            return presentReturnValue
+        }
+    }
+}
+nonisolated class ServicePaymentPasteboardMock: ServicePaymentPasteboardProtocol, @unchecked Sendable {
+
+    //MARK: - copy
+
+    private let copyExpirationDateCallsCountLock = NSLock()
+    private nonisolated(unsafe) var copyExpirationDateUnderlyingCallsCount = 0
+    var copyExpirationDateCallsCount: Int {
+        get { copyExpirationDateCallsCountLock.withLock { copyExpirationDateUnderlyingCallsCount } }
+        set { copyExpirationDateCallsCountLock.withLock { copyExpirationDateUnderlyingCallsCount = newValue } }
+    }
+    var copyExpirationDateCalled: Bool {
+        return copyExpirationDateCallsCount > 0
+    }
+    private let copyExpirationDateReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var copyExpirationDateUnderlyingReceivedArguments: (code: ServiceSecret, expirationDate: Date)?
+    var copyExpirationDateReceivedArguments: (code: ServiceSecret, expirationDate: Date)? {
+        get { copyExpirationDateReceivedArgumentsLock.withLock { copyExpirationDateUnderlyingReceivedArguments } }
+        set { copyExpirationDateReceivedArgumentsLock.withLock { copyExpirationDateUnderlyingReceivedArguments = newValue } }
+    }
+    private let copyExpirationDateReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var copyExpirationDateUnderlyingReceivedInvocations: [(code: ServiceSecret, expirationDate: Date)] = []
+    var copyExpirationDateReceivedInvocations: [(code: ServiceSecret, expirationDate: Date)] {
+        get { copyExpirationDateReceivedInvocationsLock.withLock { copyExpirationDateUnderlyingReceivedInvocations } }
+        set { copyExpirationDateReceivedInvocationsLock.withLock { copyExpirationDateUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let copyExpirationDateReturnValueLock = NSLock()
+    private nonisolated(unsafe) var copyExpirationDateUnderlyingReturnValue: Bool!
+    var copyExpirationDateReturnValue: Bool! {
+        get { copyExpirationDateReturnValueLock.withLock { copyExpirationDateUnderlyingReturnValue } }
+        set { copyExpirationDateReturnValueLock.withLock { copyExpirationDateUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var copyExpirationDateClosure: ((ServiceSecret, Date) -> Bool)?
+
+    func copy(_ code: ServiceSecret, expirationDate: Date) -> Bool {
+        copyExpirationDateCallsCountLock.withLock { copyExpirationDateUnderlyingCallsCount += 1 }
+        copyExpirationDateReceivedArguments = (code: code, expirationDate: expirationDate)
+        copyExpirationDateReceivedInvocationsLock.withLock { copyExpirationDateUnderlyingReceivedInvocations.append((code: code, expirationDate: expirationDate)) }
+        if let copyExpirationDateClosure = copyExpirationDateClosure {
+            return copyExpirationDateClosure(code, expirationDate)
+        } else {
+            return copyExpirationDateReturnValue
+        }
+    }
+    //MARK: - clear
+
+    private let clearCallsCountLock = NSLock()
+    private nonisolated(unsafe) var clearUnderlyingCallsCount = 0
+    var clearCallsCount: Int {
+        get { clearCallsCountLock.withLock { clearUnderlyingCallsCount } }
+        set { clearCallsCountLock.withLock { clearUnderlyingCallsCount = newValue } }
+    }
+    var clearCalled: Bool {
+        return clearCallsCount > 0
+    }
+    nonisolated(unsafe) var clearClosure: (() -> Void)?
+
+    func clear() {
+        clearCallsCountLock.withLock { clearUnderlyingCallsCount += 1 }
+        clearClosure?()
+    }
+}
+nonisolated class ServiceURLOpenerMock: ServiceURLOpenerProtocol, @unchecked Sendable {
+
+    //MARK: - open
+
+    private let openUniversalLinksOnlyCallsCountLock = NSLock()
+    private nonisolated(unsafe) var openUniversalLinksOnlyUnderlyingCallsCount = 0
+    var openUniversalLinksOnlyCallsCount: Int {
+        get { openUniversalLinksOnlyCallsCountLock.withLock { openUniversalLinksOnlyUnderlyingCallsCount } }
+        set { openUniversalLinksOnlyCallsCountLock.withLock { openUniversalLinksOnlyUnderlyingCallsCount = newValue } }
+    }
+    var openUniversalLinksOnlyCalled: Bool {
+        return openUniversalLinksOnlyCallsCount > 0
+    }
+    private let openUniversalLinksOnlyReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var openUniversalLinksOnlyUnderlyingReceivedArguments: (url: URL, universalLinksOnly: Bool)?
+    var openUniversalLinksOnlyReceivedArguments: (url: URL, universalLinksOnly: Bool)? {
+        get { openUniversalLinksOnlyReceivedArgumentsLock.withLock { openUniversalLinksOnlyUnderlyingReceivedArguments } }
+        set { openUniversalLinksOnlyReceivedArgumentsLock.withLock { openUniversalLinksOnlyUnderlyingReceivedArguments = newValue } }
+    }
+    private let openUniversalLinksOnlyReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var openUniversalLinksOnlyUnderlyingReceivedInvocations: [(url: URL, universalLinksOnly: Bool)] = []
+    var openUniversalLinksOnlyReceivedInvocations: [(url: URL, universalLinksOnly: Bool)] {
+        get { openUniversalLinksOnlyReceivedInvocationsLock.withLock { openUniversalLinksOnlyUnderlyingReceivedInvocations } }
+        set { openUniversalLinksOnlyReceivedInvocationsLock.withLock { openUniversalLinksOnlyUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let openUniversalLinksOnlyReturnValueLock = NSLock()
+    private nonisolated(unsafe) var openUniversalLinksOnlyUnderlyingReturnValue: Bool!
+    var openUniversalLinksOnlyReturnValue: Bool! {
+        get { openUniversalLinksOnlyReturnValueLock.withLock { openUniversalLinksOnlyUnderlyingReturnValue } }
+        set { openUniversalLinksOnlyReturnValueLock.withLock { openUniversalLinksOnlyUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var openUniversalLinksOnlyClosure: ((URL, Bool) async -> Bool)?
+
+    @concurrent func open(_ url: URL, universalLinksOnly: Bool) async -> Bool {
+        openUniversalLinksOnlyCallsCountLock.withLock { openUniversalLinksOnlyUnderlyingCallsCount += 1 }
+        openUniversalLinksOnlyReceivedArguments = (url: url, universalLinksOnly: universalLinksOnly)
+        openUniversalLinksOnlyReceivedInvocationsLock.withLock { openUniversalLinksOnlyUnderlyingReceivedInvocations.append((url: url, universalLinksOnly: universalLinksOnly)) }
+        if let openUniversalLinksOnlyClosure = openUniversalLinksOnlyClosure {
+            return await openUniversalLinksOnlyClosure(url, universalLinksOnly)
+        } else {
+            return openUniversalLinksOnlyReturnValue
+        }
+    }
+}
 nonisolated class SessionVerificationControllerProxyMock: SessionVerificationControllerProxyProtocol, @unchecked Sendable {
     var actions: PassthroughSubject<SessionVerificationControllerProxyAction, Never> {
         get { return underlyingActions }
@@ -16993,6 +17389,11 @@ nonisolated class UserSessionMock: UserSessionProtocol, @unchecked Sendable {
         set(value) { underlyingStickersAndGifs = value }
     }
     nonisolated(unsafe) var underlyingStickersAndGifs: StickersAndGifs!
+    var serviceCards: ServiceCards {
+        get { return underlyingServiceCards }
+        set(value) { underlyingServiceCards = value }
+    }
+    nonisolated(unsafe) var underlyingServiceCards: ServiceCards!
     var sessionSecurityStatePublisher: CurrentValuePublisher<SessionSecurityState, Never> {
         get { return underlyingSessionSecurityStatePublisher }
         set(value) { underlyingSessionSecurityStatePublisher = value }

@@ -142,11 +142,11 @@ struct GuaLabShader {
           col+=vec3(0.6588,0.9490,0.9255)*sq(v)*0.05*k;
           col+=vec3(0.4980,0.8784,0.9020)*(0.30*ring+0.16*sg);
         } else {
-          col=mix(vec3(0.9490,0.8980,0.8078),vec3(0.8510,0.9490,0.9294),smoothstep(0.18,0.62,q.y));
-          col=mix(col,vec3(0.7843,0.9216,0.9059),smoothstep(0.55,1.0,q.y)*0.55);
-          float k=1.0-0.5*bb;
-          col=mix(col,col*vec3(0.9059,0.9333,0.9020),(1.0-clamp(v,0.0,1.0))*0.35*k);
-          col=mix(col,vec3(1.0),clamp(v*0.35*k,0.0,1.0));
+          col=mix(vec3(0.9216,0.8275,0.6431),vec3(0.6471,0.8784,0.8392),smoothstep(0.10,0.50,q.y));
+          col=mix(col,vec3(0.3725,0.7647,0.8000),smoothstep(0.42,1.0,q.y)*0.95);
+          float k=1.0-0.35*bb;
+          col=mix(col,col*vec3(0.7686,0.8627,0.8392),(1.0-clamp(v,0.0,1.0))*0.45*k);
+          col=mix(col,vec3(0.9647,1.0000,0.9490),clamp(v*0.50*k,0.0,1.0));
           col=mix(col,vec3(0.6627,0.8627,0.8627),clamp(sg*0.55,0.0,1.0));
           col=mix(col,vec3(1.0000,1.0000,1.0000),clamp(ring*0.85,0.0,1.0));
           col=mix(col,vec3(0.5490,0.7961,0.8118),clamp(exp(-sq((d-ringR(asp)+0.02)/0.012))*sqrt(u_pulse)*0.35,0.0,1.0));
