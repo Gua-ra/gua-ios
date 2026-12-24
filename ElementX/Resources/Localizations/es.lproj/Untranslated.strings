@@ -221,7 +221,7 @@
 "gua_chat_theme_photo_credit_licence" = "Foto: %1$@ · %2$@";
 "gua_chat_theme_photo_credits" = "Créditos de las fotos";
 "gua_chat_theme_photo_source" = "Fuente";
-"gua_chat_theme_photo_changes" = "Recortadas y redimensionadas para móviles.";
+"gua_chat_theme_photo_changes" = "Recortadas y redimensionadas para teléfonos.";
 "gua_chat_theme_photo_licence_all_rights_reserved" = "Todos los derechos reservados";
 "gua_chat_theme_photo_licence_notice_title" = "Licencia de la foto";
 "gua_chat_theme_photo_licence_notice_bonfa" = "Gabriel Bonfa ha concedido a Gua una licencia para usar esta foto solo en las apps oficiales de Gua para iOS, Android y web. La foto no está cubierta por ninguna licencia de código abierto, incluidas las de las apps de Gua. No se puede usar ni redistribuir sin autorización.";
