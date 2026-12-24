@@ -93,6 +93,7 @@ nonisolated enum GifProviderError: Error {
     case disallowedURL
     case network(URLError)
     case server(status: Int)
+    case tooLarge
     case decoding
 }
 

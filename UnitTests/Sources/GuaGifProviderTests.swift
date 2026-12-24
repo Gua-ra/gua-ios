@@ -157,6 +157,24 @@ final class GuaGifProviderTests {
         #expect(StickersHTTPStub.requests.map(\.httpMethod) == ["GET"])
     }
     
+    @Test
+    func answersOverTenMegabytesAreStopped() async throws {
+        let body = Data(count: GifSender.maxDownloadSize)
+        StickersHTTPStub.respond(path: "/m/g1/hd.webp", response: .init(body: body))
+        StickersHTTPStub.respond(path: "/m/g2/hd.webp", response: .init(body: body + [0]))
+        StickersHTTPStub.respond(path: "/m/g3/hd.webp", response: .init(headers: ["Content-Length": "10000001"]))
+        let provider = try makeProvider()
+        
+        #expect(try await provider.data(from: "https://media.example.org/m/g1/hd.webp").get().count == body.count)
+        for slug in ["g2", "g3"] {
+            let url = try #require(URL(string: "https://media.example.org/m/\(slug)/hd.webp"))
+            guard case .failure(.tooLarge) = await provider.data(from: url) else {
+                Issue.record("Expected \(slug) to be refused")
+                return
+            }
+        }
+    }
+    
     private func makeProvider() throws -> GuaGifProvider {
         let file = #"{"global.gua.gif_service":{"v":1,"id":"gua","name":"Gua","base_url":"https://gifs.example.org/v1/","media_hosts":["media.example.org"]}}"#
         return try GuaGifProvider(service: #require(GifService(wellKnown: Data(file.utf8), language: "en")),
