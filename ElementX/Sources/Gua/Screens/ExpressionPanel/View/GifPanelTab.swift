@@ -158,6 +158,12 @@ private struct GifMasonry: View {
                 LazyVStack(spacing: 8) {
                     ForEach(columns[index]) { item in
                         tile(item)
+                            .onAppear {
+                                // The columns are lazy, while a view below them appears at once and only once.
+                                if item.id == items.last?.id {
+                                    send(.loadMoreGifs)
+                                }
+                            }
                     }
                 }
             }
@@ -167,7 +173,6 @@ private struct GifMasonry: View {
         if hasNextPage {
             ProgressView()
                 .padding()
-                .onAppear { send(.loadMoreGifs) }
         }
     }
     
