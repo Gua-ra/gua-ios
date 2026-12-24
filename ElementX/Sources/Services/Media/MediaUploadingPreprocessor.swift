@@ -221,7 +221,8 @@ nonisolated struct MediaUploadingPreprocessor {
         }
     }
     
-    /// Prepares an image for upload. Resizes it when optimising (otherwise strips location data from it) and generates a thumbnail
+    /// Prepares an image for upload. Resizes it when optimising (otherwise strips location data from it) and generates a thumbnail.
+    /// GUA FORK: a GIF or WebP that moves is never resized, as only its first frame would be left.
     /// - Parameters:
     ///   - url: The image URL
     ///   - type: its UTType
@@ -232,7 +233,11 @@ nonisolated struct MediaUploadingPreprocessor {
         var url = url
         do {
             var mimeType = mimeType
-            if userSettings.app.optimizeMediaUploads, !type.conforms(to: .gif) {
+            let animatedType = UTType.animatedImageType(of: CGImageSourceCreateWithURL(url as NSURL, nil))
+            if let animatedType {
+                mimeType = animatedType.preferredMIMEType ?? mimeType
+                try stripLocationFromImage(at: url, type: animatedType)
+            } else if userSettings.app.optimizeMediaUploads, !type.conforms(to: .gif) {
                 // Resizing writes a new image without any metadata, so there's no location left to strip.
                 let outputType = type.conforms(to: .png) ? UTType.png : .jpeg
                 mimeType = outputType.preferredMIMEType ?? "application/octet-stream"
@@ -277,7 +282,7 @@ nonisolated struct MediaUploadingPreprocessor {
                                       thumbnailInfo: thumbnailInfo,
                                       thumbnailSource: nil,
                                       blurhash: thumbnailResult.blurhash,
-                                      isAnimated: nil)
+                                      isAnimated: animatedType == nil ? nil : true)
             
             let mediaInfo = MediaInfo.image(imageURL: url, thumbnailURL: thumbnailResult.url, imageInfo: imageInfo)
             
@@ -375,11 +380,14 @@ nonisolated struct MediaUploadingPreprocessor {
         }
         
         let count = CGImageSourceGetCount(imageSource)
-        let hasLocation = (0..<count).contains { index in
-            (CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any])?[kCGImagePropertyGPSDictionary] != nil
-        }
-        guard hasLocation else {
+        guard imageSource.hasLocation else {
             MXLog.info("No GPS metadata found. Nothing to do.")
+            return
+        }
+        
+        if type == .webP, count > 1 {
+            // ImageIO can't write WebP, and the JPEG used instead holds a single frame.
+            try stripMetadataFromWebP(originalData as Data, destination: url)
             return
         }
         
@@ -415,6 +423,47 @@ nonisolated struct MediaUploadingPreprocessor {
         
         do {
             try data.write(to: url)
+        } catch {
+            throw .failedStrippingLocationData
+        }
+    }
+    
+    /// GUA FORK: writes a WebP without its EXIF and XMP chunks, which are the ones that can hold a location.
+    private func stripMetadataFromWebP(_ data: Data, destination: URL) throws(MediaUploadingPreprocessorError) {
+        let fileHeaderSize = 12
+        let chunkHeaderSize = 8
+        let bytes = [UInt8](data)
+        var output = Array(bytes.prefix(fileHeaderSize))
+        var offset = fileHeaderSize
+        
+        while offset + chunkHeaderSize <= bytes.count {
+            let name = bytes[offset..<offset + 4]
+            let size: Int = bytes[offset + 4..<offset + 8].reversed().reduce(0) { $0 << 8 | Int($1) }
+            // A chunk with an odd size is followed by a padding byte.
+            let end = min(offset + chunkHeaderSize + size + size % 2, bytes.count)
+            
+            if !name.elementsEqual("EXIF".utf8), !name.elementsEqual("XMP ".utf8) {
+                var chunk = Array(bytes[offset..<end])
+                if name.elementsEqual("VP8X".utf8), chunk.count > chunkHeaderSize {
+                    chunk[chunkHeaderSize] &= ~0b1100 // The flags that announce the two chunks.
+                }
+                output += chunk
+            }
+            offset = end
+        }
+        
+        let fileSize = UInt32(clamping: output.count - chunkHeaderSize)
+        output.replaceSubrange(4..<8, with: (0..<4).map { UInt8(truncatingIfNeeded: fileSize >> ($0 * 8)) })
+        
+        let strippedData = Data(output)
+        guard let imageSource = CGImageSourceCreateWithData(strippedData as NSData, nil),
+              UTType.animatedImageType(of: imageSource) == .webP,
+              !imageSource.hasLocation else {
+            throw .failedStrippingLocationData
+        }
+        
+        do {
+            try strippedData.write(to: destination)
         } catch {
             throw .failedStrippingLocationData
         }
@@ -636,6 +685,13 @@ nonisolated struct MediaUploadingPreprocessor {
 // MARK: - Extensions
 
 private nonisolated extension CGImageSource {
+    /// Whether the metadata of any frame holds a location.
+    var hasLocation: Bool {
+        (0..<CGImageSourceGetCount(self)).contains { index in
+            (CGImageSourceCopyPropertiesAtIndex(self, index, nil) as? [CFString: Any])?[kCGImagePropertyGPSDictionary] != nil
+        }
+    }
+    
     var size: CGSize? {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(self, 0, nil) as? [NSString: Any],
               var width = properties[kCGImagePropertyPixelWidth] as? Int,

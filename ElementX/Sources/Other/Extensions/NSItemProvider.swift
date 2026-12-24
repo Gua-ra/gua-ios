@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -33,7 +34,7 @@ extension NSItemProvider {
     /// - Parameter withinAppGroupContainer: Whether the data needs to be shared between bundles.
     /// If passing `true` you will need to manually clean up the file once you have the data in the receiving bundle.
     func storeData(withinAppGroupContainer: Bool = false) async -> URL? {
-        guard let contentType = preferredContentType else {
+        guard let contentType = await contentTypeToLoad() else {
             MXLog.error("Invalid NSItemProvider: \(self)")
             return nil
         }
@@ -43,6 +44,25 @@ extension NSItemProvider {
         } else {
             return await generateURLForGenericData(contentType, withinAppGroupContainer: withinAppGroupContainer)
         }
+    }
+    
+    /// GUA FORK: the preferred type, unless that is a still picture and the item also offers a GIF or WebP that moves.
+    func contentTypeToLoad() async -> PreferredContentType? {
+        guard let preferredContentType else { return nil }
+        
+        guard preferredContentType.type.conforms(to: .image), !UTType.animatedImageTypes.contains(preferredContentType.type) else {
+            return preferredContentType
+        }
+        
+        for type in registeredContentTypes where UTType.animatedImageTypes.contains(type) {
+            if let fileExtension = preferredFileExtension(for: type),
+               let data = await loadData(for: type),
+               await Self.isAnimated(data, as: type) {
+                return .init(type: type, fileExtension: fileExtension)
+            }
+        }
+        
+        return preferredContentType
     }
     
     private func generateURLForUIImage(_ contentType: PreferredContentType, withinAppGroupContainer: Bool) async -> URL? {
@@ -66,9 +86,43 @@ extension NSItemProvider {
     }
     
     private func generateURLForGenericData(_ contentType: PreferredContentType, withinAppGroupContainer: Bool) async -> URL? {
+        guard let shareData = await loadData(for: contentType.type) else {
+            MXLog.error("Invalid share data")
+            return nil
+        }
+        
+        let isAnimated = await Self.isAnimated(shareData, as: contentType.type)
+        let isUnnamedGIF = suggestedName == nil && (isAnimated || contentType.type == .gif)
+        
+        let filename = if isUnnamedGIF {
+            "GIF.\(contentType.fileExtension)"
+        } else if isAnimated,
+                  let suggestedName = suggestedName as NSString?,
+                  let suggestedType = UTType(filenameExtension: suggestedName.pathExtension),
+                  suggestedType.conforms(to: .image), suggestedType != contentType.type {
+            // The name is the one of the still picture that was offered as well.
+            "\(suggestedName.deletingPathExtension).\(contentType.fileExtension)"
+        } else if let suggestedName = suggestedName as NSString?,
+                  suggestedName.hasPathExtension {
+            suggestedName as String
+        } else if let suggestedName {
+            "\(suggestedName).\(contentType.fileExtension)"
+        } else {
+            "\(UUID().uuidString).\(contentType.fileExtension)"
+        }
+        
+        // Several unnamed GIFs can be stored at once, and the others would be overwritten.
+        return await Self.writeData(shareData,
+                                    filename: filename,
+                                    withinAppGroupContainer: withinAppGroupContainer,
+                                    inUniqueFolder: isUnnamedGIF,
+                                    providerDescription: description)
+    }
+    
+    private func loadData(for type: UTType) async -> Data? {
         let providerDescription = description
-        let shareData: Data? = await withCheckedContinuation { continuation in
-            _ = loadDataRepresentation(for: contentType.type) { data, error in
+        return await withCheckedContinuation { continuation in
+            _ = loadDataRepresentation(for: type) { data, error in
                 if let error {
                     MXLog.error("Failed processing NSItemProvider: \(providerDescription) with error: \(error)")
                     continuation.resume(returning: nil)
@@ -84,28 +138,14 @@ extension NSItemProvider {
                 continuation.resume(returning: data)
             }
         }
-        
-        guard let shareData else {
-            MXLog.error("Invalid share data")
-            return nil
-        }
-        
-        let filename = if let suggestedName = suggestedName as NSString?,
-                          suggestedName.hasPathExtension {
-            suggestedName as String
-        } else if let suggestedName {
-            "\(suggestedName).\(contentType.fileExtension)"
-        } else {
-            "\(UUID().uuidString).\(contentType.fileExtension)"
-        }
-        
-        return await Self.writeData(shareData,
-                                    filename: filename,
-                                    withinAppGroupContainer: withinAppGroupContainer,
-                                    providerDescription: providerDescription)
     }
     
-    // The next 2 methods are static as NSItemProvider isn't Sendable.
+    // The next 3 methods are static as NSItemProvider isn't Sendable.
+    
+    @concurrent private static func isAnimated(_ data: Data, as type: UTType) async -> Bool {
+        guard UTType.animatedImageTypes.contains(type) else { return false }
+        return UTType.animatedImageType(of: CGImageSourceCreateWithData(data as CFData, nil)) == type
+    }
     
     @concurrent private static func writePNGData(of image: UIImage,
                                                  filename: String,
@@ -125,11 +165,13 @@ extension NSItemProvider {
     @concurrent private static func writeData(_ data: Data,
                                               filename: String,
                                               withinAppGroupContainer: Bool,
+                                              inUniqueFolder: Bool = false,
                                               providerDescription: String) async -> URL? {
         do {
             return try FileManager.default.writeDataToTemporaryDirectory(data: data,
                                                                          fileName: filename,
-                                                                         withinAppGroupContainer: withinAppGroupContainer)
+                                                                         withinAppGroupContainer: withinAppGroupContainer,
+                                                                         inUniqueFolder: inUniqueFolder)
         } catch {
             MXLog.error("Failed storing NSItemProvider data \(providerDescription) with error: \(error)")
             return nil
@@ -211,6 +253,24 @@ extension NSItemProvider {
             mimeType.hasPrefix("audio/") ||
             mimeType.hasPrefix("image/") ||
             mimeType.hasPrefix("video/")
+    }
+}
+
+nonisolated extension UTType {
+    /// GUA FORK: the types that are sent as they are when they hold more than one frame.
+    static let animatedImageTypes: Set<UTType> = [.gif, .webP]
+    
+    /// Which of the `animatedImageTypes` a picture with more than one frame has. This goes by the bytes,
+    /// as the name of a file and the type an app offers can both be wrong.
+    static func animatedImageType(of imageSource: CGImageSource?) -> UTType? {
+        guard let imageSource,
+              let identifier = CGImageSourceGetType(imageSource) as String?,
+              let type = UTType(identifier),
+              animatedImageTypes.contains(type),
+              CGImageSourceGetCount(imageSource) > 1 else {
+            return nil
+        }
+        return type
     }
 }
 

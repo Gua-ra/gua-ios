@@ -475,6 +475,7 @@ final class MediaUploadingPreprocessorTests {
         
         // Check resulting image info
         #expect(imageInfo.mimetype == "image/gif")
+        #expect(imageInfo.isAnimated == true)
         #expect(imageInfo.blurhash == "KpRMPTj[_NxuaeRj%MofMx")
         #expect(isEqual(imageInfo.size ?? 0, originalSize, within: 100))
         #expect(imageInfo.width == 331)
@@ -501,6 +502,7 @@ final class MediaUploadingPreprocessorTests {
         
         // Ensure optimised image is still the same as the original image.
         #expect(optimizedImageInfo.mimetype == "image/gif")
+        #expect(optimizedImageInfo.isAnimated == true)
         #expect(optimizedImageInfo.blurhash == "KpRMPTj[_NxuaeRj%MofMx")
         #expect(isEqual(optimizedImageInfo.size ?? 0, originalSize, within: 100))
         #expect(optimizedImageInfo.width == 331)
@@ -523,6 +525,60 @@ final class MediaUploadingPreprocessorTests {
             #expect(gifProperties(of: imageSource, at: index)?[kCGImagePropertyGIFDelayTime] as? Double ==
                 gifProperties(of: originalSource, at: index)?[kCGImagePropertyGIFDelayTime] as? Double)
         }
+    }
+    
+    // GUA FORK: a GIF or WebP that moves is sent as the file it is.
+    
+    @Test(arguments: [true, false], ["Happy Birthday.webp", "Happy Birthday.jpeg"])
+    func animatedWebPIsSentAsItIs(optimizeMediaUploads: Bool, filename: String) async throws {
+        userSettings.app.optimizeMediaUploads = optimizeMediaUploads
+        
+        let result = try await processImage(GifSenderTests.webp, filename: filename)
+        
+        #expect(result.data == GifSenderTests.webp)
+        #expect(result.filename == filename)
+        #expect(result.mimeType == "image/webp")
+        #expect(result.isAnimated == true)
+        #expect(result.thumbnailMimeType == "image/jpeg")
+    }
+    
+    @Test(arguments: [true, false])
+    func animatedWebPLosesItsLocationOnly(optimizeMediaUploads: Bool) async throws {
+        userSettings.app.optimizeMediaUploads = optimizeMediaUploads
+        let webP = try makeAnimatedWebPWithLocation()
+        
+        let result = try await processImage(webP, filename: "Happy Birthday.webp")
+        
+        #expect(result.data == GifSenderTests.webp)
+        #expect(result.mimeType == "image/webp")
+        #expect(result.isAnimated == true)
+    }
+    
+    @Test
+    func stillWebPIsRedrawnWhenOptimising() async throws {
+        let original = try await processImage(GifSenderTests.stillWebP, filename: "Happy Birthday.webp")
+        #expect(original.data == GifSenderTests.stillWebP)
+        #expect(original.mimeType == "image/webp")
+        #expect(original.isAnimated == nil)
+        
+        userSettings.app.optimizeMediaUploads = true
+        
+        let optimized = try await processImage(GifSenderTests.stillWebP, filename: "Happy Birthday.webp")
+        #expect(optimized.filename == "Happy Birthday.jpeg")
+        #expect(optimized.mimeType == "image/jpeg")
+        #expect(optimized.isAnimated == nil)
+    }
+    
+    @Test(arguments: [true, false])
+    func stillGIFIsNotMarkedAsAnimated(optimizeMediaUploads: Bool) async throws {
+        userSettings.app.optimizeMediaUploads = optimizeMediaUploads
+        let gif = try #require(Data(base64Encoded: "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"))
+        
+        let result = try await processImage(gif, filename: "Happy Birthday.gif")
+        
+        #expect(result.data == gif)
+        #expect(result.mimeType == "image/gif")
+        #expect(result.isAnimated == nil)
     }
     
     @Test
@@ -640,6 +696,54 @@ final class MediaUploadingPreprocessorTests {
     private func processedImageSource(at url: URL) async throws -> CGImageSource {
         let mediaInfo = try await mediaUploadingPreprocessor.processMedia(at: url, maxUploadSize: maxUploadSize).get()
         return try #require(CGImageSourceCreateWithURL(mediaInfo.url as NSURL, nil))
+    }
+    
+    private struct ProcessedImage {
+        let data: Data
+        let filename: String
+        let mimeType: String?
+        let isAnimated: Bool?
+        let thumbnailMimeType: String?
+    }
+    
+    /// Processes an image with the given bytes and name, returning what would be sent.
+    private func processImage(_ data: Data, filename: String) async throws -> ProcessedImage {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("\(Self.self)-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(filename)
+        try data.write(to: url)
+        
+        let mediaInfo = try await mediaUploadingPreprocessor.processMedia(at: url, maxUploadSize: maxUploadSize).get()
+        guard case let .image(imageURL, _, imageInfo) = mediaInfo else {
+            throw MediaUploadingPreprocessorError.failedProcessingMedia(CocoaError(.fileReadCorruptFile))
+        }
+        #expect(try imageInfo.size == UInt64(FileManager.default.sizeForItem(at: imageURL)))
+        return try ProcessedImage(data: Data(contentsOf: imageURL),
+                                  filename: imageURL.lastPathComponent,
+                                  mimeType: imageInfo.mimetype,
+                                  isAnimated: imageInfo.isAnimated,
+                                  thumbnailMimeType: imageInfo.thumbnailInfo?.mimetype)
+    }
+    
+    /// Adds an EXIF chunk with a position to the animated test WebP, which ImageIO can't write itself.
+    private func makeAnimatedWebPWithLocation() throws -> Data {
+        let exif = try #require(Data(base64Encoded: """
+        SUkqAAgAAAABACWIBAABAAAAGgAAAAAAAAAEAAEAAgACAAAATgAAAAIABQADAAAAUAAAAAMAAgACAAAAVwAAAAQABQADAAAAaAAAAAAAAAAz\
+        AAAAAQAAAB4AAAABAAAAAAAAAAEAAAAAAAAAAQAAAAYAAAABAAAAAAAAAAEAAAA=
+        """))
+        var bytes = [UInt8](GifSenderTests.webp)
+        bytes[20] |= 0b1000 // The flag for EXIF in the VP8X chunk.
+        bytes += Array("EXIF".utf8)
+        bytes += [UInt8(exif.count), 0, 0, 0]
+        bytes += [UInt8](exif)
+        let size = bytes.count - 8
+        bytes.replaceSubrange(4..<8, with: [UInt8(size & 0xFF), UInt8(size >> 8), 0, 0])
+        
+        let webP = Data(bytes)
+        let metadata = try metadata(from: webP)
+        try #require(metadata.value(forKeyPath: "\(kCGImagePropertyGPSDictionary)") != nil)
+        return webP
     }
     
     private func gainMapMetadata(from imageSource: CGImageSource) throws -> CGImageMetadata {
