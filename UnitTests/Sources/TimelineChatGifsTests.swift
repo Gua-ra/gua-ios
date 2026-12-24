@@ -91,8 +91,84 @@ final class TimelineChatGifsTests {
         #expect(chatGifs.entries.map(\.eventID) == ["$gif"])
     }
     
+    @Test
+    func aGifIsOnScreenUntilTheUserScrollsItOutOfView() throws {
+        let first = try makeImage("$first")
+        let second = try makeImage("$second")
+        makeViewModel(first, second)
+        show(second, first)
+        chatGifs.clear()
+        
+        // The panel leaves less of the chat, then a picture is opened over it.
+        show(second)
+        show()
+        show(second, first)
+        #expect(chatGifs.entries.isEmpty)
+        
+        viewModel.context.send(viewAction: .itemsOnScreen([], inViewAfterScrolling: [second.id.uniqueID]))
+        show(second, first)
+        #expect(chatGifs.entries.map(\.eventID) == ["$first"])
+    }
+    
+    /// Goes through the real timeline, which decides what is in view.
+    @Test
+    func theTimelineKeepsWhatIsBehindThePanelOnScreen() async throws {
+        try makeViewModel((0..<30).map { try makeImage("$\($0)") })
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        let controller = makeTimelineController()
+        let container = UIViewController()
+        container.addChild(controller)
+        container.view.addSubview(controller.view)
+        controller.didMove(toParent: container)
+        window.rootViewController = container
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        let tableView = try #require(controller.view.subviews.first as? UITableView)
+        func rest(atHeight height: CGFloat = 700, row: Int? = nil) {
+            controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+            controller.view.layoutIfNeeded()
+            if let row {
+                tableView.scrollToRow(at: IndexPath(row: row, section: 1), at: .middle, animated: false)
+            }
+            tableView.layoutIfNeeded()
+            controller.scrollViewDidEndDecelerating(tableView)
+        }
+        
+        rest()
+        controller.timelineItemsDictionary = viewModel.state.timelineState.itemsDictionary
+        try await waitUntil { self.chatGifs.entries.count > 1 }
+        try await Task.sleep(for: .milliseconds(200))
+        rest()
+        #expect(chatGifs.entries.contains { $0.eventID == "$29" })
+        chatGifs.clear()
+        
+        // The panel opens and closes.
+        rest(atHeight: 150)
+        rest()
+        #expect(chatGifs.entries.isEmpty)
+        
+        rest(row: 29)
+        #expect(chatGifs.entries.contains { $0.eventID == "$0" })
+        #expect(!chatGifs.entries.contains { $0.eventID == "$29" })
+        rest(row: 0)
+        #expect(chatGifs.entries.contains { $0.eventID == "$29" })
+    }
+    
+    private func makeTimelineController() -> TimelineTableViewController {
+        TimelineTableViewController(coordinator: .init(viewModelContext: viewModel.context),
+                                    isScrolledToBottom: .constant(true),
+                                    isReadMarkerVisible: .constant(false),
+                                    hasNewMessagesAtBottom: .constant(false),
+                                    floatingDate: .constant(nil),
+                                    scrollToBottomPublisher: .init(),
+                                    scrollToFirstItemForDatePublisher: .init(),
+                                    scrollToReadMarkerPublisher: .init())
+    }
+    
     private func show(_ items: ImageRoomTimelineItem...) {
-        viewModel.context.send(viewAction: .itemsOnScreen(items.map(\.id.uniqueID)))
+        viewModel.context.send(viewAction: .itemsOnScreen(items.map(\.id.uniqueID), inViewAfterScrolling: nil))
     }
     
     private func makeImage(_ eventID: String, mimeType: String = "image/webp", isAnimated: Bool = true, isOutgoing: Bool = false) throws -> ImageRoomTimelineItem {
@@ -109,6 +185,10 @@ final class TimelineChatGifsTests {
     }
     
     private func makeViewModel(_ items: ImageRoomTimelineItem..., appState: UIApplication.State = .active, timelineKind: TimelineKind = .live, isPublic: Bool = false) {
+        makeViewModel(items, appState: appState, timelineKind: timelineKind, isPublic: isPublic)
+    }
+    
+    private func makeViewModel(_ items: [ImageRoomTimelineItem], appState: UIApplication.State = .active, timelineKind: TimelineKind = .live, isPublic: Bool = false) {
         clientProxy = ClientProxyMock(.init())
         clientProxy.timelineMediaVisibilityPublisher = mediaVisibility.asCurrentValuePublisher()
         let appSettings = AppSettings.volatile()

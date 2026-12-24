@@ -25,10 +25,15 @@ final class ChatGifs {
         var hiddenRoomIDs: Set<String> = []
     }
     
+    private final class Screen {
+        var entries: [ChatGifEntry] = []
+    }
+    
     private let file: SessionFile
     private let clientProxy: ClientProxyProtocol
     private let gifProviders: GifProvidersProtocol
-    private var onScreen: [ChatGifEntry] = []
+    /// What is on the screen of each open timeline. Leaving a chat ends its timeline, which takes its entry out.
+    private let screens = NSMapTable<AnyObject, Screen>(keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory)
     
     private var contents: Contents {
         didSet {
@@ -67,22 +72,34 @@ final class ChatGifs {
         contents = file.read().flatMap { try? JSONDecoder().decode(Contents.self, from: $0) } ?? Contents()
     }
     
-    /// Takes all the GIFs that are on the screen of an open chat now, the newest first, and remembers the ones that were not
-    /// there before: clearing the list holds while the same GIFs stay on screen and the timeline updates.
-    func didShow(_ entries: [ChatGifEntry]) {
+    /// Remembers the GIFs that came on the screen of an open chat, the newest first. One that is there already does not count
+    /// again, so clearing the list holds for it. It stays there when something covers it, as only `didScroll` takes it away.
+    func didShow(_ entries: [ChatGifEntry], in timeline: AnyObject) {
         guard isAvailable else {
-            onScreen = []
+            screens.removeObject(forKey: timeline)
             return
         }
-        let entries = entries.filter { !contents.hiddenRoomIDs.contains($0.roomID) }
-        let newEntries = entries.filter { entry in !onScreen.contains { $0.id == entry.id } }
-        onScreen = entries
+        let screen = screens.object(forKey: timeline) ?? Screen()
+        let newEntries = entries.filter { entry in
+            !contents.hiddenRoomIDs.contains(entry.roomID) && !screen.entries.contains { $0.id == entry.id }
+        }
+        screen.entries += newEntries
+        screens.setObject(screen, forKey: timeline)
         let newIDs = Set(newEntries.map(\.id))
         contents.entries = Array((newEntries + contents.entries.filter { !newIDs.contains($0.id) }).prefix(Self.maxEntries))
     }
     
+    /// The user scrolled, and only these are still in view.
+    func didScroll(to entries: [ChatGifEntry], in timeline: AnyObject) {
+        let ids = Set(entries.map(\.id))
+        screens.object(forKey: timeline)?.entries.removeAll { !ids.contains($0.id) }
+    }
+    
     func hideRoom(id: String) {
-        onScreen.removeAll { $0.roomID == id }
+        // They count as new once the chat is shown again.
+        for case let screen as Screen in screens.objectEnumerator()?.allObjects ?? [] {
+            screen.entries.removeAll { $0.roomID == id }
+        }
         contents = Contents(entries: contents.entries.filter { $0.roomID != id }, hiddenRoomIDs: contents.hiddenRoomIDs.union([id]))
     }
     

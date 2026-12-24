@@ -51,8 +51,9 @@ enum TimelineAudioPlayerAction {
 enum TimelineViewAction {
     case itemAppeared(itemID: TimelineItemIdentifier)
     case itemDisappeared(itemID: TimelineItemIdentifier)
-    /// GUA FORK: the items the user can see, whenever the timeline comes to rest.
-    case itemsOnScreen([TimelineItemIdentifier.UniqueID])
+    /// GUA FORK: the items the user can see, whenever the timeline comes to rest. After scrolling it also has all the items that
+    /// were not scrolled out of view: the ones that only show an edge, and the ones behind the panel or the keyboard.
+    case itemsOnScreen([TimelineItemIdentifier.UniqueID], inViewAfterScrolling: [TimelineItemIdentifier.UniqueID]?)
     
     case mediaTapped(itemID: TimelineItemIdentifier)
     case galleryItemTapped(GalleryItemID)

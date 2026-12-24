@@ -17,6 +17,8 @@ final class ChatGifsTests {
     private let gifProvidersMock = GifProvidersMock()
     private var readings: [String: ChatGifReading] = [:]
     private var chatGifs: ChatGifs!
+    /// Stands for the open timeline of a chat.
+    private var chat = NSObject()
     
     init() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "ChatGifsTests-\(UUID().uuidString)")
@@ -35,11 +37,11 @@ final class ChatGifsTests {
     
     @Test
     func theNewestComesFirstAndSurvivesARelaunch() async {
-        chatGifs.didShow([entry("b"), entry("a")])
-        chatGifs.didShow([])
-        chatGifs.didShow([entry("c")])
-        chatGifs.didShow([])
-        chatGifs.didShow([entry("a")])
+        chatGifs.didShow([entry("b"), entry("a")], in: chat)
+        chatGifs.didScroll(to: [], in: chat)
+        chatGifs.didShow([entry("c")], in: chat)
+        chatGifs.didScroll(to: [], in: chat)
+        chatGifs.didShow([entry("a")], in: chat)
         #expect(chatGifs.entries.map(\.eventID) == ["a", "c", "b"])
         
         SessionFile(url: directories.dataDirectory).waitForWrites()
@@ -52,7 +54,7 @@ final class ChatGifsTests {
     @Test
     func onlyThreeHundredAreKept() {
         for index in 0..<(ChatGifs.maxEntries + 5) {
-            chatGifs.didShow([entry("\(index)")])
+            chatGifs.didShow([entry("\(index)")], in: chat)
         }
         
         #expect(chatGifs.entries.count == 300)
@@ -62,7 +64,7 @@ final class ChatGifsTests {
     
     @Test
     func onlyWhereItWasSeenIsStored() throws {
-        chatGifs.didShow([entry("a", width: 200, height: 100)])
+        chatGifs.didShow([entry("a", width: 200, height: 100)], in: chat)
         chatGifs.hideRoom(id: "!other:gua.test")
         SessionFile(url: directories.dataDirectory).waitForWrites()
         
@@ -78,7 +80,7 @@ final class ChatGifsTests {
     
     @Test
     func aMessageThatIsGoneIsForgotten() async {
-        chatGifs.didShow([entry("deleted"), entry("a")])
+        chatGifs.didShow([entry("deleted"), entry("a")], in: chat)
         readings["deleted"] = .gone
         
         #expect(await page().gifs.map(\.entry.eventID) == ["a"])
@@ -87,7 +89,7 @@ final class ChatGifsTests {
     
     @Test
     func aFailureForgetsNothing() async {
-        chatGifs.didShow([entry("a"), entry("b")])
+        chatGifs.didShow([entry("a"), entry("b")], in: chat)
         readings = ["a": .unavailable, "b": .unavailable]
         
         let page = await page()
@@ -102,7 +104,7 @@ final class ChatGifsTests {
     
     @Test
     func hiddenMediaIsLeftOutAndComesBack() async {
-        chatGifs.didShow([entry("a"), entry("b")])
+        chatGifs.didShow([entry("a"), entry("b")], in: chat)
         readings["a"] = .hidden
         #expect(await page().gifs.map(\.entry.eventID) == ["b"])
         
@@ -112,10 +114,10 @@ final class ChatGifsTests {
     
     @Test
     func aHiddenChatIsForgottenUntilItIsShownAgain() {
-        chatGifs.didShow([entry("a", roomID: "!work:gua.test"), entry("b")])
+        chatGifs.didShow([entry("a", roomID: "!work:gua.test"), entry("b")], in: chat)
         
         chatGifs.hideRoom(id: "!work:gua.test")
-        chatGifs.didShow([entry("c", roomID: "!work:gua.test"), entry("b")])
+        chatGifs.didShow([entry("c", roomID: "!work:gua.test"), entry("b")], in: chat)
         #expect(chatGifs.entries.map(\.eventID) == ["b"])
         #expect(chatGifs.hiddenRoomsCount == 1)
         
@@ -125,13 +127,13 @@ final class ChatGifsTests {
         chatGifs.showHiddenRooms()
         #expect(chatGifs.hiddenRoomsCount == 0)
         #expect(chatGifs.entries.isEmpty)
-        chatGifs.didShow([entry("c", roomID: "!work:gua.test"), entry("b")])
+        chatGifs.didShow([entry("c", roomID: "!work:gua.test"), entry("b")], in: chat)
         #expect(chatGifs.entries.map(\.eventID) == ["c"])
     }
     
     @Test
     func aChatHiddenWhileItsMessagesAreReadIsLeftOut() async {
-        chatGifs.didShow([entry("a", roomID: "!work:gua.test"), entry("b")])
+        chatGifs.didShow([entry("a", roomID: "!work:gua.test"), entry("b")], in: chat)
         clientProxy.readChatGifClosure = { [weak self] entry in
             self?.chatGifs.hideRoom(id: "!work:gua.test")
             return self?.reading(of: entry) ?? .unavailable
@@ -142,21 +144,61 @@ final class ChatGifsTests {
     
     @Test
     func clearingHoldsWhileTheSameGifsStayOnScreen() {
-        chatGifs.didShow([entry("a"), entry("b")])
+        chatGifs.didShow([entry("a"), entry("b")], in: chat)
         chatGifs.clear()
         #expect(chatGifs.entries.isEmpty)
         
-        chatGifs.didShow([entry("c"), entry("a"), entry("b")])
+        chatGifs.didShow([entry("c"), entry("a"), entry("b")], in: chat)
         #expect(chatGifs.entries.map(\.eventID) == ["c"])
         
-        chatGifs.didShow([entry("c")])
-        chatGifs.didShow([entry("c"), entry("a")])
+        // Something covers the older ones for a while.
+        chatGifs.didShow([entry("c")], in: chat)
+        chatGifs.didShow([], in: chat)
+        chatGifs.didShow([entry("c"), entry("a"), entry("b")], in: chat)
+        #expect(chatGifs.entries.map(\.eventID) == ["c"])
+        
+        chatGifs.didScroll(to: [entry("c"), entry("b")], in: chat)
+        chatGifs.didShow([entry("c"), entry("a"), entry("b")], in: chat)
         #expect(chatGifs.entries.map(\.eventID) == ["a", "c"])
     }
     
     @Test
+    func eachOpenTimelineHasItsOwnScreen() {
+        let thread = NSObject()
+        chatGifs.didShow([entry("a")], in: chat)
+        chatGifs.didShow([entry("b")], in: thread)
+        chatGifs.clear()
+        
+        chatGifs.didScroll(to: [], in: thread)
+        chatGifs.didShow([entry("a")], in: chat)
+        #expect(chatGifs.entries.isEmpty)
+        chatGifs.didShow([entry("b")], in: thread)
+        #expect(chatGifs.entries.map(\.eventID) == ["b"])
+        
+        // The chat is left and opened again.
+        chat = NSObject()
+        chatGifs.didShow([entry("a")], in: chat)
+        #expect(chatGifs.entries.map(\.eventID) == ["a", "b"])
+    }
+    
+    @Test
+    func whatIsOnScreenCountsAgainOnceItsHiddenChatIsShown() {
+        let otherChat = NSObject()
+        chatGifs.didShow([entry("a")], in: chat)
+        chatGifs.didShow([entry("b", roomID: "!work:gua.test")], in: otherChat)
+        chatGifs.clear()
+        
+        chatGifs.hideRoom(id: "!family:gua.test")
+        chatGifs.showHiddenRooms()
+        chatGifs.didShow([entry("a")], in: chat)
+        chatGifs.didShow([entry("b", roomID: "!work:gua.test")], in: otherChat)
+        
+        #expect(chatGifs.entries.map(\.eventID) == ["a"])
+    }
+    
+    @Test
     func theSamePictureIsShownOnce() async {
-        chatGifs.didShow([entry("new"), entry("forwarded"), entry("uploaded"), entry("other")])
+        chatGifs.didShow([entry("new"), entry("forwarded"), entry("uploaded"), entry("other")], in: chat)
         readings = ["new": .gif(gif("new", address: "one")),
                     "forwarded": .gif(gif("forwarded", address: "one", fileSize: nil)),
                     "uploaded": .gif(gif("uploaded", address: "two")),
@@ -169,7 +211,7 @@ final class ChatGifsTests {
     @Test
     func aPageGoesOnUntilItIsFull() async {
         for index in (0..<100).reversed() {
-            chatGifs.didShow([entry("\(index)")])
+            chatGifs.didShow([entry("\(index)")], in: chat)
             if index < 40 {
                 readings["\(index)"] = .gone
             }
@@ -188,22 +230,22 @@ final class ChatGifsTests {
     @Test
     func nothingIsRememberedWithoutAProvider() {
         gifProviders.send([])
-        chatGifs.didShow([entry("a")])
+        chatGifs.didShow([entry("a")], in: chat)
         #expect(chatGifs.entries.isEmpty)
         
         gifProviders.send([GifProviderMock()])
-        chatGifs.didShow([entry("a")])
+        chatGifs.didShow([entry("a")], in: chat)
         #expect(chatGifs.entries.count == 1)
     }
     
     @Test
     func signingOutTakesTheListAway() throws {
-        chatGifs.didShow([entry("a")])
+        chatGifs.didShow([entry("a")], in: chat)
         chatGifs.hideRoom(id: "!work:gua.test")
         SessionFile(url: directories.dataDirectory).waitForWrites()
         
         try directories.delete()
-        chatGifs.didShow([entry("b")])
+        chatGifs.didShow([entry("b")], in: chat)
         SessionFile(url: directories.dataDirectory).waitForWrites()
         
         #expect(!FileManager.default.fileExists(atPath: directories.dataDirectory.path(percentEncoded: false)))

@@ -625,7 +625,7 @@ final class ExpressionPanelViewModelTests {
     func theUsersChatsAreShownWithoutAskingAProvider() async throws {
         clientProxy.readChatGifClosure = { [weak self] in self?.chatGif($0).map(ChatGifReading.gif) ?? .gone }
         makeViewModel()
-        stickersAndGifs.chatGifs.didShow([chatGifEntry("$b"), chatGifEntry("$a")])
+        stickersAndGifs.chatGifs.didShow([chatGifEntry("$b"), chatGifEntry("$a")], in: NSObject())
         #expect(!clientProxy.readChatGifCalled)
         
         viewModel.context.send(viewAction: .selectGifSource(.chats))
@@ -736,7 +736,7 @@ final class ExpressionPanelViewModelTests {
         
         viewModel.context.send(viewAction: .showHiddenChatsGifs)
         #expect(viewModel.state.hiddenChatsCount == 0)
-        stickersAndGifs.chatGifs.didShow([chatGifEntry("$a")])
+        stickersAndGifs.chatGifs.didShow([chatGifEntry("$a")], in: NSObject())
         #expect(stickersAndGifs.chatGifs.entries.count == 1)
     }
     
@@ -944,7 +944,7 @@ final class ExpressionPanelViewModelTests {
     
     private func showChatGifs(_ eventIDs: String...) async throws {
         makeViewModel()
-        stickersAndGifs.chatGifs.didShow(eventIDs.map(chatGifEntry))
+        stickersAndGifs.chatGifs.didShow(eventIDs.map(chatGifEntry), in: NSObject())
         viewModel.context.send(viewAction: .selectGifSource(.chats))
         viewModel.context.send(viewAction: .selectTab(.gifs))
         viewModel.context.send(viewAction: .setPresentation(.compact))
