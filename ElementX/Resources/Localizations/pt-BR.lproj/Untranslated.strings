@@ -243,6 +243,7 @@
 "gua_gifs_trending" = "Em alta";
 "gua_gifs_search_placeholder" = "Buscar GIFs";
 "gua_gifs_no_results" = "Nenhum GIF para “%1$@”";
+"gua_gifs_none_found" = "Nenhum GIF encontrado";
 "gua_gifs_source_a11y" = "Fonte dos GIFs";
 "gua_gifs_chats" = "Das suas conversas";
 "gua_gifs_chats_empty" = "Os GIFs que você vir nas suas conversas vão aparecer aqui. A lista fica só neste dispositivo.";

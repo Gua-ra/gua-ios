@@ -25,6 +25,7 @@ struct GifPanelTab: View {
             case .failed:
                 VStack(spacing: 16) {
                     message(UntranslatedL10n.guaGifsLoadError)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button(L10n.actionTryAgain) {
                         context.send(viewAction: .retryGifs)
                     }
@@ -59,6 +60,8 @@ struct GifPanelTab: View {
     private func results(from provider: GifProvider) -> some View {
         if context.viewState.gifItems.isEmpty, case .search(let query) = context.viewState.gifSource {
             message(UntranslatedL10n.guaGifsNoResults(query))
+        } else if context.viewState.gifItems.isEmpty, !context.viewState.gifHasNextPage {
+            message(UntranslatedL10n.guaGifsNoneFound)
         } else {
             ScrollView {
                 GifMasonry(items: context.viewState.gifItems,

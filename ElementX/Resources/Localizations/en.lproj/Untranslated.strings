@@ -292,6 +292,7 @@
 "gua_gifs_trending" = "Trending";
 "gua_gifs_search_placeholder" = "Search GIFs";
 "gua_gifs_no_results" = "No GIFs for “%1$@”";
+"gua_gifs_none_found" = "No GIFs found";
 "gua_gifs_source_a11y" = "GIF source";
 "gua_gifs_chats" = "From your chats";
 "gua_gifs_chats_empty" = "GIFs you see in your chats will show up here. The list stays on this device.";

@@ -418,6 +418,8 @@ internal nonisolated enum UntranslatedL10n {
   internal static func guaGifsNoResults(_ p1: Any) -> String {
     return UntranslatedL10n.tr("Untranslated", "gua_gifs_no_results", String(describing: p1))
   }
+  /// No GIFs found
+  internal static var guaGifsNoneFound: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_none_found") }
   /// Search GIFs
   internal static var guaGifsSearchPlaceholder: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_search_placeholder") }
   /// GIF source
