@@ -51,6 +51,8 @@ enum TimelineAudioPlayerAction {
 enum TimelineViewAction {
     case itemAppeared(itemID: TimelineItemIdentifier)
     case itemDisappeared(itemID: TimelineItemIdentifier)
+    /// GUA FORK: the items the user can see, whenever the timeline comes to rest.
+    case itemsOnScreen([TimelineItemIdentifier.UniqueID])
     
     case mediaTapped(itemID: TimelineItemIdentifier)
     case galleryItemTapped(GalleryItemID)

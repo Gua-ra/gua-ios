@@ -273,6 +273,16 @@ class TimelineTableViewController: UIViewController {
         paginatePublisher.send()
     }
     
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        sendItemsOnScreen()
+    }
+    
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        coordinator.send(viewAction: .itemsOnScreen([]))
+    }
+    
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         
@@ -397,6 +407,7 @@ class TimelineTableViewController: UIViewController {
         // Re-evaluate after the snapshot has been applied so the new layout is reflected.
         DispatchQueue.main.async { [weak self] in
             self?.updateReadMarkerVisibility()
+            self?.sendItemsOnScreen()
             
             // Make sure we paginate with the final timeline geometry
             self?.paginatePublisher.send(())
@@ -493,7 +504,21 @@ class TimelineTableViewController: UIViewController {
         }
     }
     
+    /// GUA FORK: the GIFs among these are remembered, so a row that only shows its edge does not count.
+    private func sendItemsOnScreen() {
+        // The window is hidden behind the app lock.
+        guard let window = tableView.window, !window.isHidden, let visibleIndexPaths = tableView.indexPathsForVisibleRows else { return }
+        
+        let visibleBounds = tableView.bounds.inset(by: tableView.adjustedContentInset)
+        let itemIDs = visibleIndexPaths
+            .filter { visibleBounds.contains(CGPoint(x: visibleBounds.midX, y: tableView.rectForRow(at: $0).midY)) }
+            .compactMap { dataSource?.itemIdentifier(for: $0) }
+        coordinator.send(viewAction: .itemsOnScreen(itemIDs))
+    }
+    
     private func sendLastVisibleItemReadReceipt() {
+        sendItemsOnScreen()
+        
         // Find the last visible timeline item and send a read receipt for it
         guard let visibleIndexPaths = tableView.indexPathsForVisibleRows else {
             return

@@ -162,6 +162,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             Task { await timelineController.processItemAppearance(id) }
         case .itemDisappeared(let id):
             Task { await timelineController.processItemDisappearance(id) }
+        case .itemsOnScreen(let ids): rememberGifs(among: ids)
         case .mediaTapped(let id):
             guard !presentStickerSheet(for: id) else { return }
             Task { await handleMediaTapped(with: id) }
@@ -1426,6 +1427,13 @@ extension TimelineViewModel {
                                                                              mediaProvider: userSession.mediaProvider,
                                                                              userIndicatorController: userIndicatorController)
         return true
+    }
+    
+    private func rememberGifs(among ids: [TimelineItemIdentifier.UniqueID]) {
+        guard appMediator.appState == .active else { return }
+        // Where media is hidden this also leaves out a GIF the user revealed by hand.
+        let items = state.hideTimelineMedia ? [] : ids.compactMap { state.timelineState.itemsDictionary[$0]?.type }
+        userSession.stickersAndGifs.chatGifs.didShow(items.compactMap { ChatGifEntry(item: $0, roomID: roomProxy.id) })
     }
     
     private func setupStickerSubscription() {
