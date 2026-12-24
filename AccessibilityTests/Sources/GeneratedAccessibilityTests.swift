@@ -99,8 +99,16 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "ChatBubblePicker_Previews")
     }
 
+    func testChatPhotoCreditLine() async throws {
+        try await performAccessibilityAudit(named: "ChatPhotoCreditLine_Previews")
+    }
+
     func testChatPhotoCreditsScreen() async throws {
         try await performAccessibilityAudit(named: "ChatPhotoCreditsScreen_Previews")
+    }
+
+    func testChatPhotoLicenceNoticeScreen() async throws {
+        try await performAccessibilityAudit(named: "ChatPhotoLicenceNoticeScreen_Previews")
     }
 
     func testChatPhotoShareConfirmationView() async throws {

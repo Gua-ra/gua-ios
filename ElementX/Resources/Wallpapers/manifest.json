@@ -617,7 +617,7 @@
         "dark": "blue"
       },
       "credit": {
-        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "author": "Wilfredo Rodríguez (Wilfredor)",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Rock_walls_and_entrance_of_Gruta_Azul%2C_Arraial_do_Cabo%2C_Brazil.jpg",
@@ -701,7 +701,7 @@
         "dark": "purple"
       },
       "credit": {
-        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "author": "Wilfredo Rodríguez (Wilfredor)",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Chrysocyon_brachyurus_in_S%C3%A3o_Paulo_Zoo.jpg",
@@ -760,7 +760,8 @@
         "author": "Gabriel Bonfa",
         "text": "Foto: Gabriel Bonfa",
         "licence": "All rights reserved",
-        "licence_url": "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt",
+        "licence_url": null,
+        "licence_notice": "LicenseRef-Gabriel-Bonfa-Photo",
         "source_url": null,
         "modified": "cropped and resized"
       },
@@ -899,7 +900,7 @@
         "dark": "blue"
       },
       "credit": {
-        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "author": "Wilfredo Rodríguez (Wilfredor)",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg",
@@ -927,7 +928,7 @@
         "dark": "teal"
       },
       "credit": {
-        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "author": "Wilfredo Rodríguez (Wilfredor)",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg",
@@ -955,7 +956,7 @@
         "dark": "graphite"
       },
       "credit": {
-        "author": "Wilfredo Rodriguez (Wilfredor)",
+        "author": "Wilfredo Rodríguez (Wilfredor)",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg",

@@ -52,6 +52,8 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundPositionHint: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_position_hint") }
   /// Background preview
   internal static var guaChatBackgroundPreviewA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_a11y") }
+  /// Follows your Appearance setting. Light and Dark here only change this preview.
+  internal static var guaChatBackgroundPreviewAppearanceNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_appearance_note") }
   /// Dark
   internal static var guaChatBackgroundPreviewDark: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_dark") }
   /// Light
@@ -222,6 +224,10 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatThemePhotoCredits: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_credits") }
   /// All rights reserved
   internal static var guaChatThemePhotoLicenceAllRightsReserved: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_licence_all_rights_reserved") }
+  /// Gabriel Bonfa has licensed this photo to Gua for use in Gua’s official iOS, Android and web apps only. It is not covered by any open-source licence, including those of the Gua apps. It may not be used or redistributed without authorisation.
+  internal static var guaChatThemePhotoLicenceNoticeBonfa: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_licence_notice_bonfa") }
+  /// Photo licence
+  internal static var guaChatThemePhotoLicenceNoticeTitle: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_licence_notice_title") }
   /// About photo privacy
   internal static var guaChatThemePhotoShareAbout: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_photo_share_about") }
   /// Server administrators can see it.

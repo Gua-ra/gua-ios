@@ -83,13 +83,17 @@ struct ChatThemePreviewControls<Extra: View>: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker(UntranslatedL10n.guaChatBackgroundPreviewA11y, selection: Binding { previewColorScheme } set: { onPreviewColorScheme($0) }) {
-                Text(UntranslatedL10n.guaChatBackgroundPreviewLight).tag(ColorScheme.light)
-                Text(UntranslatedL10n.guaChatBackgroundPreviewDark).tag(ColorScheme.dark)
+            // At the largest text sizes they can outgrow a small phone. Then they scroll in two thirds of the free height, so part of the preview stays visible.
+            ViewThatFits(in: .vertical) {
+                options
+                
+                OfferedHeightShare(share: 2 / 3) {
+                    ScrollView {
+                        options
+                    }
+                    .scrollIndicatorsFlash(onAppear: true)
+                }
             }
-            .pickerStyle(.segmented)
-            
-            extra
             
             Button(saveTitle, action: onSave)
                 .buttonStyle(.compound(.primary))
@@ -97,6 +101,37 @@ struct ChatThemePreviewControls<Extra: View>: View {
         }
         .padding(16)
         .background(Color.compound.bgCanvasDefault.ignoresSafeArea())
+    }
+    
+    private var options: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Picker(UntranslatedL10n.guaChatBackgroundPreviewA11y, selection: Binding { previewColorScheme } set: { onPreviewColorScheme($0) }) {
+                    Text(UntranslatedL10n.guaChatBackgroundPreviewLight).tag(ColorScheme.light)
+                    Text(UntranslatedL10n.guaChatBackgroundPreviewDark).tag(ColorScheme.dark)
+                }
+                .pickerStyle(.segmented)
+                
+                // Not a hint: on a segmented Picker the hint stays on the UISegmentedControl, which is not an accessibility element.
+                Text(UntranslatedL10n.guaChatBackgroundPreviewAppearanceNote)
+                    .font(.compound.bodySM)
+                    .chatThemeSecondaryText()
+            }
+            
+            extra
+        }
+    }
+}
+
+private struct OfferedHeightShare: Layout {
+    let share: CGFloat
+    
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: proposal.height.map { $0 * share })) ?? .zero
+    }
+    
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

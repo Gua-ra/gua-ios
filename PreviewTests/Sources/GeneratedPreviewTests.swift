@@ -173,8 +173,22 @@ extension PreviewTests {
     }
 
     @Test
+    func chatPhotoCreditLine() async throws {
+        for (index, preview) in ChatPhotoCreditLine_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func chatPhotoCreditsScreen() async throws {
         for (index, preview) in ChatPhotoCreditsScreen_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
+    func chatPhotoLicenceNoticeScreen() async throws {
+        for (index, preview) in ChatPhotoLicenceNoticeScreen_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)
         }
     }

@@ -298,6 +298,55 @@ final class ChatThemeScreenViewModelTests {
         #expect(context.viewState.bindings.themePreview?.photoCredit(appColorScheme: .dark) == photo.credit)
     }
     
+    @Test(arguments: [ChatThemeScreenViewState.Mode.chat, .defaultTheme])
+    func savingAPreviewWritesTheSameContentWhetherItShowedLightOrDark(mode: ChatThemeScreenViewState.Mode) async throws {
+        let photo = ChatArtwork.photoLencoisLagoon
+        let theme = ChatTheme(wallpaper: .art(photo), bubbles: photo.bubbles)
+        var written = [String?]()
+        
+        for isDark in [false, true] {
+            let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+            setUpViewModel(mode: mode, sessionDirectory: sessionDirectory)
+            
+            context.send(viewAction: .selectTheme(theme))
+            context.send(viewAction: .setPreviewColorScheme(isDark ? .dark : .light))
+            let closed = deferFulfillment(context.observe(\.viewState.bindings.themePreview)) { $0 == nil }
+            context.send(viewAction: .savePreview)
+            try await closed.fulfill()
+            
+            written.append(mode == .chat ? roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content : clientProxy.setAccountDataTypeContentReceivedArguments?.content)
+        }
+        
+        #expect(written.first == #"{"art":"photo-lencois-lagoon","bubble":"teal","bubble_dark":"purple","fallback_preset":"sky","kind":"art","v":1}"#)
+        #expect(written.last == written.first)
+    }
+    
+    @Test
+    func sharingAPhotoWritesTheSameContentWhetherTheEditorShowedLightOrDark() async throws {
+        var written = [String?]()
+        
+        for isDark in [false, true] {
+            let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: sessionDirectory) }
+            setUpViewModel(sessionDirectory: sessionDirectory)
+            try await preparePhoto()
+            
+            context.send(viewAction: .setPhotoDim(0.6))
+            context.send(viewAction: .setPreviewColorScheme(isDark ? .dark : .light))
+            let closed = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 == nil }
+            context.send(viewAction: .setPhoto)
+            context.send(viewAction: .sharePhoto)
+            try await closed.fulfill()
+            
+            written.append(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content)
+        }
+        
+        let content = try #require(written.first ?? nil)
+        #expect(content.contains(#""kind":"photo""#) && content.contains(#""dim":60"#))
+        #expect(written.last == written.first)
+    }
+    
     @Test
     func aChatWithAnUnavailablePhotoKeepsItsThemeButShowsNoCreditOrName() {
         let smilingWolf = ChatTheme(wallpaper: .art(.photoManedWolfSmiling), bubbles: ChatArtwork.photoManedWolfSmiling.bubbles)
