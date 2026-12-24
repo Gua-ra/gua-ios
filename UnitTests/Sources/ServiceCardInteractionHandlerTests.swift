@@ -48,7 +48,7 @@ struct ServiceCardInteractionHandlerTests {
         handler.actions
             .sink { [received] in received.add($0) }
             .store(in: &received.cancellables)
-        handler.process(.appeared(message))
+        handler.process(.appeared(message, sentAt: .now))
     }
     
     // MARK: - Connecting

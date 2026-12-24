@@ -55,12 +55,16 @@ final class ServiceCards {
     
     private struct Refresh {
         let id: UUID
+        /// How many cards of the service had been seen when it started.
+        let seenCards: Int
         let task: Task<Void, Never>
     }
     
     private static let maxSnapshots = 24
     /// When a failed first read may be repeated without the person asking.
     private static let defaultRefreshAfter: TimeInterval = 60
+    /// A service's clock may run this far behind its homeserver's.
+    private static let serviceClockMargin: TimeInterval = 30
     
     let approvals: ServiceCardApprovalsProtocol
     private let userID: String
@@ -84,6 +88,10 @@ final class ServiceCards {
     /// Cards to read as soon as their payment request ends.
     @ObservationIgnored private var waitingRefreshes: Set<CardID> = []
     @ObservationIgnored private var pausedUntil: [String: Date] = [:]
+    /// When the cards of each service were sent, on the homeserver's clock, in the order they were first seen.
+    @ObservationIgnored private var seenCards: [String: [Date]] = [:]
+    /// How many of its service's `seenCards` there were when the read that gave each saved answer started.
+    @ObservationIgnored private var seenCardsAtRead: [CardID: Int] = [:]
     @ObservationIgnored private var roomsBeingChecked: Set<String> = []
     
     /// - Parameters:
@@ -145,13 +153,19 @@ final class ServiceCards {
                             payAction: payAction)
     }
     
-    func cardAppeared(_ message: ServiceCardMessage) {
-        guard let cardID = cardID(of: message) else { return }
-        visibleCards[cardID, default: 0] += 1
+    /// - Parameter sentAt: When the homeserver received the card's event.
+    func cardAppeared(_ message: ServiceCardMessage, sentAt: Date) {
+        let cardID = cardID(of: message)
+        if let cardID {
+            visibleCards[cardID, default: 0] += 1
+        }
         
         loadIfNeeded()
         removeUnusableConnections()
-        guard approvals.isApproved(message.source), let connection = validConnection(to: cardID.service) else { return }
+        guard approvals.isApproved(message.source), let connection = validConnection(to: message.source.service) else { return }
+        // Before the ref check: a confirmation has no ref, yet it reports a change.
+        sawCard(of: message.source.service, sentAt: sentAt)
+        guard let cardID else { return }
         if !connection.sources.contains(message.source) {
             update(cardID.service) { $0.sources.insert(message.source) }
         }
@@ -344,18 +358,22 @@ final class ServiceCards {
             let result = await api.card(ref: cardID.ref, service: cardID.service, token: token)
             self?.finishRefresh(of: cardID, id: id, token: token, result: result)
         }
-        refreshes[cardID] = Refresh(id: id, task: task)
+        refreshes[cardID] = Refresh(id: id, seenCards: seenCards[cardID.service, default: []].count, task: task)
     }
     
     /// A refresh that was replaced or whose connection ended changes nothing, however late its answer comes.
     private func finishRefresh(of cardID: CardID, id: UUID, token: ServiceSecret, result: Result<ServiceCardSnapshot, ServiceCardsError>) {
-        guard refreshes[cardID]?.id == id else { return }
+        guard let refresh = refreshes[cardID], refresh.id == id else { return }
         refreshes[cardID] = nil
         
         switch checked(result, service: cardID.service, token: token, cardID: cardID) {
         case .success(let snapshot):
             attempts[cardID] = Attempt(outcome: .received, date: now())
+            seenCardsAtRead[cardID] = refresh.seenCards
             keep(snapshot, for: cardID)
+            if missesNewerCard(cardID, snapshot: snapshot) {
+                self.refresh(cardID, onlyIfOld: false)
+            }
         case .failure(.notConnected), .failure(.notFound), .failure(.cancelled):
             break
         case .failure(.rateLimited), .failure(.rejected), .failure(.unavailable), .failure(.invalidAnswer):
@@ -422,12 +440,35 @@ final class ServiceCards {
         return remaining
     }
     
+    /// Reads the cards on screen again if this one may report a change that their answers miss.
+    private func sawCard(of service: String, sentAt: Date) {
+        guard !seenCards[service, default: []].contains(sentAt) else { return }
+        seenCards[service, default: []].append(sentAt)
+        for cardID in visibleCards.keys where cardID.service == service {
+            refresh(cardID, onlyIfOld: true)
+        }
+    }
+    
     private func isOld(_ cardID: CardID, connection: ServiceConnection) -> Bool {
         let saved = connection.snapshots[cardID.ref]
-        guard let lastRead = attempts[cardID]?.date ?? saved?.receivedAt else { return true }
-        // A date in the future means that the clock changed, so it proves nothing.
-        let age = now().timeIntervalSince(lastRead)
-        return age < 0 || age >= saved?.snapshot.refreshAfter ?? Self.defaultRefreshAfter
+        // Without an answer to go by, the last attempt decides when the next one may start.
+        if let attempt = attempts[cardID], saved == nil || attempt.outcome == .failed {
+            return !isWithin(Self.defaultRefreshAfter, since: attempt.date)
+        }
+        guard let saved else { return true }
+        return missesNewerCard(cardID, snapshot: saved.snapshot) || !isWithin(saved.snapshot.refreshAfter, since: saved.receivedAt)
+    }
+    
+    /// Whether a card seen since the answer was asked for may report a change. Server times only, as a phone's clock can be off.
+    private func missesNewerCard(_ cardID: CardID, snapshot: ServiceCardSnapshot) -> Bool {
+        seenCards[cardID.service, default: []]
+            .dropFirst(seenCardsAtRead[cardID] ?? 0)
+            .contains { sentAt in snapshot.asOf < sentAt.addingTimeInterval(Self.serviceClockMargin) }
+    }
+    
+    /// False for a date in the future, as after the clock was set back.
+    private func isWithin(_ interval: TimeInterval, since date: Date) -> Bool {
+        (0..<interval).contains(now().timeIntervalSince(date))
     }
     
     private func token(for message: ServiceCardMessage) -> ServiceSecret? {

@@ -55,11 +55,11 @@ struct ServiceCardStack<MessageBody: View>: View {
         .frame(maxWidth: Self.maxWidth)
         .serviceLocale(message.locale)
         .dynamicTypeSize(...DynamicTypeSize.serviceCardMaximum)
-        .onAppear { send(.appeared(message)) }
+        .onAppear { send(.appeared(message, sentAt: sentAt)) }
         .onDisappear { send(.disappeared(message)) }
         .onChange(of: message) { oldMessage, newMessage in
             send(.disappeared(oldMessage))
-            send(.appeared(newMessage))
+            send(.appeared(newMessage, sentAt: sentAt))
         }
     }
     

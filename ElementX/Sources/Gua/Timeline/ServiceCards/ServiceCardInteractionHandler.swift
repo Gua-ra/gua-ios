@@ -17,7 +17,7 @@ struct ServiceCardLinks: Hashable {
 }
 
 enum TimelineViewServiceCardAction {
-    case appeared(ServiceCardMessage)
+    case appeared(ServiceCardMessage, sentAt: Date)
     case disappeared(ServiceCardMessage)
     case refresh(ServiceCardMessage)
     case connect(ServiceCardMessage, ServiceCardLinks)
@@ -76,8 +76,8 @@ final class ServiceCardInteractionHandler {
     
     func process(_ action: TimelineViewServiceCardAction) {
         switch action {
-        case .appeared(let message):
-            serviceCards.cardAppeared(message)
+        case .appeared(let message, let sentAt):
+            serviceCards.cardAppeared(message, sentAt: sentAt)
         case .disappeared(let message):
             serviceCards.cardDisappeared(message)
         case .refresh(let message):

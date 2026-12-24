@@ -161,6 +161,112 @@ struct ServiceCardsTests {
     }
     
     @Test
+    func aNewerCardReadsTheCardOnScreenAgainOnce() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot())
+        cards.cardAppeared(message())
+        
+        for _ in 0..<2 {
+            cards.cardAppeared(message(ref: nil), sentAt: Self.afterTheAnswer)
+            await settle()
+        }
+        
+        #expect(api.cardRefServiceTokenCallsCount == 1)
+    }
+    
+    @Test
+    func aCardSentBeforeTheAnswerReadsNothing() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot())
+        cards.cardAppeared(message())
+        
+        cards.cardAppeared(message(ref: nil), sentAt: Self.snapshot().asOf.addingTimeInterval(-3600))
+        await settle()
+        
+        #expect(!api.cardRefServiceTokenCalled)
+    }
+    
+    @Test
+    func aServiceClockBehindTheHomeserverStillReads() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot())
+        cards.cardAppeared(message())
+        
+        cards.cardAppeared(message(ref: nil), sentAt: Self.snapshot().asOf.addingTimeInterval(-10))
+        
+        try await eventually { api.cardRefServiceTokenCallsCount == 1 }
+    }
+    
+    @Test
+    func answersOffScreenAreReadWhenTheirCardAppearsHoweverFresh() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot())
+        
+        cards.cardAppeared(message(ref: nil), sentAt: Self.afterTheAnswer)
+        await settle()
+        #expect(!api.cardRefServiceTokenCalled)
+        
+        cards.cardAppeared(message())
+        try await eventually { api.cardRefServiceTokenCallsCount == 1 }
+    }
+    
+    @Test
+    func aNewerCardIsNotForgottenWhenItsReadFails() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot(refreshAfter: 86400))
+        cards.cardAppeared(message())
+        api.cardRefServiceTokenClosure = { _, _, _ in .failure(.unavailable) }
+        cards.cardAppeared(message(ref: nil), sentAt: Self.afterTheAnswer)
+        try await eventually { api.cardRefServiceTokenCallsCount == 1 }
+        await settle()
+        cards.cardAppeared(message())
+        await settle()
+        #expect(api.cardRefServiceTokenCallsCount == 1, "A failed read is not repeated at once.")
+        
+        clock.advance(by: 60)
+        cards.cardAppeared(message())
+        try await eventually { api.cardRefServiceTokenCallsCount == 2 }
+    }
+    
+    @Test
+    func anAnswerAskedForBeforeANewerCardAndReceivedAfterItIsReadAgain() async throws {
+        let pending = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
+        api.cardRefServiceTokenClosure = { _, _, _ in await pending.wait() }
+        let cards = try makeCards(connected: true)
+        cards.cardAppeared(message())
+        try await eventually { pending.count == 1 }
+        
+        cards.cardAppeared(message(ref: nil), sentAt: Self.afterTheAnswer)
+        await settle()
+        #expect(api.cardRefServiceTokenCallsCount == 1)
+        pending.answerAll(.success(Self.snapshot()))
+        
+        try await eventually { api.cardRefServiceTokenCallsCount == 2 }
+        pending.answerAll(.success(Self.snapshot()))
+        await settle()
+        #expect(api.cardRefServiceTokenCallsCount == 2, "The second read started after the newer card.")
+    }
+    
+    @Test
+    func aCardDatedFarAheadDoesNotHideTheOnesAfterIt() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot())
+        cards.cardAppeared(message())
+        
+        cards.cardAppeared(message(ref: nil), sentAt: .distantFuture)
+        try await eventually { api.cardRefServiceTokenCallsCount == 1 }
+        await settle()
+        cards.cardAppeared(message(ref: nil), sentAt: Self.afterTheAnswer)
+        
+        try await eventually { api.cardRefServiceTokenCallsCount == 2 }
+    }
+    
+    @Test
+    func aNewerCardThatIsNotApprovedReadsNothing() async throws {
+        let cards = try makeCards(connected: true, saved: Self.snapshot())
+        cards.cardAppeared(message())
+        
+        cards.cardAppeared(message(ref: nil, roomID: "!other:example.org"), sentAt: Self.afterTheAnswer)
+        await settle()
+        
+        #expect(!api.cardRefServiceTokenCalled)
+    }
+    
+    @Test
     func oneRequestPerRefAtATime() async throws {
         let pending = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
         api.cardRefServiceTokenClosure = { _, _, _ in await pending.wait() }
@@ -761,6 +867,8 @@ struct ServiceCardsTests {
         ServiceCardSnapshot(content: content(title: "Live"), pay: pay, asOf: Date(timeIntervalSince1970: 1_700_000_000), refreshAfter: refreshAfter)
     }
     
+    private nonisolated static let afterTheAnswer = snapshot().asOf.addingTimeInterval(60)
+    
     private nonisolated static func payment() throws -> ServicePayment {
         try ServicePayment(ServiceCardObject(ServicePaymentFixtures.payment, field: "answer"))
     }
@@ -800,5 +908,12 @@ private extension Result {
         } else {
             nil
         }
+    }
+}
+
+private extension ServiceCards {
+    /// A card sent before every answer, which therefore reports nothing new.
+    func cardAppeared(_ message: ServiceCardMessage) {
+        cardAppeared(message, sentAt: .distantPast)
     }
 }
