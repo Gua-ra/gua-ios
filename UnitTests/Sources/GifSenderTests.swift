@@ -14,9 +14,9 @@ import UniformTypeIdentifiers
 @MainActor
 final class GifSenderTests {
     /// A 1×1 lossless WebP.
-    private static let stillWebP = Data(base64Encoded: "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
+    static let stillWebP = Data(base64Encoded: "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
     /// The same picture as two frames of 100 ms.
-    private static let webp = Data(base64Encoded: "UklGRoAAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAAAAAAAAABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcAQU5NRiYAAAAAAAAAAAAAAAAAAABkAAAAVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
+    static let webp = Data(base64Encoded: "UklGRoAAAABXRUJQVlA4WAoAAAASAAAAAAAAAAAAQU5JTQYAAAAAAAAAAABBTk1GJgAAAAAAAAAAAAAAAAAAAGQAAABWUDhMDQAAAC8AAAAQBxAREYiI/gcAQU5NRiYAAAAAAAAAAAAAAAAAAABkAAAAVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
     
     private let item = GifItem(id: "hello-42",
                                title: "Hello",
