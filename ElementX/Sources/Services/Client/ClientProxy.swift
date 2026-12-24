@@ -426,6 +426,10 @@ class ClientProxy: ClientProxyProtocol {
         return newGuard
     }
 
+    var runningIdentityReset: Task<Result<Void, Error>, Never>? {
+        identityResetGuard?.inFlightReset
+    }
+
     private func startSyncAwaitingRunning() async {
         guard Self.maySyncStart(identityResetHeld: identityResetGuard != nil,
                                 hasEncounteredAuthError: hasEncounteredAuthError,

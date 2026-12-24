@@ -42,7 +42,23 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
 
         super.init(initialViewState: EncryptionResetScreenViewState(bindings: .init()))
 
+        joinRunningReset()
         Task { await checkForOtherDevice() }
+    }
+
+    /// GUA FORK: a reset that an earlier screen started may still be running. It needs no second
+    /// approval, and this screen is done when that reset lands.
+    private func joinRunningReset() {
+        guard let operation = clientProxy.runningIdentityReset else { return }
+        runningReset = operation
+        Task { [weak self] in
+            let result = await operation.value
+            guard let self else { return }
+            switch result {
+            case .success: reportLanded()
+            case .failure: runningReset = nil
+            }
+        }
     }
 
     // MARK: - Recovery from another device
@@ -220,7 +236,7 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     /// Asks the server to open the reset window for this account, authenticated with the
     /// session's own access token. Returns false when the server does not offer this (an
     /// older deployment) or refuses, in which case the web sheet is the fallback.
-    private static func approveFromApp(approvalURL: URL, accessToken: String) async -> Bool {
+    static func approveFromApp(approvalURL: URL, accessToken: String, session: URLSession = .shared) async -> Bool {
         guard var components = URLComponents(url: approvalURL, resolvingAgainstBaseURL: false) else {
             return false
         }
@@ -234,9 +250,10 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
 
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await session.data(for: request)
             guard let status = (response as? HTTPURLResponse)?.statusCode else { return false }
-            if (200..<300).contains(status) {
+            // Any other success code comes from something other than the approval endpoint.
+            if status == 204 {
                 MXLog.info("GUA-KEYSTORE: reset approved from the app's own session.")
                 return true
             }

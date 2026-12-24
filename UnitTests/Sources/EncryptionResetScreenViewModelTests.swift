@@ -15,6 +15,7 @@ class EncryptionResetScreenViewModelTests: XCTestCase {
     private var clientProxy: ClientProxyMock!
     private var resetGuard: IdentityResetGuardMock!
     private var handle: IdentityResetHandleSDKMock!
+    private var secureBackup: SecureBackupControllerMock!
     private var indicators: UserIndicatorControllerMock!
     private var viewModel: EncryptionResetScreenViewModel!
     private var cancellables: Set<AnyCancellable> = []
@@ -28,7 +29,7 @@ class EncryptionResetScreenViewModelTests: XCTestCase {
         clientProxy = ClientProxyMock(.init(userID: Self.userID))
         clientProxy.accessToken = "access-token"
         clientProxy.identityResetApprovalURLReturnValue = .success(Self.approvalURL)
-        let secureBackup = SecureBackupControllerMock()
+        secureBackup = SecureBackupControllerMock()
         secureBackup.underlyingRecoveryState = CurrentValueSubject<SecureBackupRecoveryState, Never>(.disabled).asCurrentValuePublisher()
         clientProxy.underlyingSecureBackupController = secureBackup
 
@@ -195,6 +196,32 @@ class EncryptionResetScreenViewModelTests: XCTestCase {
         XCTAssertEqual(clientProxy.resetIdentityCallsCount, 2)
     }
 
+    func testAResetThatFailsRightAfterTheBackupIsDeletedStaysPending() async throws {
+        clientProxy.resetIdentityReturnValue = .failure(.sdkError(NSError(domain: "test", code: 1)))
+        // The SDK only updates this once secret storage is off, which comes after the deletion.
+        secureBackup.sdkRecoveryStateReturnValue = .incomplete
+        try confirm()
+        try await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(clientProxy.resetIdentityCallsCount, 1)
+        XCTAssertTrue(IdentityResetPendingStore.isPending(for: Self.userID))
+    }
+
+    // MARK: - the approval from the app's own session
+
+    func testOnlyTheAnswerOfTheApprovalEndpointCounts() async {
+        defer { OwnDevicesHTTPStub.reset() }
+        for (status, isApproved) in [(204, true), (200, false), (404, false)] {
+            OwnDevicesHTTPStub.respond { _ in (status, "") }
+            let result = await EncryptionResetScreenViewModel.approveFromApp(approvalURL: Self.approvalURL,
+                                                                             accessToken: "access-token",
+                                                                             session: OwnDevicesHTTPStub.makeSession())
+            XCTAssertEqual(result, isApproved, "\(status)")
+        }
+        XCTAssertEqual(OwnDevicesHTTPStub.requests.map(\.path), Array(repeating: "/api/gua/identity-reset/allow", count: 3))
+        XCTAssertEqual(OwnDevicesHTTPStub.requests.first?.authorization, "Bearer access-token")
+    }
+
     // MARK: - the UI ceiling
 
     func testTheCeilingReportsButDoesNotReleaseAndTheLandingIsReportedOnce() async throws {
@@ -260,6 +287,50 @@ class EncryptionResetScreenViewModelTests: XCTestCase {
         signal.fire()
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(finishedCount, 1)
+    }
+
+    func testAReopenedScreenJoinsTheRunningResetWithoutASecondApproval() async throws {
+        let signal = TestSignal()
+        clientProxy.runningIdentityReset = Task {
+            await signal.wait()
+            return .success(())
+        }
+        makeViewModel(approved: true)
+        var finishedCount = 0
+        viewModel.actionsPublisher.sink { if case .resetFinished = $0 { finishedCount += 1 } }.store(in: &cancellables)
+
+        try confirm()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(viewModel.context.viewState.isResetting)
+        XCTAssertEqual(clientProxy.identityResetApprovalURLCallsCount, 0)
+        assertNothingWasReset()
+
+        signal.fire()
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(finishedCount, 1)
+    }
+
+    func testAReopenedScreenIsDoneWhenTheRunningResetLands() async throws {
+        let signal = TestSignal()
+        clientProxy.runningIdentityReset = Task {
+            await signal.wait()
+            return .success(())
+        }
+        makeViewModel(approved: true)
+
+        let finished = deferFulfillment(viewModel.actionsPublisher) { if case .resetFinished = $0 { true } else { false } }
+        signal.fire()
+        try await finished.fulfill()
+        assertNothingWasReset()
+    }
+
+    func testAReopenedScreenCanStartAgainWhenTheRunningResetFails() async throws {
+        clientProxy.runningIdentityReset = Task { .failure(NSError(domain: "test", code: 1)) }
+        makeViewModel(approved: true)
+        try await Task.sleep(for: .milliseconds(100))
+
+        try await confirmAndWaitForTheLanding()
+        XCTAssertEqual(clientProxy.resetIdentityCallsCount, 1)
     }
 
     func testTeardownOnlyAsksTheGuardToReleaseIfIdle() async throws {

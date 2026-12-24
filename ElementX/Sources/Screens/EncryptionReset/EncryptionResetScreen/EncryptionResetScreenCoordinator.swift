@@ -25,7 +25,7 @@ struct EncryptionResetScreenCoordinatorParameters {
 
 final class EncryptionResetScreenCoordinator: CoordinatorProtocol {
     private let parameters: EncryptionResetScreenCoordinatorParameters
-    private let viewModel: EncryptionResetScreenViewModelProtocol
+    let viewModel: EncryptionResetScreenViewModelProtocol
     
     private var cancellables = Set<AnyCancellable>()
  

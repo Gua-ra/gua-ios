@@ -2223,6 +2223,7 @@ class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
     }
     var underlyingMaxMediaUploadSize: Result<UInt, ClientProxyError>!
     var maxMediaUploadSizeClosure: (() async -> Result<UInt, ClientProxyError>)?
+    var runningIdentityReset: Task<Result<Void, Error>, Never>?
 
     //MARK: - waitForE2EEInitialization
 

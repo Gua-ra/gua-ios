@@ -225,6 +225,7 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
 
         if recovered {
             MXLog.info("GUA-KEYSTORE: keys arrived from the other device.")
+            IdentityResetPendingStore.clear(for: userSession.clientProxy.userID)
             userIndicatorController.submitIndicator(UserIndicator(title: L10n.commonSuccess))
             actionsSubject.send(.resetComplete)
         } else {

@@ -156,6 +156,9 @@ protocol ClientProxyProtocol: AnyObject {
     /// GUA FORK: returns once the sync has stopped; sync starts are suppressed until the guard is
     /// released. A call while a guard is held returns that guard.
     func acquireIdentityResetGuard() async -> IdentityResetGuardProtocol
+
+    /// GUA FORK: the identity reset that is running now, if any. Reading it does not stop the sync.
+    var runningIdentityReset: Task<Result<Void, Error>, Never>? { get }
     
     func stopSync(completion: (() -> Void)?) // Hopefully this will become async once we get SE-0371.
     
