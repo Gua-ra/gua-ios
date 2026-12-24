@@ -166,7 +166,7 @@
 "gua_chat_background_dim" = "Dim in dark mode";
 "gua_chat_background_preview_light" = "Light";
 "gua_chat_background_preview_dark" = "Dark";
-"gua_chat_background_preview_appearance_note" = "Follows your Appearance setting. Light and Dark here only change this preview.";
+"gua_chat_background_preview_appearance_note" = "Preview only. Your chat follows your appearance settings.";
 "gua_chat_background_position_hint" = "Drag to position the photo";
 "gua_chat_background_error_generic" = "Couldn’t change the background. Try again.";
 "gua_chat_background_error_too_large" = "This photo is too large. Choose another one.";
@@ -193,9 +193,9 @@
 "gua_chat_theme_default_note" = "Choose a default theme for your chats. You can change it for any chat.";
 "gua_chat_theme_default_photo_uploaded_note" = "An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.";
 "gua_chat_theme_shared_note" = "Everyone in the chat sees this theme.";
-"gua_chat_theme_action_set_theme" = "Set theme";
+"gua_chat_theme_action_set_theme" = "Apply theme";
 "gua_chat_theme_action_set_default" = "Set as default";
-"gua_chat_theme_action_set" = "Set";
+"gua_chat_theme_action_set" = "Apply";
 "gua_chat_theme_progress" = "Setting theme…";
 "gua_chat_theme_choose_photo" = "Choose a photo";
 "gua_chat_theme_photo_caption_default" = "This wallpaper is only visible on this device.";

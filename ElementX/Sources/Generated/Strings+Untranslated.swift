@@ -52,7 +52,7 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundPositionHint: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_position_hint") }
   /// Background preview
   internal static var guaChatBackgroundPreviewA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_a11y") }
-  /// Follows your Appearance setting. Light and Dark here only change this preview.
+  /// Preview only. Your chat follows your appearance settings.
   internal static var guaChatBackgroundPreviewAppearanceNote: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_appearance_note") }
   /// Dark
   internal static var guaChatBackgroundPreviewDark: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_preview_dark") }
@@ -70,11 +70,11 @@ internal nonisolated enum UntranslatedL10n {
   internal static var guaChatBackgroundValueDefault: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_value_default") }
   /// Photo
   internal static var guaChatBackgroundValuePhoto: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_background_value_photo") }
-  /// Set
+  /// Apply
   internal static var guaChatThemeActionSet: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_action_set") }
   /// Set as default
   internal static var guaChatThemeActionSetDefault: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_action_set_default") }
-  /// Set theme
+  /// Apply theme
   internal static var guaChatThemeActionSetTheme: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_action_set_theme") }
   /// Azulejo
   internal static var guaChatThemeArtAzulejo: String { return UntranslatedL10n.tr("Untranslated", "gua_chat_theme_art_azulejo") }

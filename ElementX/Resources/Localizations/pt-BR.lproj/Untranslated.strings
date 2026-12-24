@@ -117,7 +117,7 @@
 "gua_chat_background_dim" = "Escurecer no modo escuro";
 "gua_chat_background_preview_light" = "Claro";
 "gua_chat_background_preview_dark" = "Escuro";
-"gua_chat_background_preview_appearance_note" = "Acompanha sua configuração de Aparência. Aqui, Claro e Escuro só mudam esta prévia.";
+"gua_chat_background_preview_appearance_note" = "Apenas uma prévia. A conversa segue suas configurações de aparência.";
 "gua_chat_background_position_hint" = "Arraste para posicionar a foto";
 "gua_chat_background_error_generic" = "Não foi possível alterar o fundo. Tente novamente.";
 "gua_chat_background_error_too_large" = "Esta foto é grande demais. Escolha outra.";
@@ -144,9 +144,9 @@
 "gua_chat_theme_default_note" = "Escolha um tema padrão para suas conversas. Você pode alterá-lo em cada conversa.";
 "gua_chat_theme_default_photo_uploaded_note" = "Uma versão anterior enviou esta foto ao seu servidor. Mudar o seu padrão não a remove do servidor.";
 "gua_chat_theme_shared_note" = "Todos na conversa veem este tema.";
-"gua_chat_theme_action_set_theme" = "Definir tema";
+"gua_chat_theme_action_set_theme" = "Aplicar tema";
 "gua_chat_theme_action_set_default" = "Definir como padrão";
-"gua_chat_theme_action_set" = "Definir";
+"gua_chat_theme_action_set" = "Aplicar";
 "gua_chat_theme_progress" = "Definindo tema…";
 "gua_chat_theme_choose_photo" = "Escolher uma foto";
 "gua_chat_theme_photo_caption_default" = "Este papel de parede só aparece neste dispositivo.";
