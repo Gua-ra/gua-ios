@@ -78,9 +78,15 @@ final class GifSender: GifSenderProtocol {
         return await timelineController.sendAnimatedImage(url: imageURL,
                                                           thumbnailURL: thumbnailURL,
                                                           imageInfo: imageInfo,
-                                                          caption: caption,
+                                                          caption: Self.text(caption: caption, credit: choice.creditedBody),
                                                           inReplyToEventID: inReplyToEventID)
             .mapError(GifSenderError.sendFailed)
+    }
+    
+    /// The credit a licence asks for goes out as visible text, below what the user wrote.
+    static func text(caption: String?, credit: String?) -> String? {
+        let lines = [caption, credit].compactMap { $0 }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
     
     /// Without a caption the file name is the message body, so it is the title without an extension.

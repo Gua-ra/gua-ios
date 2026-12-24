@@ -62,6 +62,8 @@ nonisolated enum GifResponse {
         let title: String?
         let type: String
         let file: [String: Formats]
+        /// Any JSON, so a provider that means something else by this name keeps its items.
+        let source: JSONValue?
         
         func gifItem(from provider: GifProviderInfo) -> GifItem? {
             guard type == "gif" else { return nil }
@@ -71,7 +73,17 @@ nonisolated enum GifResponse {
                 renditions[name] = GifRendition(name: name, animated: animated, still: formats.jpg?.gifFile(from: provider))
             }
             guard !renditions.isEmpty else { return nil }
-            return GifItem(id: slug, title: title ?? "", renditions: renditions)
+            
+            let source = source?.objectValue
+            guard source?["attribution_required"]?.boolValue == true else {
+                return GifItem(id: slug, title: title ?? "", renditions: renditions)
+            }
+            // Its licence does not allow showing or sending it without the credit.
+            guard let author = source?["credit"]?.stringValue, !author.isEmpty,
+                  let licence = source?["licence"]?.stringValue, !licence.isEmpty else {
+                return nil
+            }
+            return GifItem(id: slug, title: title ?? "", renditions: renditions, credit: GifCredit(author: author, licence: licence))
         }
     }
     

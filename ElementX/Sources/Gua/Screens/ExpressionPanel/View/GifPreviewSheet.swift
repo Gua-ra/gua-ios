@@ -25,6 +25,13 @@ struct GifPreviewSheet: View {
                 }
                 .frame(maxHeight: 320)
                 
+                if let credit = preview.item.credit {
+                    Text(credit.text)
+                        .font(.compound.bodySM)
+                        .foregroundStyle(.compound.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+                
                 HStack(alignment: .bottom, spacing: 12) {
                     TextField(L10n.richTextEditorComposerCaptionPlaceholder, text: captionBinding, axis: .vertical)
                         .font(.compound.bodyLG)
@@ -73,9 +80,13 @@ struct GifPreviewSheet: View {
 
 struct GifPreviewSheet_Previews: PreviewProvider, TestablePreview {
     static let viewModel = ExpressionPanelPreviewFixtures.gifPreviewViewModel()
+    static let creditViewModel = ExpressionPanelPreviewFixtures.gifPreviewViewModel(credit: GifCredit(author: "Example Studio", licence: "CC-BY-4.0"))
     
     static var previews: some View {
         GifPreviewSheet(context: viewModel.context)
             .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+        GifPreviewSheet(context: creditViewModel.context)
+            .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+            .previewDisplayName("Credit")
     }
 }

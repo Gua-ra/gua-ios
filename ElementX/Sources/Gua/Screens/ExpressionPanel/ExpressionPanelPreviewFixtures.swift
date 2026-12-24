@@ -113,9 +113,11 @@ enum ExpressionPanelPreviewFixtures {
         return viewModel
     }
     
-    static func gifPreviewViewModel() -> ExpressionPanelViewModel {
+    static func gifPreviewViewModel(credit: GifCredit? = nil) -> ExpressionPanelViewModel {
         let viewModel = viewModel(tab: .gifs)
-        viewModel.state.bindings.gifPreview = GifPreview(item: gifItems[0], caption: "So true")
+        var item = gifItems[0]
+        item.credit = credit
+        viewModel.state.bindings.gifPreview = GifPreview(item: item, caption: "So true")
         return viewModel
     }
     

@@ -32,12 +32,29 @@ nonisolated struct GifSendChoice: Hashable, Sendable {
     let rendition: GifRendition.Name
     let animated: GifFile
     let still: GifFile
+    let credit: GifCredit?
+    
+    /// `nil` when the licence asks for none.
+    var creditedBody: String? {
+        credit.map { "\(body) (\($0.text))" }
+    }
+}
+
+/// Who made a GIF whose licence asks for credit.
+nonisolated struct GifCredit: Hashable, Sendable {
+    let author: String
+    let licence: String
+    
+    var text: String {
+        "\(author), \(licence)"
+    }
 }
 
 nonisolated struct GifItem: Hashable, Sendable, Identifiable {
     let id: String
     let title: String
     let renditions: [GifRendition.Name: GifRendition]
+    var credit: GifCredit?
     
     var preview: GifRendition? {
         [.sm, .xs, .md, .hd].lazy.compactMap { renditions[$0] }.first
@@ -52,7 +69,8 @@ nonisolated struct GifItem: Hashable, Sendable, Identifiable {
         return GifSendChoice(body: title.isEmpty ? GifSendChoice.defaultBody : title,
                              rendition: rendition.name,
                              animated: rendition.animated,
-                             still: still)
+                             still: still,
+                             credit: credit)
     }
 }
 

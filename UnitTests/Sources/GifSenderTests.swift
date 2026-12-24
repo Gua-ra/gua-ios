@@ -95,6 +95,25 @@ final class GifSenderTests {
     }
     
     @Test
+    func theCreditALicenceAsksForIsVisibleInTheMessage() async throws {
+        var item = item
+        item.credit = GifCredit(author: "Example Studio", licence: "CC-BY-4.0")
+        
+        try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
+        #expect(sent?.caption == "Hello (Example Studio, CC-BY-4.0)")
+        
+        try await sender.send(item, from: provider, caption: "So true", inReplyToEventID: nil).get()
+        #expect(sent?.caption == "So true\nHello (Example Studio, CC-BY-4.0)")
+    }
+    
+    @Test
+    func withoutACaptionOrACreditThereIsNoCaption() async throws {
+        try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
+        
+        #expect(try #require(sent).caption == nil)
+    }
+    
+    @Test
     func aGIFFileIsSentAsOne() async throws {
         let gif = try Self.image(.gif, width: 4, height: 3)
         try serve(animated: gif, still: Self.jpeg(width: 4, height: 3))

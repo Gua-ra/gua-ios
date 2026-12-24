@@ -93,6 +93,17 @@ final class KlipyGifProviderTests {
     }
     
     @Test
+    func aSourceWithAnotherMeaningKeepsTheItem() async throws {
+        let body = #"{"data":{"data":[{"slug":"a","type":"gif","source":"studio","file":{"sm":{"webp":{"url":"https://static.klipy.com/a.webp","width":1,"height":1,"size":1}}}}]}}"#
+        StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/trending", body: body)
+        
+        let page = try await makeProvider().trending(page: 1).get()
+        
+        #expect(page.items.map(\.id) == ["a"])
+        #expect(page.items.first?.credit == nil)
+    }
+    
+    @Test
     func thereAreNoCategoriesAndNothingIsRequestedForThem() async throws {
         #expect(try await makeProvider().categories().get().isEmpty)
         #expect(StickersHTTPStub.requests.isEmpty)
