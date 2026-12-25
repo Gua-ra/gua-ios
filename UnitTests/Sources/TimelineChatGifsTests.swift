@@ -204,6 +204,8 @@ final class TimelineChatGifsTests {
                                               gifProviders: GifProvidersMock([GifProviderMock()]),
                                               packClient: packClient)
         chatGifs = stickersAndGifs.chatGifs
+        let timelineControllerFactory = TimelineControllerFactoryMock(.init())
+        timelineControllerFactory.buildMessageFilteredTimelineControllerFocusAllowedMessageTypesPresentationRoomProxyTimelineItemFactoryMediaProviderReturnValue = .success(TimelineControllerMock(.init(timelineItems: items)))
         
         viewModel = TimelineViewModel(roomProxy: JoinedRoomProxyMock(.init(id: "!family:gua.test", name: "Family", joinRule: isPublic ? .public : .invite)),
                                       timelineController: TimelineControllerMock(.init(timelineKind: timelineKind, timelineItems: items)),
@@ -214,7 +216,7 @@ final class TimelineChatGifsTests {
                                       analyticsService: AnalyticsServiceMock(.init()),
                                       emojiProvider: EmojiProvider(userSettings: userSettings),
                                       linkMetadataProvider: LinkMetadataProvider(),
-                                      timelineControllerFactory: TimelineControllerFactoryMock(.init()))
+                                      timelineControllerFactory: timelineControllerFactory)
     }
     
     private func waitUntil(_ condition: () -> Bool) async throws {
