@@ -403,6 +403,7 @@ struct ServicePaymentSteps_Previews: PreviewProvider, TestablePreview {
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(24)
         .background(.compound.bgCanvasDefault)
     }
