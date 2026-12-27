@@ -1752,7 +1752,8 @@ private extension AppCoordinator {
     /// When iOS relaunches a terminated app for a background task, the session needs restoring before the task can run.
     private func waitForSessionRestore() async {
         // A background launch doesn't necessarily connect a scene, which is what normally calls `start()`.
-        if stateMachine.state == .initial, !userSessionManager.userIDs.isEmpty {
+        // GUA FORK: a launch before the first unlock hasn't listed the accounts yet, starting does.
+        if stateMachine.state == .initial, isAwaitingFirstUnlock || !userSessionManager.userIDs.isEmpty {
             start()
         }
         
