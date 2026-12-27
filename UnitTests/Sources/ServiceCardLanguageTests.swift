@@ -11,32 +11,91 @@ import SwiftUI
 import Testing
 import UIKit
 
+/// With the phone and the app in English, every text and label from a card approved in Portuguese to the preview of its receipt is
+/// Portuguese. What the service sends is Portuguese too, as a service approved in Portuguese sends it.
 @MainActor
 struct ServiceCardLanguageTests {
     private let portuguese = ServiceLocale("pt-BR")
     private let readAt = Calendar.current.date(bySettingHour: 14, minute: 32, second: 0, of: .now)
     
-    /// With the phone and the app in English, every text and label from a card approved in Portuguese to the preview of its receipt is
-    /// Portuguese. What the service sends is Portuguese too, as a service approved in Portuguese sends it.
+    init() throws {
+        try turnOnAccessibility()
+    }
+    
     @Test
-    func theCardAndItsReceiptAreDrawnInTheLanguageOfTheCard() async throws {
-        var report = try DrawnLanguageReport(check: AppLanguageCheck(language: "pt-BR"))
-        for (name, view) in try cardCases() + sheetCases() + paymentCases() {
-            let window = try host(view)
-            try await report.add(name, settledTexts(in: window))
-            window.isHidden = true
-        }
-        try await addReceiptCases(to: &report)
-        report.add("texts shown later, in the receipt menu, a toast or an alert", laterTexts())
+    func theCardIsDrawnInItsLanguage() async throws {
+        try await expectNoEnglish(in: cardCases())
+    }
+    
+    @Test
+    func theSignInSheetIsDrawnInTheLanguageOfTheCard() async throws {
+        try await expectNoEnglish(in: sheetCases())
+    }
+    
+    @Test
+    func theChoiceOfWhatToPayIsDrawnInTheLanguageOfTheCard() async throws {
+        try await expectNoEnglish(in: paymentChoiceCases())
+    }
+    
+    @Test
+    func thePaymentCodeIsDrawnInTheLanguageOfTheCard() async throws {
+        try await expectNoEnglish(in: paymentCodeCases())
+    }
+    
+    @Test
+    func theChoiceBetweenTheAppsOfABankIsDrawnInTheLanguageOfTheCard() async throws {
+        let sheet = try portugueseSheet()
+        let ownCode = code(minor: 159_000)
+        let window = try host(payment(.pay, sheet: sheet) { state in
+            state.selectedOption = Self.childTickets
+            state.details = .init(ownCode)
+            state.code = ownCode.code
+            state.bindings.appToChoose = sheet.apps[0]
+        })
+        defer { window.isHidden = true }
+        
+        var report = try DrawnLanguageReport()
+        try await report.add("bank choice", settledTexts(in: window, isPresenting: true))
+        report.recordEnglish()
+    }
+    
+    /// A receipt reaches its preview with the language of its card, as the card's sheet starts it.
+    @Test
+    func theReceiptIsDrawnInTheLanguageOfTheCard() async throws {
+        let preview = receiptPreview(maxUploadSize: nil)
+        let window = try host(ElementNavigationStack { MediaUploadPreviewScreen(context: preview.context) }.serviceLocale(portuguese))
+        defer { window.isHidden = true }
+        
+        var report = try DrawnLanguageReport()
+        try await report.add("receipt preview", settledTexts(in: window))
+        // The screen opens the warning from its info button, inside its own environment.
+        preview.context.isPresentingMediaCaptionWarning = true
+        try await report.add("receipt preview, caption warning", settledTexts(in: window, isPresenting: true))
+        report.recordEnglish()
+    }
+    
+    @Test
+    func theAlertForAReceiptThatIsTooLargeIsDrawnInTheLanguageOfTheCard() async throws {
+        let preview = receiptPreview(maxUploadSize: 100)
+        let window = try host(ElementNavigationStack { MediaUploadPreviewScreen(context: preview.context) }.serviceLocale(portuguese))
+        defer { window.isHidden = true }
+        _ = try await settledTexts(in: window)
+        preview.context.send(viewAction: .send)
+        
+        var report = try DrawnLanguageReport()
+        try await report.add("receipt preview, file too large", settledTexts(in: window, isPresenting: true))
         report.recordEnglish()
     }
     
     /// The receipt menu only lists its sources once opened, and toasts come and go, so their texts are taken as the card's language gives them.
-    private func laterTexts() -> [String] {
+    @Test
+    func theTextsShownLaterAreInTheLanguageOfTheCard() throws {
         let strings = ServiceCardStrings(locale: portuguese)
-        return ServiceCardStrings.Key.allCases.map { key in
+        var report = try DrawnLanguageReport()
+        try report.add("texts of the receipt menu, a toast or an alert", ServiceCardStrings.Key.allCases.map { key in
             key.takesTwoNumbers ? strings(key, 1, 2) : strings(key, "Ateliê")
-        }
+        })
+        report.recordEnglish()
     }
     
     // MARK: - The card in the timeline
@@ -73,8 +132,8 @@ struct ServiceCardLanguageTests {
             let view = cardStack(item)
                 .environmentObject(viewModel.context)
                 .environment(\.timelineContext, viewModel.context)
-            return ("card, \(card.name)", AnyView(view))
-        } + [("card, updating", AnyView(refreshingCard()))]
+            return (card.name, AnyView(view))
+        } + [("updating", AnyView(refreshingCard()))]
     }
     
     private func refreshingCard() -> some View {
@@ -172,7 +231,7 @@ struct ServiceCardLanguageTests {
             ("failed", .init(purpose: .pay, host: "craft.example.org", serviceName: "Ateliê", locale: portuguese, hasFailed: true))
         ]
         return states.map { name, state in
-            ("sign-in sheet, \(name)", AnyView(ServiceConnectSheet(context: ServiceConnectSheetViewModelType(initialViewState: state).context).serviceLocale(state.locale)))
+            (name, AnyView(ServiceConnectSheet(context: ServiceConnectSheetViewModelType(initialViewState: state).context).serviceLocale(state.locale)))
         }
     }
     
@@ -186,11 +245,9 @@ struct ServiceCardLanguageTests {
         var change: (inout ServicePaymentScreenViewState) -> Void = { _ in }
     }
     
-    private func paymentCases() throws -> [(String, AnyView)] {
+    private func paymentChoiceCases() throws -> [(String, AnyView)] {
         let sheet = try portugueseSheet()
-        let ownCode = code(minor: 159_000)
-        let partCode = code(minor: 100_000, open: 159_000)
-        var cases: [(String, AnyView)] = [
+        return [
             ("loading without texts", payment(.loading, sheet: nil)),
             ("unavailable without texts", payment(.unavailable, sheet: nil)),
             ("unavailable", payment(.unavailable, sheet: sheet)),
@@ -208,6 +265,12 @@ struct ServiceCardLanguageTests {
             ("pay, code coming", payment(.pay, sheet: sheet) { $0.selectedOption = Self.childTickets }),
             ("settled", payment(.settled, sheet: sheet) { $0.payment = offer(state: .paid, message: "Nada a pagar", detail: "Todos os ingressos estão pagos.") })
         ]
+    }
+    
+    private func paymentCodeCases() throws -> [(String, AnyView)] {
+        let sheet = try portugueseSheet()
+        let ownCode = code(minor: 159_000)
+        let partCode = code(minor: 100_000, open: 159_000)
         let codeCases = [
             CodeCase(name: "pay", step: .pay, code: ownCode),
             CodeCase(name: "copied", step: .pay, code: ownCode) { $0.copyState = .copied; $0.lastUsedAppID = "app2" },
@@ -225,22 +288,14 @@ struct ServiceCardLanguageTests {
             CodeCase(name: "returned, checked by hand", step: .returned, code: code(minor: 276_000, note: "O comprovante será conferido à mão.")),
             CodeCase(name: "expired", step: .expired, code: partCode)
         ]
-        for codeCase in codeCases {
-            cases.append(("payment, \(codeCase.name)", payment(codeCase.step, sheet: sheet) { state in
+        return codeCases.map { codeCase in
+            (codeCase.name, payment(codeCase.step, sheet: sheet) { state in
                 state.selectedOption = Self.childTickets
                 state.details = .init(codeCase.code)
                 state.code = codeCase.step == .expired ? nil : codeCase.code.code
                 codeCase.change(&state)
-            }))
+            })
         }
-        // The screen presents the choice between a bank's two apps as a sheet of its own.
-        cases.append(("bank choice", payment(.pay, sheet: sheet) { state in
-            state.selectedOption = Self.childTickets
-            state.details = .init(ownCode)
-            state.code = ownCode.code
-            state.bindings.appToChoose = sheet.apps[0]
-        }))
-        return cases.map { name, view in (name.hasPrefix("payment, ") ? name : "payment, \(name)", view) }
     }
     
     private func payment(_ step: ServicePaymentScreenViewState.Step,
@@ -342,26 +397,6 @@ struct ServiceCardLanguageTests {
     
     // MARK: - The receipt
     
-    /// A receipt reaches its preview with the language of its card, as the card's sheet starts it.
-    private func addReceiptCases(to report: inout DrawnLanguageReport) async throws {
-        let preview = receiptPreview(maxUploadSize: nil)
-        var window = try host(ElementNavigationStack { MediaUploadPreviewScreen(context: preview.context) }.serviceLocale(portuguese))
-        try await report.add("receipt preview", settledTexts(in: window))
-        // The screen opens the warning from its info button, inside its own environment.
-        preview.context.isPresentingMediaCaptionWarning = true
-        try await report.add("receipt preview, caption warning", settledTexts(in: window))
-        window.isHidden = true
-        
-        let tooLarge = receiptPreview(maxUploadSize: 100)
-        window = try host(ElementNavigationStack { MediaUploadPreviewScreen(context: tooLarge.context) }.serviceLocale(portuguese))
-        _ = try await settledTexts(in: window)
-        let deferredAlert = deferFulfillment(tooLarge.context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
-        tooLarge.context.send(viewAction: .send)
-        try await deferredAlert.fulfill()
-        try await report.add("receipt preview, file too large", settledTexts(in: window))
-        window.isHidden = true
-    }
-    
     private func receiptPreview(maxUploadSize: UInt?) -> MediaUploadPreviewScreenViewModel {
         let clientProxy = ClientProxyMock(.init())
         if let maxUploadSize {
@@ -393,51 +428,48 @@ struct ServiceCardLanguageTests {
         return window
     }
     
-    /// The texts once two reads in a row agree, as a sheet or an alert takes a moment to appear.
-    private func settledTexts(in window: UIWindow) async throws -> [String] {
+    private func expectNoEnglish(in cases: [(String, AnyView)]) async throws {
+        var report = try DrawnLanguageReport()
+        for (name, view) in cases {
+            let window = try host(view)
+            defer { window.isHidden = true }
+            try await report.add(name, settledTexts(in: window))
+        }
+        report.recordEnglish()
+    }
+    
+    /// The texts once two reads in a row agree. While `isPresenting`, only once the sheet, popover or alert has finished appearing.
+    private func settledTexts(in window: UIWindow, isPresenting: Bool = false) async throws -> [String] {
         var previous: [String]?
+        var isPresented = false
         for _ in 0..<50 {
             try await Task.sleep(for: .milliseconds(100))
             window.layoutIfNeeded()
-            let texts = accessibilityTexts(in: window)
-            if !texts.isEmpty, texts == previous {
+            isPresented = window.rootViewController?.presentedViewController?.isBeingPresented == false
+            let texts = drawnTexts(in: window)
+            if !texts.isEmpty, texts == previous, isPresented || !isPresenting {
                 return texts
             }
             previous = texts
         }
+        try #require(isPresented || !isPresenting, "Nothing appeared over the screen")
         return previous ?? []
     }
     
-    /// The labels, values, hints and action names of everything on screen, alerts included, as UIKit hands them to VoiceOver.
-    /// A hidden or transparent view, or one VoiceOver is told to skip, is left out with everything in it.
-    private func accessibilityTexts(in root: NSObject) -> [String] {
-        var texts: [String] = []
-        var queue = [root]
-        var visited = Set<ObjectIdentifier>()
-        while !queue.isEmpty {
-            let object = queue.removeFirst()
-            guard visited.insert(ObjectIdentifier(object)).inserted, !object.accessibilityElementsHidden else { continue }
-            if let view = object as? UIView, view.isHidden || view.alpha < 0.01 {
-                continue
-            }
-            texts += [object.accessibilityLabel, object.accessibilityValue, object.accessibilityHint].compactMap { $0 }
+    /// The labels, values, hints and action names of everything on screen.
+    private func drawnTexts(in window: UIWindow) -> [String] {
+        window.accessibilityObjects.flatMap { object in
+            var texts = [object.accessibilityLabel, object.accessibilityValue, object.accessibilityHint].compactMap(\.self)
             texts += (object.accessibilityCustomActions ?? []).map(\.name)
             if let label = object as? UILabel, let text = label.text {
                 texts.append(text)
             }
             if let field = object as? UITextField {
-                texts += [field.text, field.placeholder].compactMap { $0 }
+                texts += [field.text, field.placeholder].compactMap(\.self)
             }
-            queue += (object.accessibilityElements ?? []).compactMap { $0 as? NSObject }
-            let count = object.accessibilityElementCount()
-            if count != NSNotFound, count > 0 {
-                queue += (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-            }
-            if let view = object as? UIView {
-                queue += view.subviews
-            }
+            return texts
         }
-        return texts.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }
 
@@ -561,19 +593,17 @@ private struct AppLanguageCheck {
 
 /// What a test drew in each of its cases, recording one issue at the end with every English text in every case.
 private struct DrawnLanguageReport {
-    let check: AppLanguageCheck
+    private let check: AppLanguageCheck
     private var findings: [String] = []
     private var counts: [String] = []
     
-    init(check: AppLanguageCheck) {
-        self.check = check
+    init() throws {
+        check = try AppLanguageCheck(language: "pt-BR")
     }
     
-    mutating func add(_ name: String, _ texts: [String]) {
+    mutating func add(_ name: String, _ texts: [String]) throws {
+        try #require(!texts.isEmpty, "\(name): nothing was drawn")
         counts.append("\(name): \(texts.count)")
-        if texts.isEmpty {
-            findings.append("\(name): nothing was drawn")
-        }
         for text in Set(texts).sorted() {
             if let reason = check.englishIn(text) {
                 findings.append("\(name): \"\(text)\" is \(reason)")
@@ -584,7 +614,7 @@ private struct DrawnLanguageReport {
     func recordEnglish() {
         #expect(!counts.isEmpty, "No case was drawn")
         if !findings.isEmpty {
-            Issue.record(Comment(rawValue: "\(findings.count) English texts or empty cases:\n" + findings.joined(separator: "\n") +
+            Issue.record(Comment(rawValue: "\(findings.count) English texts:\n" + findings.joined(separator: "\n") +
                     "\n\nTexts drawn per case:\n" + counts.joined(separator: "\n")))
         }
     }

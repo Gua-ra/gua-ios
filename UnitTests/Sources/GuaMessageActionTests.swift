@@ -706,15 +706,18 @@ extension GuaMessageActionTests {
 /// VoiceOver reaches a bubble's URL buttons as named actions, which must keep the order they are drawn in.
 struct GuaMessageActionAccessibilityTests {
     private let labels = ["Open the plan", "See the map", "Vote on the date"]
+    private let windows = TestWindows()
+    
+    init() throws {
+        try turnOnAccessibility()
+    }
     
     @Test
     func namedActionsFollowTheDrawnOrder() async throws {
         let item = try textItem()
         #expect(item.guaMessageActions.map(\.label) == labels)
         
-        let window = try host(Text("Plans for Saturday").timelineItemAccessibility(item) { })
-        defer { window.isHidden = true }
-        
+        let window = try windows.show(UIHostingController(rootView: Text("Plans for Saturday").timelineItemAccessibility(item) { }))
         let names = try await messageElement(in: window).accessibilityCustomActions?.map(\.name)
         #expect(names == labels + [L10n.commonMessageActions])
     }
@@ -723,13 +726,13 @@ struct GuaMessageActionAccessibilityTests {
     func theBubbleReadsEachButtonOnceAndItsNamedActionOpensTheLink() async throws {
         let item = try textItem()
         var openedURL: URL?
-        let window = try host(TextRoomTimelineView(timelineItem: item)
+        let bubble = TextRoomTimelineView(timelineItem: item)
             .environment(\.timelineContext, TimelineViewModel.mock.context)
             .environment(\.openURL, OpenURLAction { url in
                 openedURL = url
                 return .handled
-            }))
-        defer { window.isHidden = true }
+            })
+        let window = try windows.show(UIHostingController(rootView: bubble))
         
         let message = try await messageElement(in: window)
         let spokenLabel = try #require(message.accessibilityLabel)
@@ -764,44 +767,17 @@ struct GuaMessageActionAccessibilityTests {
                                     content: content.addingGuaMessageActions(latestJSON: json))
     }
     
-    private func host(_ view: some View) throws -> UIWindow {
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: view)
-        window.isHidden = false
-        window.layoutIfNeeded()
-        return window
-    }
-    
     /// The element that offers the message actions, as UIKit hands it to VoiceOver. SwiftUI adds it some time after the first layout.
     private func messageElement(in window: UIWindow) async throws -> NSObject {
         var element: NSObject?
         for _ in 0..<100 where element == nil {
             try await Task.sleep(for: .milliseconds(20))
             window.layoutIfNeeded()
-            element = elementWithMessageActions(in: window)
-        }
-        return try #require(element)
-    }
-    
-    private func elementWithMessageActions(in root: NSObject) -> NSObject? {
-        var queue = [root]
-        var visited = Set<ObjectIdentifier>()
-        while !queue.isEmpty {
-            let object = queue.removeFirst()
-            guard visited.insert(ObjectIdentifier(object)).inserted else { continue }
-            if object.accessibilityCustomActions?.contains(where: { $0.name == L10n.commonMessageActions }) == true {
-                return object
-            }
-            queue += (object.accessibilityElements ?? []).compactMap { $0 as? NSObject }
-            let count = object.accessibilityElementCount()
-            if count != NSNotFound, count > 0 {
-                queue += (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-            }
-            if let view = object as? UIView {
-                queue += view.subviews
+            element = window.accessibilityObjects.first { object in
+                object.accessibilityCustomActions?.contains { $0.name == L10n.commonMessageActions } == true
             }
         }
-        return nil
+        let labels = window.accessibilityObjects.compactMap(\.accessibilityLabel)
+        return try #require(element, "Only these labels were read, and none offers the message actions: \(labels)")
     }
 }
