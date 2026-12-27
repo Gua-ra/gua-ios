@@ -37,7 +37,11 @@ final nonisolated class GifHTTPClient: Sendable {
             let (bytes, response) = try await session.bytes(for: request)
             defer { bytes.task.cancel() }
             guard let response = response as? HTTPURLResponse else { return .failure(.server(status: -1)) }
-            guard (200..<300).contains(response.statusCode) else { return .failure(.server(status: response.statusCode)) }
+            guard (200..<300).contains(response.statusCode) else {
+                // Without the address, which holds the key.
+                MXLog.error("The GIF provider answered \(response.statusCode)")
+                return .failure(.server(status: response.statusCode))
+            }
             guard response.expectedContentLength <= GifSender.maxDownloadSize else { return .failure(.tooLarge) }
             
             var data = [UInt8]()

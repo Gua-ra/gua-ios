@@ -37,18 +37,18 @@ final class GifSender: GifSenderProtocol {
         async let animatedDownload = provider.data(from: choice.animated.url)
         async let stillDownload = provider.data(from: choice.still.url)
         let animatedData: Data
-        let stillData: Data
+        let providedStill: Data?
         switch await (animatedDownload, stillDownload) {
         case (.success(let animated), .success(let still)):
-            (animatedData, stillData) = (animated, still)
+            (animatedData, providedStill) = (animated, GifFileFormat(data: still) == .jpeg ? still : nil)
         case (.success(let animated), .failure(let error)) where error.isMissingFile:
-            guard let firstFrame = Self.firstFrame(of: animated) else { return .failure(.invalidImage) }
-            (animatedData, stillData) = (animated, firstFrame)
+            (animatedData, providedStill) = (animated, nil)
         case (.failure(let error), _), (_, .failure(let error)):
             return .failure(.downloadFailed(error))
         }
         
-        guard let animated = DownloadedImage(data: animatedData, formats: [.animatedWebP, .gif]),
+        guard let stillData = providedStill ?? Self.firstFrame(of: animatedData),
+              let animated = DownloadedImage(data: animatedData, formats: [.animatedWebP, .gif]),
               let still = DownloadedImage(data: stillData, formats: [.jpeg]) else {
             return .failure(.invalidImage)
         }
