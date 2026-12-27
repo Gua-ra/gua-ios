@@ -119,7 +119,7 @@
 "gua_chat_background_dim" = "Assombrir en mode sombre";
 "gua_chat_background_preview_light" = "Clair";
 "gua_chat_background_preview_dark" = "Sombre";
-"gua_chat_background_preview_appearance_note" = "Suit votre paramètre Apparence. Ici, Clair et Sombre ne modifient que cet aperçu.";
+"gua_chat_background_preview_appearance_note" = "Simple aperçu. Votre conversation suit vos paramètres d’apparence.";
 "gua_chat_background_position_hint" = "Faites glisser pour placer la photo";
 "gua_chat_background_error_generic" = "Impossible de modifier l’arrière-plan. Veuillez réessayer.";
 "gua_chat_background_error_too_large" = "Cette photo est trop volumineuse. Choisissez-en une autre.";
@@ -146,9 +146,9 @@
 "gua_chat_theme_default_note" = "Choisissez un thème par défaut pour vos conversations. Vous pouvez en choisir un autre pour n’importe quelle conversation.";
 "gua_chat_theme_default_photo_uploaded_note" = "Une version précédente a envoyé cette photo sur votre serveur. Changer votre arrière-plan par défaut ne la supprime pas du serveur.";
 "gua_chat_theme_shared_note" = "Tous les participants de la conversation voient ce thème.";
-"gua_chat_theme_action_set_theme" = "Définir le thème";
+"gua_chat_theme_action_set_theme" = "Appliquer le thème";
 "gua_chat_theme_action_set_default" = "Définir par défaut";
-"gua_chat_theme_action_set" = "Définir";
+"gua_chat_theme_action_set" = "Appliquer";
 "gua_chat_theme_progress" = "Définition du thème…";
 "gua_chat_theme_choose_photo" = "Choisir une photo";
 "gua_chat_theme_photo_caption_default" = "Ce fond d’écran n’est visible que sur cet appareil.";

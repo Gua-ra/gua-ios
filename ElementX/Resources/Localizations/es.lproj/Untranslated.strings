@@ -119,7 +119,7 @@
 "gua_chat_background_dim" = "Oscurecer en modo oscuro";
 "gua_chat_background_preview_light" = "Claro";
 "gua_chat_background_preview_dark" = "Oscuro";
-"gua_chat_background_preview_appearance_note" = "Se adapta a tu ajuste de Apariencia. Aquí, Claro y Oscuro solo cambian esta vista previa.";
+"gua_chat_background_preview_appearance_note" = "Es solo una vista previa. Tu chat sigue tus ajustes de apariencia.";
 "gua_chat_background_position_hint" = "Arrastra para colocar la foto";
 "gua_chat_background_error_generic" = "No se pudo cambiar el fondo. Inténtalo de nuevo.";
 "gua_chat_background_error_too_large" = "Esta foto es demasiado grande. Elige otra.";
@@ -146,9 +146,9 @@
 "gua_chat_theme_default_note" = "Elige un tema predeterminado para tus chats. Puedes cambiarlo en cualquier chat.";
 "gua_chat_theme_default_photo_uploaded_note" = "Una versión anterior subió esta foto a tu servidor. Cambiar tu fondo predeterminado no la quita del servidor.";
 "gua_chat_theme_shared_note" = "Todos en el chat ven este tema.";
-"gua_chat_theme_action_set_theme" = "Establecer tema";
+"gua_chat_theme_action_set_theme" = "Aplicar tema";
 "gua_chat_theme_action_set_default" = "Establecer como predeterminado";
-"gua_chat_theme_action_set" = "Establecer";
+"gua_chat_theme_action_set" = "Aplicar";
 "gua_chat_theme_progress" = "Estableciendo tema…";
 "gua_chat_theme_choose_photo" = "Elegir una foto";
 "gua_chat_theme_photo_caption_default" = "Este fondo de pantalla solo se ve en este dispositivo.";
@@ -223,7 +223,7 @@
 "gua_chat_theme_photo_credit_licence" = "Foto: %1$@ · %2$@";
 "gua_chat_theme_photo_credits" = "Créditos de las fotos";
 "gua_chat_theme_photo_source" = "Fuente";
-"gua_chat_theme_photo_changes" = "Recortadas y redimensionadas para móviles.";
+"gua_chat_theme_photo_changes" = "Recortadas y redimensionadas para teléfonos.";
 "gua_chat_theme_photo_licence_all_rights_reserved" = "Todos los derechos reservados";
 "gua_chat_theme_photo_licence_notice_title" = "Licencia de la foto";
 "gua_chat_theme_photo_licence_notice_bonfa" = "Gabriel Bonfa ha concedido a Gua una licencia para usar esta foto solo en las apps oficiales de Gua para iOS, Android y web. La foto no está cubierta por ninguna licencia de código abierto, incluidas las de las apps de Gua. No se puede usar ni redistribuir sin autorización.";
