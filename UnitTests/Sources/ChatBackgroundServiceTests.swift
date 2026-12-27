@@ -138,6 +138,16 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
+    func sendAfterTheLargestTimestampKeepsIt() async throws {
+        cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: UInt64.max)
+        
+        try await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy).get()
+        
+        #expect(service.themePublisher(roomID: roomID).value == theme(.preset(.night)))
+        #expect(cache.saved.last?.value.timestamp == UInt64.max)
+    }
+    
+    @Test
     func localEchoIsReplacedByItsOwnTimelineEvent() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         _ = await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy)

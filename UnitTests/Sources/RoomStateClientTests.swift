@@ -69,6 +69,20 @@ final class RoomStateClientTests {
         #expect(ChatTheme(contentJSON: value.contentJSON) == ChatTheme(wallpaper: .preset(.night)))
     }
     
+    @Test(arguments: ["-1", "-9223372036854775808", "9007199254740992", "18446744073709551615", "1e30"])
+    func impossibleTimestampReadsAsZero(timestamp: String) async {
+        RoomStateHTTPStub.respond(status: 200, body: #"{"type":"global.gua.room.background","event_id":"$abc","origin_server_ts":\#(timestamp),"content":{"v":1,"kind":"preset","preset":"sky"}}"#)
+        
+        let result = await makeClient().chatBackground(roomID: "!room:gua.global")
+        
+        guard case .found(let value) = result else {
+            Issue.record("Expected the event, got \(result)")
+            return
+        }
+        #expect(value.eventID == "$abc")
+        #expect(value.timestamp == 0)
+    }
+    
     @Test
     func notFoundMeansNoBackground() async {
         RoomStateHTTPStub.respond(status: 404, body: #"{"errcode":"M_NOT_FOUND"}"#)

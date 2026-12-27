@@ -160,7 +160,8 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         case .success(let eventID):
             update(roomID: roomProxy.id) { current in
                 // Never the device clock: one running ahead would make the next real change look older.
-                let timestamp = (current.stored?.timestamp ?? 0) + 1
+                // Limited, as a cached timestamp can already be the largest number.
+                let timestamp = min(current.stored?.timestamp ?? 0, UInt64.max - 1) + 1
                 return Slot(stored: ChatBackgroundStoredValue(contentJSON: content, eventID: eventID, timestamp: timestamp),
                             localRevision: current.localRevision + 1,
                             pendingEventID: eventID)
