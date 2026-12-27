@@ -305,6 +305,45 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aStickerSearchNeverReachesAGifProvider() async throws {
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        #expect(viewModel.state.searchText.isEmpty)
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        
+        viewModel.context.send(viewAction: .updateSearch("dog"))
+        viewModel.context.send(viewAction: .selectTab(.stickers))
+        #expect(viewModel.state.searchText == "cat")
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!gifProvider.searchPageCalled)
+        
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["dog"] }
+        #expect(gifProvider.searchPageReceivedInvocations.map(\.query) == ["dog"])
+    }
+    
+    @Test
+    func aGifSearchDoesNotReachAnotherProviderFromTheStickerTab() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        try await waitUntil { self.homeserverProvider.searchPageCalled }
+        viewModel.context.send(viewAction: .selectTab(.stickers))
+        
+        gifProviders.send([gifProvider])
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(viewModel.state.searchText.isEmpty)
+        #expect(!gifProvider.searchPageCalled)
+    }
+    
+    @Test
     func aStickerSearchStaysWhenTheListOfProvidersChanges() {
         gifProviders.send([homeserverProvider, gifProvider])
         makeViewModel()
