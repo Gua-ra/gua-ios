@@ -13,9 +13,9 @@ import MatrixRustSDK
 /// because override and room rules are always checked before underride ones.
 final class StickerPushRules {
     private let notificationSettings: NotificationSettingsProxyProtocol
-    /// What each rule was last checked for. It is checked again only when this changes, so a server that
-    /// gives the rule back in another form isn't written to over and over.
-    private var checkedRules: [Rule: Bool] = [:]
+    /// Whether each rule notifies as this session last wrote it. The stored rules show that only after the next sync, and a
+    /// server that gives a rule back in another form would otherwise be written to over and over.
+    private var writtenRules: [Rule: Bool] = [:]
     private var updateTask: Task<Void, Never>?
     private var cancellable: AnyCancellable?
     
@@ -44,11 +44,11 @@ final class StickerPushRules {
             
             for rule in Rule.allCases {
                 let notifies = await isAllMessagesDefault(isOneToOne: rule == .oneToOne)
-                guard checkedRules[rule] != notifies else { continue }
-                checkedRules[rule] = notifies
+                let isUpToDate = writtenRules[rule].map { $0 == notifies } ?? rule.isStored(in: rawPushRules, notifies: notifies)
                 
-                if !rule.isStored(in: rawPushRules, notifies: notifies) {
-                    await write(rule, notifies: notifies)
+                // One that fails is tried again when the settings change next. A failed write changes none, so this can't loop.
+                if !isUpToDate, await write(rule, notifies: notifies) {
+                    writtenRules[rule] = notifies
                 }
             }
         } catch {
@@ -56,14 +56,17 @@ final class StickerPushRules {
         }
     }
     
-    private func write(_ rule: Rule, notifies: Bool) async {
+    /// Returns whether the rule was written.
+    private func write(_ rule: Rule, notifies: Bool) async -> Bool {
         do {
             try await notificationSettings.setCustomPushRule(ruleId: rule.rawValue,
                                                              ruleKind: .underride,
                                                              actions: rule.actions(notifies: notifies),
                                                              conditions: rule.conditions)
+            return true
         } catch {
             MXLog.error("Failed writing the push rule \(rule.rawValue): \(error)")
+            return false
         }
     }
     

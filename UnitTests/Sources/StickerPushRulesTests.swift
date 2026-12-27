@@ -87,6 +87,23 @@ final class StickerPushRulesTests {
     }
     
     @Test
+    func aDefaultChangedBackBeforeTheNextSyncIsWrittenAgain() async throws {
+        // What the last sync brought, whatever is written meanwhile.
+        notificationSettings.getRawPushRulesReturnValue = storedRules(oneToOneNotifies: true, groupNotifies: true)
+        pushRules.start()
+        
+        groupMode = .mentionsAndKeywordsOnly
+        notificationSettings.callbacks.send(.settingsDidChange)
+        try await waitUntil { self.writtenRules.count == 1 }
+        groupMode = .allMessages
+        notificationSettings.callbacks.send(.settingsDidChange)
+        try await waitUntil { self.writtenRules.count == 2 }
+        
+        #expect(writtenRules.map(\.id) == ["global.gua.sticker_group", "global.gua.sticker_group"])
+        #expect(writtenRules.map(\.actions) == [[], sound])
+    }
+    
+    @Test
     func eachRuleIsWrittenOnceEvenIfTheServerNeverReturnsIt() async throws {
         pushRules.start()
         try await waitUntil { self.writtenRules.count == 2 }
@@ -124,6 +141,27 @@ final class StickerPushRulesTests {
         pushRules.start()
         
         try await waitUntil { self.writtenRules.map(\.id) == ["global.gua.sticker_one_to_one", "global.gua.sticker_group"] }
+    }
+    
+    @Test
+    func aRuleThatFailedIsWrittenWhenTheSettingsChangeNext() async throws {
+        var failures = 0
+        notificationSettings.setCustomPushRuleRuleIdRuleKindActionsConditionsClosure = { _, _, _, _ in
+            guard failures < 2 else { return }
+            failures += 1
+            throw NotificationSettingsError.UnableToAddPushRule
+        }
+        pushRules.start()
+        try await waitUntil { failures == 2 }
+        
+        for _ in 0..<2 {
+            notificationSettings.callbacks.send(.settingsDidChange)
+        }
+        try await waitUntil { self.notificationSettings.getRawPushRulesCallsCount == 3 }
+        try await Task.sleep(for: .milliseconds(50))
+        
+        #expect(writtenRules.map(\.id) == ["global.gua.sticker_one_to_one", "global.gua.sticker_group",
+                                           "global.gua.sticker_one_to_one", "global.gua.sticker_group"])
     }
     
     @Test
