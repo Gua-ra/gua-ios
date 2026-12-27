@@ -38,7 +38,8 @@ enum ExpressionPanelViewAction {
     case deleteSticker(shortcode: String)
     case saveSticker(StickerImage)
     case createSticker
-    case pickedPhoto(Data)
+    /// Without data when the photo can't be loaded, such as one that is only in iCloud while there is no connection.
+    case pickedPhoto(Data?)
     
     case selectGifSource(GifPanelSource)
     case loadMoreGifs

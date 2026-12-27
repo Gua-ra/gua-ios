@@ -36,9 +36,8 @@ struct ExpressionPanel: View {
             guard let item else { return }
             pickedPhoto = nil
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    context.send(viewAction: .pickedPhoto(data))
-                }
+                let data = try? await item.loadTransferable(type: Data.self)
+                context.send(viewAction: .pickedPhoto(data))
             }
         }
         // The composer inherits the media previews setting, which is for other people's media, not your library or a search you opened.

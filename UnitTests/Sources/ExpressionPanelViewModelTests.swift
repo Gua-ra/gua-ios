@@ -92,6 +92,40 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func chatPacksThatFailedToLoadAreAskedForWhenThePanelOpensAgain() async throws {
+        packClient.packEventsRoomIDReturnValue = .failure(.missingAccessToken)
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.packClient.packEventsRoomIDCallsCount == 1 }
+        viewModel.context.send(viewAction: .setPresentation(.hidden))
+        
+        packClient.packEventsRoomIDReturnValue = .success([StickerPackStateEvent(eventType: StickerPack.stableEventType,
+                                                                                 stateKey: "cats",
+                                                                                 content: .object(["images": .object(["wave": sticker("wave").json])]))])
+        // The failure can still be on its way back to the view model.
+        try await waitUntil {
+            self.viewModel.context.send(viewAction: .setPresentation(.hidden))
+            self.viewModel.context.send(viewAction: .setPresentation(.compact))
+            return self.viewModel.state.stickerSections.contains { $0.id == .pack("m.room.image_pack|cats") }
+        }
+        
+        viewModel.context.send(viewAction: .setPresentation(.hidden))
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(packClient.packEventsRoomIDCallsCount == 2)
+    }
+    
+    @Test
+    func aPhotoThatCannotBeReadIsTold() {
+        makeViewModel()
+        
+        viewModel.context.send(viewAction: .pickedPhoto(nil))
+        
+        #expect(viewModel.state.bindings.stickerEditor == nil)
+        #expect(userIndicatorController.submitIndicatorDelayReceivedArguments?.indicator.title == L10n.screenMediaPickerErrorFailedSelection)
+    }
+    
+    @Test
     func stickerSearchMatchesBodiesAndShortcodesWithoutCaseOrAccents() {
         #expect(ExpressionPanelViewModel.matches("ELEFANTE", image: StickerImage(url: "mxc://a/b", body: "Elefante dançando", info: nil), shortcode: nil))
         #expect(ExpressionPanelViewModel.matches("dancando", image: StickerImage(url: "mxc://a/b", body: "Elefante dançando", info: nil), shortcode: nil))

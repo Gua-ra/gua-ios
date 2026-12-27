@@ -292,7 +292,11 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     }
     
     private func loadPacks() async {
-        guard case .success(let events) = await stickersAndGifs.packClient.packEvents(roomID: roomProxy.id) else { return }
+        guard case .success(let events) = await stickersAndGifs.packClient.packEvents(roomID: roomProxy.id) else {
+            // The next opening of the panel asks again.
+            hasLoadedPacks = false
+            return
+        }
         let info = roomProxy.infoPublisher.value
         packs = events.map { event in
             StickerPack(eventType: event.eventType,
@@ -435,8 +439,11 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
                                              })
     }
     
-    private func openEditor(with data: Data) {
-        guard let photo = StickerEditorScreenViewModel.photo(from: data) else { return }
+    private func openEditor(with data: Data?) {
+        guard let photo = data.flatMap(StickerEditorScreenViewModel.photo(from:)) else {
+            userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: L10n.screenMediaPickerErrorFailedSelection, icon: \.close))
+            return
+        }
         
         let editor = StickerEditorScreenViewModel(photo: photo, cutoutService: cutoutService, appSettings: appSettings) { [weak self] file, body, send in
             await self?.saveCreatedSticker(file, body: body, send: send) ?? .failure(.failed)
