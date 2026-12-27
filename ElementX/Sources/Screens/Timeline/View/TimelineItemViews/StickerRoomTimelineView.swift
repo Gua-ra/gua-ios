@@ -91,7 +91,7 @@ struct StickerRoomTimelineView_Previews: PreviewProvider, TestablePreview {
         heldAnimatedSticker(over: .sand)
             .previewDisplayName("Held animated sticker")
         heldAnimatedSticker(over: .night)
-            .preferredColorScheme(.dark)
+            .environment(\.colorScheme, .dark)
             .previewDisplayName("Held animated sticker dark")
     }
     
