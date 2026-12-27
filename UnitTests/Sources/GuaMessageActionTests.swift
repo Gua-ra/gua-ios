@@ -725,9 +725,11 @@ struct GuaMessageActionAccessibilityTests {
     @Test
     func theBubbleReadsEachButtonOnceAndItsNamedActionOpensTheLink() async throws {
         let item = try textItem()
+        let viewModel = TimelineViewModel.mock
         var openedURL: URL?
         let bubble = TextRoomTimelineView(timelineItem: item)
-            .environment(\.timelineContext, TimelineViewModel.mock.context)
+            .environmentObject(viewModel.context)
+            .environment(\.timelineContext, viewModel.context)
             .environment(\.openURL, OpenURLAction { url in
                 openedURL = url
                 return .handled
