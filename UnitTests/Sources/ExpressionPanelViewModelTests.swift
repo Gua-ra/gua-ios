@@ -485,6 +485,13 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func stickersAreOnByDefaultWhileGifSearchIsOff() {
+        let appSettings = AppSettings.volatile()
+        #expect(appSettings.guaStickersAndGifsEnabled)
+        #expect(!appSettings.guaGifSearchEnabled)
+    }
+    
+    @Test
     func theFlagDecidesWhetherThereIsAPanel() {
         let userSession = UserSessionMock(.init(userSettings: appSettings.userSettings(for: "@me:matrix.org"), stickersAndGifs: makeStickersAndGifs()))
         let timelineController = TimelineControllerMock(.init())
