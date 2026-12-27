@@ -26,8 +26,8 @@ final class ExpressionPanelViewModelTests {
     private var stickersAndGifs: StickersAndGifs!
     private let userIndicatorController = UserIndicatorControllerMock()
     private var viewModel: ExpressionPanelViewModel!
-    /// The events the open timeline holds, each with the root of its thread, or nil outside a thread.
-    private var loadedEvents: [String: String?] = [:]
+    /// The timeline has gone to its newest messages and no longer holds the events it was opened with.
+    private var hasTimelineMoved = false
     private var actions: [ExpressionPanelViewModelAction] = []
     private var cancellables = Set<AnyCancellable>()
     
@@ -334,7 +334,7 @@ final class ExpressionPanelViewModelTests {
     func aReplyStaysInItsThreadWhenTheChatLeavesItsMessages() async throws {
         makeViewModel(loadedEvents: ["$old": "$root"])
         stickerSender.uploadBodyClosure = { [weak self] _, _ in
-            self?.loadedEvents = [:]
+            self?.hasTimelineMoved = true
             return .success(StickerImage(url: "mxc://gua.global/uploaded", body: "Cat", info: nil))
         }
         replyTo("$old", isThread: false)
@@ -684,8 +684,8 @@ final class ExpressionPanelViewModelTests {
         .event(uniqueID: .init(eventID), eventOrTransactionID: .eventID(eventID))
     }
     
+    /// `loadedEvents` maps an event the open timeline holds to the root of its thread, or nil outside a thread.
     private func makeViewModel(threadRootEventID: String? = nil, loadedEvents: [String: String?] = [:], searchDebounce: Duration = .milliseconds(10)) {
-        self.loadedEvents = loadedEvents
         stickersAndGifs = makeStickersAndGifs()
         roomProxy = JoinedRoomProxyMock(.init(name: "Family"))
         roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
@@ -698,7 +698,10 @@ final class ExpressionPanelViewModelTests {
                                              appSettings: appSettings,
                                              threadRootEventID: threadRootEventID,
                                              latestEventID: { "$latest" },
-                                             loadedReplyTarget: { [weak self] in self?.loadedEvents[$0].map { LoadedReplyTarget.loaded(threadRootEventID: $0) } ?? .notLoaded },
+                                             loadedReplyTarget: { [weak self] in
+                                                 guard self?.hasTimelineMoved == false else { return .notLoaded }
+                                                 return loadedEvents[$0].map { .loaded(threadRootEventID: $0) } ?? .notLoaded
+                                             },
                                              mediaProvider: MediaProviderMock(.init()),
                                              userIndicatorController: userIndicatorController,
                                              searchDebounce: searchDebounce)
