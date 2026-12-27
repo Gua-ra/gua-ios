@@ -35,6 +35,8 @@ enum ChatBackgroundPhotoLoader {
             return image
         }
         
+        // The SDK deletes a downloaded file when its handle is released, so decoding holds on to it.
+        var downloadedFile: MediaFileHandleProxy?
         let fileURL: URL?
         if let localFileURL = localFileURL(for: photo) {
             fileURL = localFileURL
@@ -43,11 +45,14 @@ enum ChatBackgroundPhotoLoader {
                   case .success(let file) = await mediaProvider.loadFileFromSource(source, filename: nil) else {
                 return nil
             }
+            downloadedFile = file
             fileURL = file.url
         }
         
-        let image = await Task.detached(priority: .userInitiated) {
-            decodeImage(at: fileURL, maxPixelSize: maxPixelSize)
+        let image = await Task.detached(priority: .userInitiated) { [downloadedFile] in
+            withExtendedLifetime(downloadedFile) {
+                decodeImage(at: fileURL, maxPixelSize: maxPixelSize)
+            }
         }.value
         
         if let image, let cgImage = image.cgImage {
