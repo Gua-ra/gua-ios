@@ -27,6 +27,19 @@ nonisolated struct AnimatedImageProcessor: ImageProcessor {
             return KingfisherWrapper.animatedImage(source: frameSource, options: creatingOptions)
         }
     }
+    
+    /// Kingfisher keeps these apart from a still picture of the same address, which `MediaProvider` caches under the plain URL.
+    static func cachedImage(for url: URL) -> UIImage? {
+        ImageCache.default.retrieveImageInMemoryCache(forKey: url.absoluteString, options: [.processor(AnimatedImageProcessor())])
+    }
+    
+    /// Caches the image in the place where Kingfisher keeps it after drawing it.
+    @concurrent
+    static func cache(_ data: Data, for url: URL) async {
+        let processor = AnimatedImageProcessor()
+        guard let image = processor.process(item: .data(data), options: KingfisherParsedOptionsInfo(nil)) else { return }
+        try? await ImageCache.default.store(image, forKey: url.absoluteString, processorIdentifier: processor.identifier, toDisk: false)
+    }
 }
 
 private nonisolated struct AnimatedImageFrameSource: ImageFrameSource {
@@ -48,7 +61,27 @@ private nonisolated struct AnimatedImageFrameSource: ImageFrameSource {
     }
     
     func frame(at index: Int, maxSize: CGSize?) -> CGImage? {
-        CGImageSourceCreateImageAtIndex(imageSource, index, nil)
+        guard let maxSize, let longEdge = scaledLongEdge(at: index, fitting: maxSize) else {
+            return CGImageSourceCreateImageAtIndex(imageSource, index, nil)
+        }
+        // No transform, as a frame in its own size gets none either.
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceShouldCacheImmediately: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: longEdge]
+        return CGImageSourceCreateThumbnailAtIndex(imageSource, index, options as CFDictionary)
+    }
+    
+    /// The long edge of the frame once it fits in `maxSize`, or nil when it already does.
+    private func scaledLongEdge(at index: Int, fitting maxSize: CGSize) -> Int? {
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? CGFloat,
+              let height = properties[kCGImagePropertyPixelHeight] as? CGFloat,
+              width > 0, height > 0 else {
+            return nil
+        }
+        let scale = min(maxSize.width.rounded(.down) / width, maxSize.height.rounded(.down) / height)
+        guard scale > 0, scale < 1 else { return nil }
+        return max(1, Int((max(width, height) * scale).rounded()))
     }
     
     func duration(at index: Int) -> TimeInterval {

@@ -284,6 +284,8 @@ private class ContentLoader: ObservableObject {
     private var imageLoadingCancellable: AnyCancellable?
     
     @Published private var cachedContent: Content?
+    /// GUA FORK: kept once found, as the memory cache can drop the image while the view is still on screen.
+    private var animatedContent: Content?
     
     var content: Content? {
         if cachedContent != nil {
@@ -295,6 +297,11 @@ private class ContentLoader: ObservableObject {
                let data = image.kf.data(format: .GIF) {
                 return .gifData(data)
             }
+            // GUA FORK: a file with a single frame is cached without its data.
+            if animatedContent == nil, let image = AnimatedImageProcessor.cachedImage(for: mediaSource.url) {
+                animatedContent = image.kf.data(format: .GIF).map(Content.gifData) ?? .image(image)
+            }
+            return animatedContent
         } else if let image = mediaProvider?.imageFromSource(mediaSource, size: size) {
             return .image(image)
         }
@@ -314,6 +321,8 @@ private class ContentLoader: ObservableObject {
         self.mediaSource = mediaSource
         if isGIF {
             if case let .success(data) = await mediaProvider?.loadImageDataFromSource(mediaSource) {
+                // GUA FORK: Kingfisher caches what it draws, which leaves out a GIF that is held still.
+                await AnimatedImageProcessor.cache(data, for: mediaSource.url)
                 cachedContent = .gifData(data)
             }
         } else {
