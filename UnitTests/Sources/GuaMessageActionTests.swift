@@ -722,8 +722,9 @@ struct GuaMessageActionAccessibilityTests {
         #expect(names == labels + [L10n.commonMessageActions])
     }
     
+    /// Only a link that ends the text gives way to its button. The ones before it stay in the text.
     @Test
-    func theBubbleReadsEachButtonOnceAndItsNamedActionOpensTheLink() async throws {
+    func theBubbleReadsTheLastLinkOnlyAsItsButtonAndEachNamedActionOpensItsLink() async throws {
         let item = try textItem()
         let viewModel = TimelineViewModel.mock
         var openedURL: URL?
@@ -738,9 +739,10 @@ struct GuaMessageActionAccessibilityTests {
         
         let message = try await messageElement(in: window)
         let spokenLabel = try #require(message.accessibilityLabel)
+        let timesRead = labels.map { spokenLabel.components(separatedBy: $0).count - 1 }
+        #expect(timesRead == [2, 2, 1], "Read: \(spokenLabel)")
+        
         for messageAction in item.guaMessageActions {
-            #expect(spokenLabel.components(separatedBy: messageAction.label).count == 2, "The button replaces the link in: \(spokenLabel)")
-            
             let namedAction = try #require(message.accessibilityCustomActions?.first { $0.name == messageAction.label })
             #expect(namedAction.actionHandler?(namedAction) == true)
             #expect(openedURL == messageAction.urlToOpen)
