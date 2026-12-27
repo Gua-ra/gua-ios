@@ -79,6 +79,16 @@ final class RoomStateClientTests {
         }
     }
     
+    @Test(arguments: ["", "<html>", "{}", #"{"errcode":"M_UNRECOGNIZED"}"#])
+    func anyOther404Fails(body: String) async {
+        RoomStateHTTPStub.respond(status: 404, body: body)
+        let result = await makeClient().chatBackground(roomID: "!room:gua.global")
+        guard case .failed(.server(status: 404)) = result else {
+            Issue.record("Expected a server error, got \(result)")
+            return
+        }
+    }
+    
     @Test
     func unauthorizedNeverSignsOut() async {
         RoomStateHTTPStub.respond(status: 401, body: #"{"errcode":"M_UNKNOWN_TOKEN"}"#)

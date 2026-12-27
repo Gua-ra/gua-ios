@@ -12,6 +12,8 @@ enum ClientServerError: Error {
     case missingAccessToken
     /// The SDK refreshes the token on its own, so a 401 only skips this attempt and never signs out.
     case unauthorized
+    /// The homeserver's own answer. A 404 from a proxy in front of it is a `server` error.
+    case notFound
     case server(status: Int)
     case transport(Error)
     case decoding(Error)
@@ -54,6 +56,8 @@ enum ClientServerHTTP {
             return data
         case 401:
             throw .unauthorized
+        case 404 where matrixErrorCode(in: data) == "M_NOT_FOUND":
+            throw .notFound
         default:
             throw .server(status: httpResponse.statusCode)
         }
@@ -66,5 +70,9 @@ enum ClientServerHTTP {
             throw .invalidURL
         }
         return escaped
+    }
+    
+    private static func matrixErrorCode(in data: Data) -> String? {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["errcode"] as? String
     }
 }

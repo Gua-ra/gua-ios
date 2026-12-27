@@ -35,7 +35,7 @@ final class RoomStateClient: RoomStateClientProtocol {
         do throws(ClientServerError) {
             let data = try await read(roomID: roomID)
             return try .found(Self.storedValue(from: data))
-        } catch .server(status: 404) {
+        } catch .notFound {
             return .notFound
         } catch {
             MXLog.warning("Failed reading the chat background of \(roomID): \(error)")
