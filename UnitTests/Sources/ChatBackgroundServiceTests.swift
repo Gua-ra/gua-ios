@@ -294,11 +294,47 @@ final class ChatBackgroundServiceTests {
     
     @Test
     func wallpaperChoiceKeepsABubbleThisBuildDoesNotKnow() async throws {
-        cache.values[roomID] = ChatBackgroundStoredValue(contentJSON: #"{"bubble":"magenta","kind":"preset","preset":"aurora","v":1}"#, eventID: "$current", timestamp: 1000)
+        let stored = #"{"bubble":"magenta","kind":"preset","preset":"aurora","v":1}"#
+        roomStateClient.chatBackgroundRoomIDReturnValue = .found(ChatBackgroundStoredValue(contentJSON: stored, eventID: "$current", timestamp: 1000))
         
         try await service.set(.wallpaper(.preset(.mint)), roomProxy: roomProxy).get()
         
         #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == #"{"bubble":"magenta","kind":"preset","preset":"mint","v":1}"#)
+    }
+    
+    @Test(arguments: zip([ChatThemeEdit.bubbles(ChatBubblePair(.green)), .wallpaper(.preset(.mint))],
+                         [ChatTheme(wallpaper: .preset(.ocean), bubble: .green), ChatTheme(wallpaper: .preset(.mint), bubble: .teal)]))
+    func partialChangeStartsFromTheThemeOnTheServer(edit: ChatThemeEdit, expected: ChatTheme) async throws {
+        cache.values[roomID] = stored(.preset(.aurora), eventID: "$old", timestamp: 1000)
+        let current = ChatTheme(wallpaper: .preset(.ocean), bubble: .teal)
+        roomStateClient.chatBackgroundRoomIDReturnValue = .found(ChatBackgroundStoredValue(contentJSON: current.contentJSON, eventID: "$current", timestamp: 2000))
+        
+        try await service.set(edit, roomProxy: roomProxy).get()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == expected.contentJSON)
+        #expect(service.themePublisher(roomID: roomID).value == expected)
+    }
+    
+    @Test(arguments: [ChatThemeEdit.bubbles(ChatBubblePair(.green)), .wallpaper(.preset(.mint))])
+    func partialChangeIsNotSentWhenTheServerCannotBeRead(edit: ChatThemeEdit) async {
+        cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.timedOut)))
+        
+        let result = await service.set(edit, roomProxy: roomProxy)
+        
+        #expect(result.isFailure)
+        #expect(!roomProxy.sendStateEventTypeStateKeyContentCalled)
+        #expect(service.themePublisher(roomID: roomID).value == theme(.preset(.aurora)))
+    }
+    
+    @Test(arguments: [ChatThemeEdit.theme(ChatTheme(wallpaper: .preset(.night))), .remove])
+    func wholeThemeIsSentWithoutReadingTheServer(edit: ChatThemeEdit) async throws {
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.timedOut)))
+        
+        try await service.set(edit, roomProxy: roomProxy).get()
+        
+        #expect(roomProxy.sendStateEventTypeStateKeyContentCalled)
+        #expect(!roomStateClient.chatBackgroundRoomIDCalled)
     }
     
     @Test

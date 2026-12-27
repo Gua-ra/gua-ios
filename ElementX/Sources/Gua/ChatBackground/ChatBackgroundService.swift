@@ -103,28 +103,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     }
     
     func refresh(roomID: String) async {
-        let revisionAtStart = slot(roomID: roomID).localRevision
-        
-        let reply: ChatBackgroundStoredValue
-        switch await roomStateClient.chatBackground(roomID: roomID) {
-        case .found(let value):
-            reply = value
-        case .notFound:
-            reply = ChatBackgroundStoredValue(contentJSON: ChatBackground.removedContent, eventID: nil, timestamp: 0)
-        case .failed:
-            return
-        }
-        
-        // The server's state wins whatever its timestamp, and reading it keeps the chat in the cache.
-        update(roomID: roomID, savingUnchanged: true) { current in
-            if current.localRevision != revisionAtStart, current.outlives(reply) {
-                return current
-            }
-            var updated = current
-            updated.stored = reply
-            updated.pendingEventID = nil
-            return updated
-        }
+        _ = await readTheme(roomID: roomID)
     }
     
     func handleTimelineEvent(roomID: String, eventID: String, timestamp: UInt64, contentJSON: String) {
@@ -148,6 +127,11 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     }
     
     func set(_ edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
+        // The whole theme is sent, so an old copy would undo what someone else changed.
+        if edit.isPartial, case .failure(let error) = await readTheme(roomID: roomProxy.id) {
+            return .failure(.sdkError(error))
+        }
+        
         let content = edit.content(applyingTo: slot(roomID: roomProxy.id).stored?.contentJSON,
                                    target: .room(defaultContent: defaultThemeSetting.content, showsLocalDefaultPhoto: defaultThemeSetting.showsLocalPhoto))
         
@@ -171,6 +155,32 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
             MXLog.error("Failed sending the chat theme of \(roomProxy.id): \(error)")
             return .failure(error)
         }
+    }
+    
+    private func readTheme(roomID: String) async -> Result<Void, ClientServerError> {
+        let revisionAtStart = slot(roomID: roomID).localRevision
+        
+        let reply: ChatBackgroundStoredValue
+        switch await roomStateClient.chatBackground(roomID: roomID) {
+        case .found(let value):
+            reply = value
+        case .notFound:
+            reply = ChatBackgroundStoredValue(contentJSON: ChatBackground.removedContent, eventID: nil, timestamp: 0)
+        case .failed(let error):
+            return .failure(error)
+        }
+        
+        // The server's state wins whatever its timestamp, and reading it keeps the chat in the cache.
+        update(roomID: roomID, savingUnchanged: true) { current in
+            if current.localRevision != revisionAtStart, current.outlives(reply) {
+                return current
+            }
+            var updated = current
+            updated.stored = reply
+            updated.pendingEventID = nil
+            return updated
+        }
+        return .success(())
     }
     
     private func slot(roomID: String) -> Slot {

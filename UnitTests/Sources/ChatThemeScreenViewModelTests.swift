@@ -1118,15 +1118,19 @@ final class ChatThemeScreenViewModelTests {
         roomProxy.sendStateEventTypeStateKeyContentReturnValue = .success("$sent")
         let cache = InMemoryChatBackgroundCache()
         cache.defaultTheme = defaultContent
+        let roomStateClient = RoomStateClientMock()
+        roomStateClient.chatBackgroundRoomIDReturnValue = .notFound
         if let roomContent {
-            cache.values[roomProxy.id] = ChatBackgroundStoredValue(contentJSON: roomContent, eventID: "$current", timestamp: 1000)
+            let stored = ChatBackgroundStoredValue(contentJSON: roomContent, eventID: "$current", timestamp: 1000)
+            cache.values[roomProxy.id] = stored
+            roomStateClient.chatBackgroundRoomIDReturnValue = .found(stored)
         }
         let defaultThemeSetting = DefaultChatThemeSetting(clientProxy: clientProxy,
                                                           cache: cache,
                                                           localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectory))
         viewModel = ChatThemeScreenViewModel(mode: mode == .chat ? .chat(roomProxy) : .defaultTheme,
                                              clientProxy: clientProxy,
-                                             chatBackgroundService: ChatBackgroundService(roomStateClient: RoomStateClientMock(),
+                                             chatBackgroundService: ChatBackgroundService(roomStateClient: roomStateClient,
                                                                                           cache: cache,
                                                                                           defaultThemeSetting: defaultThemeSetting),
                                              userIndicatorController: UserIndicatorControllerMock(),
