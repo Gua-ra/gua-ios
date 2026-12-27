@@ -11510,6 +11510,11 @@ nonisolated class RoomInfoProxyMock: RoomInfoProxyProtocol, @unchecked Sendable 
         set(value) { underlyingIsEncrypted = value }
     }
     nonisolated(unsafe) var underlyingIsEncrypted: Bool!
+    var isKnownToBeUnencrypted: Bool {
+        get { return underlyingIsKnownToBeUnencrypted }
+        set(value) { underlyingIsKnownToBeUnencrypted = value }
+    }
+    nonisolated(unsafe) var underlyingIsKnownToBeUnencrypted: Bool!
     var isDirect: Bool {
         get { return underlyingIsDirect }
         set(value) { underlyingIsDirect = value }

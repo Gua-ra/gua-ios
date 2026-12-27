@@ -150,6 +150,7 @@ extension RoomInfoProxyMock {
         
         id = configuration.id
         isEncrypted = configuration.isEncrypted
+        isKnownToBeUnencrypted = !configuration.isEncrypted
         displayName = configuration.name
         topic = configuration.topic
         avatarURL = configuration.avatarURL

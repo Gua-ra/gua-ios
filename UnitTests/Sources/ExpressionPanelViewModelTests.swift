@@ -397,6 +397,27 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aStickerWaitingForTryAgainIsNotUploadedOnceTheChatIsEncrypted() async throws {
+        stickerSender.uploadBodyReturnValue = .failure(.uploadFailed(.invalidMedia))
+        makeViewModel()
+        
+        for (index, action) in try [ComposerToolbarViewModelAction.sendStickerGlyphs([glyph()]), .sendPastedSticker(Self.imageData())].enumerated() {
+            roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(isEncrypted: false)))
+            viewModel.process(composerAction: action)
+            try await waitUntil { self.viewModel.state.bindings.alertInfo?.secondaryButton != nil }
+            
+            roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(isEncrypted: true)))
+            tapTryAgain()
+            try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+            
+            #expect(viewModel.state.bindings.alertInfo?.secondaryButton == nil)
+            #expect(stickerSender.uploadBodyCallsCount == index + 1)
+            viewModel.state.bindings.alertInfo = nil
+        }
+        #expect(!stickerSender.sendRelationCalled)
+    }
+    
+    @Test
     func aPastedStickerThatCannotBeReadIsToldWithoutTryAgain() async throws {
         makeViewModel()
         
@@ -601,6 +622,7 @@ final class ExpressionPanelViewModelTests {
         stickersAndGifs = makeStickersAndGifs()
         roomProxy = JoinedRoomProxyMock(.init(name: "Family"))
         roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
+        roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(name: "Family", isEncrypted: false)))
         viewModel = ExpressionPanelViewModel(stickersAndGifs: stickersAndGifs,
                                              roomProxy: roomProxy,
                                              stickerSender: stickerSender,

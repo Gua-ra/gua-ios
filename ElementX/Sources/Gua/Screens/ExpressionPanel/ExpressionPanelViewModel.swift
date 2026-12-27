@@ -26,6 +26,12 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private var isChatVisible = true
     /// What Try again sends. A sticker that fails while the alert is up joins the others, so that none is lost.
     private var failedSends: [() -> Void] = []
+    
+    /// Read again before each upload, as the chat can become encrypted while a sticker waits for its turn or for Try again.
+    private var canUploadGlyphs: Bool {
+        roomProxy.infoPublisher.value.isKnownToBeUnencrypted
+    }
+    
     private var packs: [StickerPack] = []
     private var hasLoadedPacks = false
     private var gifBrowseSource: GifPanelSource = .trending
@@ -171,6 +177,10 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private func sendGlyphs(_ glyphs: [StickerGlyph], inReplyTo replyEventID: String?) {
         Task {
             for (index, glyph) in glyphs.enumerated() {
+                guard canUploadGlyphs else {
+                    showSendFailure(retry: nil)
+                    return
+                }
                 guard let image = await uploadedImage(for: glyph), await sendNow(image, inReplyTo: replyEventID) else {
                     showSendFailure { [weak self] in
                         self?.sendGlyphs(Array(glyphs[index...]), inReplyTo: replyEventID)
@@ -183,7 +193,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private func sendPastedSticker(_ data: Data?, inReplyTo replyEventID: String?) {
         Task {
-            guard let file = data.flatMap(StickerGlyph.largestImage(in:)).flatMap(StickerImageEncoder.stickerFile(from:)) else {
+            guard canUploadGlyphs, let file = data.flatMap(StickerGlyph.largestImage(in:)).flatMap(StickerImageEncoder.stickerFile(from:)) else {
                 showSendFailure(retry: nil)
                 return
             }

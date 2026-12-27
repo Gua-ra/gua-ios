@@ -9,6 +9,7 @@ import Combine
 import Foundation
 import MatrixRustSDK
 import MatrixRustSDKMocks
+import SwiftUI
 import Testing
 import WysiwygComposer
 
@@ -177,6 +178,31 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
+    func theTextFieldTakesGlyphsOnlyWhileTheChatIsUnencrypted() async throws {
+        let roomInfoSubject = CurrentValueSubject<RoomInfoProxyProtocol, Never>(RoomInfoProxyMock(.init(isEncrypted: false)))
+        let roomProxy = JoinedRoomProxyMock(.init())
+        roomProxy.infoPublisher = roomInfoSubject.asCurrentValuePublisher()
+        let composer = ComposerToolbarViewModel(roomProxy: roomProxy,
+                                                wysiwygViewModel: WysiwygComposerViewModel(),
+                                                completionSuggestionService: CompletionSuggestionServiceMock(configuration: .init()),
+                                                mediaProvider: MediaProviderMock(.init()),
+                                                mentionDisplayHelper: ComposerMentionDisplayHelper.mock,
+                                                userSettings: stickersUserSession.userSettings,
+                                                analyticsService: AnalyticsServiceMock(.init()),
+                                                composerDraftService: ComposerDraftServiceMock(.init()))
+        composer.context.composerFormattingEnabled = false
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ComposerToolbar(context: composer.context, expressionPanel: panel.context))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        try await waitUntil { self.textFieldTakesGlyphs(in: window) == true }
+        roomInfoSubject.send(RoomInfoProxyMock(.init(isEncrypted: true)))
+        try await waitUntil { self.textFieldTakesGlyphs(in: window) == false }
+    }
+    
+    @Test
     func sendsWithoutAReplyLeaveTheComposerUntouched() async throws {
         composer.process(timelineAction: .setText(plainText: "Hello", htmlText: nil))
         let edit = ComposerMode.edit(originalEventOrTransactionID: .eventID("$edit"), type: .default)
@@ -252,6 +278,13 @@ final class ExpressionPanelComposerTests {
         timelineController.callbacks.send(.isLive(false))
         try await Task.sleep(for: .milliseconds(50))
         try #require(panel).context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker, shortcode: nil, isFavourite: false)))
+    }
+    
+    /// The composer's text view is private to its file, and UIKit's own getter depends on the pasteboard.
+    private func textFieldTakesGlyphs(in view: UIView) -> Bool? {
+        view.layoutIfNeeded()
+        let ownValue = view is UITextView ? Mirror(reflecting: view).children.first { $0.label == "acceptsStickerGlyphs" }?.value as? Bool : nil
+        return ownValue ?? view.subviews.lazy.compactMap { self.textFieldTakesGlyphs(in: $0) }.first
     }
     
     private func typeAndReply() {

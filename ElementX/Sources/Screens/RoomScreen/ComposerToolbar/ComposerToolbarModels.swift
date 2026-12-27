@@ -81,6 +81,8 @@ struct ComposerToolbarViewState: BindableState {
     var suggestions: [SuggestionItem] = []
     
     var isRoomEncrypted: Bool
+    /// GUA FORK: whether the text field takes Genmoji and pasted stickers, which are uploaded without encryption.
+    var supportsStickerGlyphs: Bool
     var isLocationSharingEnabled: Bool
     
     var keyCommands: [WysiwygKeyCommand] = []

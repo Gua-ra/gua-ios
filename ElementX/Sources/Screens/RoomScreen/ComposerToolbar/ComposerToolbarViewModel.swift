@@ -26,7 +26,12 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     
     private let mentionBuilder: MentionBuilderProtocol
     private let attributedStringBuilder: AttributedStringBuilderProtocol
-    private let sendsStickerGlyphs: Bool
+    private let areStickersEnabled: Bool
+    
+    /// Where messages are encrypted, or may be, these leave as encrypted pictures instead.
+    private var sendsStickerGlyphs: Bool {
+        areStickersEnabled && roomProxy.infoPublisher.value.isKnownToBeUnencrypted
+    }
     
     private var hasAppeard = false
     
@@ -75,13 +80,15 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         self.analyticsService = analyticsService
         self.roomProxy = roomProxy
         draftService = composerDraftService
-        sendsStickerGlyphs = userSettings.app.guaStickersAndGifsEnabled
+        let areStickersEnabled = userSettings.app.guaStickersAndGifsEnabled
+        self.areStickersEnabled = areStickersEnabled
         
         mentionBuilder = MentionBuilder()
         attributedStringBuilder = AttributedStringBuilder(cacheKey: "Composer", mentionBuilder: mentionBuilder)
         
         super.init(initialViewState: ComposerToolbarViewState(wysiwygViewModel: wysiwygViewModel,
                                                               isRoomEncrypted: roomProxy.infoPublisher.value.isEncrypted,
+                                                              supportsStickerGlyphs: areStickersEnabled && roomProxy.infoPublisher.value.isKnownToBeUnencrypted,
                                                               isLocationSharingEnabled: userSettings.app.mapTilerConfiguration.publisher.value.isEnabled,
                                                               bindings: .init()),
                    mediaProvider: mediaProvider)
@@ -97,6 +104,14 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
             .receive(on: DispatchQueue.main)
             .removeDuplicates()
             .weakAssign(to: \.state.isRoomEncrypted, on: self)
+            .store(in: &cancellables)
+        
+        roomProxy.infoPublisher
+            .map(\.isKnownToBeUnencrypted)
+            .receive(on: DispatchQueue.main)
+            .map { areStickersEnabled && $0 }
+            .removeDuplicates()
+            .weakAssign(to: \.state.supportsStickerGlyphs, on: self)
             .store(in: &cancellables)
         
         context.$viewState
@@ -477,6 +492,8 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     }
     
     private func sendPlainComposerText() {
+        guard !handOverGlyphsAsPictures() else { return }
+        
         var glyphs: [StickerGlyph] = []
         if sendsStickerGlyphs, case .mixed(let text, let mixedGlyphs) = StickerGlyphText.classify(StickerGlyphText.segments(of: context.plainComposerText)) {
             glyphs = mixedGlyphs
@@ -495,6 +512,22 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         if !glyphs.isEmpty {
             actionsSubject.send(.sendStickerGlyphs(glyphs))
         }
+    }
+    
+    /// The chat can become encrypted while the text holds a glyph. It then leaves as a pasted picture does, with the text as its caption.
+    private func handOverGlyphsAsPictures() -> Bool {
+        guard areStickersEnabled, !sendsStickerGlyphs else { return false }
+        
+        let glyphs: [StickerGlyph] = switch StickerGlyphText.classify(StickerGlyphText.segments(of: context.plainComposerText)) {
+        case .none: []
+        case .single(let glyph): [glyph]
+        case .mixed(_, let mixedGlyphs): mixedGlyphs
+        }
+        guard !glyphs.isEmpty else { return false }
+        
+        context.plainComposerText = StickerGlyphText.removingGlyphs(from: context.plainComposerText)
+        actionsSubject.send(.handlePasteOrDrop(providers: glyphs.compactMap(\.pictureProvider)))
+        return true
     }
     
     private func sendPastedSticker(_ provider: NSItemProvider) async {

@@ -17,8 +17,8 @@ extension View {
         modifier(ExpressionPanelHost(context: context, composerFocused: composerFocused))
     }
     
-    func expressionButton(_ context: ExpressionPanelViewModelType.Context?, composerFocused: FocusState<Bool>.Binding, isEnabled: Bool) -> some View {
-        modifier(ExpressionButtonModifier(context: isEnabled ? context : nil, composerFocused: composerFocused))
+    func expressionButton(_ context: ExpressionPanelViewModelType.Context?, composerFocused: FocusState<Bool>.Binding, isEnabled: Bool, supportsStickerGlyphs: Bool) -> some View {
+        modifier(ExpressionButtonModifier(context: isEnabled ? context : nil, composerFocused: composerFocused, supportsStickerGlyphs: supportsStickerGlyphs))
     }
 }
 
@@ -64,12 +64,13 @@ private struct ExpressionPanelHost: ViewModifier {
 private struct ExpressionButtonModifier: ViewModifier {
     let context: ExpressionPanelViewModelType.Context?
     let composerFocused: FocusState<Bool>.Binding
+    let supportsStickerGlyphs: Bool
     
     func body(content: Content) -> some View {
         if let context {
             content
                 .environment(\.composerTrailingInset, 28)
-                .environment(\.supportsStickerGlyphs, true)
+                .environment(\.supportsStickerGlyphs, supportsStickerGlyphs)
                 .overlay(alignment: .bottomTrailing) {
                     ExpressionButton(context: context, composerFocused: composerFocused)
                 }
