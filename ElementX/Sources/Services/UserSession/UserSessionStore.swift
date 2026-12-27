@@ -382,7 +382,8 @@ class UserSessionStore: UserSessionStoreProtocol {
                                                               cache: chatBackgroundCache,
                                                               localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectories.dataDirectory))
         defaultChatThemeSetting.start()
-        let chatBackgroundService = ChatBackgroundService(roomStateClient: roomStateClient,
+        let chatBackgroundService = ChatBackgroundService(clientProxy: clientProxy,
+                                                          roomStateClient: roomStateClient,
                                                           cache: chatBackgroundCache,
                                                           defaultThemeSetting: defaultChatThemeSetting)
         let stickersAndGifs = StickersAndGifs(clientProxy: clientProxy, appSettings: userSettings.app, sessionDirectories: sessionDirectories)

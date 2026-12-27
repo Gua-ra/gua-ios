@@ -69,12 +69,36 @@ final class RoomStateClientTests {
         #expect(ChatTheme(contentJSON: value.contentJSON) == ChatTheme(wallpaper: .preset(.night)))
     }
     
+    @Test(arguments: ["-1", "-9223372036854775808", "9007199254740992", "18446744073709551615", "1e30"])
+    func impossibleTimestampReadsAsZero(timestamp: String) async {
+        RoomStateHTTPStub.respond(status: 200, body: #"{"type":"global.gua.room.background","event_id":"$abc","origin_server_ts":\#(timestamp),"content":{"v":1,"kind":"preset","preset":"sky"}}"#)
+        
+        let result = await makeClient().chatBackground(roomID: "!room:gua.global")
+        
+        guard case .found(let value) = result else {
+            Issue.record("Expected the event, got \(result)")
+            return
+        }
+        #expect(value.eventID == "$abc")
+        #expect(value.timestamp == 0)
+    }
+    
     @Test
     func notFoundMeansNoBackground() async {
         RoomStateHTTPStub.respond(status: 404, body: #"{"errcode":"M_NOT_FOUND"}"#)
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
         guard case .notFound = result else {
             Issue.record("Expected no background, got \(result)")
+            return
+        }
+    }
+    
+    @Test(arguments: ["", "<html>", "{}", #"{"errcode":"M_UNRECOGNIZED"}"#])
+    func anyOther404Fails(body: String) async {
+        RoomStateHTTPStub.respond(status: 404, body: body)
+        let result = await makeClient().chatBackground(roomID: "!room:gua.global")
+        guard case .failed(.server(status: 404)) = result else {
+            Issue.record("Expected a server error, got \(result)")
             return
         }
     }

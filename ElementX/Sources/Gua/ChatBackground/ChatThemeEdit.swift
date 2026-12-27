@@ -18,6 +18,14 @@ nonisolated enum ChatThemeEdit: Hashable {
         guard case .bubbles = self else { return false }
         return true
     }
+    
+    /// Whether the result depends on what is stored.
+    var isPartial: Bool {
+        switch self {
+        case .bubbles, .wallpaper: true
+        case .theme, .remove: false
+        }
+    }
 }
 
 nonisolated enum ChatThemeEditTarget {

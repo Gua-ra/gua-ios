@@ -18,6 +18,7 @@ protocol ChatBackgroundServiceProtocol: AnyObject {
     func hasOwnTheme(roomID: String) -> Bool
     
     /// Reads the server's state, which replaces the current value unless something newer arrived meanwhile.
+    /// A failed read is tried again after the next sync update or once the server is reachable.
     func refresh(roomID: String) async
     
     /// Applies only if newer than the current theme, so old events reached by scrolling back are ignored.
@@ -56,6 +57,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         }
     }
     
+    private let clientProxy: ClientProxyProtocol
     private let roomStateClient: RoomStateClientProtocol
     private let cache: ChatBackgroundCacheProtocol
     private let defaultThemeSetting: DefaultChatThemeSetting
@@ -63,11 +65,29 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     private lazy var cachedValues = cache.load()
     private var slots: [String: Slot] = [:]
     private var subjects: [String: CurrentValueSubject<ChatTheme, Never>] = [:]
+    /// Chats whose last read failed.
+    private var chatsToReadAgain: Set<String> = []
     
-    init(roomStateClient: RoomStateClientProtocol, cache: ChatBackgroundCacheProtocol, defaultThemeSetting: DefaultChatThemeSetting) {
+    private var cancellables = Set<AnyCancellable>()
+    
+    init(clientProxy: ClientProxyProtocol,
+         roomStateClient: RoomStateClientProtocol,
+         cache: ChatBackgroundCacheProtocol,
+         defaultThemeSetting: DefaultChatThemeSetting) {
+        self.clientProxy = clientProxy
         self.roomStateClient = roomStateClient
         self.cache = cache
         self.defaultThemeSetting = defaultThemeSetting
+        
+        // By the time a sync succeeds the SDK has renewed an expired access token.
+        let syncUpdates = clientProxy.actionsPublisher.filter(\.isSyncUpdate).map { _ in }
+        // Repeated values count: an app opened offline already reports `.reachable`.
+        let reconnections = clientProxy.homeserverReachabilityPublisher.filter { $0 == .reachable }.map { _ in }
+        syncUpdates.merge(with: reconnections)
+            .filter { [weak self] in self?.chatsToReadAgain.isEmpty == false }
+            .throttle(for: .seconds(5), scheduler: DispatchQueue.main, latest: true)
+            .sink { [weak self] in self?.readFailedChatsAgain() }
+            .store(in: &cancellables)
     }
     
     func themePublisher(roomID: String) -> CurrentValuePublisher<ChatTheme, Never> {
@@ -103,28 +123,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     }
     
     func refresh(roomID: String) async {
-        let revisionAtStart = slot(roomID: roomID).localRevision
-        
-        let reply: ChatBackgroundStoredValue
-        switch await roomStateClient.chatBackground(roomID: roomID) {
-        case .found(let value):
-            reply = value
-        case .notFound:
-            reply = ChatBackgroundStoredValue(contentJSON: ChatBackground.removedContent, eventID: nil, timestamp: 0)
-        case .failed:
-            return
-        }
-        
-        // The server's state wins whatever its timestamp, and reading it keeps the chat in the cache.
-        update(roomID: roomID, savingUnchanged: true) { current in
-            if current.localRevision != revisionAtStart, current.outlives(reply) {
-                return current
-            }
-            var updated = current
-            updated.stored = reply
-            updated.pendingEventID = nil
-            return updated
-        }
+        _ = await readTheme(roomID: roomID)
     }
     
     func handleTimelineEvent(roomID: String, eventID: String, timestamp: UInt64, contentJSON: String) {
@@ -148,6 +147,11 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     }
     
     func set(_ edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
+        // The whole theme is sent, so an old copy would undo what someone else changed.
+        if edit.isPartial, case .failure(let error) = await readThemeRenewingAccessToken(roomID: roomProxy.id) {
+            return .failure(.sdkError(error))
+        }
+        
         let content = edit.content(applyingTo: slot(roomID: roomProxy.id).stored?.contentJSON,
                                    target: .room(defaultContent: defaultThemeSetting.content, showsLocalDefaultPhoto: defaultThemeSetting.showsLocalPhoto))
         
@@ -160,7 +164,8 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         case .success(let eventID):
             update(roomID: roomProxy.id) { current in
                 // Never the device clock: one running ahead would make the next real change look older.
-                let timestamp = (current.stored?.timestamp ?? 0) + 1
+                // Limited, as a cached timestamp can already be the largest number.
+                let timestamp = min(current.stored?.timestamp ?? 0, UInt64.max - 1) + 1
                 return Slot(stored: ChatBackgroundStoredValue(contentJSON: content, eventID: eventID, timestamp: timestamp),
                             localRevision: current.localRevision + 1,
                             pendingEventID: eventID)
@@ -170,6 +175,53 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
             MXLog.error("Failed sending the chat theme of \(roomProxy.id): \(error)")
             return .failure(error)
         }
+    }
+    
+    private func readFailedChatsAgain() {
+        for roomID in chatsToReadAgain {
+            Task { await refresh(roomID: roomID) }
+        }
+    }
+    
+    private func readThemeRenewingAccessToken(roomID: String) async -> Result<Void, ClientServerError> {
+        let result = await readTheme(roomID: roomID)
+        guard case .failure(.unauthorized) = result else { return result }
+        
+        // The SDK renews an expired access token only while sending a request of its own.
+        await clientProxy.capabilities.refresh()
+        return await readTheme(roomID: roomID)
+    }
+    
+    private func readTheme(roomID: String) async -> Result<Void, ClientServerError> {
+        chatsToReadAgain.remove(roomID)
+        let revisionAtStart = slot(roomID: roomID).localRevision
+        
+        let reply: ChatBackgroundStoredValue
+        switch await roomStateClient.chatBackground(roomID: roomID) {
+        case .found(let value):
+            reply = value
+        case .notFound:
+            reply = ChatBackgroundStoredValue(contentJSON: ChatBackground.removedContent, eventID: nil, timestamp: 0)
+        case .failed(let error):
+            // Forbidden means the user has left the chat, so another read would fail too.
+            if case .server(status: 403) = error {
+                return .failure(error)
+            }
+            chatsToReadAgain.insert(roomID)
+            return .failure(error)
+        }
+        
+        // The server's state wins whatever its timestamp, and reading it keeps the chat in the cache.
+        update(roomID: roomID, savingUnchanged: true) { current in
+            if current.localRevision != revisionAtStart, current.outlives(reply) {
+                return current
+            }
+            var updated = current
+            updated.stored = reply
+            updated.pendingEventID = nil
+            return updated
+        }
+        return .success(())
     }
     
     private func slot(roomID: String) -> Slot {

@@ -42,7 +42,7 @@ enum ChatBackgroundPhotoLoader {
             fileURL = localFileURL
         } else {
             guard let mediaProvider, let source = mediaSource(for: photo),
-                  case .success(let file) = await mediaProvider.loadFileFromSource(source, filename: nil) else {
+                  case .success(let file) = await mediaProvider.loadFileRetryingOnReconnection(source, filename: nil) else {
                 return nil
             }
             downloadedFile = file
