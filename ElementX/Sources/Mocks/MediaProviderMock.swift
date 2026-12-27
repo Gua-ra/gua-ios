@@ -61,6 +61,8 @@ extension MediaProviderMock {
             return .success(.unmanaged(url: url))
         }
         
+        loadFileRetryingOnReconnectionFilenameClosure = loadFileFromSourceFilenameClosure
+        
         loadImageRetryingOnReconnectionSizeClosure = { _, _ in
             Task {
                 guard let image = UIImage(systemName: "photo") else {

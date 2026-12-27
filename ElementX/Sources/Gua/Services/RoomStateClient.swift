@@ -8,7 +8,7 @@
 import Foundation
 
 enum RoomStateReadResult {
-    /// The timestamp is 0 when the server returned the content without the event.
+    /// The timestamp is 0 when the server returned the content without the event or with an impossible time.
     case found(ChatBackgroundStoredValue)
     case notFound
     case failed(ClientServerError)
@@ -21,6 +21,9 @@ protocol RoomStateClientProtocol {
 
 /// Reads a chat's background from the server, since the SDK can neither fetch nor reliably store this custom state.
 final class RoomStateClient: RoomStateClientProtocol {
+    /// The largest integer Matrix allows in an event.
+    private static let maxTimestamp: UInt64 = (1 << 53) - 1
+    
     private let session: URLSession
     private let homeserver: () -> String
     private let accessToken: () -> String?
@@ -35,7 +38,7 @@ final class RoomStateClient: RoomStateClientProtocol {
         do throws(ClientServerError) {
             let data = try await read(roomID: roomID)
             return try .found(Self.storedValue(from: data))
-        } catch .server(status: 404) {
+        } catch .notFound {
             return .notFound
         } catch {
             MXLog.warning("Failed reading the chat background of \(roomID): \(error)")
@@ -75,7 +78,8 @@ final class RoomStateClient: RoomStateClientProtocol {
         guard let content = json["content"] as? [String: Any], json["type"] is String else {
             return ChatBackground.sortedJSON(json).map { ChatBackgroundStoredValue(contentJSON: $0, eventID: nil, timestamp: 0) }
         }
-        let timestamp = (json["origin_server_ts"] as? NSNumber).map(\.uint64Value) ?? 0
+        // Another server can send a negative or oversized value, which the cast or the limit refuses.
+        let timestamp = (json["origin_server_ts"] as? UInt64).flatMap { $0 <= maxTimestamp ? $0 : nil } ?? 0
         return ChatBackground.sortedJSON(content).map { ChatBackgroundStoredValue(contentJSON: $0, eventID: json["event_id"] as? String, timestamp: timestamp) }
     }
 }
