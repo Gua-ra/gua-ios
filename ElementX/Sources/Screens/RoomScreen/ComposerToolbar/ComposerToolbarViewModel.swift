@@ -80,8 +80,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         self.analyticsService = analyticsService
         self.roomProxy = roomProxy
         draftService = composerDraftService
-        let areStickersEnabled = userSettings.app.guaStickersAndGifsEnabled
-        self.areStickersEnabled = areStickersEnabled
+        areStickersEnabled = userSettings.app.guaStickersAndGifsEnabled
         
         mentionBuilder = MentionBuilder()
         attributedStringBuilder = AttributedStringBuilder(cacheKey: "Composer", mentionBuilder: mentionBuilder)
@@ -109,7 +108,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         roomProxy.infoPublisher
             .map(\.isKnownToBeUnencrypted)
             .receive(on: DispatchQueue.main)
-            .map { areStickersEnabled && $0 }
+            .map { [areStickersEnabled] in areStickersEnabled && $0 }
             .removeDuplicates()
             .weakAssign(to: \.state.supportsStickerGlyphs, on: self)
             .store(in: &cancellables)
