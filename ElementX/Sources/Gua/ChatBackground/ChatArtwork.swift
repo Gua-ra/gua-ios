@@ -30,20 +30,20 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case canyonGlow = "canyon-glow"
     case polarIce = "polar-ice"
     case guara
-    case photoLencoisLagoon = "photo-lencois-lagoon"
+    case photoQuebecLeaves = "photo-quebec-leaves"
+    case photoQuebecIce = "photo-quebec-ice"
+    case photoLacDelage = "photo-lac-delage"
+    case photoJasperAurora = "photo-jasper-aurora"
+    case photoLoneCanoe = "photo-lone-canoe"
+    case photoPeytoLake = "photo-peyto-lake"
+    case photoYukonTrail = "photo-yukon-trail"
     case photoGrutaAzul = "photo-gruta-azul"
+    case photoLencoisLagoon = "photo-lencois-lagoon"
     case photoIpe = "photo-ipe"
     case photoAraucaria = "photo-araucaria"
     case photoManedWolf = "photo-maned-wolf"
     case photoManedWolfStanding = "photo-maned-wolf-standing"
     case photoManedWolfSmiling = "photo-maned-wolf-smiling"
-    case photoYukonTrail = "photo-yukon-trail"
-    case photoPeytoLake = "photo-peyto-lake"
-    case photoLoneCanoe = "photo-lone-canoe"
-    case photoJasperAurora = "photo-jasper-aurora"
-    case photoLacDelage = "photo-lac-delage"
-    case photoQuebecIce = "photo-quebec-ice"
-    case photoQuebecLeaves = "photo-quebec-leaves"
     case currents
     case azulejo
     case calcadao
