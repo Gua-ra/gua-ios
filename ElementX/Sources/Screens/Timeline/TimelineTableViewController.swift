@@ -183,6 +183,8 @@ class TimelineTableViewController: UIViewController {
     private let scrollDirectionPublisher = PassthroughSubject<ScrollDirection, Never>()
     /// Whether or not the view has been shown on screen yet.
     private var hasAppearedOnce = false
+    /// GUA FORK: the height of the timeline when neither the panel nor the keyboard is open.
+    private var fullHeight: CGFloat = 0
     
     init(coordinator: TimelineViewRepresentable.Coordinator,
          isScrolledToBottom: Binding<Bool>,
@@ -273,6 +275,11 @@ class TimelineTableViewController: UIViewController {
         paginatePublisher.send()
     }
     
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        sendItemsOnScreen()
+    }
+    
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         
@@ -280,6 +287,7 @@ class TimelineTableViewController: UIViewController {
             return
         }
         
+        fullHeight = tableView.frame.width == view.frame.width ? max(fullHeight, view.frame.height) : view.frame.height
         tableView.frame = CGRect(origin: .zero, size: view.frame.size)
     }
     
@@ -395,8 +403,9 @@ class TimelineTableViewController: UIViewController {
         }
         
         // Re-evaluate after the snapshot has been applied so the new layout is reflected.
-        DispatchQueue.main.async { [weak self] in
+        DispatchQueue.main.async { [weak self, isSwitchingTimelines] in
             self?.updateReadMarkerVisibility()
+            self?.sendItemsOnScreen(hasScrolled: isSwitchingTimelines)
             
             // Make sure we paginate with the final timeline geometry
             self?.paginatePublisher.send(())
@@ -493,7 +502,25 @@ class TimelineTableViewController: UIViewController {
         }
     }
     
-    private func sendLastVisibleItemReadReceipt() {
+    /// GUA FORK: the GIFs among these are remembered, so a row that only shows its edge does not count.
+    private func sendItemsOnScreen(hasScrolled: Bool = false) {
+        // The window is hidden behind the app lock.
+        guard let window = tableView.window, !window.isHidden, let visibleIndexPaths = tableView.indexPathsForVisibleRows else { return }
+        
+        let visibleBounds = tableView.bounds.inset(by: tableView.adjustedContentInset)
+        let itemIDs = visibleIndexPaths
+            .filter { visibleBounds.contains(CGPoint(x: visibleBounds.midX, y: tableView.rectForRow(at: $0).midY)) }
+            .compactMap { dataSource?.itemIdentifier(for: $0) }
+        
+        var fullBounds = visibleBounds
+        fullBounds.size.height = max(fullBounds.height, fullHeight)
+        let itemIDsInView = tableView.indexPathsForRows(in: fullBounds)?.compactMap { dataSource?.itemIdentifier(for: $0) } ?? []
+        coordinator.send(viewAction: .itemsOnScreen(itemIDs, inViewAfterScrolling: hasScrolled ? itemIDsInView : nil))
+    }
+    
+    private func sendLastVisibleItemReadReceipt(hasScrolled: Bool = false) {
+        sendItemsOnScreen(hasScrolled: hasScrolled)
+        
         // Find the last visible timeline item and send a read receipt for it
         guard let visibleIndexPaths = tableView.indexPathsForVisibleRows else {
             return
@@ -561,7 +588,7 @@ extension TimelineTableViewController: UITableViewDelegate {
     }
     
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
-        sendLastVisibleItemReadReceipt()
+        sendLastVisibleItemReadReceipt(hasScrolled: true)
         
         isDraggingScrollView = false
         if !decelerate {
@@ -570,12 +597,12 @@ extension TimelineTableViewController: UITableViewDelegate {
     }
     
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        sendLastVisibleItemReadReceipt()
+        sendLastVisibleItemReadReceipt(hasScrolled: true)
         scrollViewIsScrolling = false
     }
     
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
-        sendLastVisibleItemReadReceipt()
+        sendLastVisibleItemReadReceipt(hasScrolled: true)
     }
 }
 

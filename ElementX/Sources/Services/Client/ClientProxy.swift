@@ -1068,6 +1068,13 @@ class ClientProxy: ClientProxyProtocol {
         }
     }
     
+    func readChatGif(_ entry: ChatGifEntry) async -> ChatGifReading {
+        await client.readChatGif(entry,
+                                 mediaVisibility: timelineMediaVisibilitySubject.value,
+                                 ignoredUsers: ignoredUsersSubject.value ?? [],
+                                 knowsAllRooms: staticRoomSummaryProvider.statePublisher.value.isLoaded)
+    }
+    
     // MARK: Ignored users
     
     func ignoreUser(_ userID: String) async -> Result<Void, ClientProxyError> {

@@ -12,7 +12,9 @@ struct GifPanelTab: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            if context.viewState.gifProviders.count > 1 {
+            if context.viewState.gifSource == .chats {
+                ChatGifsHeader(context: context)
+            } else if context.viewState.gifProviders.count > 1 {
                 providerPicker
             }
             
@@ -30,6 +32,8 @@ struct GifPanelTab: View {
                     .buttonStyle(.compound(.secondary, size: .medium))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .loaded where context.viewState.gifSource == .chats:
+                chatGifs
             case .loaded:
                 if let provider = context.viewState.gifProvider {
                     results(from: provider)
@@ -61,16 +65,49 @@ struct GifPanelTab: View {
         } else {
             ScrollView {
                 GifMasonry(items: context.viewState.gifItems,
-                           provider: provider,
-                           favouriteIDs: context.viewState.gifFavouriteIDs,
-                           hasNextPage: context.viewState.gifHasNextPage) { action in
-                    context.send(viewAction: action)
-                }
-                .padding(.horizontal, 12)
+                           hasNextPage: context.viewState.gifHasNextPage,
+                           loadMore: { context.send(viewAction: .loadMoreGifs) },
+                           relativeHeight: { CGFloat($0.preview?.animated.height ?? 1) / CGFloat(max($0.preview?.animated.width ?? 1, 1)) },
+                           tile: { tile($0, provider: provider) })
+                    .padding(.horizontal, 12)
             }
             
             if let attribution = provider.info.attribution {
                 attributionView(attribution)
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private func tile(_ item: GifItem, provider: GifProvider) -> some View {
+        if let preview = item.preview {
+            // Not a button, whose action also runs at the end of a hold.
+            GifImage(file: preview.animated, provider: provider)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .contentShape(.rect)
+                .onTapGesture { context.send(viewAction: .openGif(item)) }
+                .onLongPressGesture { context.send(viewAction: .toggleGifFavourite(item)) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(item.accessibilityLabel)
+                .accessibilityAction(named: context.viewState.gifFavouriteIDs.contains(item.id) ? UntranslatedL10n.guaStickerRemoveFavourite : UntranslatedL10n.guaStickerAddFavourite) {
+                    context.send(viewAction: .toggleGifFavourite(item))
+                }
+        }
+    }
+    
+    @ViewBuilder
+    private var chatGifs: some View {
+        if context.viewState.chatGifs.isEmpty {
+            message(UntranslatedL10n.guaGifsChatsEmpty)
+        } else {
+            ScrollView {
+                GifMasonry(items: context.viewState.chatGifs,
+                           hasNextPage: context.viewState.gifHasNextPage,
+                           loadMore: { context.send(viewAction: .loadMoreGifs) },
+                           relativeHeight: { 1 / $0.tileAspectRatio },
+                           tile: { ChatGifTile(gif: $0, context: context) })
+                    .padding(.horizontal, 12)
             }
         }
     }
@@ -100,6 +137,7 @@ struct GifPanelTab: View {
     
     private var bottomBar: some View {
         ExpressionPanelBottomBar {
+            sourceButton(.chats, icon: \.chat, label: UntranslatedL10n.guaGifsChats)
             sourceButton(.recent, icon: \.history, label: UntranslatedL10n.guaExpressionRecent)
             sourceButton(.favourites, icon: \.favourite, label: UntranslatedL10n.guaExpressionFavourites)
             sourceButton(.trending, icon: \.chart, label: UntranslatedL10n.guaGifsTrending)
@@ -131,7 +169,7 @@ struct GifPanelTab: View {
         } label: {
             HStack(spacing: 6) {
                 if let still = category.cover?.preview?.still {
-                    GifImage(file: still, provider: provider)
+                    GifImage(file: still, provider: provider, onlyFromCache: context.viewState.gifSource == .chats)
                         .frame(width: 28, height: 28)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
@@ -147,15 +185,16 @@ struct GifPanelTab: View {
     }
 }
 
-private struct GifMasonry: View {
-    let items: [GifItem]
-    let provider: GifProvider
-    let favouriteIDs: Set<String>
+private struct GifMasonry<Item: Identifiable, Tile: View>: View {
+    let items: [Item]
     let hasNextPage: Bool
-    let send: (ExpressionPanelViewAction) -> Void
+    let loadMore: () -> Void
+    /// The height of a tile that is one point wide.
+    let relativeHeight: (Item) -> CGFloat
+    @ViewBuilder let tile: (Item) -> Tile
     
     var body: some View {
-        let columns = Self.columns(of: items)
+        let columns = columns
         HStack(alignment: .top, spacing: 8) {
             ForEach(columns.indices, id: \.self) { index in
                 LazyVStack(spacing: 8) {
@@ -164,7 +203,7 @@ private struct GifMasonry: View {
                             .onAppear {
                                 // The columns are lazy, while a view below them appears at once and only once.
                                 if item.id == items.last?.id {
-                                    send(.loadMoreGifs)
+                                    loadMore()
                                 }
                             }
                     }
@@ -179,35 +218,15 @@ private struct GifMasonry: View {
         }
     }
     
-    static func columns(of items: [GifItem]) -> [[GifItem]] {
-        var columns: [[GifItem]] = [[], []]
+    private var columns: [[Item]] {
+        var columns: [[Item]] = [[], []]
         var heights: [CGFloat] = [0, 0]
         for item in items {
-            let file = item.preview?.animated
-            let ratio = CGFloat(file?.height ?? 1) / CGFloat(max(file?.width ?? 1, 1))
             let column = heights[0] <= heights[1] ? 0 : 1
             columns[column].append(item)
-            heights[column] += ratio
+            heights[column] += relativeHeight(item)
         }
         return columns
-    }
-    
-    @ViewBuilder
-    private func tile(_ item: GifItem) -> some View {
-        if let preview = item.preview {
-            // Not a button, whose action also runs at the end of a hold.
-            GifImage(file: preview.animated, provider: provider)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .contentShape(.rect)
-                .onTapGesture { send(.openGif(item)) }
-                .onLongPressGesture { send(.toggleGifFavourite(item)) }
-                .accessibilityElement(children: .ignore)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(item.accessibilityLabel)
-                .accessibilityAction(named: favouriteIDs.contains(item.id) ? UntranslatedL10n.guaStickerRemoveFavourite : UntranslatedL10n.guaStickerAddFavourite) {
-                    send(.toggleGifFavourite(item))
-                }
-        }
     }
 }
 

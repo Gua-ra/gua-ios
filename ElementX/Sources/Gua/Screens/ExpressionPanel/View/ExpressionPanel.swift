@@ -150,6 +150,8 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
     static let gifErrorViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, gifContent: .failed)
     static let gifSourcesViewModel = ExpressionPanelPreviewFixtures.gifSourcesViewModel()
     static let gifNoResultsViewModel = ExpressionPanelPreviewFixtures.gifNoResultsViewModel()
+    static let chatGifsViewModel = ExpressionPanelPreviewFixtures.chatGifsViewModel(withContent: true)
+    static let noChatGifsViewModel = ExpressionPanelPreviewFixtures.chatGifsViewModel(withContent: false)
     static let emptyGifsViewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .gifs, withContent: false)
     
     static var previews: some View {
@@ -170,6 +172,13 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("GIF sources and categories")
         ExpressionPanel(context: gifNoResultsViewModel.context, screenHeight: screenHeight)
             .previewDisplayName("GIF no results")
+        ExpressionPanel(context: chatGifsViewModel.context, screenHeight: screenHeight)
+            .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+            .environment(\.playsAnimatedImages, false)
+            .previewDisplayName("GIFs from chats")
+        ExpressionPanel(context: noChatGifsViewModel.context, screenHeight: screenHeight)
+            .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+            .previewDisplayName("GIFs from chats empty")
         ExpressionPanel(context: emptyGifsViewModel.context, screenHeight: screenHeight)
             .previewDisplayName("GIF empty")
     }

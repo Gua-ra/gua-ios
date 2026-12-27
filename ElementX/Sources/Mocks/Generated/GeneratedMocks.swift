@@ -4648,6 +4648,48 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
             return setAccountDataTypeContentReturnValue
         }
     }
+    //MARK: - readChatGif
+
+    private let readChatGifCallsCountLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingCallsCount = 0
+    var readChatGifCallsCount: Int {
+        get { readChatGifCallsCountLock.withLock { readChatGifUnderlyingCallsCount } }
+        set { readChatGifCallsCountLock.withLock { readChatGifUnderlyingCallsCount = newValue } }
+    }
+    var readChatGifCalled: Bool {
+        return readChatGifCallsCount > 0
+    }
+    private let readChatGifReceivedEntryLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingReceivedEntry: ChatGifEntry?
+    var readChatGifReceivedEntry: ChatGifEntry? {
+        get { readChatGifReceivedEntryLock.withLock { readChatGifUnderlyingReceivedEntry } }
+        set { readChatGifReceivedEntryLock.withLock { readChatGifUnderlyingReceivedEntry = newValue } }
+    }
+    private let readChatGifReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingReceivedInvocations: [ChatGifEntry] = []
+    var readChatGifReceivedInvocations: [ChatGifEntry] {
+        get { readChatGifReceivedInvocationsLock.withLock { readChatGifUnderlyingReceivedInvocations } }
+        set { readChatGifReceivedInvocationsLock.withLock { readChatGifUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let readChatGifReturnValueLock = NSLock()
+    private nonisolated(unsafe) var readChatGifUnderlyingReturnValue: ChatGifReading!
+    var readChatGifReturnValue: ChatGifReading! {
+        get { readChatGifReturnValueLock.withLock { readChatGifUnderlyingReturnValue } }
+        set { readChatGifReturnValueLock.withLock { readChatGifUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var readChatGifClosure: ((ChatGifEntry) async -> ChatGifReading)?
+
+    @concurrent func readChatGif(_ entry: ChatGifEntry) async -> ChatGifReading {
+        readChatGifCallsCountLock.withLock { readChatGifUnderlyingCallsCount += 1 }
+        readChatGifReceivedEntry = entry
+        readChatGifReceivedInvocationsLock.withLock { readChatGifUnderlyingReceivedInvocations.append(entry) }
+        if let readChatGifClosure = readChatGifClosure {
+            return await readChatGifClosure(entry)
+        } else {
+            return readChatGifReturnValue
+        }
+    }
     //MARK: - ignoreUser
 
     private let ignoreUserCallsCountLock = NSLock()
@@ -6332,6 +6374,48 @@ nonisolated class GifSenderMock: GifSenderProtocol, @unchecked Sendable {
             return await sendFromCaptionInReplyToEventIDClosure(item, provider, caption, inReplyToEventID)
         } else {
             return sendFromCaptionInReplyToEventIDReturnValue
+        }
+    }
+    //MARK: - send
+
+    private let sendThroughCaptionInReplyToEventIDCallsCountLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingCallsCount = 0
+    var sendThroughCaptionInReplyToEventIDCallsCount: Int {
+        get { sendThroughCaptionInReplyToEventIDCallsCountLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingCallsCount } }
+        set { sendThroughCaptionInReplyToEventIDCallsCountLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingCallsCount = newValue } }
+    }
+    var sendThroughCaptionInReplyToEventIDCalled: Bool {
+        return sendThroughCaptionInReplyToEventIDCallsCount > 0
+    }
+    private let sendThroughCaptionInReplyToEventIDReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingReceivedArguments: (gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)?
+    var sendThroughCaptionInReplyToEventIDReceivedArguments: (gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)? {
+        get { sendThroughCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedArguments } }
+        set { sendThroughCaptionInReplyToEventIDReceivedArgumentsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedArguments = newValue } }
+    }
+    private let sendThroughCaptionInReplyToEventIDReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations: [(gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)] = []
+    var sendThroughCaptionInReplyToEventIDReceivedInvocations: [(gif: ChatGif, mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?)] {
+        get { sendThroughCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations } }
+        set { sendThroughCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let sendThroughCaptionInReplyToEventIDReturnValueLock = NSLock()
+    private nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDUnderlyingReturnValue: Result<Void, GifSenderError>!
+    var sendThroughCaptionInReplyToEventIDReturnValue: Result<Void, GifSenderError>! {
+        get { sendThroughCaptionInReplyToEventIDReturnValueLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReturnValue } }
+        set { sendThroughCaptionInReplyToEventIDReturnValueLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var sendThroughCaptionInReplyToEventIDClosure: ((ChatGif, MediaProviderProtocol, String?, String?) async -> Result<Void, GifSenderError>)?
+
+    @concurrent func send(_ gif: ChatGif, through mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
+        sendThroughCaptionInReplyToEventIDCallsCountLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingCallsCount += 1 }
+        sendThroughCaptionInReplyToEventIDReceivedArguments = (gif: gif, mediaProvider: mediaProvider, caption: caption, inReplyToEventID: inReplyToEventID)
+        sendThroughCaptionInReplyToEventIDReceivedInvocationsLock.withLock { sendThroughCaptionInReplyToEventIDUnderlyingReceivedInvocations.append((gif: gif, mediaProvider: mediaProvider, caption: caption, inReplyToEventID: inReplyToEventID)) }
+        if let sendThroughCaptionInReplyToEventIDClosure = sendThroughCaptionInReplyToEventIDClosure {
+            return await sendThroughCaptionInReplyToEventIDClosure(gif, mediaProvider, caption, inReplyToEventID)
+        } else {
+            return sendThroughCaptionInReplyToEventIDReturnValue
         }
     }
 }

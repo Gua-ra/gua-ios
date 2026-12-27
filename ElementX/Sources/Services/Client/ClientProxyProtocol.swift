@@ -306,6 +306,9 @@ protocol ClientProxyProtocol: AnyObject {
     
     func setAccountData(type: String, content: String) async -> Result<Void, ClientProxyError>
     
+    /// GUA FORK: reads the message of a GIF from the user's chats, without opening the chat and without logging anything.
+    func readChatGif(_ entry: ChatGifEntry) async -> ChatGifReading
+    
     // MARK: - Ignored users
     
     func ignoreUser(_ userID: String) async -> Result<Void, ClientProxyError>

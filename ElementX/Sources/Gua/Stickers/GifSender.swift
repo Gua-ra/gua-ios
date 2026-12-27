@@ -18,6 +18,8 @@ enum GifSenderError: Error {
 protocol GifSenderProtocol {
     /// Sends the provider's file as is through the send queue, so it gets a local echo, retry and encrypted media.
     func send(_ item: GifItem, from provider: GifProvider, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError>
+    /// Sends the file as a new one, so that the message says nothing about the chat it comes from.
+    func send(_ gif: ChatGif, through mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError>
 }
 
 final class GifSender: GifSenderProtocol {
@@ -37,25 +39,42 @@ final class GifSender: GifSenderProtocol {
         async let animatedDownload = provider.data(from: choice.animated.url)
         async let stillDownload = provider.data(from: choice.still.url)
         let animatedData: Data
-        let providedStill: Data?
+        let stillData: Data?
         switch await (animatedDownload, stillDownload) {
         case (.success(let animated), .success(let still)):
-            (animatedData, providedStill) = (animated, GifFileFormat(data: still) == .jpeg ? still : nil)
+            (animatedData, stillData) = (animated, GifFileFormat(data: still) == .jpeg ? still : nil)
         case (.success(let animated), .failure(let error)) where error.isMissingFile:
-            (animatedData, providedStill) = (animated, nil)
+            (animatedData, stillData) = (animated, nil)
         case (.failure(let error), _), (_, .failure(let error)):
             return .failure(.downloadFailed(error))
         }
-        
-        guard let stillData = providedStill ?? Self.firstFrame(of: animatedData),
-              let animated = DownloadedImage(data: animatedData, formats: [.animatedWebP, .gif]),
+        return await send(animatedData,
+                          still: stillData,
+                          body: choice.body,
+                          text: Self.text(caption: caption, credit: choice.creditedBody),
+                          inReplyToEventID: inReplyToEventID)
+    }
+    
+    func send(_ gif: ChatGif, through mediaProvider: MediaProviderProtocol, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
+        // What the message says of the size is only a reason not to download it.
+        guard gif.imageInfo.fileSize ?? 0 <= Self.maxDownloadSize else { return .failure(.downloadFailed(.tooLarge)) }
+        guard case .success(let data) = await mediaProvider.loadImageDataFromSource(gif.imageInfo.source) else {
+            return .failure(.downloadFailed(.unavailable))
+        }
+        return await send(data, still: nil, body: GifSendChoice.defaultBody, text: caption, inReplyToEventID: inReplyToEventID)
+    }
+    
+    /// Without a still, the first frame is the still.
+    private func send(_ animatedData: Data, still stillData: Data?, body: String, text: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError> {
+        guard let animated = DownloadedImage(data: animatedData, formats: [.animatedWebP, .gif]),
+              let stillData = stillData ?? Self.firstFrame(of: animatedData),
               let still = DownloadedImage(data: stillData, formats: [.jpeg]) else {
             return .failure(.invalidImage)
         }
         
         let folder = temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let imageURL = folder.appending(path: Self.filename(for: choice.body, format: animated.format))
+        let imageURL = folder.appending(path: Self.filename(for: body, format: animated.format))
         let thumbnailURL = folder.appending(path: "thumbnail.jpg")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -81,7 +100,7 @@ final class GifSender: GifSenderProtocol {
         return await timelineController.sendAnimatedImage(url: imageURL,
                                                           thumbnailURL: thumbnailURL,
                                                           imageInfo: imageInfo,
-                                                          caption: Self.text(caption: caption, credit: choice.creditedBody),
+                                                          caption: text,
                                                           inReplyToEventID: inReplyToEventID)
             .mapError(GifSenderError.sendFailed)
     }

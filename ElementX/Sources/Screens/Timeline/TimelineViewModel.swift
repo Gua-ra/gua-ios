@@ -162,6 +162,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             Task { await timelineController.processItemAppearance(id) }
         case .itemDisappeared(let id):
             Task { await timelineController.processItemDisappearance(id) }
+        case .itemsOnScreen(let ids, let idsInView): rememberGifs(among: ids, inViewAfterScrolling: idsInView)
         case .mediaTapped(let id):
             guard !presentStickerSheet(for: id) else { return }
             Task { await handleMediaTapped(with: id) }
@@ -1427,6 +1428,23 @@ extension TimelineViewModel {
                                                                              mediaProvider: userSession.mediaProvider,
                                                                              userIndicatorController: userIndicatorController)
         return true
+    }
+    
+    private func rememberGifs(among ids: [TimelineItemIdentifier.UniqueID], inViewAfterScrolling idsInView: [TimelineItemIdentifier.UniqueID]?) {
+        let chatGifs = userSession.stickersAndGifs.chatGifs
+        if let idsInView {
+            chatGifs.didScroll(to: gifs(among: idsInView), in: self)
+        }
+        // The list of pinned messages is not the chat.
+        guard appMediator.appState == .active, state.timelineKind != .pinned else { return }
+        // Where media is hidden this also leaves out a GIF the user revealed by hand.
+        chatGifs.didShow(state.hideTimelineMedia ? [] : gifs(among: ids), in: self)
+    }
+    
+    private func gifs(among ids: [TimelineItemIdentifier.UniqueID]) -> [ChatGifEntry] {
+        ids.compactMap { id in
+            state.timelineState.itemsDictionary[id].flatMap { ChatGifEntry(item: $0.type, roomID: roomProxy.id) }
+        }
     }
     
     private func setupStickerSubscription() {

@@ -14,18 +14,17 @@ struct GifPreviewSheet: View {
         if let preview = context.gifPreview {
             VStack(spacing: 16) {
                 ZStack(alignment: .topTrailing) {
-                    if let file = preview.item.sendChoice?.animated ?? preview.item.preview?.animated, let provider = context.viewState.gifProvider {
-                        GifImage(file: file, provider: provider)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .accessibilityLabel(preview.item.accessibilityLabel)
-                            // Opening a GIF asks for it to play, so the autoplay setting does not apply.
-                            .environment(\.playsAnimatedImages, true)
+                    image(preview.content)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        // Opening a GIF asks for it to play, so the autoplay setting does not apply.
+                        .environment(\.playsAnimatedImages, true)
+                    if case .item(let item) = preview.content {
+                        favouriteButton(item)
                     }
-                    favouriteButton(preview.item)
                 }
                 .frame(maxHeight: 320)
                 
-                if let credit = preview.item.credit {
+                if case .item(let item) = preview.content, let credit = item.credit {
                     Text(credit.text)
                         .font(.compound.bodySM)
                         .foregroundStyle(.compound.textSecondary)
@@ -56,6 +55,20 @@ struct GifPreviewSheet: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
             .alert(item: $context.gifPreviewAlertInfo)
+        }
+    }
+    
+    @ViewBuilder
+    private func image(_ content: GifPreview.Content) -> some View {
+        switch content {
+        case .item(let item):
+            if let file = item.sendChoice?.animated ?? item.preview?.animated, let provider = context.viewState.gifProvider {
+                GifImage(file: file, provider: provider)
+                    .accessibilityLabel(item.accessibilityLabel)
+            }
+        case .chatGif(let gif):
+            ChatGifImage(gif: gif, mediaProvider: context.mediaProvider)
+                .accessibilityLabel(gif.accessibilityLabel)
         }
     }
     

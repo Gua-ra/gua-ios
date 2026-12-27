@@ -15,6 +15,8 @@ struct GifImage: View {
     
     let file: GifFile
     let provider: GifProvider
+    /// Draws the image only when it was fetched before, and never asks the provider for it.
+    var onlyFromCache = false
     
     var body: some View {
         Color.clear
@@ -27,13 +29,14 @@ struct GifImage: View {
                     KFAnimatedImage(source: .provider(GifDataProvider(url: file.url, provider: provider)))
                         .setProcessor(AnimatedImageProcessor())
                         .cacheMemoryOnly()
+                        .onlyFromCache(onlyFromCache)
                         .configure { view in
                             view.autoPlayAnimatedImage = playAnimatedImages
                         }
                         .placeholder { Color.compound.bgSubtleSecondary }
-                        // `configure` only runs when the view is made, so a change to the setting needs a new view.
+                        // The options are only read when the view is made, so a change to one needs a new view.
                         // Outside the overlay it would be the identity of the tile, and a lazy stack draws one of those that share it.
-                        .id(playAnimatedImages)
+                        .id([playAnimatedImages, onlyFromCache])
                 }
             }
     }

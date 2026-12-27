@@ -248,6 +248,13 @@
 "gua_gifs_no_results" = "Nenhum GIF para “%1$@”";
 "gua_gifs_none_found" = "Nenhum GIF encontrado";
 "gua_gifs_source_a11y" = "Fonte dos GIFs";
+"gua_gifs_chats" = "Das suas conversas";
+"gua_gifs_chats_empty" = "Os GIFs que você vir nas suas conversas vão aparecer aqui. A lista fica só neste dispositivo.";
+"gua_gifs_chats_hide" = "Ocultar GIFs desta conversa";
+"gua_gifs_chats_show_again" = "Mostrar novamente";
+"gua_gifs_chats_clear_title" = "Limpar esta lista de GIFs?";
+"gua_gifs_chats_clear_message" = "Nada será apagado das suas conversas. As conversas ocultas continuam ocultas.";
+"gua_gifs_chats_a11y" = "GIF de %1$@";
 "gua_sticker_create" = "Criar figurinha";
 "gua_stickers_search_placeholder" = "Buscar figurinhas";
 "gua_sticker_add_favourite" = "Adicionar aos favoritos";
