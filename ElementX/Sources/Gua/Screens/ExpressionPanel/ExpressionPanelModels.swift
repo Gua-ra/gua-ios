@@ -20,10 +20,12 @@ enum ExpressionPanelPresentation: Equatable {
 enum ExpressionPanelViewModelAction {
     /// A send from the panel used the composer's reply. The composer's text stays as typed.
     case didSendReply
+    case didSendSticker
 }
 
 enum ExpressionPanelViewAction {
     case setPresentation(ExpressionPanelPresentation)
+    case chatVisibilityChanged(isVisible: Bool)
     case keyboardHeightChanged(CGFloat)
     case selectTab(ExpressionPanelTab)
     case updateSearch(String)

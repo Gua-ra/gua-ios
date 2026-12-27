@@ -339,6 +339,21 @@ private struct SentImage: View {
     }
 }
 
+private struct AutoplayProbe: View {
+    @Environment(\.playsAnimatedImages) private var playsAnimatedImages
+    
+    let recorder = Recorder()
+    
+    var body: some View {
+        recorder.values.append(playsAnimatedImages)
+        return Color.clear
+    }
+    
+    final class Recorder {
+        var values: [Bool] = []
+    }
+}
+
 /// A GIF of the timeline that is loaded through the app's own media provider.
 private struct RedrawnGif: View {
     let url: URL
@@ -372,20 +387,5 @@ private struct RedrawnGif: View {
     @Observable
     final class Redraw {
         var count = 0
-    }
-}
-
-private struct AutoplayProbe: View {
-    @Environment(\.playsAnimatedImages) private var playsAnimatedImages
-    
-    let recorder = Recorder()
-    
-    var body: some View {
-        recorder.values.append(playsAnimatedImages)
-        return Color.clear
-    }
-    
-    final class Recorder {
-        var values: [Bool] = []
     }
 }

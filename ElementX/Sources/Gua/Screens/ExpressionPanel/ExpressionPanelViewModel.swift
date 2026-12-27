@@ -23,6 +23,9 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private let searchDebounce: Duration
     
     private var composerMode: ComposerMode = .default
+    private var isChatVisible = true
+    /// What Try again sends. A sticker that fails while the alert is up joins the others, so that none is lost.
+    private var failedSends: [() -> Void] = []
     private var packs: [StickerPack] = []
     private var hasLoadedPacks = false
     private var gifBrowseSource: GifPanelSource = .trending
@@ -113,6 +116,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         switch viewAction {
         case .setPresentation(let presentation):
             setPresentation(presentation)
+        case .chatVisibilityChanged(let isVisible):
+            isChatVisible = isVisible
         case .keyboardHeightChanged(let height):
             state.keyboardHeight = height
         case .selectTab(let tab):
@@ -120,7 +125,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         case .updateSearch(let text):
             updateSearch(text)
         case .sendSticker(let item):
-            send(item.image, tileID: item.id)
+            send(item.image, tileID: item.id, inReplyTo: composerMode.replyEventID)
         case .favouriteSticker(let image):
             Task { await updateLibrary { await $0.favourite(image) } }
         case .unfavouriteSticker(let url):
@@ -155,34 +160,40 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         case .composerModeChanged(let mode):
             composerMode = mode
         case .sendStickerGlyphs(let glyphs):
-            sendGlyphs(glyphs)
+            sendGlyphs(glyphs, inReplyTo: composerMode.replyEventID)
         case .sendPastedSticker(let data):
-            sendPastedSticker(data)
+            sendPastedSticker(data, inReplyTo: composerMode.replyEventID)
         default:
             break
         }
     }
     
-    private func sendGlyphs(_ glyphs: [StickerGlyph]) {
+    private func sendGlyphs(_ glyphs: [StickerGlyph], inReplyTo replyEventID: String?) {
         Task {
-            for glyph in glyphs {
-                guard let image = await uploadedImage(for: glyph) else {
-                    state.bindings.alertInfo = sendFailedAlert
+            for (index, glyph) in glyphs.enumerated() {
+                guard let image = await uploadedImage(for: glyph), await sendNow(image, inReplyTo: replyEventID) else {
+                    showSendFailure { [weak self] in
+                        self?.sendGlyphs(Array(glyphs[index...]), inReplyTo: replyEventID)
+                    }
                     return
                 }
-                await sendNow(image, tileID: nil)
             }
         }
     }
     
-    private func sendPastedSticker(_ data: Data) {
+    private func sendPastedSticker(_ data: Data?, inReplyTo replyEventID: String?) {
         Task {
-            guard let file = StickerGlyph.largestImage(in: data).flatMap(StickerImageEncoder.stickerFile(from:)),
-                  case .success(let image) = await stickerSender.upload(file, body: StickerMessageContent.defaultBody) else {
-                state.bindings.alertInfo = sendFailedAlert
+            guard let file = data.flatMap(StickerGlyph.largestImage(in:)).flatMap(StickerImageEncoder.stickerFile(from:)) else {
+                showSendFailure(retry: nil)
                 return
             }
-            await sendNow(image, tileID: nil)
+            guard case .success(let image) = await stickerSender.upload(file, body: StickerMessageContent.defaultBody) else {
+                showSendFailure { [weak self] in
+                    self?.sendPastedSticker(data, inReplyTo: replyEventID)
+                }
+                return
+            }
+            send(image, tileID: nil, inReplyTo: replyEventID)
         }
     }
     
@@ -271,40 +282,71 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         rebuildStickerSections()
     }
     
-    private func send(_ image: StickerImage, tileID: String?) {
+    private func send(_ image: StickerImage, tileID: String?, inReplyTo replyEventID: String?) {
         if let tileID {
             guard !state.sendingStickerIDs.contains(tileID) else { return }
             state.sendingStickerIDs.insert(tileID)
         }
-        Task { await sendNow(image, tileID: tileID) }
+        Task {
+            let isSent = await sendNow(image, inReplyTo: replyEventID)
+            if let tileID {
+                state.sendingStickerIDs.remove(tileID)
+            }
+            if !isSent {
+                showSendFailure { [weak self] in
+                    self?.send(image, tileID: tileID, inReplyTo: replyEventID)
+                }
+            }
+        }
     }
     
-    private func sendNow(_ image: StickerImage, tileID: String?) async {
-        let replyEventID = composerMode.replyEventID
+    /// Returns whether the sticker was sent.
+    private func sendNow(_ image: StickerImage, inReplyTo replyEventID: String?) async -> Bool {
         let result: Result<String, StickerSenderError> = switch await stickerRelation(replyingTo: replyEventID) {
         case .success(let relation):
             await stickerSender.send(image.essentials, relation: relation)
         case .failure(let error):
             .failure(error)
         }
-        if let tileID {
-            state.sendingStickerIDs.remove(tileID)
+        guard case .success = result else { return false }
+        
+        stickersAndGifs.recentStickers.add(image.essentials)
+        // The person can have picked another message to reply to while the sticker was on its way.
+        if let replyEventID, composerMode.replyEventID == replyEventID {
+            actionsSubject.send(.didSendReply)
+        }
+        actionsSubject.send(.didSendSticker)
+        return true
+    }
+    
+    private func showSendFailure(retry: (() -> Void)?) {
+        guard isChatVisible else {
+            // An alert would only show when the chat is opened again, long after the sticker.
+            userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: UntranslatedL10n.guaStickerSendError, icon: \.close))
+            return
         }
         
-        switch result {
-        case .success:
-            stickersAndGifs.recentStickers.add(image.essentials)
-            if replyEventID != nil {
-                actionsSubject.send(.didSendReply)
-            }
-        case .failure:
-            state.bindings.alertInfo = AlertInfo(id: .stickerSendFailed,
-                                                 title: UntranslatedL10n.guaStickerSendError,
-                                                 primaryButton: .init(title: L10n.actionCancel, role: .cancel, action: nil),
-                                                 secondaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
-                                                     self?.send(image, tileID: tileID)
-                                                 })
+        if let retry {
+            failedSends.append(retry)
         }
+        guard !failedSends.isEmpty else {
+            state.bindings.alertInfo = AlertInfo(id: .stickerSendFailed, title: UntranslatedL10n.guaStickerSendError)
+            return
+        }
+        state.bindings.alertInfo = AlertInfo(id: .stickerSendFailed,
+                                             title: UntranslatedL10n.guaStickerSendError,
+                                             primaryButton: .init(title: L10n.actionCancel, role: .cancel) { [weak self] in
+                                                 self?.failedSends = []
+                                             },
+                                             secondaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
+                                                 self?.retryFailedSends()
+                                             })
+    }
+    
+    private func retryFailedSends() {
+        let sends = failedSends
+        failedSends = []
+        sends.forEach { $0() }
     }
     
     /// Carries what a text sent from the same place carries. From the chat, a reply to an event of a thread joins that thread
@@ -384,6 +426,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     }
     
     private func saveCreatedSticker(_ file: StickerFile, body: String, send: Bool) async -> Result<Void, StickerEditorError> {
+        let replyEventID = composerMode.replyEventID
         guard stickersAndGifs.library.libraryPublisher.value.images.count < StickerLibrary.maxImages else {
             return .failure(.limitReached)
         }
@@ -394,7 +437,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         switch await stickersAndGifs.library.add(image) {
         case .success(let item):
             if send {
-                self.send(item.image, tileID: nil)
+                self.send(item.image, tileID: nil, inReplyTo: replyEventID)
             }
             return .success(())
         case .failure(.limitReached):
@@ -527,10 +570,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private func showLibraryError(_ title: String) {
         userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: title, icon: \.close))
     }
-    
-    private var sendFailedAlert: AlertInfo<ExpressionPanelAlert> {
-        AlertInfo(id: .stickerSendFailed, title: UntranslatedL10n.guaStickerSendError)
-    }
 }
 
 private extension ExpressionPanelViewAction {
@@ -540,7 +579,7 @@ private extension ExpressionPanelViewAction {
             tab == .gifs
         case .selectGifSource, .loadMoreGifs, .retryGifs, .openGif, .toggleGifFavourite, .sendGif:
             true
-        case .setPresentation, .keyboardHeightChanged, .updateSearch, .sendSticker, .favouriteSticker, .unfavouriteSticker,
+        case .setPresentation, .chatVisibilityChanged, .keyboardHeightChanged, .updateSearch, .sendSticker, .favouriteSticker, .unfavouriteSticker,
              .removeRecentSticker, .deleteSticker, .saveSticker, .createSticker, .pickedPhoto:
             false
         }

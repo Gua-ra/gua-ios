@@ -501,6 +501,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         guard let type = StickerGlyphText.pasteboardTypes.first(where: provider.hasItemConformingToTypeIdentifier),
               let data = try? await provider.loadItem(forTypeIdentifier: type) as? Data else {
             MXLog.error("Failed reading a pasted sticker")
+            actionsSubject.send(.sendPastedSticker(nil))
             return
         }
         actionsSubject.send(.sendPastedSticker(data))

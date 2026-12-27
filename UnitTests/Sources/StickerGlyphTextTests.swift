@@ -50,6 +50,25 @@ final class StickerGlyphTextTests {
     }
     
     @Test
+    func aPastedStickerThatCannotBeReadIsReported() async throws {
+        let viewModel = makeComposer()
+        var actions: [ComposerToolbarViewModelAction] = []
+        viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
+        
+        viewModel.process(viewAction: .handlePasteOrDrop(providers: [NSItemProvider(item: "Cat" as NSString, typeIdentifier: "com.apple.sticker")]))
+        
+        try await waitUntil {
+            actions.contains {
+                if case .sendPastedSticker(nil) = $0 {
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+    }
+    
+    @Test
     func otherPastesKeepTheirBehaviour() {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []

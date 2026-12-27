@@ -25,7 +25,6 @@ struct ExpressionPanel: View {
         .frame(height: max(160, height(for: context.viewState.presentation) - dragTranslation))
         .frame(maxWidth: .infinity)
         .background(Color.compound.bgSubtleSecondary.ignoresSafeArea(edges: .bottom))
-        .alert(item: $context.alertInfo)
         .sheet(item: $context.gifPreview) { _ in
             GifPreviewSheet(context: context)
         }

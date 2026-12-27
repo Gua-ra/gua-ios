@@ -36,6 +36,8 @@ private struct ExpressionPanelHost: ViewModifier {
                 }
             }
             .animation(.elementDefault, value: context.viewState.presentation)
+            // Not in the panel, which is often closed when a sticker from the keyboard or the panel fails.
+            .alert(item: Binding(get: { context.alertInfo }, set: { context.alertInfo = $0 }))
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
                 // A hardware keyboard only shows its shortcuts bar, which is no height for the panel.
                 guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, frame.height >= 200 else { return }
@@ -46,7 +48,11 @@ private struct ExpressionPanelHost: ViewModifier {
                     context.send(viewAction: .setPresentation(.hidden))
                 }
             }
+            .onAppear {
+                context.send(viewAction: .chatVisibilityChanged(isVisible: true))
+            }
             .onDisappear {
+                context.send(viewAction: .chatVisibilityChanged(isVisible: false))
                 context.send(viewAction: .setPresentation(.hidden))
             }
         } else {

@@ -45,7 +45,7 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
     private let viewModel: ThreadTimelineScreenViewModelProtocol
     private let timelineViewModel: TimelineViewModelProtocol
     private var composerViewModel: ComposerToolbarViewModelProtocol
-    private let expressionPanelViewModel: ExpressionPanelViewModel?
+    let expressionPanelViewModel: ExpressionPanelViewModel?
     private let userSettings: UserSettings
     
     private var cancellables = Set<AnyCancellable>()
@@ -180,6 +180,8 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
         switch action {
         case .didSendReply:
             composerViewModel.process(timelineAction: .setMode(mode: .default))
+        case .didSendSticker:
+            timelineViewModel.scrollToBottom()
         }
     }
     
