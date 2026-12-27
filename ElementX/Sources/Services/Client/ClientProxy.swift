@@ -497,6 +497,10 @@ class ClientProxy: ClientProxyProtocol {
         return newGuard
     }
     
+    var runningIdentityReset: Task<Result<Void, Error>, Never>? {
+        identityResetGuard?.inFlightReset
+    }
+    
     private func startSyncAwaitingRunning() async {
         guard case .running = desiredServiceState else {
             MXLog.info("Not restarting sync after the identity reset: services are paused.")
@@ -1597,6 +1601,17 @@ class ClientProxy: ClientProxyProtocol {
     
     func waitForE2EEInitialization() async {
         await e2eeInitialization.value
+    }
+    
+    func identityResetApprovalURL() async -> Result<URL?, ClientProxyError> {
+        do {
+            guard let urlString = try await client.accountUrl(action: .crossSigningReset) else { return .success(nil) }
+            guard let url = URL(string: urlString) else { return .failure(.sdkError(URLError(.badURL))) }
+            return .success(url)
+        } catch {
+            MXLog.error("Failed retrieving the identity reset approval page: \(error)")
+            return .failure(.sdkError(error))
+        }
     }
     
     func resetIdentity() async -> Result<IdentityResetHandle?, ClientProxyError> {

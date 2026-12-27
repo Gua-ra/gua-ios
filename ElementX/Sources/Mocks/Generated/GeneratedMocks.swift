@@ -2581,6 +2581,7 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
     }
     nonisolated(unsafe) var underlyingMaxMediaUploadSize: Result<UInt, ClientProxyError>!
     nonisolated(unsafe) var maxMediaUploadSizeClosure: (() async -> Result<UInt, ClientProxyError>)?
+    nonisolated(unsafe) var runningIdentityReset: Task<Result<Void, Error>, Never>?
     var isSearchBackfillRunning: Bool {
         get { return underlyingIsSearchBackfillRunning }
         set(value) { underlyingIsSearchBackfillRunning = value }
@@ -2860,6 +2861,34 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
             return await accountURLActionClosure(action)
         } else {
             return accountURLActionReturnValue
+        }
+    }
+    //MARK: - identityResetApprovalURL
+
+    private let identityResetApprovalURLCallsCountLock = NSLock()
+    private nonisolated(unsafe) var identityResetApprovalURLUnderlyingCallsCount = 0
+    var identityResetApprovalURLCallsCount: Int {
+        get { identityResetApprovalURLCallsCountLock.withLock { identityResetApprovalURLUnderlyingCallsCount } }
+        set { identityResetApprovalURLCallsCountLock.withLock { identityResetApprovalURLUnderlyingCallsCount = newValue } }
+    }
+    var identityResetApprovalURLCalled: Bool {
+        return identityResetApprovalURLCallsCount > 0
+    }
+
+    private let identityResetApprovalURLReturnValueLock = NSLock()
+    private nonisolated(unsafe) var identityResetApprovalURLUnderlyingReturnValue: Result<URL?, ClientProxyError>!
+    var identityResetApprovalURLReturnValue: Result<URL?, ClientProxyError>! {
+        get { identityResetApprovalURLReturnValueLock.withLock { identityResetApprovalURLUnderlyingReturnValue } }
+        set { identityResetApprovalURLReturnValueLock.withLock { identityResetApprovalURLUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var identityResetApprovalURLClosure: (() async -> Result<URL?, ClientProxyError>)?
+
+    @concurrent func identityResetApprovalURL() async -> Result<URL?, ClientProxyError> {
+        identityResetApprovalURLCallsCountLock.withLock { identityResetApprovalURLUnderlyingCallsCount += 1 }
+        if let identityResetApprovalURLClosure = identityResetApprovalURLClosure {
+            return await identityResetApprovalURLClosure()
+        } else {
+            return identityResetApprovalURLReturnValue
         }
     }
     //MARK: - directRoomForUserID
@@ -5699,44 +5728,44 @@ nonisolated class IdentityResetGuardMock: IdentityResetGuardProtocol, @unchecked
 
     //MARK: - runReset
 
-    private let runResetAuthCallsCountLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingCallsCount = 0
-    var runResetAuthCallsCount: Int {
-        get { runResetAuthCallsCountLock.withLock { runResetAuthUnderlyingCallsCount } }
-        set { runResetAuthCallsCountLock.withLock { runResetAuthUnderlyingCallsCount = newValue } }
+    private let runResetCallsCountLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingCallsCount = 0
+    var runResetCallsCount: Int {
+        get { runResetCallsCountLock.withLock { runResetUnderlyingCallsCount } }
+        set { runResetCallsCountLock.withLock { runResetUnderlyingCallsCount = newValue } }
     }
-    var runResetAuthCalled: Bool {
-        return runResetAuthCallsCount > 0
+    var runResetCalled: Bool {
+        return runResetCallsCount > 0
     }
-    private let runResetAuthReceivedArgumentsLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingReceivedArguments: (handle: IdentityResetHandle, auth: AuthData)?
-    var runResetAuthReceivedArguments: (handle: IdentityResetHandle, auth: AuthData)? {
-        get { runResetAuthReceivedArgumentsLock.withLock { runResetAuthUnderlyingReceivedArguments } }
-        set { runResetAuthReceivedArgumentsLock.withLock { runResetAuthUnderlyingReceivedArguments = newValue } }
+    private let runResetReceivedOperationLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingReceivedOperation: (() async throws -> Void)?
+    var runResetReceivedOperation: (() async throws -> Void)? {
+        get { runResetReceivedOperationLock.withLock { runResetUnderlyingReceivedOperation } }
+        set { runResetReceivedOperationLock.withLock { runResetUnderlyingReceivedOperation = newValue } }
     }
-    private let runResetAuthReceivedInvocationsLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingReceivedInvocations: [(handle: IdentityResetHandle, auth: AuthData)] = []
-    var runResetAuthReceivedInvocations: [(handle: IdentityResetHandle, auth: AuthData)] {
-        get { runResetAuthReceivedInvocationsLock.withLock { runResetAuthUnderlyingReceivedInvocations } }
-        set { runResetAuthReceivedInvocationsLock.withLock { runResetAuthUnderlyingReceivedInvocations = newValue } }
+    private let runResetReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingReceivedInvocations: [(() async throws -> Void)] = []
+    var runResetReceivedInvocations: [(() async throws -> Void)] {
+        get { runResetReceivedInvocationsLock.withLock { runResetUnderlyingReceivedInvocations } }
+        set { runResetReceivedInvocationsLock.withLock { runResetUnderlyingReceivedInvocations = newValue } }
     }
 
-    private let runResetAuthReturnValueLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingReturnValue: Task<Result<Void, Error>, Never>!
-    var runResetAuthReturnValue: Task<Result<Void, Error>, Never>! {
-        get { runResetAuthReturnValueLock.withLock { runResetAuthUnderlyingReturnValue } }
-        set { runResetAuthReturnValueLock.withLock { runResetAuthUnderlyingReturnValue = newValue } }
+    private let runResetReturnValueLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingReturnValue: Task<Result<Void, Error>, Never>!
+    var runResetReturnValue: Task<Result<Void, Error>, Never>! {
+        get { runResetReturnValueLock.withLock { runResetUnderlyingReturnValue } }
+        set { runResetReturnValueLock.withLock { runResetUnderlyingReturnValue = newValue } }
     }
-    nonisolated(unsafe) var runResetAuthClosure: ((IdentityResetHandle, AuthData) -> Task<Result<Void, Error>, Never>)?
+    nonisolated(unsafe) var runResetClosure: ((@escaping () async throws -> Void) -> Task<Result<Void, Error>, Never>)?
 
-    func runReset(_ handle: IdentityResetHandle, auth: AuthData) -> Task<Result<Void, Error>, Never> {
-        runResetAuthCallsCountLock.withLock { runResetAuthUnderlyingCallsCount += 1 }
-        runResetAuthReceivedArguments = (handle: handle, auth: auth)
-        runResetAuthReceivedInvocationsLock.withLock { runResetAuthUnderlyingReceivedInvocations.append((handle: handle, auth: auth)) }
-        if let runResetAuthClosure = runResetAuthClosure {
-            return runResetAuthClosure(handle, auth)
+    func runReset(_ operation: @escaping () async throws -> Void) -> Task<Result<Void, Error>, Never> {
+        runResetCallsCountLock.withLock { runResetUnderlyingCallsCount += 1 }
+        runResetReceivedOperation = operation
+        runResetReceivedInvocationsLock.withLock { runResetUnderlyingReceivedInvocations.append(operation) }
+        if let runResetClosure = runResetClosure {
+            return runResetClosure(operation)
         } else {
-            return runResetAuthReturnValue
+            return runResetReturnValue
         }
     }
     //MARK: - releaseIfIdle
