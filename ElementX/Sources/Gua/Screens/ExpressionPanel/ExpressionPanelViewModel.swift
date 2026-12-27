@@ -535,7 +535,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
             case .success(let gifPage):
                 state.gifItems = reset ? gifPage.items : state.gifItems + gifPage.items
                 state.gifPage = gifPage.page
-                state.gifHasNextPage = gifPage.hasNext
+                // A page without a GIF to show ends the list, because nothing new comes on screen that could ask for the next page.
+                state.gifHasNextPage = gifPage.hasNext && !gifPage.items.isEmpty
                 state.gifContent = .loaded
             case .failure(.cancelled):
                 break
