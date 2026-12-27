@@ -549,16 +549,13 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         // Store the old version to run additional migrations on the user sessions once they have been set up.
         // GUA FORK: stored per account before `lastVersionLaunched` changes, so an interrupted launch leaves them to the next one.
         for userID in userSessionManager.userIDs {
-            let accountSettings = appSettings.userSettings(for: userID).account
-            accountSettings.lastVersionMigrated = accountSettings.lastVersionMigrated ?? oldVersion.description
+            appSettings.userSettings(for: userID).account.recordUpdate(from: oldVersion.description)
         }
     }
     
     // swiftlint:disable:next cyclomatic_complexity
     private func performUserSessionMigrations(_ userSession: UserSessionProtocol) async {
-        guard let oldVersion = userSession.userSettings.account.lastVersionMigrated.flatMap(Version.init),
-              let newVersion = appSettings.lastVersionLaunched.flatMap(Version.init),
-              oldVersion < newVersion else {
+        guard let oldVersion = userSession.userSettings.account.versionToMigrate(to: appSettings.lastVersionLaunched) else {
             return
         }
         
@@ -623,7 +620,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             userSession.userSettings.account.migrateAppSettingsValue(\.seenInvitesKey)
         }
         
-        userSession.userSettings.account.lastVersionMigrated = newVersion.description
+        userSession.userSettings.account.lastVersionMigrated = appSettings.lastVersionLaunched
         
         // GUA FORK: last, as vacuuming can take long enough for the app to be closed or killed meanwhile.
         if appMediator.appState != .background {
@@ -1768,6 +1765,27 @@ private extension AppCoordinator {
         
         MXLog.info("Marking search backfill task as complete.")
         task.setTaskCompleted(success: !isExpired)
+    }
+}
+
+// MARK: Account migrations
+
+/// GUA FORK
+nonisolated extension AccountSettings {
+    /// Remembers the version that the account's session has to be migrated from, until it has been.
+    func recordUpdate(from oldVersion: String) {
+        // An earlier update may still have to be finished.
+        lastVersionMigrated = lastVersionMigrated ?? oldVersion
+    }
+    
+    /// The version that the account's session has to be migrated from, or `nil` when there is nothing to migrate.
+    func versionToMigrate(to lastVersionLaunched: String?) -> Version? {
+        guard let oldVersion = lastVersionMigrated.flatMap(Version.init),
+              let newVersion = lastVersionLaunched.flatMap(Version.init),
+              oldVersion < newVersion else {
+            return nil
+        }
+        return oldVersion
     }
 }
 

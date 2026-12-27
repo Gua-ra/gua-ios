@@ -99,4 +99,65 @@ struct UserSettingsTests {
         #expect(bobSettings.account.searchBreadcrumbs == [.query("Bob")])
         #expect(appSettings.hasSignedInBefore)
     }
+    
+    // MARK: - Migrations
+    
+    @Test
+    func anAccountWithoutAStoredVersionHasNothingToMigrate() {
+        #expect(aliceSettings.account.versionToMigrate(to: "26.10.8") == nil)
+    }
+    
+    @Test
+    func anAccountOnTheLaunchedVersionHasNothingToMigrate() {
+        aliceSettings.account.lastVersionMigrated = "26.10.8"
+        #expect(aliceSettings.account.versionToMigrate(to: "26.10.8") == nil)
+    }
+    
+    @Test
+    func anAccountOnAnOlderVersionIsMigratedFromIt() {
+        aliceSettings.account.recordUpdate(from: "25.9.12")
+        #expect(aliceSettings.account.versionToMigrate(to: "26.10.8")?.description == "25.9.12")
+        #expect(bobSettings.account.versionToMigrate(to: "26.10.8") == nil)
+    }
+    
+    @Test
+    func anInterruptedLaunchLeavesTheMigrationsToTheNextOne() {
+        // Given an update whose first launch ended before the session was migrated.
+        aliceSettings.account.recordUpdate(from: "25.9.12")
+        appSettings.lastVersionLaunched = "26.10.8"
+        
+        // When launching the same version again.
+        let relaunchedSettings = AppSettings(store: store)
+        let account = relaunchedSettings.userSettings(for: "@alice:example.com").account
+        
+        // Then the session should still be migrated from the version before the update.
+        #expect(account.versionToMigrate(to: relaunchedSettings.lastVersionLaunched)?.description == "25.9.12")
+        
+        // Even when another update comes first.
+        account.recordUpdate(from: "26.10.8")
+        #expect(account.versionToMigrate(to: "26.11.0")?.description == "25.9.12")
+    }
+    
+    @Test
+    func aMigratedAccountIsOnlyMigratedAgainAfterTheNextUpdate() {
+        // Given an account that finished migrating.
+        aliceSettings.account.recordUpdate(from: "25.9.12")
+        aliceSettings.account.lastVersionMigrated = "26.10.8"
+        
+        // Then a second launch has nothing to migrate.
+        #expect(aliceSettings.account.versionToMigrate(to: "26.10.8") == nil)
+        
+        // And the next update only migrates from the version that was finished.
+        aliceSettings.account.recordUpdate(from: "26.10.8")
+        #expect(aliceSettings.account.versionToMigrate(to: "26.11.0")?.description == "26.10.8")
+    }
+    
+    @Test
+    func aNewSignInHasNothingToMigrate() {
+        // Given an account signing in on a version that this device was updated to.
+        appSettings.lastVersionLaunched = "26.10.8"
+        aliceSettings.account.lastVersionMigrated = appSettings.lastVersionLaunched
+        
+        #expect(aliceSettings.account.versionToMigrate(to: appSettings.lastVersionLaunched) == nil)
+    }
 }
