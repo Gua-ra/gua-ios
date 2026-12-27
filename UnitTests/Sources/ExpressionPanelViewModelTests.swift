@@ -182,6 +182,18 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aPageWithoutGIFsEndsTheList() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProvider.trendingPageReturnValue = .success(GifPage(items: [], page: 1, hasNext: true))
+        makeViewModel()
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        
+        #expect(!viewModel.state.gifHasNextPage)
+    }
+    
+    @Test
     func theGridAsksForEachPageWhenItsEndIsReached() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         gifProvider.trendingPageClosure = { [weak self] page in
