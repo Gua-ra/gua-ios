@@ -57,6 +57,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         }
     }
     
+    private let clientProxy: ClientProxyProtocol
     private let roomStateClient: RoomStateClientProtocol
     private let cache: ChatBackgroundCacheProtocol
     private let defaultThemeSetting: DefaultChatThemeSetting
@@ -73,6 +74,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
          roomStateClient: RoomStateClientProtocol,
          cache: ChatBackgroundCacheProtocol,
          defaultThemeSetting: DefaultChatThemeSetting) {
+        self.clientProxy = clientProxy
         self.roomStateClient = roomStateClient
         self.cache = cache
         self.defaultThemeSetting = defaultThemeSetting
@@ -146,7 +148,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     
     func set(_ edit: ChatThemeEdit, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError> {
         // The whole theme is sent, so an old copy would undo what someone else changed.
-        if edit.isPartial, case .failure(let error) = await readTheme(roomID: roomProxy.id) {
+        if edit.isPartial, case .failure(let error) = await readThemeRenewingAccessToken(roomID: roomProxy.id) {
             return .failure(.sdkError(error))
         }
         
@@ -179,6 +181,15 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         for roomID in chatsToReadAgain {
             Task { await refresh(roomID: roomID) }
         }
+    }
+    
+    private func readThemeRenewingAccessToken(roomID: String) async -> Result<Void, ClientServerError> {
+        let result = await readTheme(roomID: roomID)
+        guard case .failure(.unauthorized) = result else { return result }
+        
+        // The SDK renews an expired access token only while sending a request of its own.
+        await clientProxy.capabilities.refresh()
+        return await readTheme(roomID: roomID)
     }
     
     private func readTheme(roomID: String) async -> Result<Void, ClientServerError> {

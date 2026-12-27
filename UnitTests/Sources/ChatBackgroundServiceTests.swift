@@ -394,6 +394,41 @@ final class ChatBackgroundServiceTests {
         #expect(service.themePublisher(roomID: roomID).value == theme(.preset(.aurora)))
     }
     
+    @Test
+    func partialChangeIsSentOnceTheExpiredAccessTokenIsRenewed() async throws {
+        cache.values[roomID] = stored(.preset(.aurora), eventID: "$old", timestamp: 1000)
+        let renewedReply = RoomStateReadResult.found(stored(.preset(.ocean), eventID: "$current", timestamp: 2000))
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
+        let capabilities = HomeserverCapabilitiesProxyMock()
+        capabilities.refreshClosure = { [roomStateClient] in
+            roomStateClient?.chatBackgroundRoomIDReturnValue = renewedReply
+        }
+        clientProxy.capabilities = capabilities
+        
+        try await service.set(.bubbles(ChatBubblePair(.green)), roomProxy: roomProxy).get()
+        
+        let expected = ChatTheme(wallpaper: .preset(.ocean), bubble: .green)
+        #expect(roomProxy.sendStateEventTypeStateKeyContentCallsCount == 1)
+        #expect(roomProxy.sendStateEventTypeStateKeyContentReceivedArguments?.content == expected.contentJSON)
+        #expect(service.themePublisher(roomID: roomID).value == expected)
+    }
+    
+    @Test
+    func partialChangeIsNotSentWhenTheAccessTokenCannotBeRenewed() async {
+        cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
+        let capabilities = HomeserverCapabilitiesProxyMock()
+        clientProxy.capabilities = capabilities
+        
+        let result = await service.set(.bubbles(ChatBubblePair(.green)), roomProxy: roomProxy)
+        
+        #expect(result.isFailure)
+        #expect(!roomProxy.sendStateEventTypeStateKeyContentCalled)
+        #expect(capabilities.refreshCallsCount == 1)
+        #expect(roomStateClient.chatBackgroundRoomIDCallsCount == 2)
+        #expect(service.themePublisher(roomID: roomID).value == theme(.preset(.aurora)))
+    }
+    
     @Test(arguments: [ChatThemeEdit.theme(ChatTheme(wallpaper: .preset(.night))), .remove])
     func wholeThemeIsSentWithoutReadingTheServer(edit: ChatThemeEdit) async throws {
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.timedOut)))
