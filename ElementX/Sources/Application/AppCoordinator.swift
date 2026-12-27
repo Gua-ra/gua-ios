@@ -51,9 +51,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     private var backgroundAppRefreshTask: BGAppRefreshTask?
     private var searchBackfillTask: BGProcessingTask?
     
-    private var userSessionMigrationsOldVersion: Version?
-    /// The accounts migrated since launch, so restoring one again (e.g. after clearing the cache) never migrates it twice.
-    private var migratedUserIDs: Set<String> = []
     /// Restores the signed in accounts. Cancelled when signing out or clearing the cache.
     private var restorationTask: Task<Void, Never>?
     private var userSession: UserSessionProtocol? {
@@ -402,7 +399,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     func authenticationFlowCoordinator(didLoginWithSession userSession: UserSessionProtocol) {
         // A new login has nothing to migrate.
-        migratedUserIDs.insert(userSession.clientProxy.userID)
+        userSession.userSettings.account.lastVersionMigrated = appSettings.lastVersionLaunched
         userSessionManager.add(userSession)
         configureActiveSession()
         authenticationFlowCoordinator = nil
@@ -549,25 +546,23 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             }
         }
         
-        // Store the old version to run additional migrations on the user session once it has been set up.
-        userSessionMigrationsOldVersion = oldVersion
+        // Store the old version to run additional migrations on the user sessions once they have been set up.
+        // GUA FORK: stored per account before `lastVersionLaunched` changes, so an interrupted launch leaves them to the next one.
+        for userID in userSessionManager.userIDs {
+            let accountSettings = appSettings.userSettings(for: userID).account
+            accountSettings.lastVersionMigrated = accountSettings.lastVersionMigrated ?? oldVersion.description
+        }
     }
     
     // swiftlint:disable:next cyclomatic_complexity
     private func performUserSessionMigrations(_ userSession: UserSessionProtocol) async {
-        guard let oldVersion = userSessionMigrationsOldVersion,
-              migratedUserIDs.insert(userSession.clientProxy.userID).inserted else {
+        guard let oldVersion = userSession.userSettings.account.lastVersionMigrated.flatMap(Version.init),
+              let newVersion = appSettings.lastVersionLaunched.flatMap(Version.init),
+              oldVersion < newVersion else {
             return
         }
         
         MXLog.info("Migrating user session from \(oldVersion)")
-        
-        // Vacuuming can outlast a background task, getting the app killed before the migrations below run.
-        if appMediator.appState != .background {
-            MXLog.info("Performing client store optimizations.")
-            await userSession.clientProxy.optimizeStores()
-            MXLog.info("Finished optimizing client stores.")
-        }
         
         if oldVersion < Version(1, 6, 0) {
             MXLog.info("Migrating to v1.6.0, marking identity confirmation onboarding as ran.")
@@ -626,6 +621,15 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         if oldVersion < Version(26, 10, 4) {
             MXLog.info("Migrating to version 26.10.4, moving the seen invites into the account.")
             userSession.userSettings.account.migrateAppSettingsValue(\.seenInvitesKey)
+        }
+        
+        userSession.userSettings.account.lastVersionMigrated = newVersion.description
+        
+        // GUA FORK: last, as vacuuming can take long enough for the app to be closed or killed meanwhile.
+        if appMediator.appState != .background {
+            MXLog.info("Performing client store optimizations.")
+            await userSession.clientProxy.optimizeStores()
+            MXLog.info("Finished optimizing client stores.")
         }
     }
     
@@ -925,7 +929,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                     
                     switch action {
                     case .signedIn(let session):
-                        self.migratedUserIDs.insert(session.clientProxy.userID)
+                        session.userSettings.account.lastVersionMigrated = self.appSettings.lastVersionLaunched
                         self.userSessionManager.add(session)
                         self.configureActiveSession()
                         self.softLogoutCoordinator = nil
