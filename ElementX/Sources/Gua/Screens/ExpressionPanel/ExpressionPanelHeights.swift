@@ -30,4 +30,9 @@ struct ExpressionPanelHeights: Equatable {
             .compact
         }
     }
+    
+    /// For a panel the keyboard has reduced. Both heights then get the same space, so a drag can only close it.
+    func presentation(_ current: ExpressionPanelPresentation, afterDraggingDownBy translation: CGFloat) -> ExpressionPanelPresentation {
+        translation > Self.closingDistance ? .hidden : current
+    }
 }
