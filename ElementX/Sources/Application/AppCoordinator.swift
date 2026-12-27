@@ -787,6 +787,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                 restoreUserSessions()
             case (.sessionUnavailable, .signOut, .signedOut):
                 navigationRootCoordinator.alertInfo = nil
+                windowManager.closeAllSecondaryWindows()
+                elementCallService.setUserSession(nil)
                 for userID in userSessionManager.userIDs {
                     appSettings.userSettings(for: userID).account.reset()
                 }
