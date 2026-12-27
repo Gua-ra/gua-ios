@@ -144,8 +144,9 @@ final class StickerGlyphTextTests {
         #expect(sentGlyphs(in: actions).isEmpty)
         #expect(sentText(in: actions).isEmpty)
         #expect(viewModel.context.plainComposerText.string == text)
-        let provider = try #require(pastedProviders(in: actions).first)
-        #expect(await provider.storeData()?.pathExtension == "png")
+        nonisolated(unsafe) let provider = try #require(pastedProviders(in: actions).first)
+        let storedURL = try #require(await provider.storeData())
+        #expect(storedURL.pathExtension == "png")
     }
     
     // MARK: - Helpers
