@@ -1351,7 +1351,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                                                     primaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
                                                         self?.stateMachine.processEvent(.startWithExistingSession)
                                                     },
-                                                    secondaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
+                                                    // Not destructive, as SwiftUI may then add a Cancel button that leaves an empty screen.
+                                                    secondaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut) { [weak self] in
                                                         self?.showSessionUnavailableSignOutAlert()
                                                     })
     }
