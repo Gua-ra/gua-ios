@@ -1158,6 +1158,7 @@
 		9653D5432D8EEBEE2DBAC80D /* UITestsAppCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910E4AAC0BB78A0CFD0151DA /* UITestsAppCoordinator.swift */; };
 		9654A9AF3B0DBC4C771BD8F3 /* RoomAvatarImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D48A0197BB890046B87ED34 /* RoomAvatarImage.swift */; };
 		9669BC1BCA950206DE9A0233 /* UserIndicatorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E72FDC0BF9CE50302AA7C74 /* UserIndicatorController.swift */; };
+		96A65E13D7271C1EE5E0D071 /* StickerPushRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21AD222DB8AAD7893D763B3F /* StickerPushRules.swift */; };
 		96B065F98898D406C4BF9FF6 /* ElementXAttributeScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1985D385F97AB921982CA299 /* ElementXAttributeScope.swift */; };
 		96BA205E60435D8EDA9FC985 /* ExpressionPanelPreviewFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FC05992F1AF0FB1D61B0F5 /* ExpressionPanelPreviewFixtures.swift */; };
 		96BCA2AB5238274D77620F35 /* Tracing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB479277958AAA5D4F68454B /* Tracing.swift */; };
@@ -1556,6 +1557,7 @@
 		CA1ED8CA90BA0A74F5790D2E /* PillContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBF4103D76B0029ECE53C04 /* PillContextTests.swift */; };
 		CA61968BE685EAF94284FCE0 /* AnalyticsPromptScreenViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8283C3811F1F2942DB032DCD /* AnalyticsPromptScreenViewModel.swift */; };
 		CA6268817C4E31582A165025 /* ChatArtworkManifestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D112C7E7D96DB392820BECB7 /* ChatArtworkManifestTests.swift */; };
+		CA654FB73A459325FF9555AF /* StickerPushRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64FAD7F4C9B19E25673757CA /* StickerPushRulesTests.swift */; };
 		CA82091C935037380A8EADBC /* WallpaperTiltSensor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCE9FECF3A2E377D582A455C /* WallpaperTiltSensor.swift */; };
 		CAC5E076040521D9036AE59F /* DeclineAndBlockScreenViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BBCEDB919E34B3F38FF51E2 /* DeclineAndBlockScreenViewModel.swift */; };
 		CAC6165C439045DBFB121DFD /* AppLockSetupPINScreenViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A642F832C00558F8D731E40 /* AppLockSetupPINScreenViewModelTests.swift */; };
@@ -2323,6 +2325,7 @@
 		218BA9C4CE5E33BCA082310F /* MediaProviderProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaProviderProtocol.swift; sourceTree = "<group>"; };
 		2198CF5503F85CFBD05B459E /* AuthenticationStartScreenViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationStartScreenViewModelTests.swift; sourceTree = "<group>"; };
 		21A15AE2CA7BA92D4A2098A0 /* BlockedUsersScreenViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockedUsersScreenViewModelTests.swift; sourceTree = "<group>"; };
+		21AD222DB8AAD7893D763B3F /* StickerPushRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerPushRules.swift; sourceTree = "<group>"; };
 		21C1ABDA139F47AA4346BE5D /* IdentityConfirmedScreenCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityConfirmedScreenCoordinator.swift; sourceTree = "<group>"; };
 		21D3A86CEEA2A1E25D10C1A6 /* VoiceMessageRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMessageRecorderTests.swift; sourceTree = "<group>"; };
 		222C486BC572CDFDD1F6F3C9 /* ThreadDecorator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadDecorator.swift; sourceTree = "<group>"; };
@@ -2778,6 +2781,7 @@
 		6489DBA87F5E535211FF5038 /* BugReportScreenCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReportScreenCoordinator.swift; sourceTree = "<group>"; };
 		64D4753495D8B44E898ED373 /* TimelineScrollButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineScrollButton.swift; sourceTree = "<group>"; };
 		64E24780660098F0C3D2EBBC /* TimelineItemMacContextMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineItemMacContextMenu.swift; sourceTree = "<group>"; };
+		64FAD7F4C9B19E25673757CA /* StickerPushRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerPushRulesTests.swift; sourceTree = "<group>"; };
 		64FBA49C8478220CB662573B /* SecurityAndPrivacyScreenModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityAndPrivacyScreenModels.swift; sourceTree = "<group>"; };
 		6524A3BFA517B968ABD00DAA /* UserSessionMock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserSessionMock.swift; sourceTree = "<group>"; };
 		65B449F993C76F6FA89747E2 /* MerkleTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerkleTree.swift; sourceTree = "<group>"; };
@@ -5610,6 +5614,7 @@
 				D973A896DFAEEA5F001A2E52 /* StickerMessageContent.swift */,
 				9AEE4A4F32BC7101E1336B12 /* StickerPack.swift */,
 				338F195BA67384565C17940F /* StickerPackClient.swift */,
+				21AD222DB8AAD7893D763B3F /* StickerPushRules.swift */,
 				86627B3D683473A72470444C /* StickersAndGifs.swift */,
 				B07504ABEF1E4E5148222726 /* StickerSender.swift */,
 			);
@@ -6787,6 +6792,7 @@
 				ADB7A6867AC5FEEFB7205A04 /* StickerLibrarySettingTests.swift */,
 				65B5F87AB876A633633157A2 /* StickerLocalStoresTests.swift */,
 				4C8F94F066494499053757F9 /* StickerPackClientTests.swift */,
+				64FAD7F4C9B19E25673757CA /* StickerPushRulesTests.swift */,
 				D299DFB61730F7E5B0ADB8F6 /* StickerSenderTests.swift */,
 				7BA4CE00274BCB17427B38C7 /* StickersHTTPStub.swift */,
 				0BCC495F90A21857EF42DEFC /* StringTests.swift */,
@@ -10678,6 +10684,7 @@
 				357E3A2E04C54A5867FC1450 /* StickerPack.swift in Sources */,
 				5546F3917C9122C780242F2C /* StickerPackClient.swift in Sources */,
 				FBFEB76E969AFF35F9A8C47E /* StickerPanelTab.swift in Sources */,
+				96A65E13D7271C1EE5E0D071 /* StickerPushRules.swift in Sources */,
 				72CF7FF9D94A40F0A5A51111 /* StickerRoomTimelineItem.swift in Sources */,
 				8E35EF1A3D4993C1802D2E30 /* StickerRoomTimelineView.swift in Sources */,
 				2901EBECBFC373C015384646 /* StickerSender.swift in Sources */,
@@ -11136,6 +11143,7 @@
 				3B569E75C0108F20147A31E1 /* StickerLibrarySettingTests.swift in Sources */,
 				427486F627BE77D4706C0C0E /* StickerLocalStoresTests.swift in Sources */,
 				269DE965B7C2882E9C2C41B0 /* StickerPackClientTests.swift in Sources */,
+				CA654FB73A459325FF9555AF /* StickerPushRulesTests.swift in Sources */,
 				1FC26CF4D5F95B09A04A8922 /* StickerSenderTests.swift in Sources */,
 				DC8BC08417D891E6C1940A3D /* StickersHTTPStub.swift in Sources */,
 				8BD900A651B830C85D81EDB6 /* StringTests.swift in Sources */,

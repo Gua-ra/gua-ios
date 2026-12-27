@@ -17,14 +17,16 @@ extension View {
         modifier(ExpressionPanelHost(context: context, composerFocused: composerFocused))
     }
     
-    func expressionButton(_ context: ExpressionPanelViewModelType.Context?, composerFocused: FocusState<Bool>.Binding, isEnabled: Bool) -> some View {
-        modifier(ExpressionButtonModifier(context: isEnabled ? context : nil, composerFocused: composerFocused))
+    func expressionButton(_ context: ExpressionPanelViewModelType.Context?, composerFocused: FocusState<Bool>.Binding, isEnabled: Bool, supportsStickerGlyphs: Bool) -> some View {
+        modifier(ExpressionButtonModifier(context: isEnabled ? context : nil, composerFocused: composerFocused, supportsStickerGlyphs: supportsStickerGlyphs))
     }
 }
 
 private struct ExpressionPanelHost: ViewModifier {
     let context: ExpressionPanelViewModelType.Context?
     let composerFocused: FocusState<Bool>.Binding
+    
+    @State private var composerID = UUID()
     
     func body(content: Content) -> some View {
         if let context {
@@ -36,6 +38,8 @@ private struct ExpressionPanelHost: ViewModifier {
                 }
             }
             .animation(.elementDefault, value: context.viewState.presentation)
+            // Not in the panel, which is often closed when a sticker from the keyboard or the panel fails.
+            .alert(item: Binding(get: { context.alertInfo }, set: { context.alertInfo = $0 }))
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
                 // A hardware keyboard only shows its shortcuts bar, which is no height for the panel.
                 guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, frame.height >= 200 else { return }
@@ -46,7 +50,11 @@ private struct ExpressionPanelHost: ViewModifier {
                     context.send(viewAction: .setPresentation(.hidden))
                 }
             }
+            .onAppear {
+                context.send(viewAction: .chatVisibilityChanged(isVisible: true, composerID: composerID))
+            }
             .onDisappear {
+                context.send(viewAction: .chatVisibilityChanged(isVisible: false, composerID: composerID))
                 context.send(viewAction: .setPresentation(.hidden))
             }
         } else {
@@ -58,12 +66,13 @@ private struct ExpressionPanelHost: ViewModifier {
 private struct ExpressionButtonModifier: ViewModifier {
     let context: ExpressionPanelViewModelType.Context?
     let composerFocused: FocusState<Bool>.Binding
+    let supportsStickerGlyphs: Bool
     
     func body(content: Content) -> some View {
         if let context {
             content
                 .environment(\.composerTrailingInset, 28)
-                .environment(\.supportsStickerGlyphs, true)
+                .environment(\.supportsStickerGlyphs, supportsStickerGlyphs)
                 .overlay(alignment: .bottomTrailing) {
                     ExpressionButton(context: context, composerFocused: composerFocused)
                 }

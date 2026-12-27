@@ -205,7 +205,10 @@ struct ComposerToolbar: View {
             context.send(viewAction: .composerDisappeared)
         }
         .environmentObject(context)
-        .expressionButton(expressionPanel, composerFocused: $composerFocused, isEnabled: !context.composerFormattingEnabled)
+        .expressionButton(expressionPanel,
+                          composerFocused: $composerFocused,
+                          isEnabled: !context.composerFormattingEnabled,
+                          supportsStickerGlyphs: context.viewState.supportsStickerGlyphs)
         .focused($composerFocused)
         .accessibilityIdentifier(A11yIdentifiers.roomScreen.messageComposer)
         .onTapGesture {

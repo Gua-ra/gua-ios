@@ -316,6 +316,14 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         }
     }
     
+    func scrollToBottom() {
+        if state.timelineState.isLive {
+            state.timelineState.scrollToBottomPublisher.send(())
+        } else {
+            focusLive()
+        }
+    }
+    
     func stopLiveLocationSharing() async {
         await userSession.liveLocationService.stopLiveLocation(roomID: roomProxy.id)
     }
@@ -693,14 +701,6 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             }
             
             paginateForwardsTask = nil
-        }
-    }
-    
-    private func scrollToBottom() {
-        if state.timelineState.isLive {
-            state.timelineState.scrollToBottomPublisher.send(())
-        } else {
-            focusLive()
         }
     }
     

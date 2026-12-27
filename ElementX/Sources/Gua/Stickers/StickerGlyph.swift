@@ -6,6 +6,7 @@
 
 import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 nonisolated struct StickerGlyph: Sendable {
     let imageContent: Data
@@ -16,6 +17,13 @@ nonisolated struct StickerGlyph: Sendable {
     var body: String {
         let description = contentDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         return description.isEmpty ? StickerMessageContent.defaultBody : description
+    }
+    
+    /// The glyph as an ordinary picture that can be pasted.
+    var pictureProvider: NSItemProvider? {
+        Self.largestImage(in: imageContent)
+            .flatMap { UIImage(cgImage: $0).pngData() }
+            .map { NSItemProvider(item: $0 as NSData, typeIdentifier: UTType.png.identifier) }
     }
     
     init(_ glyph: NSAdaptiveImageGlyph) {

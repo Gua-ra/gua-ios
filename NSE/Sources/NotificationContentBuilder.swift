@@ -77,6 +77,8 @@ nonisolated struct NotificationContentBuilder {
                     notificationContent.body = L10n.commonUnsupportedCall
                 case .rtcNotification:
                     notificationContent.body = L10n.notificationIncomingCall
+                case .sticker: // GUA FORK
+                    notificationContent.body = L10n.commonSticker
                 default:
                     processEmpty(&notificationContent)
                 }

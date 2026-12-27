@@ -6,9 +6,9 @@
 
 import Combine
 @testable import ElementX
-import Foundation
 import ImageIO
 import MatrixRustSDKMocks
+import SwiftUI
 import Testing
 
 @MainActor
@@ -26,6 +26,8 @@ final class ExpressionPanelViewModelTests {
     private var stickersAndGifs: StickersAndGifs!
     private let userIndicatorController = UserIndicatorControllerMock()
     private var viewModel: ExpressionPanelViewModel!
+    /// The timeline has gone to its newest messages and no longer holds the events it was opened with.
+    private var hasTimelineMoved = false
     private var actions: [ExpressionPanelViewModelAction] = []
     private var cancellables = Set<AnyCancellable>()
     
@@ -87,6 +89,40 @@ final class ExpressionPanelViewModelTests {
         
         #expect(viewModel.state.stickerSections.map(\.id) == [.recent, .favourites, .mine, .pack("m.room.image_pack|cats")])
         #expect(viewModel.state.stickerSections.last?.title == "Family")
+    }
+    
+    @Test
+    func chatPacksThatFailedToLoadAreAskedForWhenThePanelOpensAgain() async throws {
+        packClient.packEventsRoomIDReturnValue = .failure(.missingAccessToken)
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.packClient.packEventsRoomIDCallsCount == 1 }
+        viewModel.context.send(viewAction: .setPresentation(.hidden))
+        
+        packClient.packEventsRoomIDReturnValue = .success([StickerPackStateEvent(eventType: StickerPack.stableEventType,
+                                                                                 stateKey: "cats",
+                                                                                 content: .object(["images": .object(["wave": sticker("wave").json])]))])
+        // The failure can still be on its way back to the view model.
+        try await waitUntil {
+            self.viewModel.context.send(viewAction: .setPresentation(.hidden))
+            self.viewModel.context.send(viewAction: .setPresentation(.compact))
+            return self.viewModel.state.stickerSections.contains { $0.id == .pack("m.room.image_pack|cats") }
+        }
+        
+        viewModel.context.send(viewAction: .setPresentation(.hidden))
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(packClient.packEventsRoomIDCallsCount == 2)
+    }
+    
+    @Test
+    func aPhotoThatCannotBeReadIsTold() {
+        makeViewModel()
+        
+        viewModel.context.send(viewAction: .pickedPhoto(nil))
+        
+        #expect(viewModel.state.bindings.stickerEditor == nil)
+        #expect(userIndicatorController.submitIndicatorDelayReceivedArguments?.indicator.title == L10n.screenMediaPickerErrorFailedSelection)
     }
     
     @Test
@@ -215,7 +251,7 @@ final class ExpressionPanelViewModelTests {
         let item = StickerPanelItem(section: .mine, image: sticker("cat").with(added: 4), shortcode: "s4", isFavourite: false)
         
         viewModel.context.send(viewAction: .sendSticker(item))
-        try await waitUntil { !self.actions.isEmpty }
+        try await waitUntil { self.actions.contains(.didSendReply) }
         
         #expect(stickerSender.sendRelationReceivedArguments?.relation == .reply(eventID: "$reply"))
         #expect(stickerSender.sendRelationReceivedArguments?.image == sticker("cat"))
@@ -250,10 +286,10 @@ final class ExpressionPanelViewModelTests {
         replyTo("$chosen", isThread: true)
         
         viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
-        try await waitUntil { !self.actions.isEmpty }
+        try await waitUntil { self.actions.contains(.didSendReply) }
         
         #expect(stickerSender.sendRelationReceivedArguments?.relation == .thread(rootEventID: "$root", latestEventID: "$chosen"))
-        #expect(actions == [.didSendReply])
+        #expect(actions == [.didStartSendingSticker, .didSendReply])
     }
     
     @Test
@@ -329,6 +365,21 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aReplyStaysInItsThreadWhenTheChatLeavesItsMessages() async throws {
+        makeViewModel(loadedEvents: ["$old": "$root"])
+        stickerSender.uploadBodyClosure = { [weak self] _, _ in
+            self?.hasTimelineMoved = true
+            return .success(StickerImage(url: "mxc://gua.global/uploaded", body: "Cat", info: nil))
+        }
+        replyTo("$old", isThread: false)
+        
+        try viewModel.process(composerAction: .sendStickerGlyphs([glyph()]))
+        try await waitUntil { self.stickerSender.sendRelationCalled }
+        
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .thread(rootEventID: "$root", latestEventID: "$old"))
+    }
+    
+    @Test
     func aReplyToAnEventThatCannotBeLoadedFailsLikeATextReply() async throws {
         makeViewModel()
         roomProxy.loadOrFetchEventDetailsForReturnValue = .failure(.eventNotFound)
@@ -361,6 +412,173 @@ final class ExpressionPanelViewModelTests {
         viewModel.state.bindings.alertInfo?.secondaryButton?.action?()
         try await waitUntil { !self.stickersAndGifs.recentStickers.itemsPublisher.value.isEmpty }
         #expect(stickerSender.sendRelationCallsCount == 2)
+    }
+    
+    @Test
+    func aKeyboardStickerThatFailsIsToldWithThePanelClosed() async throws {
+        stickerSender.uploadBodyReturnValue = .failure(.uploadFailed(.invalidMedia))
+        makeViewModel()
+        let window = try hostChat()
+        defer { window.isHidden = true }
+        
+        try viewModel.process(composerAction: .sendStickerGlyphs([glyph()]))
+        try await waitUntil { window.rootViewController?.presentedViewController is UIAlertController }
+        
+        #expect(viewModel.state.presentation == .hidden)
+        #expect(viewModel.state.bindings.alertInfo?.title == UntranslatedL10n.guaStickerSendError)
+    }
+    
+    @Test
+    func aKeyboardOrPastedStickerThatWasNotUploadedCanBeTriedAgain() async throws {
+        stickerSender.uploadBodyReturnValue = .failure(.uploadFailed(.invalidMedia))
+        makeViewModel()
+        
+        for (index, action) in try [ComposerToolbarViewModelAction.sendStickerGlyphs([glyph()]), .sendPastedSticker(Self.imageData())].enumerated() {
+            stickerSender.uploadBodyReturnValue = .failure(.uploadFailed(.invalidMedia))
+            viewModel.process(composerAction: action)
+            try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+            #expect(viewModel.state.bindings.alertInfo?.id == .stickerSendFailed)
+            
+            stickerSender.uploadBodyReturnValue = .success(sticker("uploaded"))
+            tapTryAgain()
+            try await waitUntil { self.stickerSender.sendRelationCallsCount == index + 1 }
+        }
+        #expect(viewModel.state.bindings.alertInfo == nil)
+    }
+    
+    @Test
+    func aStickerWaitingForTryAgainIsNotUploadedOnceTheChatIsEncrypted() async throws {
+        stickerSender.uploadBodyReturnValue = .failure(.uploadFailed(.invalidMedia))
+        makeViewModel()
+        
+        for (index, action) in try [ComposerToolbarViewModelAction.sendStickerGlyphs([glyph()]), .sendPastedSticker(Self.imageData())].enumerated() {
+            roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(isEncrypted: false)))
+            viewModel.process(composerAction: action)
+            try await waitUntil { self.viewModel.state.bindings.alertInfo?.secondaryButton != nil }
+            
+            roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(isEncrypted: true)))
+            tapTryAgain()
+            try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+            
+            #expect(viewModel.state.bindings.alertInfo?.secondaryButton == nil)
+            #expect(stickerSender.uploadBodyCallsCount == index + 1)
+            viewModel.state.bindings.alertInfo = nil
+        }
+        #expect(!stickerSender.sendRelationCalled)
+    }
+    
+    @Test
+    func aPastedStickerThatCannotBeReadIsToldWithoutTryAgain() async throws {
+        makeViewModel()
+        
+        viewModel.process(composerAction: .sendPastedSticker(nil))
+        try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+        
+        #expect(viewModel.state.bindings.alertInfo?.title == UntranslatedL10n.guaStickerSendError)
+        #expect(viewModel.state.bindings.alertInfo?.secondaryButton == nil)
+    }
+    
+    @Test
+    func tryAgainSendsEveryStickerThatFailed() async throws {
+        stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
+        makeViewModel()
+        for name in ["cat", "dog"] {
+            viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker(name), shortcode: nil, isFavourite: false)))
+        }
+        try await waitUntil { self.stickerSender.sendRelationCallsCount == 2 && self.viewModel.state.sendingStickerIDs.isEmpty }
+        
+        stickerSender.sendRelationReturnValue = .success("$sticker")
+        tapTryAgain()
+        try await waitUntil { self.stickersAndGifs.recentStickers.itemsPublisher.value.count == 2 }
+        
+        #expect(Set(stickerSender.sendRelationReceivedInvocations.suffix(2).map(\.image.url)) == ["mxc://gua.global/cat", "mxc://gua.global/dog"])
+        #expect(viewModel.state.bindings.alertInfo == nil)
+        // One for each tap.
+        #expect(actions == [.didStartSendingSticker, .didStartSendingSticker, .didStartSendingSticker])
+    }
+    
+    @Test
+    func aStickerWhoseAlertWentAwayIsNotSentWithALaterOne() async throws {
+        stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
+        makeViewModel()
+        for name in ["cat", "dog"] {
+            // The first alert goes away together with the composer that shows it, without a tap on its buttons.
+            viewModel.state.bindings.alertInfo = nil
+            viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker(name), shortcode: nil, isFavourite: false)))
+            try await waitUntil { self.viewModel.state.bindings.alertInfo != nil }
+        }
+        
+        stickerSender.sendRelationReturnValue = .success("$sticker")
+        tapTryAgain()
+        try await waitUntil { self.viewModel.state.sendingStickerIDs.isEmpty }
+        
+        #expect(stickerSender.sendRelationReceivedInvocations.map(\.image.url) == ["mxc://gua.global/cat", "mxc://gua.global/dog", "mxc://gua.global/dog"])
+    }
+    
+    @Test
+    func aStickerThatFailsAfterTheLayoutChangesOffersTryAgain() async throws {
+        stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
+        makeViewModel()
+        let compactComposerID = UUID()
+        let regularComposerID = UUID()
+        viewModel.context.send(viewAction: .chatVisibilityChanged(isVisible: true, composerID: compactComposerID))
+        viewModel.context.send(viewAction: .chatVisibilityChanged(isVisible: true, composerID: regularComposerID))
+        viewModel.context.send(viewAction: .chatVisibilityChanged(isVisible: false, composerID: compactComposerID))
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.viewModel.state.sendingStickerIDs.isEmpty }
+        
+        #expect(viewModel.state.bindings.alertInfo?.secondaryButton != nil)
+        #expect(!userIndicatorController.submitIndicatorDelayCalled)
+    }
+    
+    @Test
+    func aStickerThatFailsAfterTheChatIsLeftIsToldAtOnceAndNotOnTheNextVisit() async throws {
+        stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
+        makeViewModel()
+        let window = try hostChat()
+        defer { window.isHidden = true }
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        window.rootViewController = UIViewController()
+        try await waitUntil { self.viewModel.state.presentation == .hidden }
+        
+        viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.userIndicatorController.submitIndicatorDelayCalled }
+        
+        #expect(userIndicatorController.submitIndicatorDelayReceivedArguments?.indicator.title == UntranslatedL10n.guaStickerSendError)
+        #expect(viewModel.state.bindings.alertInfo == nil)
+    }
+    
+    @Test
+    func aStickerAnswersTheMessageChosenWhenItWasInserted() async throws {
+        makeViewModel(loadedEvents: ["$chosen": nil, "$other": nil])
+        stickerSender.uploadBodyClosure = { [weak self] _, _ in
+            self?.replyTo("$other", isThread: false)
+            return .success(StickerImage(url: "mxc://gua.global/\(UUID().uuidString)", body: "Cat", info: nil))
+        }
+        
+        try viewModel.process(composerAction: .sendStickerGlyphs([glyph()]))
+        try await waitUntil { self.stickersAndGifs.recentStickers.itemsPublisher.value.count == 1 }
+        replyTo("$chosen", isThread: false)
+        try viewModel.process(composerAction: .sendPastedSticker(Self.imageData()))
+        try await waitUntil { self.stickersAndGifs.recentStickers.itemsPublisher.value.count == 2 }
+        
+        #expect(stickerSender.sendRelationReceivedInvocations.map(\.relation) == [nil, .reply(eventID: "$chosen")])
+        #expect(!actions.contains(.didSendReply))
+    }
+    
+    @Test
+    func theChatMovesWhenStickersAreInsertedAndNotWhenTheyArrive() async throws {
+        stickerSender.uploadBodyClosure = { _, _ in
+            .success(StickerImage(url: "mxc://gua.global/\(UUID().uuidString)", body: "Cat", info: nil))
+        }
+        makeViewModel()
+        
+        try viewModel.process(composerAction: .sendStickerGlyphs([glyph(), glyph()]))
+        #expect(actions == [.didStartSendingSticker])
+        
+        try await waitUntil { self.stickersAndGifs.recentStickers.itemsPublisher.value.count == 2 }
+        #expect(actions == [.didStartSendingSticker])
     }
     
     @Test
@@ -505,6 +723,7 @@ final class ExpressionPanelViewModelTests {
         stickersAndGifs = makeStickersAndGifs()
         roomProxy = JoinedRoomProxyMock(.init(name: "Family"))
         roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
+        roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(name: "Family", isEncrypted: false)))
         viewModel = ExpressionPanelViewModel(stickersAndGifs: stickersAndGifs,
                                              roomProxy: roomProxy,
                                              stickerSender: stickerSender,
@@ -513,7 +732,10 @@ final class ExpressionPanelViewModelTests {
                                              appSettings: appSettings,
                                              threadRootEventID: threadRootEventID,
                                              latestEventID: { "$latest" },
-                                             loadedReplyTarget: { loadedEvents[$0].map { .loaded(threadRootEventID: $0) } ?? .notLoaded },
+                                             loadedReplyTarget: { [weak self] in
+                                                 guard self?.hasTimelineMoved == false else { return .notLoaded }
+                                                 return loadedEvents[$0].map { .loaded(threadRootEventID: $0) } ?? .notLoaded
+                                             },
                                              mediaProvider: MediaProviderMock(.init()),
                                              userIndicatorController: userIndicatorController,
                                              searchDebounce: searchDebounce)
@@ -532,6 +754,36 @@ final class ExpressionPanelViewModelTests {
                         sessionDirectories: SessionDirectories(dataDirectory: directory.appending(path: "data"), cacheDirectory: directory.appending(path: "cache")),
                         gifProvider: gifProvider,
                         packClient: packClient)
+    }
+    
+    private func glyph() throws -> StickerGlyph {
+        try StickerGlyph(imageContent: Self.imageData(), contentIdentifier: UUID().uuidString, contentDescription: "Happy cat")
+    }
+    
+    /// What the alert does: it closes and then runs the button's action.
+    private func tapTryAgain() {
+        let button = viewModel.state.bindings.alertInfo?.secondaryButton
+        viewModel.state.bindings.alertInfo = nil
+        button?.action?()
+    }
+    
+    private func hostChat() throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ChatComposer(expressionPanel: viewModel.context))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
+    
+    private struct ChatComposer: View {
+        let expressionPanel: ExpressionPanelViewModelType.Context
+        @FocusState private var isFocused: Bool
+        
+        var body: some View {
+            Color.clear
+                .expressionPanelHost(expressionPanel, composerFocused: $isFocused)
+        }
     }
     
     private func sticker(_ name: String, body: String? = nil) -> StickerImage {

@@ -55,7 +55,7 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
     private var roomViewModel: RoomScreenViewModelProtocol
     private var timelineViewModel: TimelineViewModelProtocol
     private var composerViewModel: ComposerToolbarViewModelProtocol
-    private let expressionPanelViewModel: ExpressionPanelViewModel?
+    let expressionPanelViewModel: ExpressionPanelViewModel?
     private let userSettings: UserSettings
     
     private var cancellables = Set<AnyCancellable>()
@@ -263,6 +263,8 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
         switch action {
         case .didSendReply:
             composerViewModel.process(timelineAction: .setMode(mode: .default))
+        case .didStartSendingSticker:
+            timelineViewModel.scrollToBottom()
         }
     }
     

@@ -113,6 +113,17 @@ final class StickerEditorScreenViewModelTests {
         #expect(viewModel.state.showsNote)
     }
     
+    @Test(arguments: [true, false])
+    func onlyAFailedSendSaysThatTheStickerWasNotSent(send: Bool) async throws {
+        saveResult = .failure(.failed)
+        let viewModel = makeViewModel()
+        
+        viewModel.context.send(viewAction: send ? .send : .save)
+        try await waitUntil { viewModel.state.bindings.alertInfo != nil }
+        
+        #expect(viewModel.state.bindings.alertInfo?.title == (send ? UntranslatedL10n.guaStickerSendError : L10n.errorUnknown))
+    }
+    
     @Test
     func theNoteIsOnlyShownTheFirstTime() {
         appSettings.guaStickerCreatorNoteShown = true

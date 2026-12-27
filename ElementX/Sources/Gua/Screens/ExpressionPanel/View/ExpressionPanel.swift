@@ -25,7 +25,6 @@ struct ExpressionPanel: View {
         .frame(height: max(160, height(for: context.viewState.presentation) - dragTranslation))
         .frame(maxWidth: .infinity)
         .background(Color.compound.bgSubtleSecondary.ignoresSafeArea(edges: .bottom))
-        .alert(item: $context.alertInfo)
         .sheet(item: $context.gifPreview) { _ in
             GifPreviewSheet(context: context)
         }
@@ -37,9 +36,8 @@ struct ExpressionPanel: View {
             guard let item else { return }
             pickedPhoto = nil
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    context.send(viewAction: .pickedPhoto(data))
-                }
+                let data = try? await item.loadTransferable(type: Data.self)
+                context.send(viewAction: .pickedPhoto(data))
             }
         }
         // The composer inherits the media previews setting, which is for other people's media, not your library or a search you opened.

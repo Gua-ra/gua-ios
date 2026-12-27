@@ -9,6 +9,7 @@ import Foundation
 
 final class StickersAndGifs {
     let library: StickerLibrarySetting
+    private let pushRules: StickerPushRules
     let gifFavourites: GifFavouritesSetting
     let recentStickers: RecentsStore<StickerImage>
     let recentGifs: RecentsStore<String>
@@ -25,6 +26,7 @@ final class StickersAndGifs {
          packClient: StickerPackClientProtocol? = nil) {
         let cache = AccountDataCache(directory: sessionDirectories.cacheDirectory)
         library = StickerLibrarySetting(clientProxy: clientProxy, cache: cache)
+        pushRules = StickerPushRules(notificationSettings: clientProxy.notificationSettings)
         gifFavourites = GifFavouritesSetting(clientProxy: clientProxy, cache: cache)
         recentStickers = .stickers(directory: sessionDirectories.dataDirectory)
         recentGifs = .gifs(directory: sessionDirectories.dataDirectory)
@@ -32,12 +34,13 @@ final class StickersAndGifs {
         self.packClient = packClient ?? StickerPackClient(homeserver: { clientProxy.homeserver }, accessToken: { clientProxy.accessToken })
         self.gifProvider = gifProvider
         
-        // Production builds never read the account data until the feature is turned on.
+        // Production builds never read the account data or touch the push rules until the feature is turned on.
         flagCancellable = appSettings.guaStickersAndGifsEnabledPublisher
             .first { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.library.start()
+                self?.pushRules.start()
                 self?.gifFavourites.start()
             }
     }
