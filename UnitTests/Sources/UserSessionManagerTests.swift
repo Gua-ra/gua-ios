@@ -65,6 +65,36 @@ struct UserSessionManagerTests {
     }
     
     @Test
+    func restoringCanBeTriedAgainForAnAccountThatCannotBeOpened() async {
+        let manager = makeManager(userIDs: ["@alice:matrix.org"])
+        userSessionStore.restoreUserSessionUserIDReturnValue = .failure(.failedOpeningSession)
+        
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect(manager.userIDs == ["@alice:matrix.org"])
+        #expect(manager.activeSession == nil)
+        
+        let alice = makeUserSession(userID: "@alice:matrix.org")
+        userSessionStore.restoreUserSessionUserIDReturnValue = .success(alice)
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect((manager.activeSession as? UserSessionMock) === alice)
+    }
+    
+    @Test
+    func anAccountThatCannotBeOpenedMakesWayForTheNextOne() async {
+        let manager = makeManager(userIDs: ["@alice:matrix.org", "@bob:matrix.org"])
+        let bob = makeUserSession(userID: "@bob:matrix.org")
+        userSessionStore.restoreUserSessionUserIDClosure = { userID in
+            userID == "@bob:matrix.org" ? .success(bob) : .failure(.failedOpeningSession)
+        }
+        
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        
+        #expect(userSessionStore.restoreUserSessionUserIDReceivedInvocations == ["@alice:matrix.org", "@bob:matrix.org"])
+        #expect(manager.userIDs == ["@bob:matrix.org", "@alice:matrix.org"])
+        #expect((manager.activeSession as? UserSessionMock) === bob)
+    }
+    
+    @Test
     func restoringMakesOnlyOneAccountLiveWithoutMultiAccount() async {
         let manager = makeManager(userIDs: ["@alice:matrix.org", "@bob:matrix.org"])
         let sessions = ["@alice:matrix.org": makeUserSession(userID: "@alice:matrix.org"), "@bob:matrix.org": makeUserSession(userID: "@bob:matrix.org")]

@@ -743,6 +743,17 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             case (.restoringSession, .failedRestoringSession, .signedOut):
                 showLoginErrorToast()
                 presentSplashScreen()
+            case (.restoringSession, .failedOpeningSession, .sessionUnavailable):
+                showSessionUnavailableAlert()
+            case (.sessionUnavailable, .startWithExistingSession, .restoringSession):
+                restoreUserSessions()
+            case (.sessionUnavailable, .signOut, .signedOut):
+                navigationRootCoordinator.alertInfo = nil
+                userSessionManager.reset()
+                notificationManager.reset()
+                // Otherwise the next sign in doesn't set up its key storage.
+                appSettings.resetSessionSpecificSettings()
+                presentSplashScreen()
             case (.restoringSession, .createdUserSession, .signedIn):
                 setupUserSession(isNewLogin: false)
             case (.softLogout, .createdUserSession, .signedIn):
@@ -803,7 +814,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             
             if stateMachine.state == .restoringSession {
                 MXLog.error("Failed to restore an existing session.")
-                stateMachine.processEvent(.failedRestoringSession)
+                // GUA FORK: an account that's still listed kept its data.
+                stateMachine.processEvent(userSessionManager.userIDs.isEmpty ? .failedRestoringSession : .failedOpeningSession)
             }
         }
     }
@@ -1323,6 +1335,39 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     private func showLoginErrorToast() {
         userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaRestoreSigninFailed))
+    }
+    
+    // MARK: Session unavailable
+    
+    /// GUA FORK: signing in again would replace the token that opens the data on this device, so trying again comes first.
+    private func showSessionUnavailableAlert() {
+        navigationRootCoordinator.alertInfo = .init(id: .init(),
+                                                    title: L10n.commonSomethingWentWrong,
+                                                    message: L10n.commonSomethingWentWrongMessage,
+                                                    primaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
+                                                        self?.stateMachine.processEvent(.startWithExistingSession)
+                                                    },
+                                                    secondaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
+                                                        self?.showSessionUnavailableSignOutAlert()
+                                                    })
+    }
+    
+    private func showSessionUnavailableSignOutAlert() {
+        Task {
+            // The first alert clears `alertInfo` after its button's action.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard stateMachine.state == .sessionUnavailable else { return }
+            
+            navigationRootCoordinator.alertInfo = .init(id: .init(),
+                                                        title: UntranslatedL10n.guaSignoutLastDeviceTitle,
+                                                        message: UntranslatedL10n.guaSignoutLastDeviceMessage,
+                                                        primaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
+                                                            self?.stateMachine.processEvent(.signOut(isSoft: false))
+                                                        },
+                                                        secondaryButton: .init(title: L10n.actionCancel, role: .cancel) { [weak self] in
+                                                            self?.stateMachine.processEvent(.startWithExistingSession)
+                                                        })
+        }
     }
     
     // MARK: - Application State

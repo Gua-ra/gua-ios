@@ -209,7 +209,7 @@ final class UserSessionManager: UserSessionManagerProtocol {
     
     // MARK: - Private
     
-    /// Restores an account's session, removing the account when that fails (the store deletes its data).
+    /// Restores an account's session. When that fails the account is removed, unless the store kept its data.
     private func restoreUserSession(userID: String) async -> UserSessionProtocol? {
         switch await userSessionStore.restoreUserSession(userID: userID) {
         case .success(let userSession):
@@ -218,6 +218,10 @@ final class UserSessionManager: UserSessionManagerProtocol {
             MXLog.error("Failed restoring \(userID): \(error)")
             clearedUserIDs.remove(userID)
             accounts.removeValue(forKey: userID)
+            if case .failedOpeningSession = error {
+                // GUA FORK: listed last, so that another account can become the active one.
+                accounts.updateValue(nil, forKey: userID)
+            }
             notificationManager.remove(userID: userID)
             liveLocationManager.remove(userID: userID)
             return nil
