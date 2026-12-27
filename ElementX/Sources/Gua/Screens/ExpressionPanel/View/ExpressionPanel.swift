@@ -14,6 +14,9 @@ struct ExpressionPanel: View {
     var screenHeight: CGFloat?
     
     @State private var dragTranslation: CGFloat = 0
+    @State private var shownHeight: CGFloat = 0
+    /// Stays true until the keyboard is off the screen, so the panel grows back with the space the keyboard leaves.
+    @State private var isKeyboardOpen = false
     @State private var pickedPhoto: PhotosPickerItem?
     
     var body: some View {
@@ -22,8 +25,16 @@ struct ExpressionPanel: View {
             header
             content
         }
-        .frame(height: max(160, height(for: context.viewState.presentation) - dragTranslation))
+        // At a fixed height the panel and the keyboard of its search field would push the message field under the title bar.
+        .frame(minHeight: isKeyboardOpen ? nil : panelHeight, idealHeight: panelHeight, maxHeight: panelHeight, alignment: .top)
         .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if dragTranslation == 0 {
+                shownHeight = height
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in setKeyboardOpen(true) }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in setKeyboardOpen(false) }
         .background(Color.compound.bgSubtleSecondary.ignoresSafeArea(edges: .bottom))
         .sheet(item: $context.gifPreview) { _ in
             GifPreviewSheet(context: context)
@@ -51,8 +62,18 @@ struct ExpressionPanel: View {
                                       bottomInset: window?.safeAreaInsets.bottom ?? 0)
     }
     
-    private func height(for presentation: ExpressionPanelPresentation) -> CGFloat {
-        presentation == .expanded ? heights.expanded : heights.opening
+    /// Animated, because the expanded panel's own height is more than the closed keyboard leaves it.
+    private func setKeyboardOpen(_ isOpen: Bool) {
+        withElementAnimation { isKeyboardOpen = isOpen }
+    }
+    
+    private var heightBeforeDrag: CGFloat {
+        let height = heights.height(for: context.viewState.presentation)
+        return isKeyboardOpen ? min(height, shownHeight) : height
+    }
+    
+    private var panelHeight: CGFloat {
+        max(160, dragTranslation == 0 ? heights.height(for: context.viewState.presentation) : heightBeforeDrag - dragTranslation)
     }
     
     private static var window: UIWindow? {
@@ -120,8 +141,8 @@ struct ExpressionPanel: View {
     }
     
     private func settle(afterDragging translation: CGFloat) {
-        let height = height(for: context.viewState.presentation) - translation
-        context.send(viewAction: .setPresentation(heights.presentation(afterDraggingTo: height)))
+        let presentation = heights.presentation(afterDragging: context.viewState.presentation, from: heightBeforeDrag, downBy: translation)
+        context.send(viewAction: .setPresentation(presentation))
     }
 }
 
