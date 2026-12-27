@@ -108,6 +108,36 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
+    func aHotDeviceStaysStillUntilItHasStayedCoolerForAWhile() async throws {
+        let clock = ManualClock()
+        let conditions = LiveWallpaperConditions(thermalState: .nominal, clock: clock)
+        let motion = { conditions.policy(for: .silk, isOnScreen: true, reducesMotion: false).motion }
+        conditions.updateThermalState(.fair)
+        #expect(motion() == .animating)
+        
+        conditions.updateThermalState(.serious)
+        #expect(motion() == .still)
+        conditions.updateThermalState(.fair)
+        #expect(await clock.waitForScheduledSleep() == LiveWallpaperConditions.thermalCoolDown)
+        clock.advance(by: .seconds(59))
+        
+        // Heat again starts the cool-down over.
+        conditions.updateThermalState(.critical)
+        conditions.updateThermalState(.fair)
+        #expect(await clock.waitForScheduledSleep() == LiveWallpaperConditions.thermalCoolDown)
+        clock.advance(by: .seconds(59))
+        
+        // A cooler reading doesn't.
+        conditions.updateThermalState(.nominal)
+        try #require(clock.hasPendingSleep)
+        #expect(await clock.waitForScheduledSleep() == .seconds(1))
+        #expect(motion() == .still)
+        clock.advance(by: .seconds(1))
+        try await waitUntil { motion() == .animating }
+        #expect(conditions.thermalState == .nominal)
+    }
+    
+    @Test
     func aShaderThatFailsKeepsOnlyItsArtworkStill() {
         let conditions = LiveWallpaperConditions()
         #expect(conditions.policy(for: .silk, isOnScreen: true, reducesMotion: false).isRendererAvailable)
@@ -124,6 +154,13 @@ final class LiveWallpaperMotionTests {
         let policy = conditions.policy(for: .silk, isOnScreen: true, isCovered: true, reducesMotion: false)
         #expect(policy.isCovered)
         #expect(policy.motion != .animating)
+    }
+    
+    @Test
+    func onlyMotionThatStopsFades() {
+        #expect(ChatLiveWallpaperView.overlayAnimation(isShown: false, reducesMotion: false) == .easeInOut(duration: LiveWallpaperClock.restartFade))
+        #expect(ChatLiveWallpaperView.overlayAnimation(isShown: true, reducesMotion: false) == nil)
+        #expect(ChatLiveWallpaperView.overlayAnimation(isShown: false, reducesMotion: true) == nil)
     }
     
     @Test
@@ -349,6 +386,20 @@ final class LiveWallpaperMotionTests {
         }
     }
     
+    @Test
+    func aFrameStretchedToAnotherSizeShowsOnlyPixelsItDrew() {
+        let portrait = LiveWallpaperLayout(artwork: .rainOnGlass, viewSize: CGSize(width: 402, height: 758), displayScale: 3)
+        let largerPortrait = LiveWallpaperLayout(artwork: .rainOnGlass, viewSize: CGSize(width: 603, height: 1137), displayScale: 3)
+        let landscape = LiveWallpaperLayout(artwork: .rainOnGlass, viewSize: CGSize(width: 758, height: 402), displayScale: 3)
+        
+        #expect(frame(of: portrait).showsOnlyDrawnPixels(in: portrait))
+        #expect(frame(of: portrait).showsOnlyDrawnPixels(in: largerPortrait))
+        #expect(frame(of: portrait).showsOnlyDrawnPixels(in: landscape))
+        // Landscape draws a band, only part of what portrait shows.
+        #expect(!frame(of: landscape).showsOnlyDrawnPixels(in: portrait))
+        #expect(frame(of: landscape, isWhole: true).showsOnlyDrawnPixels(in: portrait))
+    }
+    
     @Test(arguments: [SIMD2(1.0, 1.0), SIMD2(-1.0, -1.0), SIMD2(1.0, -1.0), SIMD2(-0.5, 0.25)])
     func aTiltedStillNeverShowsItsEdges(tilt: SIMD2<Double>) {
         let viewSize = CGSize(width: 402, height: 758)
@@ -449,18 +500,20 @@ final class LiveWallpaperMotionTests {
     @Test
     func timeAdvancesWhileRunning() {
         var clock = LiveWallpaperClock(stillTime: 24)
-        clock.start(at: 100)
+        clock.advance(to: 100)
         #expect(clock.time(at: 100) == 24)
+        drawFrames(of: &clock, from: 100, through: 101.5)
         #expect(clock.time(at: 101.5) == 25.5)
         
-        clock.start(at: 101)
+        clock.advance(to: 101)
+        drawFrames(of: &clock, from: 101.5, through: 103)
         #expect(clock.time(at: 103) == 27)
     }
     
     @Test
     func pauseAndResumeKeepTheTime() {
         var clock = LiveWallpaperClock(stillTime: 14)
-        clock.start(at: 100)
+        drawFrames(of: &clock, from: 100, through: 103)
         clock.pause(at: 103)
         #expect(clock.time(at: 103) == 17)
         #expect(clock.time(at: 500) == 17)
@@ -468,36 +521,71 @@ final class LiveWallpaperMotionTests {
         clock.pause(at: 600)
         #expect(clock.time(at: 600) == 17)
         
-        clock.start(at: 700)
+        clock.advance(to: 700)
         #expect(clock.time(at: 700) == 17)
+        drawFrames(of: &clock, from: 700, through: 702)
         #expect(clock.time(at: 702) == 19)
+    }
+    
+    @Test
+    func aStallMovesTheTimeByOneStep() {
+        var clock = LiveWallpaperClock(stillTime: 24)
+        drawFrames(of: &clock, from: 100, through: 101)
+        #expect(abs(clock.time(at: 101.5) - Float(25 + clock.maximumStep)) < 0.0001)
+        
+        clock.advance(to: 101.5)
+        drawFrames(of: &clock, from: 101.5, through: 102.5)
+        #expect(abs(clock.time(at: 102.5) - Float(26 + clock.maximumStep)) < 0.0001)
+    }
+    
+    @Test
+    func aPauseAfterAStallCountsOneStep() {
+        var clock = LiveWallpaperClock(stillTime: 14)
+        drawFrames(of: &clock, from: 100, through: 101)
+        clock.pause(at: 103)
+        #expect(abs(clock.time(at: 103) - Float(15 + clock.maximumStep)) < 0.0001)
+    }
+    
+    @Test
+    func droppedFramesKeepTheSpeed() {
+        var clock = LiveWallpaperClock(stillTime: 24)
+        // Every third frame at 32 fps, just inside the step.
+        for time in stride(from: 100.0, through: 103, by: 3.0 / 32) {
+            clock.advance(to: time)
+        }
+        #expect(clock.time(at: 103) == 27)
     }
     
     @Test
     func timeWrapsEveryHalfHour() {
         var clock = LiveWallpaperClock(stillTime: 48)
-        clock.start(at: 0)
+        drawFrames(of: &clock, from: 0, through: 1751)
         #expect(clock.time(at: 1751) == 1799)
+        drawFrames(of: &clock, from: 1751, through: 1752)
         #expect(clock.time(at: 1752) == 0)
+        drawFrames(of: &clock, from: 1752, through: 1760)
         #expect(clock.time(at: 1760) == 8)
-        #expect(abs(clock.time(at: 7 * 86400 + 0.25) - 48.25) < 0.001)
+        
+        // As after a week of frames.
+        var week = LiveWallpaperClock(stillTime: 48 + 7 * 86400)
+        drawFrames(of: &week, from: 0, through: 0.25)
+        #expect(abs(week.time(at: 0.25) - 48.25) < 0.001)
     }
     
     @Test
     func theWallpaperFadesThroughTheStillWhereItsTimeWraps() {
         var clock = LiveWallpaperClock(stillTime: 0)
-        clock.start(at: 0)
-        #expect(clock.restartOpacity(at: 0) == 1)
-        #expect(clock.restartOpacity(at: 1799) == 1)
-        #expect(clock.restartOpacity(at: 1799.75) == 0.25)
-        #expect(clock.restartOpacity(at: 1800) == 0)
-        #expect(clock.restartOpacity(at: 1800.5) == 0.5)
-        #expect(clock.restartOpacity(at: 1801) == 1)
-        #expect(clock.restartOpacity(at: 3599.5) == 0.5)
+        var lastTime: TimeInterval = 0
+        for (time, opacity) in [(0, 1), (1799, 1), (1799.75, 0.25), (1800, 0), (1800.5, 0.5), (1801, 1), (3599.5, 0.5)] as [(TimeInterval, Double)] {
+            drawFrames(of: &clock, from: lastTime, through: time)
+            lastTime = time
+            #expect(clock.restartOpacity(at: time) == opacity, "at \(time) s")
+        }
         
         var later = LiveWallpaperClock(stillTime: 48)
-        later.start(at: 0)
+        later.advance(to: 0)
         #expect(later.restartOpacity(at: 0) == 1)
+        drawFrames(of: &later, from: 0, through: 1752)
         #expect(later.restartOpacity(at: 1752) == 0)
     }
     
@@ -528,6 +616,17 @@ final class LiveWallpaperMotionTests {
                                         topInset: 0,
                                         bottomInset: bottomInset,
                                         windowBottomInset: windowBottomInset)
+    }
+    
+    private func frame(of layout: LiveWallpaperLayout, isWhole: Bool = false) -> LiveWallpaperFrame {
+        LiveWallpaperFrame(layout: layout, scissor: isWhole ? nil : layout.scissor, isDark: false, time: 0)
+    }
+    
+    /// A frame every 1/32 s, a step binary floating point holds exactly.
+    private func drawFrames(of clock: inout LiveWallpaperClock, from start: TimeInterval, through end: TimeInterval) {
+        for time in stride(from: start, through: end, by: 1.0 / 32) {
+            clock.advance(to: time)
+        }
     }
     
     private func drawFrames(into watchdog: inout WallpaperFrameWatchdog,

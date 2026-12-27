@@ -18,6 +18,7 @@ struct UserSessionMockConfiguration {
     var notificationService: NotificationServiceProtocol = NotificationServiceMock(.init())
     var chatBackgroundService: ChatBackgroundServiceProtocol = ChatBackgroundServiceMock(.init())
     var stickersAndGifs: StickersAndGifs?
+    var serviceCards: ServiceCards?
 }
 
 @MainActor extension UserSessionMock {
@@ -39,5 +40,6 @@ struct UserSessionMockConfiguration {
         liveLocationService = configuration.liveLocationService
         notificationService = configuration.notificationService
         stickersAndGifs = configuration.stickersAndGifs ?? .mock(appSettings: configuration.userSettings.app)
+        serviceCards = configuration.serviceCards ?? .mock()
     }
 }

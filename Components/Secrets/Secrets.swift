@@ -7,6 +7,8 @@ nonisolated enum Secrets {
     static let mapLibreAPIKey: String? = "your_key"
     static let klipyAPIKey: String? = nil
     static let gifProxyHost: String? = nil
+    // Senders, services and rooms whose service cards are drawn: lower-case hex SHA-256 hashes separated by commas.
+    static let serviceCardApprovals: String? = nil
 
     // DEVELOPMENT-only Gua backend endpoints (used when GuaDeployment.current == .development, i.e. Debug
     // or a GUA_DEVELOPMENT build). Release builds ignore these and use the production gua.global hosts in

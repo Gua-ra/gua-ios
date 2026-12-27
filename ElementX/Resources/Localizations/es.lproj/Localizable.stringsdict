@@ -75,9 +75,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Forward %1$d message</string>
+			<string>Reenviar %1$d mensaje</string>
 			<key>other</key>
-			<string>Forward %1$d messages</string>
+			<string>Reenviar %1$d mensajes</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -555,9 +555,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d message forwarded</string>
+			<string>%1$d mensaje reenviado</string>
 			<key>other</key>
-			<string>%1$d messages forwarded</string>
+			<string>%1$d mensajes reenviados</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -587,9 +587,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%1$d message selected</string>
+			<string>%1$d mensaje seleccionado</string>
 			<key>other</key>
-			<string>%1$d messages selected</string>
+			<string>%1$d mensajes seleccionados</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>

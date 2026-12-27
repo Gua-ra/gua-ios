@@ -16,6 +16,7 @@ class UserSessionStore: UserSessionStoreProtocol {
     private let analyticsService: AnalyticsServiceProtocol
     private let networkMonitor: NetworkMonitorProtocol
     private let appHooks: AppHooks
+    private let serviceCardsStore: ServiceCardsStoreProtocol
     
     /// Whether or not there are sessions in the store.
     var hasSessions: Bool {
@@ -36,13 +37,15 @@ class UserSessionStore: UserSessionStoreProtocol {
          appSettings: AppSettings,
          analyticsService: AnalyticsServiceProtocol,
          appHooks: AppHooks,
-         networkMonitor: NetworkMonitorProtocol) {
+         networkMonitor: NetworkMonitorProtocol,
+         serviceCardsStore: ServiceCardsStoreProtocol = ServiceCardsStore()) {
         self.keychainController = keychainController
         self.clientFactory = clientFactory
         self.appSettings = appSettings
         self.analyticsService = analyticsService
         self.appHooks = appHooks
         self.networkMonitor = networkMonitor
+        self.serviceCardsStore = serviceCardsStore
     }
     
     /// Deletes all data stored in the shared container and keychain
@@ -50,6 +53,8 @@ class UserSessionStore: UserSessionStoreProtocol {
         MXLog.warning("Resetting the UserSessionStore. All accounts will be affected.")
         try? FileManager.default.removeItem(at: .sessionsBaseDirectory)
         keychainController.removeAllRestorationTokens()
+        // GUA FORK: the keychain outlives the app, and with it the connections of every account.
+        try? serviceCardsStore.removeAll()
     }
     
     func restoreUserSession(userID: String) async -> Result<UserSessionProtocol, UserSessionStoreError> {
@@ -71,6 +76,7 @@ class UserSessionStore: UserSessionStoreProtocol {
             
             // On any restoration failure reset the token and restart
             keychainController.removeRestorationTokenForUsername(credentials.userID)
+            try? serviceCardsStore.removeConnections(forUserID: credentials.userID) // GUA FORK
             do {
                 try credentials.restorationToken.sessionDirectories.delete()
             } catch {
@@ -113,6 +119,7 @@ class UserSessionStore: UserSessionStoreProtocol {
         // it survives logout and gets replayed against whatever secret storage comes next.
         keychainController.removeRecoveryKey(forUsername: userID)
         appSettings.setHasBootstrappedKeyStorage(false, forUserID: userID)
+        userSession.serviceCards.signOut() // GUA FORK
         
         if let credentials {
             try? credentials.restorationToken.sessionDirectories.delete()
@@ -377,7 +384,8 @@ class UserSessionStore: UserSessionStoreProtocol {
                            liveLocationService: liveLocationService,
                            notificationService: notificationService,
                            chatBackgroundService: chatBackgroundService,
-                           stickersAndGifs: stickersAndGifs)
+                           stickersAndGifs: stickersAndGifs,
+                           serviceCards: ServiceCards(clientProxy: clientProxy, store: serviceCardsStore))
     }
     
     private func restorePreviousLogin(_ credentials: KeychainCredentials, userSettings: UserSettings) async -> Result<ClientProxyProtocol, UserSessionStoreError> {

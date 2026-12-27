@@ -14,6 +14,8 @@ struct ChatPhotoCreditsScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     
+    @State private var noticeCredit: ChatArtwork.Credit?
+    
     var body: some View {
         Form {
             Section {
@@ -37,6 +39,7 @@ struct ChatPhotoCreditsScreen: View {
                 }
             }
         }
+        .chatPhotoLicenceNoticeSheet(credit: $noticeCredit)
     }
     
     private func row(for photo: ChatArtwork) -> some View {
@@ -80,7 +83,11 @@ struct ChatPhotoCreditsScreen: View {
                     .accessibilityElement(children: .combine)
                     
                     HFlow(horizontalAlignment: .leading, verticalAlignment: .top, horizontalSpacing: 16, verticalSpacing: 0) {
-                        link(credit.licence.name, of: label, to: credit.licence.deedURL)
+                        if credit.notice != nil {
+                            button(credit.licence.name, of: label) { noticeCredit = credit }
+                        } else if let deedURL = credit.licence.deedURL {
+                            link(credit.licence.name, of: label, to: deedURL)
+                        }
                         
                         if let sourceURL = credit.sourceURL {
                             link(UntranslatedL10n.guaChatThemePhotoSource, of: label, to: sourceURL)
@@ -92,18 +99,20 @@ struct ChatPhotoCreditsScreen: View {
         }
     }
     
-    /// Has its own button style, without which one tap on the row would open all of its links.
     private func link(_ title: String, of photo: String, to url: URL) -> some View {
-        Button {
-            openURL(url)
-        } label: {
+        button(title, of: photo) { openURL(url) }
+            .accessibilityRemoveTraits(.isButton)
+            .accessibilityAddTraits(.isLink)
+    }
+    
+    /// Has its own button style, without which one tap on the row would open all of its links.
+    private func button(_ title: String, of photo: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(title)
                 .padding(.vertical, 8)
         }
         .buttonStyle(ChatPhotoCreditLinkStyle())
         .accessibilityLabel("\(photo), \(title)")
-        .accessibilityRemoveTraits(.isButton)
-        .accessibilityAddTraits(.isLink)
     }
 }
 
@@ -128,11 +137,20 @@ private struct ChatPhotoCreditLinkStyle: ButtonStyle {
 
 struct ChatPhotoCreditLine: View {
     let credit: ChatArtwork.Credit
-    let action: () -> Void
+    let onPhotoCredits: () -> Void
+    
+    @State private var noticeCredit: ChatArtwork.Credit?
     
     var body: some View {
-        Button(credit.labelWithLicence, action: action)
-            .buttonStyle(.compound(.textLink, size: .small))
+        Button(credit.labelWithLicence) {
+            if credit.notice != nil {
+                noticeCredit = credit
+            } else {
+                onPhotoCredits()
+            }
+        }
+        .buttonStyle(.compound(.textLink, size: .small))
+        .chatPhotoLicenceNoticeSheet(credit: $noticeCredit)
     }
 }
 
@@ -178,5 +196,28 @@ struct ChatPhotoCreditsScreen_Previews: PreviewProvider, TestablePreview {
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
         .previewDisplayName("Dark")
+    }
+}
+
+struct ChatPhotoCreditLine_Previews: PreviewProvider, TestablePreview {
+    static var previews: some View {
+        lines
+            .previewDisplayName("Light")
+        
+        lines
+            .environment(\.colorScheme, .dark)
+            .preferredColorScheme(.dark)
+            .previewDisplayName("Dark")
+    }
+    
+    /// The restricted photo's file never shows in previews, but its credit is plain text.
+    private static var lines: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach([ChatArtwork.photoPeytoLake, .photoManedWolfSmiling].compactMap(\.credit)) { credit in
+                ChatPhotoCreditLine(credit: credit) { }
+            }
+        }
+        .padding(16)
+        .background(.compound.bgCanvasDefault)
     }
 }

@@ -25,18 +25,29 @@ nonisolated enum LiveThumbnailQuality {
 @Observable
 final class LiveWallpaperConditions {
     static let shared = LiveWallpaperConditions()
+    /// How long the device must stay below serious heat before live wallpapers move again. They add to the heat, so
+    /// moving again as soon as the device cools would soon stop them again.
+    static let thermalCoolDown: Duration = .seconds(60)
     
     private(set) var isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
-    private(set) var thermalState = ProcessInfo.processInfo.thermalState
+    /// Leaves serious heat or worse only once the device has stayed cooler for the whole cool-down.
+    private(set) var thermalState: ProcessInfo.ThermalState
     /// Latched by any frame watchdog: every live wallpaper then stays still until the app restarts.
     private(set) var hasSlowFrames = false
     /// Steps down the same way, for the gallery's and the picker's tiles alone.
     private(set) var thumbnailQuality = LiveThumbnailQuality.full
     private(set) var unavailableArtworks: Set<ChatArtwork> = []
     
+    @ObservationIgnored private let clock: any Clock<Duration>
+    @ObservationIgnored private var latestThermalState: ProcessInfo.ThermalState
+    @ObservationIgnored private var coolDown: Task<Void, Never>?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     
-    init() {
+    init(thermalState: ProcessInfo.ThermalState = ProcessInfo.processInfo.thermalState, clock: any Clock<Duration> = ContinuousClock()) {
+        self.thermalState = thermalState
+        latestThermalState = thermalState
+        self.clock = clock
+        
         // Both notifications arrive on whichever thread changed the state.
         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
             .receive(on: DispatchQueue.main)
@@ -48,9 +59,25 @@ final class LiveWallpaperConditions {
         NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.thermalState = ProcessInfo.processInfo.thermalState
+                self?.updateThermalState(ProcessInfo.processInfo.thermalState)
             }
             .store(in: &cancellables)
+    }
+    
+    func updateThermalState(_ state: ProcessInfo.ThermalState) {
+        latestThermalState = state
+        if !WallpaperMotionPolicy.isTooHot(thermalState) || WallpaperMotionPolicy.isTooHot(state) {
+            coolDown?.cancel()
+            coolDown = nil
+            thermalState = state
+        } else if coolDown == nil {
+            coolDown = Task { [weak self, clock] in
+                try? await clock.sleep(for: Self.thermalCoolDown)
+                guard !Task.isCancelled, let self else { return }
+                coolDown = nil
+                thermalState = latestThermalState
+            }
+        }
     }
     
     func reportSlowFrames() {

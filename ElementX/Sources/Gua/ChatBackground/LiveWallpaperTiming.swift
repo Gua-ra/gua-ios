@@ -7,7 +7,7 @@
 
 import QuartzCore
 
-/// The shader's `u_time`: the still time plus the seconds spent animating.
+/// The shader's `u_time`: the still time plus the seconds spent animating, which only drawn frames move on.
 nonisolated struct LiveWallpaperClock {
     /// Wraps the time so the Float keeps millisecond precision.
     static let period: TimeInterval = 1800
@@ -15,22 +15,34 @@ nonisolated struct LiveWallpaperClock {
     static let restartFade: TimeInterval = 1
     
     let stillTime: TimeInterval
+    /// The most the time moves between two frames: three of the caller's frames, so a dropped frame keeps the speed
+    /// while a stalled main thread pauses the motion instead of making it jump.
+    let maximumStep: TimeInterval
     private var elapsed: TimeInterval = 0
     private var runningSince: TimeInterval?
+    /// The latest frame while running; the time never reads more than `maximumStep` past it.
+    private var lastFrame: TimeInterval = 0
     
-    init(stillTime: TimeInterval) {
+    init(stillTime: TimeInterval, framesPerSecond: Int = WallpaperFrameWatchdog.framesPerSecond) {
         self.stillTime = stillTime
+        maximumStep = 3 / Double(framesPerSecond)
     }
     
-    mutating func start(at time: TimeInterval) {
-        guard runningSince == nil else { return }
-        runningSince = time
+    /// Starts a paused clock, so it is only for a frame that is drawn.
+    mutating func advance(to time: TimeInterval) {
+        guard let runningSince else {
+            runningSince = time
+            lastFrame = time
+            return
+        }
+        // Leaves out what a stall adds beyond one step.
+        self.runningSince = runningSince + max(0, time - lastFrame - maximumStep)
+        lastFrame = max(lastFrame, time)
     }
     
     mutating func pause(at time: TimeInterval) {
-        guard let runningSince else { return }
-        elapsed += max(0, time - runningSince)
-        self.runningSince = nil
+        elapsed += runningTime(at: time)
+        runningSince = nil
     }
     
     func time(at time: TimeInterval) -> Float {
@@ -46,6 +58,11 @@ nonisolated struct LiveWallpaperClock {
     }
     
     private func total(at time: TimeInterval) -> TimeInterval {
-        stillTime + elapsed + (runningSince.map { max(0, time - $0) } ?? 0)
+        stillTime + elapsed + runningTime(at: time)
+    }
+    
+    private func runningTime(at time: TimeInterval) -> TimeInterval {
+        guard let runningSince else { return 0 }
+        return max(0, min(time, lastFrame + maximumStep) - runningSince)
     }
 }
