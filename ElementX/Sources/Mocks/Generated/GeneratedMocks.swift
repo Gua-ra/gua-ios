@@ -10896,6 +10896,73 @@ nonisolated class NotificationSettingsProxyMock: NotificationSettingsProxyProtoc
             return canPushEncryptedEventsToDeviceReturnValue
         }
     }
+    //MARK: - getRawPushRules
+
+    nonisolated(unsafe) var getRawPushRulesThrowableError: Error?
+    private let getRawPushRulesCallsCountLock = NSLock()
+    private nonisolated(unsafe) var getRawPushRulesUnderlyingCallsCount = 0
+    var getRawPushRulesCallsCount: Int {
+        get { getRawPushRulesCallsCountLock.withLock { getRawPushRulesUnderlyingCallsCount } }
+        set { getRawPushRulesCallsCountLock.withLock { getRawPushRulesUnderlyingCallsCount = newValue } }
+    }
+    var getRawPushRulesCalled: Bool {
+        return getRawPushRulesCallsCount > 0
+    }
+
+    private let getRawPushRulesReturnValueLock = NSLock()
+    private nonisolated(unsafe) var getRawPushRulesUnderlyingReturnValue: String?
+    var getRawPushRulesReturnValue: String? {
+        get { getRawPushRulesReturnValueLock.withLock { getRawPushRulesUnderlyingReturnValue } }
+        set { getRawPushRulesReturnValueLock.withLock { getRawPushRulesUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var getRawPushRulesClosure: (() async throws -> String?)?
+
+    @concurrent func getRawPushRules() async throws -> String? {
+        if let error = getRawPushRulesThrowableError {
+            throw error
+        }
+        getRawPushRulesCallsCountLock.withLock { getRawPushRulesUnderlyingCallsCount += 1 }
+        if let getRawPushRulesClosure = getRawPushRulesClosure {
+            return try await getRawPushRulesClosure()
+        } else {
+            return getRawPushRulesReturnValue
+        }
+    }
+    //MARK: - setCustomPushRule
+
+    nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsThrowableError: Error?
+    private let setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock = NSLock()
+    private nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount = 0
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCount: Int {
+        get { setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount } }
+        set { setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount = newValue } }
+    }
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsCalled: Bool {
+        return setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCount > 0
+    }
+    private let setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedArguments: (ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])?
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArguments: (ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])? {
+        get { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArgumentsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedArguments } }
+        set { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArgumentsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedArguments = newValue } }
+    }
+    private let setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations: [(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])] = []
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocations: [(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])] {
+        get { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations } }
+        set { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsClosure: ((String, RuleKind, [Action], [PushCondition]) async throws -> Void)?
+
+    @concurrent func setCustomPushRule(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition]) async throws {
+        if let error = setCustomPushRuleRuleIdRuleKindActionsConditionsThrowableError {
+            throw error
+        }
+        setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount += 1 }
+        setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArguments = (ruleId: ruleId, ruleKind: ruleKind, actions: actions, conditions: conditions)
+        setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations.append((ruleId: ruleId, ruleKind: ruleKind, actions: actions, conditions: conditions)) }
+        try await setCustomPushRuleRuleIdRuleKindActionsConditionsClosure?(ruleId, ruleKind, actions, conditions)
+    }
 }
 nonisolated class NotificationToneManagerMock: NotificationToneManagerProtocol, @unchecked Sendable {
 
