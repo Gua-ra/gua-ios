@@ -92,7 +92,7 @@ final class LiveThumbnailUIView: UIView {
         self.thumbnails = thumbnails
         self.plate = plate
         self.pipelines = pipelines
-        clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
+        clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0, framesPerSecond: LiveThumbnails.framesPerSecond)
         super.init(frame: .zero)
         
         clipsToBounds = true
@@ -155,7 +155,7 @@ final class LiveThumbnailUIView: UIView {
         plate?.release()
         surface?.removeFromSuperview()
         surface = nil
-        clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
+        clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0, framesPerSecond: LiveThumbnails.framesPerSecond)
     }
     
     /// Returns the surface and its opacity, for the caller to show once the frame is complete. Asks for the command buffer only once it has a drawable.
@@ -165,7 +165,7 @@ final class LiveThumbnailUIView: UIView {
               let commandBuffer = commandBuffer() else {
             return nil
         }
-        clock.start(at: now)
+        clock.advance(to: now)
         
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = drawable.texture
