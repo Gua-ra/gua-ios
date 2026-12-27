@@ -148,8 +148,12 @@ final class EncryptionResetScreenViewModelTests {
     // MARK: - approved
     
     @Test
-    func anApprovedResetRunsUnderTheGuardAndIsMarkedPending() async throws {
+    func theResetRunsAfterTheApprovalUnderTheGuardAndIsMarkedPending() async throws {
         var order: [String] = []
+        makeViewModel { _, _ in
+            order.append("approval")
+            return true
+        }
         let resetGuard = try #require(resetGuard)
         clientProxy.acquireIdentityResetGuardClosure = {
             order.append("acquire")
@@ -167,7 +171,7 @@ final class EncryptionResetScreenViewModelTests {
         
         try await confirmAndWaitForTheLanding()
         
-        #expect(order == ["acquire", "runReset", "resetIdentity"])
+        #expect(order == ["approval", "acquire", "runReset", "resetIdentity"])
         #expect(resetGuard.releaseIfIdleCallsCount == 0, "a guard that ran the reset releases itself")
     }
     
