@@ -80,7 +80,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     private let appRouteURLParser: AppRouteURLParser
     
     /// GUA FORK: whether the app was launched before the first unlock after a restart, so it has yet to read what's on the device.
-    private var isAwaitingFirstUnlock = false
+    /// An initial value as it has to be checked before anything is read, the unlock can come at any point of the launch.
+    private var isAwaitingFirstUnlock = BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory)
     
     private var storedAppRoute: AppRoute?
     /// The account of a notification tapped while restoring, its route only opens once that account is the active one.
@@ -90,9 +91,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     @Consumable private var storedRoomsToAwait: Set<String>?
     
     init(appDelegate: AppDelegate) {
-        // GUA FORK: checked before anything is read, as the unlock can come at any point of the launch.
-        let isBeforeFirstUnlock = BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory)
-        
         // GUA FORK: legacy settings move before AppSettings and the tracing configuration read the
         // suite. MXLog is not configured yet, so the entries are replayed below.
         var appGroupMigrationLog = [AppGroupMigration.LogEntry]()
@@ -184,7 +182,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         
         configureNotificationManager()
         
-        performLaunchMigrations(appGroupMigration: appGroupMigration, isBeforeFirstUnlock: isBeforeFirstUnlock)
+        performLaunchMigrations(appGroupMigration: appGroupMigration)
         
         setupStateMachine()
         
@@ -516,22 +514,22 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         
         // Settings that still read as empty must not look like a fresh install, the next launch runs the migrations instead.
         guard appSettings.lastVersionLaunched != nil else { return }
-        performLaunchMigrations(appGroupMigration: appGroupMigration, isBeforeFirstUnlock: false)
+        performLaunchMigrations(appGroupMigration: appGroupMigration)
     }
     
-    private func performLaunchMigrations(appGroupMigration: AppGroupMigration.Outcome, isBeforeFirstUnlock: Bool) {
+    private func performLaunchMigrations(appGroupMigration: AppGroupMigration.Outcome) {
         guard let currentVersion = Version(InfoPlistReader(bundle: .main).bundleShortVersionString) else {
             fatalError("The app's version number **must** use semver for migration purposes.")
         }
         
-        switch LaunchMigration(isBeforeFirstUnlock: isBeforeFirstUnlock,
-                               hasAccounts: !userSessionManager.userIDs.isEmpty,
-                               lastVersionLaunched: appSettings.lastVersionLaunched,
-                               appGroupMigration: appGroupMigration) {
-        case .awaitFirstUnlock:
-            isAwaitingFirstUnlock = true
-            return
-        case .leaveToNextLaunch:
+        let launchMigration = LaunchMigration(isBeforeFirstUnlock: isAwaitingFirstUnlock,
+                                              hasAccounts: !userSessionManager.userIDs.isEmpty,
+                                              lastVersionLaunched: appSettings.lastVersionLaunched,
+                                              appGroupMigration: appGroupMigration)
+        isAwaitingFirstUnlock = launchMigration == .awaitFirstUnlock
+        
+        switch launchMigration {
+        case .awaitFirstUnlock, .leaveToNextLaunch:
             return
         case .migrate(let previousVersion):
             performMigrationsIfNecessary(from: previousVersion, to: currentVersion)
