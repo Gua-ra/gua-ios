@@ -10,6 +10,7 @@ import Foundation
 import MatrixRustSDK
 
 enum UserSessionStoreError: Error {
+    /// The account's credentials couldn't be read. They may still be on the device, with its data.
     case unknownAccount
     /// The account's data is missing. Its credentials were deleted.
     case failedRestoringLogin

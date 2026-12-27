@@ -17059,6 +17059,23 @@ nonisolated class UserSessionManagerMock: UserSessionManagerProtocol, @unchecked
             return sessionForReturnValue
         }
     }
+    //MARK: - loadAccounts
+
+    private let loadAccountsCallsCountLock = NSLock()
+    private nonisolated(unsafe) var loadAccountsUnderlyingCallsCount = 0
+    var loadAccountsCallsCount: Int {
+        get { loadAccountsCallsCountLock.withLock { loadAccountsUnderlyingCallsCount } }
+        set { loadAccountsCallsCountLock.withLock { loadAccountsUnderlyingCallsCount = newValue } }
+    }
+    var loadAccountsCalled: Bool {
+        return loadAccountsCallsCount > 0
+    }
+    nonisolated(unsafe) var loadAccountsClosure: (() -> Void)?
+
+    func loadAccounts() {
+        loadAccountsCallsCountLock.withLock { loadAccountsUnderlyingCallsCount += 1 }
+        loadAccountsClosure?()
+    }
     //MARK: - restoreSessions
 
     private let restoreSessionsPrepareDidAddCallsCountLock = NSLock()

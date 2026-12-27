@@ -79,6 +79,9 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     private let appRouteURLParser: AppRouteURLParser
     
+    /// GUA FORK: whether the app was launched before the first unlock after a restart, so it has yet to read what's on the device.
+    private var isAwaitingFirstUnlock = false
+    
     private var storedAppRoute: AppRoute?
     /// The account of a notification tapped while restoring, its route only opens once that account is the active one.
     @Consumable private var storedAppRouteReceiverID: String?
@@ -232,6 +235,15 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         guard stateMachine.state == .initial else {
             MXLog.info("Received a start request when already started")
             return
+        }
+        
+        if isAwaitingFirstUnlock {
+            // The check also fails on a full disk, which must not stop an app that's in use.
+            guard UIApplication.shared.isProtectedDataAvailable || !BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory) else {
+                MXLog.info("Waiting for the first unlock, entering the foreground starts again.")
+                return
+            }
+            performLaunchAfterFirstUnlock()
         }
         
         guard !userSessionManager.userIDs.isEmpty else {
@@ -494,7 +506,22 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     // MARK: - Private
     
+    private func performLaunchAfterFirstUnlock() {
+        isAwaitingFirstUnlock = false
+        
+        let appGroupMigration = AppGroupMigration.live { $0.writeToMXLog() }?.run() ?? .nothingToMigrate
+        userSessionManager.loadAccounts()
+        
+        // Settings that still read as empty must not look like a fresh install, the next launch runs the migrations instead.
+        guard appSettings.lastVersionLaunched != nil else { return }
+        performLaunchMigrations(appGroupMigration: appGroupMigration)
+    }
+    
     private func performLaunchMigrations(appGroupMigration: AppGroupMigration.Outcome) {
+        // GUA FORK: until the first unlock after a restart the settings and the keychain read as empty, like on a fresh install.
+        isAwaitingFirstUnlock = userSessionManager.userIDs.isEmpty && BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory)
+        guard !isAwaitingFirstUnlock else { return }
+        
         guard let currentVersion = Version(InfoPlistReader(bundle: .main).bundleShortVersionString) else {
             fatalError("The app's version number **must** use semver for migration purposes.")
         }
@@ -1342,33 +1369,36 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     /// GUA FORK: signing in again would replace the token that opens the data on this device, so trying again comes first.
     private func showSessionUnavailableAlert() {
-        navigationRootCoordinator.alertInfo = .init(id: .init(),
-                                                    title: L10n.commonSomethingWentWrong,
-                                                    message: L10n.commonSomethingWentWrongMessage,
-                                                    primaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
-                                                        self?.stateMachine.processEvent(.startWithExistingSession)
-                                                    },
-                                                    // Not destructive, as SwiftUI may then add a Cancel button that leaves an empty screen.
-                                                    secondaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut) { [weak self] in
-                                                        self?.showSessionUnavailableSignOutAlert()
-                                                    })
+        showAlertWhileSessionUnavailable(.init(id: .init(),
+                                               title: L10n.commonSomethingWentWrong,
+                                               message: L10n.commonSomethingWentWrongMessage,
+                                               primaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
+                                                   self?.stateMachine.processEvent(.startWithExistingSession)
+                                               },
+                                               // Not destructive, as SwiftUI may then add a Cancel button that leaves an empty screen.
+                                               secondaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut) { [weak self] in
+                                                   self?.showSessionUnavailableSignOutAlert()
+                                               }))
     }
     
     private func showSessionUnavailableSignOutAlert() {
+        showAlertWhileSessionUnavailable(.init(id: .init(),
+                                               title: UntranslatedL10n.guaSignoutLastDeviceTitle,
+                                               message: UntranslatedL10n.guaSignoutLastDeviceMessage,
+                                               primaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
+                                                   self?.stateMachine.processEvent(.signOut(isSoft: false))
+                                               },
+                                               secondaryButton: .init(title: L10n.actionCancel, role: .cancel) { [weak self] in
+                                                   self?.stateMachine.processEvent(.startWithExistingSession)
+                                               }))
+    }
+    
+    private func showAlertWhileSessionUnavailable(_ alertInfo: AlertInfo<UUID>) {
         Task {
-            // The first alert clears `alertInfo` after its button's action.
+            // The previous alert clears `alertInfo` after its button's action.
             try? await Task.sleep(for: .milliseconds(500))
             guard stateMachine.state == .sessionUnavailable else { return }
-            
-            navigationRootCoordinator.alertInfo = .init(id: .init(),
-                                                        title: UntranslatedL10n.guaSignoutLastDeviceTitle,
-                                                        message: UntranslatedL10n.guaSignoutLastDeviceMessage,
-                                                        primaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
-                                                            self?.stateMachine.processEvent(.signOut(isSoft: false))
-                                                        },
-                                                        secondaryButton: .init(title: L10n.actionCancel, role: .cancel) { [weak self] in
-                                                            self?.stateMachine.processEvent(.startWithExistingSession)
-                                                        })
+            navigationRootCoordinator.alertInfo = alertInfo
         }
     }
     
@@ -1545,6 +1575,11 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         MXLog.info("Application will enter foreground")
         endActiveBackgroundTask()
         finishBackgroundAppRefreshEarly()
+        
+        if isAwaitingFirstUnlock {
+            start()
+        }
+        
         Task {
             await resumeClientServices()
         }

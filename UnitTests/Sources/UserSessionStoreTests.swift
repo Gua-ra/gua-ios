@@ -71,6 +71,34 @@ struct UserSessionStoreTests {
     }
     
     @Test
+    func restoreKeepsTheAccountWhenTheKeychainCannotBeRead() async throws {
+        // Given valid session data but a keychain that reads as empty, e.g. before the first unlock after a restart.
+        let sessionDirectories = try makeValidSessionDirectories()
+        defer { try? sessionDirectories.delete() }
+        let credentials = makeCredentials(sessionDirectories: sessionDirectories)
+        keychainController.restorationTokensReturnValue = []
+        
+        // When restoring the session.
+        guard case .failure(.unknownAccount) = await store.restoreUserSession(userID: credentials.userID) else {
+            Issue.record("Restoration should fail without the credentials.")
+            return
+        }
+        
+        // Then nothing should have been deleted.
+        #expect(!keychainController.removeRestorationTokenForUsernameCalled)
+        #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockCryptoStorePath))
+        #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockStateStorePath))
+        #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockEventCachePath))
+        
+        // And the session should open once the keychain can be read.
+        keychainController.restorationTokensReturnValue = [credentials]
+        guard case .success = await store.restoreUserSession(userID: credentials.userID) else {
+            Issue.record("Restoration should succeed.")
+            return
+        }
+    }
+    
+    @Test
     func restoreKeepsTheAccountWhenClientCreationFails() async throws {
         // Given valid session data but a client factory that always fails.
         let sessionDirectories = try makeValidSessionDirectories()

@@ -79,6 +79,18 @@ final class UserSessionManager: UserSessionManagerProtocol {
         self.notificationManager = notificationManager
         self.liveLocationManager = liveLocationManager
         
+        loadAccounts()
+    }
+    
+    func session(for userID: String) -> UserSessionProtocol? {
+        accounts[userID] ?? nil
+    }
+    
+    // MARK: - Lifecycle
+    
+    func loadAccounts() {
+        guard accounts.isEmpty else { return }
+        
         let userIDs = userSessionStore.userIDs
             .map { (userID: $0, lastSelectedDate: appSettings.userSettings(for: $0).account.lastSelectedDate) }
             .sorted { lhs, rhs in
@@ -92,12 +104,6 @@ final class UserSessionManager: UserSessionManagerProtocol {
             .map(\.userID)
         accounts = OrderedDictionary(uniqueKeysWithValues: userIDs.map { ($0, UserSessionProtocol?.none) })
     }
-    
-    func session(for userID: String) -> UserSessionProtocol? {
-        accounts[userID] ?? nil
-    }
-    
-    // MARK: - Lifecycle
     
     func restoreSessions(prepare: @MainActor (UserSessionProtocol) async -> Void, didAdd: @MainActor (UserSessionProtocol) -> Void) async {
         for userID in accounts.keys where session(for: userID) == nil || clearedUserIDs.contains(userID) {
@@ -209,7 +215,7 @@ final class UserSessionManager: UserSessionManagerProtocol {
     
     // MARK: - Private
     
-    /// Restores an account's session. When that fails the account is removed, unless the store kept its data.
+    /// Restores an account's session. When that fails the account stays listed, unless the store deleted its data.
     private func restoreUserSession(userID: String) async -> UserSessionProtocol? {
         switch await userSessionStore.restoreUserSession(userID: userID) {
         case .success(let userSession):
@@ -218,7 +224,10 @@ final class UserSessionManager: UserSessionManagerProtocol {
             MXLog.error("Failed restoring \(userID): \(error)")
             clearedUserIDs.remove(userID)
             accounts.removeValue(forKey: userID)
-            if case .failedOpeningSession = error {
+            switch error {
+            case .failedRestoringLogin:
+                break
+            default:
                 // GUA FORK: listed last, so that another account can become the active one.
                 accounts.updateValue(nil, forKey: userID)
             }
