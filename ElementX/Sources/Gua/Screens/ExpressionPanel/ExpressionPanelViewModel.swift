@@ -28,6 +28,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private var gifBrowseSource: GifPanelSource = .trending
     private var gifTask: Task<Void, Never>?
     private var gifSearchTask: Task<Void, Never>?
+    /// Kept apart from the text on screen, so that no GIF provider is asked for what was typed in the sticker search.
+    private var otherTabSearchText = ""
     private var gifCategoriesTask: Task<Void, Never>?
     private var unreadChatGifs: [ChatGifEntry] = []
     
@@ -218,12 +220,19 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private func selectTab(_ tab: ExpressionPanelTab) {
         if tab != state.tab {
             dropChatGifs()
+            swapSearchText()
         }
         state.tab = tab
         appSettings.guaExpressionPanelShowsGifs = tab == .gifs
         if tab == .gifs {
             showGifs()
         }
+    }
+    
+    private func swapSearchText() {
+        gifSearchTask?.cancel()
+        swap(&state.searchText, &otherTabSearchText)
+        rebuildStickerSections()
     }
     
     private func updateSearch(_ text: String) {
@@ -460,7 +469,9 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         updateGifFavourites(stickersAndGifs.gifFavourites.favouritesPublisher.value)
         // The tab starts over, so that no provider is asked for what was typed or picked in another.
         gifBrowseSource = .trending
-        if state.tab == .gifs, !state.searchText.isEmpty {
+        if state.tab == .stickers {
+            otherTabSearchText = ""
+        } else if !state.searchText.isEmpty {
             state.searchText = ""
             rebuildStickerSections()
         }
@@ -474,6 +485,10 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         state.gifProvider = nil
         state.gifItems = []
         state.chatGifs = []
+        if state.tab == .gifs {
+            swapSearchText()
+        }
+        otherTabSearchText = ""
         state.tab = .stickers
         state.bindings.gifPreview = nil
     }
