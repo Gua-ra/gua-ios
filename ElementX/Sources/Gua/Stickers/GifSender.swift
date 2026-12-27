@@ -42,7 +42,7 @@ final class GifSender: GifSenderProtocol {
         let stillData: Data?
         switch await (animatedDownload, stillDownload) {
         case (.success(let animated), .success(let still)):
-            (animatedData, stillData) = (animated, still)
+            (animatedData, stillData) = (animated, GifFileFormat(data: still) == .jpeg ? still : nil)
         case (.success(let animated), .failure(let error)) where error.isMissingFile:
             (animatedData, stillData) = (animated, nil)
         case (.failure(let error), _), (_, .failure(let error)):

@@ -97,6 +97,19 @@ final class GifSenderTests {
     }
     
     @Test
+    func aStillInAnotherFormatIsMadeFromTheGIF() async throws {
+        let gif = try Self.image(.gif, width: 4, height: 3)
+        for still in try [Self.image(.png, width: 8, height: 6), Self.webp, Data("<html></html>".utf8), Data()] {
+            serve(animated: gif, still: still)
+            
+            try await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil).get()
+            
+            #expect(sent?.imageInfo.thumbnailInfo?.mimetype == "image/jpeg")
+            #expect(sent?.imageInfo.thumbnailInfo?.width == 4)
+        }
+    }
+    
+    @Test
     func aStillThatIsRefusedStopsTheSend() async {
         for error in [GifProviderError.disallowedURL, .tooLarge] {
             provider.dataFromClosure = { $0.pathExtension == "webp" ? .success(Self.webp) : .failure(error) }
@@ -156,8 +169,7 @@ final class GifSenderTests {
         let png = try Self.image(.png, width: 4, height: 3)
         let html = Data("<html></html>".utf8)
         
-        for (animated, still) in [(Self.stillWebP, jpeg), (jpeg, jpeg), (png, jpeg), (html, jpeg), (Data(), jpeg),
-                                  (Self.webp, png), (Self.webp, Self.webp), (Self.webp, html), (Self.webp, Data())] {
+        for (animated, still) in [(Self.stillWebP, jpeg), (jpeg, jpeg), (png, jpeg), (html, jpeg), (Data(), jpeg)] {
             serve(animated: animated, still: still)
             guard case .failure(.invalidImage) = await sender.send(item, from: provider, caption: nil, inReplyToEventID: nil) else {
                 Issue.record("Expected \(animated) and \(still) to be refused")

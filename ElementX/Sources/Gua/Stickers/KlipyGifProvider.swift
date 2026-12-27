@@ -28,7 +28,7 @@ final nonisolated class KlipyGifProvider: GifProvider {
     
     /// `nil` in a build without a key.
     init?(configuration: GifProviderConfiguration,
-          locale: String? = KlipyGifProvider.locale(region: Locale.current.region?.identifier, language: Bundle.main.preferredLocalizations.first),
+          locale: String? = KlipyGifProvider.locale(language: Bundle.guaAppLanguage, region: Locale.current.region?.identifier),
           sessionConfiguration: URLSessionConfiguration = .ephemeral) {
         guard let apiKey = configuration.apiKey else { return nil }
         self.apiKey = apiKey
@@ -88,11 +88,13 @@ final nonisolated class KlipyGifProvider: GifProvider {
         url(apiKey: apiKey, endpoint: "items", queryItems: [URLQueryItem(name: "slugs", value: ids.joined(separator: ","))])
     }
     
-    static func locale(region: String?, language: String?) -> String? {
-        if let region, region.count == 2, region.allSatisfy(\.isLetter) {
-            return region.lowercased()
-        }
-        return language.flatMap { Locale(identifier: $0).language.languageCode?.identifier.lowercased() }
+    /// KLIPY asks for the language with a country, as in `pt_BR`. The app's language decides, so that Portuguese on a phone
+    /// in Canada does not ask for Canadian GIFs.
+    static func locale(language: String, region: String?) -> String? {
+        let language = Locale.Language(identifier: language)
+        guard let code = language.languageCode?.identifier else { return nil }
+        let country = [language.region?.identifier, region].compactMap { $0 }.first { $0.count == 2 && $0.allSatisfy(\.isLetter) }
+        return country.map { "\(code)_\($0.uppercased())" } ?? code
     }
     
     private static func url(apiKey: String, endpoint: String, queryItems: [URLQueryItem]) -> URL? {

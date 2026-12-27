@@ -29,7 +29,7 @@ final class KlipyGifProviderTests {
     @Test
     func searchSendsTheDocumentedParametersAndNothingElse() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/search", body: Self.searchResponse)
-        let provider = try makeProvider(locale: "br")
+        let provider = try makeProvider(locale: "pt_BR")
         
         _ = try await provider.search("oi + tchau", page: 2).get()
         
@@ -37,7 +37,7 @@ final class KlipyGifProviderTests {
         let components = try #require(request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
         #expect(components.host == "api.klipy.com")
         #expect(components.path == "/api/v1/key-123/gifs/search")
-        #expect(components.percentEncodedQuery == "q=oi%20%2B%20tchau&page=2&per_page=30&locale=br&content_filter=medium&format_filter=webp,jpg")
+        #expect(components.percentEncodedQuery == "q=oi%20%2B%20tchau&page=2&per_page=30&locale=pt_BR&content_filter=medium&format_filter=webp,jpg")
         #expect(request.value(forHTTPHeaderField: "User-Agent") == "Mozilla/5.0")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(request.value(forHTTPHeaderField: "Cookie") == nil)
@@ -218,11 +218,12 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func localeIsTheRegionElseTheLanguage() {
-        #expect(KlipyGifProvider.locale(region: "BR", language: "pt-BR") == "br")
-        #expect(KlipyGifProvider.locale(region: "419", language: "es") == "es")
-        #expect(KlipyGifProvider.locale(region: nil, language: "fr-CA") == "fr")
-        #expect(KlipyGifProvider.locale(region: nil, language: nil) == nil)
+    func localeIsTheLanguageOfTheAppWithACountry() {
+        #expect(KlipyGifProvider.locale(language: "pt-BR", region: "CA") == "pt_BR")
+        #expect(KlipyGifProvider.locale(language: "fr", region: "CA") == "fr_CA")
+        #expect(KlipyGifProvider.locale(language: "en", region: "GB") == "en_GB")
+        #expect(KlipyGifProvider.locale(language: "es", region: "419") == "es")
+        #expect(KlipyGifProvider.locale(language: "fr", region: nil) == "fr")
     }
     
     private func makeProvider(locale: String? = "ca") throws -> KlipyGifProvider {
