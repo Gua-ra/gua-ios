@@ -9660,6 +9660,48 @@ nonisolated class MediaProviderMock: MediaProviderProtocol, @unchecked Sendable 
             return loadFileFromSourceFilenameReturnValue
         }
     }
+    //MARK: - loadFileRetryingOnReconnection
+
+    private let loadFileRetryingOnReconnectionFilenameCallsCountLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount = 0
+    var loadFileRetryingOnReconnectionFilenameCallsCount: Int {
+        get { loadFileRetryingOnReconnectionFilenameCallsCountLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount } }
+        set { loadFileRetryingOnReconnectionFilenameCallsCountLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount = newValue } }
+    }
+    var loadFileRetryingOnReconnectionFilenameCalled: Bool {
+        return loadFileRetryingOnReconnectionFilenameCallsCount > 0
+    }
+    private let loadFileRetryingOnReconnectionFilenameReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingReceivedArguments: (source: MediaSourceProxy, filename: String?)?
+    var loadFileRetryingOnReconnectionFilenameReceivedArguments: (source: MediaSourceProxy, filename: String?)? {
+        get { loadFileRetryingOnReconnectionFilenameReceivedArgumentsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedArguments } }
+        set { loadFileRetryingOnReconnectionFilenameReceivedArgumentsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedArguments = newValue } }
+    }
+    private let loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations: [(source: MediaSourceProxy, filename: String?)] = []
+    var loadFileRetryingOnReconnectionFilenameReceivedInvocations: [(source: MediaSourceProxy, filename: String?)] {
+        get { loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations } }
+        set { loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let loadFileRetryingOnReconnectionFilenameReturnValueLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingReturnValue: Result<MediaFileHandleProxy, MediaProviderError>!
+    var loadFileRetryingOnReconnectionFilenameReturnValue: Result<MediaFileHandleProxy, MediaProviderError>! {
+        get { loadFileRetryingOnReconnectionFilenameReturnValueLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReturnValue } }
+        set { loadFileRetryingOnReconnectionFilenameReturnValueLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameClosure: ((MediaSourceProxy, String?) async -> Result<MediaFileHandleProxy, MediaProviderError>)?
+
+    @concurrent func loadFileRetryingOnReconnection(_ source: MediaSourceProxy, filename: String?) async -> Result<MediaFileHandleProxy, MediaProviderError> {
+        loadFileRetryingOnReconnectionFilenameCallsCountLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount += 1 }
+        loadFileRetryingOnReconnectionFilenameReceivedArguments = (source: source, filename: filename)
+        loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations.append((source: source, filename: filename)) }
+        if let loadFileRetryingOnReconnectionFilenameClosure = loadFileRetryingOnReconnectionFilenameClosure {
+            return await loadFileRetryingOnReconnectionFilenameClosure(source, filename)
+        } else {
+            return loadFileRetryingOnReconnectionFilenameReturnValue
+        }
+    }
 }
 nonisolated class NSEUserSessionMock: NSEUserSessionProtocol, @unchecked Sendable {
     var userSettings: UserSettings {

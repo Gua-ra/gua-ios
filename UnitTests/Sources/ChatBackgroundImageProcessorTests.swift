@@ -101,7 +101,7 @@ final class ChatBackgroundImageProcessorTests {
         try makeJPEG(width: 80, height: 60).write(to: url)
         let mediaProvider = MediaProviderMock()
         // A closure, so the mock doesn't hold the handle and keep the file.
-        mediaProvider.loadFileFromSourceFilenameClosure = { _, _ in
+        mediaProvider.loadFileRetryingOnReconnectionFilenameClosure = { _, _ in
             .success(MediaFileHandleProxy(handle: SelfDeletingFileHandle(url: url)))
         }
         let photo = ChatBackground.Photo(url: "mxc://example.org/\(UUID().uuidString)",
