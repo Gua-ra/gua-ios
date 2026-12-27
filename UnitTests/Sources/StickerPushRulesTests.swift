@@ -31,8 +31,8 @@ final class StickerPushRulesTests {
         pushRules.start()
         try await waitUntil { self.writtenRules.count == 2 }
         
-        #expect(writtenRules.map(\.ruleId) == ["global.gua.sticker_one_to_one", "global.gua.sticker_group"])
-        #expect(writtenRules.map(\.ruleKind) == [.underride, .underride])
+        #expect(writtenRules.map(\.id) == ["global.gua.sticker_one_to_one", "global.gua.sticker_group"])
+        #expect(writtenRules.map(\.kind) == [.underride, .underride])
         #expect(writtenRules.map(\.actions) == [sound, sound])
         #expect(writtenRules.map(\.conditions) == [[.eventMatch(key: "type", pattern: "m.sticker"), .roomMemberCount(prefix: .eq, count: 2)],
                                                    [.eventMatch(key: "type", pattern: "m.sticker"), .roomMemberCount(prefix: .gt, count: 2)]])
@@ -68,7 +68,7 @@ final class StickerPushRulesTests {
         pushRules.start()
         try await waitUntil { !self.writtenRules.isEmpty }
         
-        #expect(writtenRules.map(\.ruleId) == ["global.gua.sticker_group"])
+        #expect(writtenRules.map(\.id) == ["global.gua.sticker_group"])
         #expect(writtenRules.map(\.actions) == [sound])
     }
     
@@ -82,7 +82,7 @@ final class StickerPushRulesTests {
         notificationSettings.callbacks.send(.settingsDidChange)
         try await waitUntil { !self.writtenRules.isEmpty }
         
-        #expect(writtenRules.map(\.ruleId) == ["global.gua.sticker_one_to_one"])
+        #expect(writtenRules.map(\.id) == ["global.gua.sticker_one_to_one"])
         #expect(writtenRules.map(\.actions) == [[]])
     }
     
@@ -123,7 +123,7 @@ final class StickerPushRulesTests {
         
         pushRules.start()
         
-        try await waitUntil { self.writtenRules.map(\.ruleId) == ["global.gua.sticker_one_to_one", "global.gua.sticker_group"] }
+        try await waitUntil { self.writtenRules.map(\.id) == ["global.gua.sticker_one_to_one", "global.gua.sticker_group"] }
     }
     
     @Test
@@ -146,8 +146,17 @@ final class StickerPushRulesTests {
     
     // MARK: - Helpers
     
-    private var writtenRules: [(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])] {
-        notificationSettings.setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocations
+    private struct WrittenRule {
+        let id: String
+        let kind: RuleKind
+        let actions: [Action]
+        let conditions: [PushCondition]
+    }
+    
+    private var writtenRules: [WrittenRule] {
+        notificationSettings.setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocations.map {
+            WrittenRule(id: $0.ruleId, kind: $0.ruleKind, actions: $0.actions, conditions: $0.conditions)
+        }
     }
     
     /// The rules as a homeserver returns them, among one of its own.
