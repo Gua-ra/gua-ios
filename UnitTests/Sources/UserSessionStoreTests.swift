@@ -245,6 +245,24 @@ struct UserSessionStoreTests {
         #expect(keychainController.removeAllRestorationTokensCalled)
     }
     
+    @Test
+    func resetKeepsTheRecoveryKeys() {
+        // Given two accounts whose recovery keys are stored with the tokens until they're read.
+        keychainController.restorationTokensReturnValue = [makeCredentials(sessionDirectories: .init(), userID: "@alice:matrix.org"),
+                                                           makeCredentials(sessionDirectories: .init(), userID: "@bob:matrix.org")]
+        var readUserIDsWhenRemovingTokens: [String]?
+        keychainController.removeAllRestorationTokensClosure = { [keychainController] in
+            readUserIDsWhenRemovingTokens = keychainController.recoveryKeyForUsernameReceivedInvocations
+        }
+        
+        // When resetting the store.
+        store.reset()
+        
+        // Then the keys should be read before the tokens are removed, and never deleted.
+        #expect(readUserIDsWhenRemovingTokens == ["@alice:matrix.org", "@bob:matrix.org"])
+        #expect(!keychainController.removeRecoveryKeyForUsernameCalled)
+    }
+    
     // MARK: - Helpers
     
     private enum TestError: Error { case generic }

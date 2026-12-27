@@ -56,6 +56,10 @@ class UserSessionStore: UserSessionStoreProtocol {
         MXLog.warning("Resetting the UserSessionStore. All accounts will be affected.")
         try? FileManager.default.removeItem(at: .sessionsBaseDirectory)
         try? FileManager.default.removeItem(at: .sessionCachesBaseDirectory)
+        // GUA FORK: recovery keys are kept, the next sign in recovers the messages with them. Reading one moves an old copy away from the tokens.
+        for userID in userIDs {
+            _ = keychainController.recoveryKey(forUsername: userID)
+        }
         keychainController.removeAllRestorationTokens()
         // GUA FORK: the keychain outlives the app, and with it the connections of every account.
         try? serviceCardsStore.removeAll()

@@ -783,10 +783,16 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                 restoreUserSessions()
             case (.sessionUnavailable, .signOut, .signedOut):
                 navigationRootCoordinator.alertInfo = nil
+                for userID in userSessionManager.userIDs {
+                    appSettings.userSettings(for: userID).account.reset()
+                }
                 userSessionManager.reset()
                 notificationManager.reset()
                 // Otherwise the next sign in doesn't set up its key storage.
                 appSettings.resetSessionSpecificSettings()
+                appHooks.remoteSettingsHook.reset(appSettings)
+                analyticsService.optOut()
+                analyticsService.resetConsentState()
                 presentSplashScreen()
             case (.restoringSession, .createdUserSession, .signedIn):
                 setupUserSession(isNewLogin: false)
