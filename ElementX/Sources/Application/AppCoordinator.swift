@@ -772,6 +772,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                 showLoginErrorToast()
                 presentSplashScreen()
             case (.restoringSession, .failedOpeningSession, .sessionUnavailable):
+                // The flow stopped by clearing the cache would swallow the routes that arrive until a session opens.
+                tearDownUserSession()
                 showSessionUnavailableAlert()
             case (.sessionUnavailable, .startWithExistingSession, .restoringSession):
                 restoreUserSessions()
