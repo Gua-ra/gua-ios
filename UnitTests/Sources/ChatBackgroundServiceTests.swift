@@ -5,6 +5,7 @@
 // Please see LICENSE files in the repository root for full details.
 //
 
+import Combine
 @testable import ElementX
 import Foundation
 import Testing
@@ -12,6 +13,8 @@ import Testing
 @MainActor
 final class ChatBackgroundServiceTests {
     private let roomID = "!room:gua.global"
+    private let clientActions = PassthroughSubject<ClientProxyAction, Never>()
+    private let reachability = CurrentValueSubject<HomeserverReachability, Never>(.reachable)
     private let sessionDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
     
     private var roomStateClient: RoomStateClientMock!
@@ -28,7 +31,10 @@ final class ChatBackgroundServiceTests {
         roomProxy = JoinedRoomProxyMock(.init(id: roomID))
         roomProxy.sendStateEventTypeStateKeyContentReturnValue = .success("$sent")
         clientProxy = ClientProxyMock(.init())
-        service = ChatBackgroundService(roomStateClient: roomStateClient,
+        clientProxy.actionsPublisher = clientActions.eraseToAnyPublisher()
+        clientProxy.homeserverReachabilityPublisher = reachability.asCurrentValuePublisher()
+        service = ChatBackgroundService(clientProxy: clientProxy,
+                                        roomStateClient: roomStateClient,
                                         cache: cache,
                                         defaultThemeSetting: DefaultChatThemeSetting(clientProxy: clientProxy,
                                                                                      cache: cache,
@@ -79,6 +85,67 @@ final class ChatBackgroundServiceTests {
             #expect(service.themePublisher(roomID: roomID).value == theme(.preset(.aurora)), "\(error)")
         }
         #expect(cache.saved.isEmpty)
+    }
+    
+    @Test
+    func failedReadIsTriedAgainAfterTheNextSyncUpdate() async throws {
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
+        await service.refresh(roomID: roomID)
+        roomStateClient.chatBackgroundRoomIDReturnValue = .found(stored(.preset(.mint), eventID: "$server", timestamp: 100))
+        
+        clientActions.send(.receivedSyncUpdate)
+        try await waitUntil { self.service.themePublisher(roomID: self.roomID).value == self.theme(.preset(.mint)) }
+        
+        #expect(roomStateClient.chatBackgroundRoomIDReceivedInvocations == [roomID, roomID])
+    }
+    
+    @Test
+    func failedReadIsTriedAgainOnceTheServerIsReachable() async throws {
+        reachability.send(.unreachable)
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.notConnectedToInternet)))
+        await service.refresh(roomID: roomID)
+        roomStateClient.chatBackgroundRoomIDReturnValue = .found(stored(.preset(.mint), eventID: "$server", timestamp: 100))
+        
+        reachability.send(.unreachable)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(roomStateClient.chatBackgroundRoomIDCallsCount == 1)
+        
+        reachability.send(.reachable)
+        try await waitUntil { self.service.themePublisher(roomID: self.roomID).value == self.theme(.preset(.mint)) }
+        #expect(roomStateClient.chatBackgroundRoomIDCallsCount == 2)
+    }
+    
+    @Test
+    func readThatKeepsFailingIsNotRepeatedForEveryUpdate() async throws {
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.server(status: 500))
+        await service.refresh(roomID: roomID)
+        
+        for _ in 0..<10 {
+            clientActions.send(.receivedSyncUpdate)
+            reachability.send(.reachable)
+        }
+        try await waitUntil { self.roomStateClient.chatBackgroundRoomIDCallsCount >= 2 }
+        
+        clientActions.send(.receivedSyncUpdate)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(roomStateClient.chatBackgroundRoomIDCallsCount == 2)
+    }
+    
+    @Test
+    func answeredReadIsNotRepeated() async throws {
+        roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
+        await service.refresh(roomID: roomID)
+        
+        // The server refuses someone who has left the chat.
+        for result in [RoomStateReadResult.notFound, .failed(.server(status: 403))] {
+            roomStateClient.chatBackgroundRoomIDReturnValue = result
+            await service.refresh(roomID: roomID)
+            let callsCount = roomStateClient.chatBackgroundRoomIDCallsCount
+            
+            clientActions.send(.receivedSyncUpdate)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(roomStateClient.chatBackgroundRoomIDCallsCount == callsCount, "\(result)")
+        }
     }
     
     @Test

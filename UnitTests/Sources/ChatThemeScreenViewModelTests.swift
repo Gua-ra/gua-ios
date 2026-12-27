@@ -1130,7 +1130,8 @@ final class ChatThemeScreenViewModelTests {
                                                           localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectory))
         viewModel = ChatThemeScreenViewModel(mode: mode == .chat ? .chat(roomProxy) : .defaultTheme,
                                              clientProxy: clientProxy,
-                                             chatBackgroundService: ChatBackgroundService(roomStateClient: roomStateClient,
+                                             chatBackgroundService: ChatBackgroundService(clientProxy: clientProxy,
+                                                                                          roomStateClient: roomStateClient,
                                                                                           cache: cache,
                                                                                           defaultThemeSetting: defaultThemeSetting),
                                              userIndicatorController: UserIndicatorControllerMock(),
