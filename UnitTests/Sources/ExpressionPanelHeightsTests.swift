@@ -32,11 +32,22 @@ struct ExpressionPanelHeightsTests {
     func dragsOnlyCloseAPanelTheKeyboardReduced() {
         let heights = ExpressionPanelHeights(screenHeight: 800, keyboardHeight: nil, bottomInset: 0)
         
-        for current in [ExpressionPanelPresentation.compact, .expanded] {
-            #expect(heights.presentation(current, afterDraggingDownBy: -300) == current)
-            #expect(heights.presentation(current, afterDraggingDownBy: 40) == current)
-            #expect(heights.presentation(current, afterDraggingDownBy: 41) == .hidden)
+        for presentation in [ExpressionPanelPresentation.compact, .expanded] {
+            #expect(heights.presentation(afterDragging: presentation, from: 250, downBy: -300) == presentation)
+            #expect(heights.presentation(afterDragging: presentation, from: 250, downBy: 40) == presentation)
+            #expect(heights.presentation(afterDragging: presentation, from: 250, downBy: 41) == .hidden)
         }
+    }
+    
+    @Test
+    func dragsChangeTheHeightWhileTheShortcutsBarOfAHardwareKeyboardShows() {
+        let heights = ExpressionPanelHeights(screenHeight: 834, keyboardHeight: nil, bottomInset: 20)
+        
+        #expect(heights.presentation(afterDragging: .expanded, from: 550, downBy: -50) == .expanded)
+        #expect(heights.presentation(afterDragging: .expanded, from: 550, downBy: 10) == .expanded)
+        #expect(heights.presentation(afterDragging: .expanded, from: 550, downBy: 60) == .compact)
+        #expect(heights.presentation(afterDragging: .expanded, from: 550, downBy: 120) == .hidden)
+        #expect(heights.presentation(afterDragging: .compact, from: heights.opening, downBy: -150) == .expanded)
     }
     
     @MainActor
