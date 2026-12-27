@@ -143,8 +143,9 @@ final class MessageMenuTests {
         let layout = MessageMenuLayout(sourceFrame: source, alignsRight: false, container: container,
                                        reactionBarSize: CGSize(width: 330, height: 56), detailsSize: CGSize(width: 250, height: 300))
         
+        let spaceLeft: CGFloat = 760 - 56 - 8 - 300 - 8
         #expect(layout.bubbleFrame.minY == CGFloat(60 + 56 + 8))
-        #expect(layout.bubbleFrame.height == CGFloat(760 - 56 - 8 - 300 - 8))
+        #expect(layout.bubbleFrame.height == spaceLeft)
     }
     
     @Test
@@ -154,9 +155,10 @@ final class MessageMenuTests {
         let layout = MessageMenuLayout(sourceFrame: source, alignsRight: true, container: landscape,
                                        reactionBarSize: CGSize(width: 330, height: 56), detailsSize: CGSize(width: 250, height: 342))
         
+        let spaceLeft: CGFloat = 356 - 56 - 8 - 44 - 8
         #expect(layout.bubbleFrame.height == 44)
         #expect(layout.reactionBarFrame?.minY == landscape.minY)
-        #expect(layout.detailsFrame?.height == CGFloat(356 - 56 - 8 - 44 - 8))
+        #expect(layout.detailsFrame?.height == spaceLeft)
         #expect(layout.detailsFrame?.maxY == landscape.maxY)
     }
     
