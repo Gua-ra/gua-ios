@@ -759,6 +759,9 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             if context.toState != .restoringSession {
                 isSessionRestoredSubject.send(true)
             }
+            if context.fromState == .restoringSession {
+                hideLoadingIndicator()
+            }
             
             switch (context.fromState, context.event, context.toState) {
             case (.initial, .startWithAuthentication, .signedOut):
@@ -776,6 +779,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                 tearDownUserSession()
                 showSessionUnavailableAlert()
             case (.sessionUnavailable, .startWithExistingSession, .restoringSession):
+                showLoadingIndicator()
                 restoreUserSessions()
             case (.sessionUnavailable, .signOut, .signedOut):
                 navigationRootCoordinator.alertInfo = nil
