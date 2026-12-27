@@ -8,6 +8,7 @@
 @testable import ElementX
 import Foundation
 import ImageIO
+import MatrixRustSDK
 import Testing
 import UniformTypeIdentifiers
 
@@ -93,6 +94,27 @@ final class ChatBackgroundImageProcessorTests {
         #expect(ChatBackgroundPhotoLoader.placeholder(blurhash: "not a hash") == nil)
     }
     
+    @MainActor
+    @Test
+    func sharedPhotoIsDecodedBeforeTheSDKDeletesItsFile() async throws {
+        let url = URL.temporaryDirectory.appending(component: "\(UUID().uuidString).jpg")
+        try makeJPEG(width: 80, height: 60).write(to: url)
+        let mediaProvider = MediaProviderMock()
+        // A closure, so the mock doesn't hold the handle and keep the file.
+        mediaProvider.loadFileFromSourceFilenameClosure = { _, _ in
+            .success(MediaFileHandleProxy(handle: SelfDeletingFileHandle(url: url)))
+        }
+        let photo = ChatBackground.Photo(url: "mxc://example.org/\(UUID().uuidString)",
+                                         mimetype: "image/jpeg",
+                                         width: 80,
+                                         height: 60,
+                                         size: 1000)
+        
+        let image = await ChatBackgroundPhotoLoader.loadImage(for: photo, maxPixelSize: 80, mediaProvider: mediaProvider)
+        
+        #expect(image?.cgImage?.width == 80)
+    }
+    
     private func properties(of data: Data) -> [String: Any] {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return [:] }
         return CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any] ?? [:]
@@ -164,5 +186,26 @@ final class ChatBackgroundImageProcessorTests {
         context.draw(image, in: CGRect(x: -image.width / 2, y: -image.height / 2, width: image.width, height: image.height))
         guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         return [pixels[0], pixels[1], pixels[2]]
+    }
+}
+
+/// Like the SDK's handle, whose file goes when the handle does.
+private final class SelfDeletingFileHandle: MediaFileHandleProtocol {
+    private let url: URL
+    
+    init(url: URL) {
+        self.url = url
+    }
+    
+    deinit {
+        try? FileManager.default.removeItem(at: url)
+    }
+    
+    func path() throws -> String {
+        url.path(percentEncoded: false)
+    }
+    
+    func persist(path: String) throws -> Bool {
+        false
     }
 }
