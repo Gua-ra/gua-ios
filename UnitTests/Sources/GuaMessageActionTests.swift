@@ -715,13 +715,31 @@ struct GuaMessageActionAccessibilityTests {
         let window = try host(Text("Plans for Saturday").timelineItemAccessibility(item) { })
         defer { window.isHidden = true }
         
-        var names = [String]()
-        for _ in 0..<100 where names.isEmpty {
-            try await Task.sleep(for: .milliseconds(20))
-            window.layoutIfNeeded()
-            names = actionNames(in: window)
-        }
+        let names = try await messageElement(in: window).accessibilityCustomActions?.map(\.name)
         #expect(names == labels + [L10n.commonMessageActions])
+    }
+    
+    @Test
+    func theBubbleReadsEachButtonOnceAndItsNamedActionOpensTheLink() async throws {
+        let item = try textItem()
+        var openedURL: URL?
+        let window = try host(TextRoomTimelineView(timelineItem: item)
+            .environment(\.timelineContext, TimelineViewModel.mock.context)
+            .environment(\.openURL, OpenURLAction { url in
+                openedURL = url
+                return .handled
+            }))
+        defer { window.isHidden = true }
+        
+        let message = try await messageElement(in: window)
+        let spokenLabel = try #require(message.accessibilityLabel)
+        for messageAction in item.guaMessageActions {
+            #expect(spokenLabel.components(separatedBy: messageAction.label).count == 2, "The button replaces the link in: \(spokenLabel)")
+            
+            let namedAction = try #require(message.accessibilityCustomActions?.first { $0.name == messageAction.label })
+            #expect(namedAction.actionHandler?(namedAction) == true)
+            #expect(openedURL == messageAction.urlToOpen)
+        }
     }
     
     private func textItem() throws -> TextRoomTimelineItem {
@@ -755,16 +773,25 @@ struct GuaMessageActionAccessibilityTests {
         return window
     }
     
-    /// The named actions of the element that offers the message actions, as UIKit hands them to VoiceOver.
-    private func actionNames(in root: NSObject) -> [String] {
+    /// The element that offers the message actions, as UIKit hands it to VoiceOver. SwiftUI adds it some time after the first layout.
+    private func messageElement(in window: UIWindow) async throws -> NSObject {
+        var element: NSObject?
+        for _ in 0..<100 where element == nil {
+            try await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+            element = elementWithMessageActions(in: window)
+        }
+        return try #require(element)
+    }
+    
+    private func elementWithMessageActions(in root: NSObject) -> NSObject? {
         var queue = [root]
         var visited = Set<ObjectIdentifier>()
         while !queue.isEmpty {
             let object = queue.removeFirst()
             guard visited.insert(ObjectIdentifier(object)).inserted else { continue }
-            let names = (object.accessibilityCustomActions ?? []).map(\.name)
-            if names.contains(L10n.commonMessageActions) {
-                return names
+            if object.accessibilityCustomActions?.contains(where: { $0.name == L10n.commonMessageActions }) == true {
+                return object
             }
             queue += (object.accessibilityElements ?? []).compactMap { $0 as? NSObject }
             let count = object.accessibilityElementCount()
@@ -775,6 +802,6 @@ struct GuaMessageActionAccessibilityTests {
                 queue += view.subviews
             }
         }
-        return []
+        return nil
     }
 }
