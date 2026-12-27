@@ -20,12 +20,13 @@ enum ExpressionPanelPresentation: Equatable {
 enum ExpressionPanelViewModelAction {
     /// A send from the panel used the composer's reply. The composer's text stays as typed.
     case didSendReply
-    case didSendSticker
+    /// The chat moves down when a sticker is inserted, not when it arrives: by then the person can be reading older messages.
+    case didStartSendingSticker
 }
 
 enum ExpressionPanelViewAction {
     case setPresentation(ExpressionPanelPresentation)
-    case chatVisibilityChanged(isVisible: Bool)
+    case chatVisibilityChanged(isVisible: Bool, composerID: UUID)
     case keyboardHeightChanged(CGFloat)
     case selectTab(ExpressionPanelTab)
     case updateSearch(String)

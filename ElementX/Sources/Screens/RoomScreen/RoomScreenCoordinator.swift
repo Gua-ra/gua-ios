@@ -256,7 +256,7 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
         switch action {
         case .didSendReply:
             composerViewModel.process(timelineAction: .setMode(mode: .default))
-        case .didSendSticker:
+        case .didStartSendingSticker:
             timelineViewModel.scrollToBottom()
         }
     }

@@ -6,7 +6,6 @@
 
 import Combine
 @testable import ElementX
-import Foundation
 import MatrixRustSDK
 import MatrixRustSDKMocks
 import SwiftUI
@@ -21,7 +20,6 @@ final class ExpressionPanelComposerTests {
     private var panel: ExpressionPanelViewModel!
     private var stickerSender: StickerSenderMock!
     private var gifSender: GifSenderMock!
-    private var sentStickers = 0
     private var cancellables = Set<AnyCancellable>()
     
     init() throws {
@@ -79,8 +77,8 @@ final class ExpressionPanelComposerTests {
                 switch action {
                 case .didSendReply:
                     self?.composer.process(timelineAction: .setMode(mode: .default))
-                case .didSendSticker:
-                    self?.sentStickers += 1
+                case .didStartSendingSticker:
+                    break
                 }
             }
             .store(in: &cancellables)
@@ -123,7 +121,7 @@ final class ExpressionPanelComposerTests {
         }
         
         panel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker, shortcode: nil, isFavourite: false)))
-        try await waitUntil { self.sentStickers == 1 }
+        try await waitUntil { self.panel.state.sendingStickerIDs.isEmpty }
         
         #expect(stickerSender.sendRelationReceivedArguments?.relation == .reply(eventID: "$reply"))
         #expect(composer.state.composerMode == otherReply)

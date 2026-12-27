@@ -26,6 +26,8 @@ private struct ExpressionPanelHost: ViewModifier {
     let context: ExpressionPanelViewModelType.Context?
     let composerFocused: FocusState<Bool>.Binding
     
+    @State private var composerID = UUID()
+    
     func body(content: Content) -> some View {
         if let context {
             VStack(spacing: 0) {
@@ -49,10 +51,10 @@ private struct ExpressionPanelHost: ViewModifier {
                 }
             }
             .onAppear {
-                context.send(viewAction: .chatVisibilityChanged(isVisible: true))
+                context.send(viewAction: .chatVisibilityChanged(isVisible: true, composerID: composerID))
             }
             .onDisappear {
-                context.send(viewAction: .chatVisibilityChanged(isVisible: false))
+                context.send(viewAction: .chatVisibilityChanged(isVisible: false, composerID: composerID))
                 context.send(viewAction: .setPresentation(.hidden))
             }
         } else {
