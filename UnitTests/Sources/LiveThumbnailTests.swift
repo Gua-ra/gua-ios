@@ -64,6 +64,17 @@ final class LiveThumbnailTests {
     }
     
     @Test
+    func aTileThatSkipsATickKeepsTheSpeed() {
+        var clock = LiveThumbnailUIView(artwork: .silk, thumbnails: makeThumbnails(), plate: nil).clock
+        // Every other tick of the shared link, as a tick is skipped while the last one is still drawing.
+        let interval = 2 / Double(LiveThumbnails.framesPerSecond)
+        for tick in 0...45 {
+            clock.advance(to: 100 + Double(tick) * interval)
+        }
+        #expect(abs(Double(clock.time(at: 106)) - (clock.stillTime + 6)) < 0.001)
+    }
+    
+    @Test
     func aSlowChatStopsTheThumbnailsToo() {
         let conditions = LiveWallpaperConditions()
         conditions.reportSlowFrames()

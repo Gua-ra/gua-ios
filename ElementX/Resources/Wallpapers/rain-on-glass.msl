@@ -108,73 +108,183 @@ struct GuaLabShader {
           return mix(mix(hash12(i),hash12(i+vec2(1.0,0.0)),f.x),mix(hash12(i+vec2(0.0,1.0)),hash12(i+vec2(1.0,1.0)),f.x),f.y);
     }
 
+    float ihm(float x) {
+        return x-1019.0*floor((x+0.5)*(1.0/1019.0));
+    }
+
+    float icube(float n) {
+        return ihm(ihm(n*n)*n);
+    }
+
+    float ih(vec2 c,float s) {
+        return icube(ihm(icube(ihm(c.x*19.0+c.y*56.0+s*211.0+101.0))+c.x*233.0+s*331.0+13.0));
+    }
+
+    vec2 ih2(float n) {
+        return fract(n*vec2(0.3271483,0.9194175));
+    }
+
+    vec3 disc(vec3 c,vec2 p,vec2 ct,float r,vec3 night,vec3 day,float a,bool dk) {
+        float dd=length(p-ct)/r;
+        a*=smoothstep(1.0,0.70,dd)*(0.78+0.22*smoothstep(0.5,0.92,dd));
+        return dk?c+night*(a*0.50):mix(c,day,a*0.75);
+    }
+
     vec3 scene(vec2 p,float asp,bool dk) {
-        vec3 c;
-        if(dk) c=mix(vec3(0.0627,0.0941,0.1490),vec3(0.0431,0.0667,0.1098),smoothstep(0.3,1.0,p.y));
-        else   c=mix(vec3(0.7529,0.8588,0.8431),vec3(0.7294,0.8392,0.8824),smoothstep(0.3,1.0,p.y));
-        for(int i=0;i<7;i++){
-          float fi=float(i);
-          vec2 h=hash22(vec2(fi*3.1,7.7));
-          vec2 ct=vec2(asp*(0.06+0.88*h.x),0.60+0.30*h.y);
-          if(i>4) ct.y=0.22+0.18*h.y;
-          float r=mix(0.05,0.11,fract(h.x*7.3+h.y));
-          float dd=length(p-ct)/r;
-          float disc=smoothstep(1.0,0.70,dd)*(0.78+0.22*smoothstep(0.5,0.92,dd));
-          vec3 lc;
-          if(dk) lc=fi<2.0?vec3(0.8863,0.6471,0.3608):(fi<4.0?vec3(0.7882,0.3765,0.4784):vec3(0.2471,0.6196,0.6902));
-          else   lc=fi<3.0?vec3(0.4706,0.6627,0.5176):(fi<5.0?vec3(0.6157,0.7529,0.5098):vec3(0.6314,0.7725,0.6941));
-          float a=(i>4?0.45:0.85)*disc;
-          if(dk) c+=lc*a*0.50; else c=mix(c,lc,a*0.75);
-        }
+        float s=smoothstep(0.3,1.0,p.y);
+        vec3 c=dk?mix(vec3(0.0627,0.0941,0.1490),vec3(0.0431,0.0667,0.1098),s):mix(vec3(0.7529,0.8588,0.8431),vec3(0.7294,0.8392,0.8824),s);
+        c=disc(c,p,vec2(asp*0.4825,0.7335),0.1070,vec3(0.8863,0.6471,0.3608),vec3(0.4706,0.6627,0.5176),0.85,dk);
+        c=disc(c,p,vec2(asp*0.3805,0.8936),0.0882,vec3(0.8863,0.6471,0.3608),vec3(0.4706,0.6627,0.5176),0.85,dk);
+        c=disc(c,p,vec2(asp*0.4804,0.8218),0.0636,vec3(0.7882,0.3765,0.4784),vec3(0.4706,0.6627,0.5176),0.85,dk);
+        c=disc(c,p,vec2(asp*0.1213,0.8403),0.0686,vec3(0.7882,0.3765,0.4784),vec3(0.6157,0.7529,0.5098),0.85,dk);
+        c=disc(c,p,vec2(asp*0.9201,0.7161),0.0813,vec3(0.2471,0.6196,0.6902),vec3(0.6157,0.7529,0.5098),0.85,dk);
+        c=disc(c,p,vec2(asp*0.5489,0.2382),0.0594,vec3(0.2471,0.6196,0.6902),vec3(0.6314,0.7725,0.6941),0.45,dk);
+        c=disc(c,p,vec2(asp*0.4562,0.3997),0.0671,vec3(0.2471,0.6196,0.6902),vec3(0.6314,0.7725,0.6941),0.45,dk);
         return c;
+    }
+
+    vec2 turn(float lane) {
+        float s=u_time+46.0+lane*23.0;
+        float n=floor(s/60.0);
+        return vec2(s-60.0*n,n-30.0*floor((n+0.5)/30.0));
+    }
+
+    vec4 dropOf(float lane,float n,float lw) {
+        vec2 id=vec2(lane,n);
+        vec2 a=ih2(ih(id,63.0)); vec2 b=ih2(ih(id,65.0));
+        return vec4((lane+0.5)*lw+(a.x-0.5)*0.030,mix(0.52,1.00,a.y),mix(0.28,0.56,b.x),step(254.5,ih(id,61.0))*mix(0.0150,0.0210,b.y));
+    }
+
+    float pathAt(vec4 d,float y) {
+        return d.x+0.0055*sin(y*11.0+d.x*90.0)+0.0020*sin(y*29.0+d.x*170.0);
+    }
+
+    vec4 rideOf(vec4 d,float s) {
+        float k=clamp((s-6.0)/22.0,0.0,1.0)*4.0;
+        float i=min(floor(k),3.0);
+        float u=clamp((k-i-0.4)/0.6,0.0,1.0);
+        float v=(i+u*u*(3.0-2.0*u))*0.25;
+        return vec4(d.y-d.z*v*(0.6+0.4*v),v,4.0*u*(1.0-u),smoothstep(0.0,6.0,s)*(1.0-smoothstep(44.0,58.0,s))*(1.0-0.22*v));
+    }
+
+    vec2 sinceDrop(vec4 d,float s,float yd,float y) {
+        float w=(d.y-y)/d.z;
+        float v=(sqrt(0.36+1.6*clamp(w,0.0,1.0))-0.6)/0.8;
+        return vec2((y<yd||w<0.0||d.w<=0.0)?-1.0:max(s-6.0-22.0*v,0.0),v);
     }
 
     void main() {
         float asp=u_res.x/u_res.y;
-        vec2 q=gl_FragCoord.xy/u_res.y;
-        float t=u_time;
+        // The tilt moves the whole glass, as it moves the still. The sent bubble stays where it is on the screen.
+        vec2 q=gl_FragCoord.xy/u_res.y+u_tilt*0.015;
         bool dk=u_dark>0.5;
-        vec2 o=sendAt(asp);
+        vec2 o=sendAt(asp)+u_tilt*0.015;
         float sg=sendGlow(q,o,asp);
         float bb=bubbleBand(q.y);
         // Wipe: a clear vertical streak above the sent bubble that refills from the top.
         float wtop=o.y+0.75*sqrt(u_pulse);
         float wx=abs(q.x-o.x+0.03*(q.y-o.y));
-        float wipe=step(0.02,u_pulse)*smoothstep(0.085,0.045,wx)*smoothstep(o.y-0.02,o.y+0.01,q.y)*smoothstep(wtop,wtop-0.03,q.y);
+        float wiped=smoothstep(0.0,0.12,u_pulse);
+        float wipe=wiped*smoothstep(0.085,0.045,wx)*smoothstep(o.y-0.02,o.y+0.01,q.y)*smoothstep(wtop,wtop-0.03,q.y);
         vec2 off=vec2(0.0);
         float shade=0.0; float hi=0.0;
-        // Beaded drops: two grids.
+        // This pixel's lane and its drop. A drop never leaves its lane.
+        float lw=asp/5.0;
+        float lane=clamp(floor(q.x/lw),0.0,4.0);
+        vec2 tn=turn(lane);
+        vec4 d=dropOf(lane,tn.y,lw);
+        vec4 m=rideOf(d,tn.x);
+        vec2 dc=vec2(pathAt(d,m.x),m.x);
+        // Resting beads: two grids. A drop pulls in the beads it meets, and they form again as the glass dries.
         for(int i=0;i<2;i++){
           float fi=float(i);
           float sc=mix(16.0,34.0,fi);
-          vec2 gp=q*sc+vec2(fi*0.37,fi*0.71);
+          vec2 gs=vec2(fi*0.37,fi*0.71);
+          vec2 gp=q*sc+gs;
           vec2 id=floor(gp); vec2 f=fract(gp)-0.5;
-          float h=hash12(id+fi*41.0);
-          vec2 jo=(hash22(id+fi*9.0)-0.5)*0.55;
-          float r=mix(0.10,0.30,fract(h*13.1))*(1.0-0.25*fi);
-          float on=step(mix(0.35,0.20,fi)+0.25*bb,h)*(1.0-wipe);
-          vec2 v=(f-jo)/r;
-          float l=length(v*vec2(1.0,0.92));
-          float in_=smoothstep(1.0,0.86,l)*on;
-          off+=-v*in_*(r/sc)*2.6;
-          shade+=in_*smoothstep(0.55,1.0,l)*smoothstep(-0.2,0.6,-v.y);
-          hi+=in_*exp(-dot(v-vec2(-0.35,0.40),v-vec2(-0.35,0.40))*14.0);
+          vec2 key=id+vec2(fi*64.0,0.0);
+          float h=ih(key,17.0)/1019.0-mix(0.35,0.20,fi);
+          if(h>0.0){
+            // A wide bead sits nearer the middle of its cell, so the cell's edge never cuts it.
+            float wide=mix(0.10,0.30,ih2(ih(key,29.0)).x)*(1.0-0.25*fi);
+            vec2 jo=(ih2(ih(key,23.0))-0.5)*2.0*min(0.275,0.49-wide*1.1);
+            vec2 c=(id+0.5+jo-gs)/sc;
+            vec2 g=f-jo;
+            // 0.0075 is a little more than a drop ever pulls a bead.
+            if(dot(g,g)<sq(wide*1.09+0.0075*sc)&&h>0.25*bubbleBand(c.y)){
+              float bl=clamp(floor(c.x/lw),0.0,4.0);
+              vec2 btn=tn; vec4 bd=d; vec4 bm=m; vec2 bdc=dc;
+              if(abs(bl-lane)>0.5){ btn=turn(bl); bd=dropOf(bl,btn.y,lw); bm=rideOf(bd,btn.x); bdc=vec2(pathAt(bd,bm.x),bm.x); }
+              float grow=1.0; vec2 pull=vec2(0.0);
+              float dr=bd.w*bm.w;
+              if(dr>0.0){
+                vec2 to=bdc-c;
+                grow=smoothstep(0.8*dr,2.3*dr,length(to));
+                pull=(1.0-grow)*to;
+              }
+              vec2 ag=sinceDrop(bd,btn.x,bm.x,c.y);
+              if(ag.x>=0.0){
+                // The size the drop had as its middle went by, so the bead goes on from where it was.
+                float pr=bd.w*(1.0-0.22*ag.y);
+                float dx=pathAt(bd,c.y)-c.x;
+                float left=mix(smoothstep(0.8*pr,2.3*pr,abs(dx)),1.0,smoothstep(9.0,26.0,ag.x));
+                grow=min(grow,left); pull=vec2((1.0-left)*dx,0.0);
+              }
+              float r=wide*max(grow,0.05);
+              float lim=0.49-1.1*r;
+              vec2 v=(f-clamp(jo+pull*(0.35*sc),vec2(-lim),vec2(lim)))/r;
+              float l=length(v*vec2(1.0,0.92));
+              if(l<1.0){
+                float in_=smoothstep(1.0,0.86,l)*(1.0-wipe)*smoothstep(0.02,0.45,grow);
+                off+=-v*in_*(r/sc)*2.6;
+                shade+=in_*smoothstep(0.55,1.0,l)*smoothstep(-0.2,0.6,-v.y);
+                hi+=in_*exp(-dot(v-vec2(-0.35,0.40),v-vec2(-0.35,0.40))*14.0);
+              }
+            }
+          }
         }
-        // Sliding drops: one per column, each leaving a clear trail with a few beads.
-        float cw=asp/7.0;
-        float ci=floor(q.x/cw);
-        float ch=hash12(vec2(ci,3.3));
-        float per=11.0+9.0*ch;
-        float yd=1.15-fract(t/per+ch)*1.4;
-        float xd=(ci+0.5)*cw+cw*0.22*sin(yd*9.0+ch*6.0);
-        vec2 dv=(q-vec2(xd,yd))/vec2(0.020,0.026);
-        float run=smoothstep(1.0,0.85,length(dv))*step(0.35,ch)*(1.0-wipe);
-        off+=-dv*run*0.025;
-        shade+=run*smoothstep(0.5,1.0,length(dv))*smoothstep(-0.2,0.6,-dv.y);
-        hi+=run*exp(-dot(dv-vec2(-0.3,0.4),dv-vec2(-0.3,0.4))*12.0);
-        float trail=step(0.35,ch)*smoothstep(0.012,0.006,abs(q.x-xd))*step(yd,q.y)*smoothstep(yd+0.35,yd+0.02,q.y);
+        // The trail narrows and mists over with age, and leaves a few small beads.
+        float trail=0.0; float rin=0.0; float rr=1.0; vec2 rv=vec2(0.0);
+        float ago=sinceDrop(d,tn.x,m.x,q.y).x;
+        float px=ago>=0.0?pathAt(d,q.y):9.0;
+        if(abs(q.x-px)<0.016){
+          float dry=1.0-smoothstep(0.0,17.0,ago);
+          float w=d.w*0.62*(0.45+0.55*dry)*smoothstep(0.0,0.035,d.y-q.y);
+          float e=(q.x-px)/max(w,0.0001);
+          trail=smoothstep(1.0,0.35,abs(e))*dry*dry*0.85;
+          off.x+=-e*trail*0.0035;
+          float ry=floor(q.y*45.0);
+          vec2 key=vec2(lane*37.0+tn.y,ry);
+          if(ih(key,11.0)<470.5){
+            vec2 rh=ih2(ih(key,7.0));
+            float ty=(ry+0.5+(rh.x-0.5)*0.45)/45.0;
+            float ta=sinceDrop(d,tn.x,m.x,ty).x;
+            float rg=step(0.0,ta)*smoothstep(1.0,2.6,(ty-m.x)/max(d.w,0.0001))*smoothstep(0.01,0.04,d.y-ty)*(1.0-smoothstep(8.0,22.0,ta));
+            rr=mix(0.0022,0.0048,rh.y)*max(rg,0.05);
+            rv=(q-vec2(pathAt(d,ty)+(rh.y-0.5)*0.005,ty))/rr;
+            rin=smoothstep(1.0,0.80,length(rv))*smoothstep(0.05,0.3,rg);
+          }
+        }
+        // The drop itself: round at rest, longer and narrower at the top while it moves.
+        float R=max(d.w*m.w,0.0001);
+        vec2 dv=(q-dc)/(R*vec2(1.0,1.12+0.22*m.z));
+        dv.x*=1.0+(0.12+0.30*m.z)*clamp(dv.y,0.0,1.0);
+        float dl=length(dv);
+        if(dl<1.0){
+          float run=smoothstep(1.0,0.87,dl)*smoothstep(0.0005,0.004,d.w*m.w)*(1.0-wipe);
+          off=mix(off,-dv*R*1.35,run);
+          shade=mix(shade,smoothstep(0.5,1.0,dl)*smoothstep(-0.2,0.6,-dv.y),run);
+          hi=mix(hi,exp(-dot(dv-vec2(-0.32,0.40),dv-vec2(-0.32,0.40))*13.0),run);
+          trail=max(trail*(1.0-run),run*0.75);
+          rin*=1.0-run;
+        }
+        if(rin>0.0){
+          off+=-rv*rin*rr*2.0;
+          shade+=rin*smoothstep(0.55,1.0,length(rv))*smoothstep(-0.2,0.6,-rv.y);
+          hi+=rin*exp(-dot(rv-vec2(-0.35,0.40),rv-vec2(-0.35,0.40))*14.0);
+        }
         vec3 col=scene(q+off,asp,dk);
-        float wedge=exp(-sq((wx-0.072)/0.005))*smoothstep(o.y-0.02,o.y+0.01,q.y)*smoothstep(wtop,wtop-0.03,q.y)*step(0.02,u_pulse);
+        float wedge=exp(-sq((wx-0.072)/0.005))*smoothstep(o.y-0.02,o.y+0.01,q.y)*smoothstep(wtop,wtop-0.03,q.y)*wiped;
         // Fine mist on the glass, cleared by trails and by the wipe.
         float mist=(1.0-max(trail,wipe))*(0.65+0.35*vnoise(q*vec2(40.0,28.0)));
         if(dk){

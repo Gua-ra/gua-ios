@@ -32,6 +32,7 @@ protocol UserSessionProtocol: Sendable {
     var notificationService: NotificationServiceProtocol { get }
     var chatBackgroundService: ChatBackgroundServiceProtocol { get }
     var stickersAndGifs: StickersAndGifs { get }
+    var serviceCards: ServiceCards { get }
     
     var sessionSecurityStatePublisher: CurrentValuePublisher<SessionSecurityState, Never> { get }
     

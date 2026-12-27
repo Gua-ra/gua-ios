@@ -192,8 +192,8 @@ struct GuaLabShader {
         } else {
           // Shallow water seen at a low angle: deeper aqua at the top, pale over the sand below.
           float bb=bubbleBand(q.y);
-          col=mix(vec3(0.8824,0.9451,0.9333),vec3(0.7882,0.9255,0.9333),smoothstep(0.05,0.55,q.y));
-          col=mix(col,vec3(0.7020,0.8745,0.8980),smoothstep(0.55,1.0,q.y));
+          col=mix(vec3(0.8039,0.9216,0.8667),vec3(0.5765,0.8510,0.8627),smoothstep(0.02,0.50,q.y));
+          col=mix(col,vec3(0.3333,0.7020,0.8000),smoothstep(0.45,1.0,q.y));
           // Swell crests: thin bright lines that compress towards the top (perspective).
           float zy=1.0/(1.25-q.y);
           float cr=sin(zy*26.0+2.0*sin(q.x*5.0*zy*0.5+t*0.20)+1.2*sin(q.x*13.0-t*0.25)-t*0.55);
@@ -201,7 +201,7 @@ struct GuaLabShader {
           float crest=pow(max(cr,0.0),12.0)*brk;
           float trough=pow(max(-cr,0.0),3.0);
           float topk=smoothstep(0.35,0.85,q.y);
-          col=mix(col,vec3(0.6627,0.8392,0.8627),trough*0.22*(0.25+0.75*topk)*(0.5+0.5*brk));
+          col=mix(col,vec3(0.2471,0.6157,0.7333),trough*0.30*(0.30+0.70*topk)*(0.5+0.5*brk));
           col=mix(col,vec3(1.0),crest*0.75*(0.2+0.8*topk));
           // Crisp four-point glints that flash briefly, mostly up in the deeper water.
           float gl=0.0;

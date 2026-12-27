@@ -16,11 +16,15 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
     
     /// The Matrix ID of the current user.
     private let userID: String
+    /// GUA FORK: nil where messages are only previewed, so no card is looked for there.
+    private let serviceCardGate: ServiceCardGate?
     
     init(userID: String,
          attributedStringBuilder: AttributedStringBuilderProtocol,
-         stateEventStringBuilder: RoomStateEventStringBuilder) {
+         stateEventStringBuilder: RoomStateEventStringBuilder,
+         serviceCardGate: ServiceCardGate? = nil) {
         self.userID = userID
+        self.serviceCardGate = serviceCardGate
         self.attributedStringBuilder = attributedStringBuilder
         self.stateEventStringBuilder = stateEventStringBuilder
     }
@@ -217,7 +221,11 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                              canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                              shouldBoost: eventItemProxy.shouldBoost,
                              sender: eventItemProxy.sender,
-                             content: buildTextTimelineItemContent(textMessageContent),
+                             // GUA FORK: only timeline items get buttons, reply and thread previews keep the plain link.
+                             content: buildTextTimelineItemContent(textMessageContent)
+                                 .addingGuaMessageActions(latestJSON: eventItemProxy.latestJSON)
+                                 .addingServiceCard(serviceCardGate?.message(of: eventItemProxy, authenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)),
+                                                    attributedStringBuilder: attributedStringBuilder),
                              properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                isThreaded: messageLikeContent.threadRoot != nil,
                                                threadRootEventID: messageLikeContent.threadRoot,
@@ -365,7 +373,8 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                isEditable: eventItemProxy.isEditable,
                                canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                                sender: eventItemProxy.sender,
-                               content: buildNoticeTimelineItemContent(noticeMessageContent),
+                               // GUA FORK: only timeline items get buttons, reply and thread previews keep the plain link.
+                               content: buildNoticeTimelineItemContent(noticeMessageContent).addingGuaMessageActions(latestJSON: eventItemProxy.latestJSON),
                                properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                  isThreaded: messageLikeContent.threadRoot != nil,
                                                  threadRootEventID: messageLikeContent.threadRoot,
@@ -781,7 +790,8 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         let htmlBody = messageContent.formatted?.format == .html ? messageContent.formatted?.body : nil
         let formattedBody = (htmlBody != nil ? attributedStringBuilder.fromHTML(htmlBody) : attributedStringBuilder.fromPlain(messageContent.body))
         
-        return .init(body: messageContent.body, formattedBody: formattedBody)
+        // GUA FORK: upstream drops the HTML string here, which notices need for URL buttons as text messages do.
+        return .init(body: messageContent.body, formattedBody: formattedBody, formattedBodyHTMLString: htmlBody)
     }
     
     private func buildEmoteTimelineItemContent(senderDisplayName: String?, senderID: String, messageContent: EmoteMessageContent) -> EmoteRoomTimelineItemContent {

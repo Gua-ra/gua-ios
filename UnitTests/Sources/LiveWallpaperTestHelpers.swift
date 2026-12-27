@@ -22,10 +22,13 @@ final class TestWindows {
         }
     }
     
+    /// A style other than unspecified sets the window's own appearance, whatever the simulator's is.
     @discardableResult
-    func show(_ controller: UIViewController) throws -> UIWindow {
+    func show(_ controller: UIViewController, style: UIUserInterfaceStyle = .unspecified) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
+        window.overrideUserInterfaceStyle = style
+        window.updateTraitsIfNeeded()
         window.rootViewController = controller
         window.isHidden = false
         window.layoutIfNeeded()

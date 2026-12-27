@@ -44,6 +44,7 @@ final class ChatWallpaperComposer {
 struct ChatLiveWallpaperView: View {
     let artwork: ChatArtwork
     let composer: ChatWallpaperComposer
+    var conditions = LiveWallpaperConditions.shared
     
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -59,23 +60,29 @@ struct ChatLiveWallpaperView: View {
     }
     
     var body: some View {
-        let policy = LiveWallpaperConditions.shared.policy(for: artwork, isOnScreen: isOnScreen, isCovered: isHiddenByOverlay, reducesMotion: reducesMotion)
+        let policy = conditions.policy(for: artwork, isOnScreen: isOnScreen, isCovered: isHiddenByOverlay, reducesMotion: reducesMotion)
         // Where tilt is supported the still stays oversized even when the tilt stops, so its framing never jumps.
         let stillParallax = WallpaperTiltSensor.shared.isSupported ? parallax : nil
         let rendersLive = artwork.isLive && policy.motion != .still
         let tilts = stillParallax != nil && policy.tiltMotion != .still
+        let showsOverlay = rendersLive || tilts
         
         ChatArtworkView(artwork: artwork, parallax: stillParallax)
             .overlay {
-                if rendersLive || tilts {
-                    ChatLiveWallpaperRepresentable(artwork: artwork,
-                                                   policy: policy,
-                                                   isDark: colorScheme == .dark,
-                                                   composer: composer,
-                                                   parallax: stillParallax,
-                                                   globalTop: globalTop)
-                        .id(artwork)
+                ZStack {
+                    if showsOverlay {
+                        ChatLiveWallpaperRepresentable(artwork: artwork,
+                                                       policy: policy,
+                                                       isDark: colorScheme == .dark,
+                                                       composer: composer,
+                                                       conditions: conditions,
+                                                       parallax: stillParallax,
+                                                       globalTop: globalTop)
+                            .id(artwork)
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                    }
                 }
+                .animation(Self.overlayAnimation(isShown: showsOverlay, reducesMotion: reducesMotion), value: showsOverlay)
             }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { globalTop = $0 }
             .onAppear { isOnScreen = true }
@@ -94,7 +101,13 @@ struct ChatLiveWallpaperView: View {
         isEnabled && composer != nil && (artwork.isLive || isTiltSupported)
     }
     
-    /// Eases the still back to rest from the last applied tilt, or snaps there under Reduce Motion.
+    /// Where motion stops, the last live frame fades into the still, unless Reduce Motion is on. Motion that starts
+    /// doesn't animate, so a new view is laid out at once.
+    static func overlayAnimation(isShown: Bool, reducesMotion: Bool) -> Animation? {
+        isShown || reducesMotion ? nil : .easeInOut(duration: LiveWallpaperClock.restartFade)
+    }
+    
+    /// Eases the still back to rest from the last applied tilt once a live frame has faded, or snaps there under Reduce Motion.
     private func settleTilt() {
         let parallax = parallax
         withAnimation(nil) {
@@ -108,7 +121,7 @@ struct ChatLiveWallpaperView: View {
         guard !reducesMotion else { return }
         // An ease in this update would start where the still was hidden, not where the last frame was drawn.
         Task {
-            withAnimation(.easeOut(duration: 0.3)) {
+            withAnimation(.easeOut(duration: 0.3).delay(artwork.isLive ? LiveWallpaperClock.restartFade : 0)) {
                 parallax.tilt = .zero
             }
         }
@@ -129,6 +142,16 @@ struct LiveWallpaperLayout: Equatable {
     let drawableSize: CGSize
     /// The drawable's pixels that can be seen plus one all round, so scaling up never blends in a pixel that was not drawn.
     let scissor: CGRect?
+    
+    /// The part of the rect the view shows, in 0...1 on each axis.
+    var shownShare: CGRect? {
+        let shown = CGRect(origin: .zero, size: viewSize).intersection(rect)
+        guard !shown.isEmpty, rect.width > 0, rect.height > 0 else { return nil }
+        return CGRect(x: (shown.minX - rect.minX) / rect.width,
+                      y: (shown.minY - rect.minY) / rect.height,
+                      width: shown.width / rect.width,
+                      height: shown.height / rect.height)
+    }
     
     /// `resolution` is the share of the display's pixels drawn on each side.
     init(artwork: ChatArtwork, viewSize: CGSize, displayScale: CGFloat, resolution: CGFloat = 0.5, tilts: Bool = false) {
@@ -185,6 +208,31 @@ struct LiveWallpaperLayout: Equatable {
     }
 }
 
+/// What a frame drew. It shows until the next one, stretched into the rect of any layout that came meanwhile.
+struct LiveWallpaperFrame: Equatable {
+    let layout: LiveWallpaperLayout
+    /// Nil where the whole drawable was drawn.
+    let scissor: CGRect?
+    let isDark: Bool
+    let time: Float
+    /// Shown with the Core Animation transaction it was drawn in, rather than as soon as the GPU is done.
+    var isShownWithTransaction = false
+    
+    /// Every rect has the artwork's proportions, so stretching only scales the frame; filtering it reads half a pixel past
+    /// what the view shows.
+    func showsOnlyDrawnPixels(in newLayout: LiveWallpaperLayout) -> Bool {
+        guard let scissor, let shown = newLayout.shownShare else { return true }
+        let drawable = CGRect(origin: .zero, size: layout.drawableSize)
+        let needed = CGRect(x: shown.minX * drawable.width,
+                            y: shown.minY * drawable.height,
+                            width: shown.width * drawable.width,
+                            height: shown.height * drawable.height)
+            .insetBy(dx: -0.5, dy: -0.5)
+            .intersection(drawable)
+        return needed.isEmpty || scissor.contains(needed)
+    }
+}
+
 extension LiveWallpaperUniforms {
     /// A held frame never shows the pulse but keeps its tilt.
     static func frame(in layout: LiveWallpaperLayout,
@@ -208,11 +256,12 @@ private struct ChatLiveWallpaperRepresentable: UIViewRepresentable {
     let policy: WallpaperMotionPolicy
     let isDark: Bool
     let composer: ChatWallpaperComposer
+    let conditions: LiveWallpaperConditions
     let parallax: WallpaperParallax?
     let globalTop: CGFloat?
     
     func makeUIView(context: Context) -> ChatLiveWallpaperUIView {
-        ChatLiveWallpaperUIView(artwork: artwork, parallax: parallax, plate: LiveWallpaperPlate(artwork: artwork))
+        ChatLiveWallpaperUIView(artwork: artwork, parallax: parallax, plate: LiveWallpaperPlate(artwork: artwork), conditions: conditions)
     }
     
     func updateUIView(_ view: ChatLiveWallpaperUIView, context: Context) {
@@ -230,17 +279,19 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     
     var composer: ChatWallpaperComposer?
     var globalTop: CGFloat?
+    /// How long frames draw their whole drawable after a size change, which UIKit may animate. A longer UIKit animation
+    /// extends it.
+    var resizeDuration: TimeInterval = 0.5
+    /// How long the view presents no frame on its own after the system changes the appearance. The system can hold the
+    /// transaction of that change while it pictures the screen for its fade, and a frame presented on its own would show
+    /// before the rest of the change.
+    var appearanceHold: TimeInterval = 0.5
     
     var isDark = false {
         didSet {
             guard isDark != oldValue else { return }
-            if plate != nil {
-                updatePlateAppearance()
-                applyMotion()
-            } else {
-                drawsDark = isDark
-                requestPausedFrame()
-            }
+            updateAppearance()
+            applyMotion()
         }
     }
     
@@ -257,42 +308,65 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private let parallax: WallpaperParallax?
     private let plate: LiveWallpaperPlate?
     private let pipelines: LiveWallpaperPipelines
+    private let conditions: LiveWallpaperConditions
     private lazy var metalView = MTKView()
     private var pipeline: MTLRenderPipelineState?
     private var layout: LiveWallpaperLayout?
     /// The appearance all frames are drawn in, which is also the plate's.
     private var drawsDark = false
     var clock: LiveWallpaperClock
-    private var watchdog = WallpaperFrameWatchdog()
+    var watchdog = WallpaperFrameWatchdog()
     /// Bumped on every pause, so frames drawn before it never reach the watchdog.
     private var watchdogRun = 0
     /// Not `scenePhase`, which only a SwiftUI scene keeps up to date.
     private var isSceneActive = false
+    /// From the moment the scene starts entering the foreground until it is in the background.
+    private var isSceneInForeground = false
+    /// SwiftUI fades out a view once Low Power Mode, heat or slow frames stop motion, without passing it the policy that
+    /// says so. Cleared again with the conditions, as SwiftUI keeps this view when they clear during the fade or while
+    /// another screen covers the chat.
+    private var isStoppedByDevice = false
     private var isCovered = false
     private var coverCheck: Timer?
     private var cancellables = Set<AnyCancellable>()
     private(set) var hasDrawnFrame = false
+    private(set) var drawnFrame: LiveWallpaperFrame?
+    /// Frames draw their whole drawable until then.
+    private var resizeEnd: TimeInterval = 0
     /// Below 1 while the wallpaper fades through the still where its time restarts.
     private var frameOpacity: CGFloat = 1
     /// Bumped when the frame is hidden, so a frame drawn earlier never shows it again.
     private var frameGeneration = 0
     /// A paused view draws a fresh frame once the GPU may be used.
     private var needsPausedFrame = true
+    private var appearanceHoldEnd: TimeInterval = 0
+    /// The window's appearance as last seen, which tells the system's changes from the preview's. A new window and scene
+    /// changes refresh it, as a change applied then came without the system's fade.
+    private var windowStyle = UIUserInterfaceStyle.unspecified
+    /// The last frame presented on its own until the GPU is done with it. Its drawable is presented once it is scheduled,
+    /// with the transaction if the layer asks for that by then.
+    private var framePresentedOnItsOwn: (number: Int, buffer: MTLCommandBuffer)?
+    private var framesPresentedOnTheirOwn = 0
     private var tiltTracker = WallpaperTiltTracker()
-    private var isTilting = false
+    private(set) var isTilting = false
     
     private var hasPlateToDraw: Bool {
         plate == nil || plate?.texture != nil
     }
     
     private var motion: WallpaperMotionPolicy.Motion {
-        guard pipeline != nil, hasPlateToDraw, !watchdog.hasTripped else { return .still }
+        guard pipeline != nil, hasPlateToDraw, !watchdog.hasTripped, !isStoppedByDevice else { return .still }
         return policy.including(isInWindow: window != nil, isSceneActive: isSceneActive, isCovered: isCovered).motion
     }
     
     private var tiltMotion: WallpaperMotionPolicy.Motion {
-        guard parallax != nil else { return .still }
+        guard parallax != nil, !isStoppedByDevice else { return .still }
         return policy.including(isInWindow: window != nil, isSceneActive: isSceneActive, isCovered: isCovered).tiltMotion
+    }
+    
+    /// The conditions that stop every live wallpaper, as SwiftUI's policy takes them from the same object.
+    private var deviceStopsMotion: Bool {
+        conditions.policy(for: artwork, isOnScreen: true, reducesMotion: false).tiltMotion == .still
     }
     
     private var visibleChat: (top: CGFloat, bottom: CGFloat) {
@@ -306,10 +380,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     
     /// Apps must not use the GPU in the background, but an inactive scene (Control Center, the app switcher) still may.
     private var canUseGPU: Bool {
-        switch window?.windowScene?.activationState {
-        case .foregroundActive, .foregroundInactive: true
-        default: false
-        }
+        window != nil && isSceneInForeground
     }
     
     /// A composer up at the top bar leaves no chat to see.
@@ -318,11 +389,16 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         return isUnderAnotherScreen || !LiveWallpaperLayout.showsChat(visibleTop: chat.top, visibleBottom: chat.bottom)
     }
     
-    init(artwork: ChatArtwork, parallax: WallpaperParallax?, plate: LiveWallpaperPlate?, pipelines: LiveWallpaperPipelines = .shared) {
+    init(artwork: ChatArtwork,
+         parallax: WallpaperParallax?,
+         plate: LiveWallpaperPlate?,
+         pipelines: LiveWallpaperPipelines = .shared,
+         conditions: LiveWallpaperConditions = .shared) {
         self.artwork = artwork
         self.parallax = parallax
         self.plate = plate
         self.pipelines = pipelines
+        self.conditions = conditions
         clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
         super.init(frame: .zero)
         
@@ -345,6 +421,17 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
                 self?.sceneDidChange(notification.object, isActive: false)
             }
             .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)
+            .sink { [weak self] notification in
+                self?.sceneDidChange(notification.object, isInForeground: false)
+            }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UIScene.willEnterForegroundNotification)
+            .sink { [weak self] notification in
+                self?.sceneDidChange(notification.object, isInForeground: true)
+            }
+            .store(in: &cancellables)
+        observeDeviceConditions()
         
         if artwork.isLive {
             setUpRenderer()
@@ -362,17 +449,33 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         
         let layout = LiveWallpaperLayout(artwork: artwork, viewSize: bounds.size, displayScale: traitCollection.displayScale, tilts: parallax != nil)
         guard layout != self.layout else { return }
+        resizeEnd = CACurrentMediaTime() + max(resizeDuration, UIView.inheritedAnimationDuration)
         self.layout = layout
         metalView.frame = layout.rect
         metalView.drawableSize = layout.drawableSize
         loadPlate()
-        requestPausedFrame()
+        if drawnFrame?.showsOnlyDrawnPixels(in: layout) == false {
+            // The new size shows pixels the last frame never drew, so it takes effect together with a whole frame.
+            drawWithTransaction()
+            if drawnFrame?.layout != layout {
+                // At once, as a fade would show those pixels; the still shows until a frame at this size is ready.
+                UIView.performWithoutAnimation {
+                    hideFrame()
+                }
+            }
+        }
+        if drawnFrame?.layout != layout {
+            requestPausedFrame()
+        }
     }
     
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        isSceneActive = window?.windowScene?.activationState == .foregroundActive
-        updatePlateAppearance()
+        let state = window?.windowScene?.activationState
+        isSceneActive = state == .foregroundActive
+        isSceneInForeground = state == .foregroundActive || state == .foregroundInactive
+        noteWindowStyle()
+        updateAppearance()
         setNeedsLayout()
         applyMotion()
     }
@@ -381,28 +484,26 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     
     func draw(in view: MTKView) {
         let currentMotion = motion
-        guard currentMotion != .still, window != nil, let pipeline, let layout, let commandQueue = LiveWallpaperShader.commandQueue else {
-            return
-        }
-        guard canUseGPU else {
-            if needsPausedFrame {
-                hideFrame()
-            }
+        // A frame asked for without the GPU is drawn once it may be used again.
+        guard currentMotion != .still, canUseGPU, let pipeline, let layout, let commandQueue = LiveWallpaperShader.commandQueue else {
             return
         }
         
         let now = CACurrentMediaTime()
+        guard view.presentsWithTransaction || now >= appearanceHoldEnd else { return }
         let animates = currentMotion == .animating
-        if animates {
-            clock.start(at: now)
-        }
-        
         guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable, let commandBuffer = commandQueue.makeCommandBuffer() else {
             return
+        }
+        if animates {
+            // Only for a frame that is drawn, so the first one shows the still's time.
+            clock.advance(to: now)
         }
         
         // Every pixel that can be seen is drawn, so there is nothing to load or clear.
         pass.colorAttachments[0].loadAction = .dontCare
+        // While UIKit animates a size change it stretches the frame through sizes that show more than the scissor keeps.
+        let scissor = now < resizeEnd ? nil : layout.scissor
         let uniforms = LiveWallpaperUniforms.frame(in: layout,
                                                    origin: .zero,
                                                    tilt: parallax?.appliedTilt ?? .zero,
@@ -414,21 +515,36 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
                                    uniforms: uniforms,
                                    plate: plate?.texture,
                                    pass: pass,
-                                   scissor: layout.scissor.map { MTLScissorRect($0) },
+                                   scissor: scissor.map { MTLScissorRect($0) },
                                    into: commandBuffer)
+        drawnFrame = LiveWallpaperFrame(layout: layout,
+                                        scissor: scissor,
+                                        isDark: drawsDark,
+                                        time: uniforms.time,
+                                        isShownWithTransaction: view.presentsWithTransaction)
         
         let generation = frameGeneration
         let run = animates ? watchdogRun : nil
+        let ownFrame = view.presentsWithTransaction ? nil : framesPresentedOnTheirOwn + 1
         commandBuffer.addCompletedHandler { [weak self] buffer in
             let isComplete = buffer.status == .completed
             let gpuTime = buffer.gpuEndTime - buffer.gpuStartTime
             let end = buffer.gpuEndTime
             Task { @MainActor in
                 self?.frameDidComplete(isComplete: isComplete, generation: generation, watchdogRun: run, gpuTime: gpuTime, end: end)
+                self?.ownFrameDidComplete(ownFrame)
             }
         }
-        commandBuffer.present(drawable)
-        commandBuffer.commit()
+        if let ownFrame {
+            commandBuffer.present(drawable)
+            commandBuffer.commit()
+            framesPresentedOnTheirOwn = ownFrame
+            framePresentedOnItsOwn = (ownFrame, commandBuffer)
+        } else {
+            commandBuffer.commit()
+            commandBuffer.waitUntilScheduled()
+            drawable.present()
+        }
         needsPausedFrame = false
         fadeAtRestart(at: now)
     }
@@ -473,16 +589,35 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         }
     }
     
-    /// Only hides the frame while the scene is inactive, since the system pictures a backgrounded app in both appearances.
-    private func updatePlateAppearance() {
-        guard plate != nil else { return }
-        // Without a layout no picture was asked for yet.
-        if drawsDark != isDark, isSceneActive || layout == nil {
+    /// The system pictures a backgrounded app in both appearances, so a frame in the other appearance is only hidden, with
+    /// its time, until it can be drawn again: with a plate once the scene is active, otherwise once the GPU may be used.
+    private func updateAppearance() {
+        guard artwork.isLive else { return }
+        // Without a layout nothing was drawn or asked for yet.
+        if drawsDark != isDark, layout == nil || (plate == nil ? canUseGPU : isSceneActive) {
             drawsDark = isDark
-            // The shader needs the other appearance's picture, so the still shows until it is ready.
-            hideFrame()
-            clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
-            loadPlate()
+            if let window, window.traitCollection.userInterfaceStyle != windowStyle {
+                windowStyle = window.traitCollection.userInterfaceStyle
+                holdOwnFrames()
+            }
+            if plate == nil {
+                // The first frame in the new appearance shows with the rest of the change, as does a hidden frame again.
+                drawWithTransaction()
+                if drawnFrame?.isDark != drawsDark {
+                    // Where no frame could be drawn, any frame in the old appearance gives way to the still with the change.
+                    UIView.performWithoutAnimation {
+                        hideFrame()
+                    }
+                    requestPausedFrame()
+                }
+            } else {
+                // The shader needs the other appearance's picture, so the still shows until it is ready.
+                UIView.performWithoutAnimation {
+                    hideFrame()
+                }
+                clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
+                loadPlate()
+            }
         }
         metalView.isHidden = drawsDark != isDark
         if metalView.isHidden {
@@ -511,11 +646,11 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
             watchdogRun += 1
             metalView.isPaused = true
             metalView.enableSetNeedsDisplay = true
-            if motion == .still {
-                // A plate can fail after the first frame.
-                hideFrame()
-            } else {
+            if motion == .paused {
                 drawPausedFrameIfNeeded()
+            } else if !hasPlateToDraw || !policy.isRendererAvailable {
+                // A plate can fail after the first frame. Any other stop keeps the frame for SwiftUI to fade into the still.
+                hideFrame()
             }
         }
     }
@@ -545,8 +680,17 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private func sceneDidChange(_ scene: Any?, isActive: Bool) {
         guard let scene = scene as? UIScene, scene === window?.windowScene, isActive != isSceneActive else { return }
         isSceneActive = isActive
-        updatePlateAppearance()
+        noteWindowStyle()
+        updateAppearance()
         applyMotion()
+    }
+    
+    private func sceneDidChange(_ scene: Any?, isInForeground: Bool) {
+        guard let scene = scene as? UIScene, scene === window?.windowScene, isInForeground != isSceneInForeground else { return }
+        isSceneInForeground = isInForeground
+        noteWindowStyle()
+        updateAppearance()
+        drawPausedFrameIfNeeded()
     }
     
     private func requestPausedFrame() {
@@ -554,20 +698,48 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         drawPausedFrameIfNeeded()
     }
     
+    /// Without the GPU the request waits, and the held frame shows meanwhile unless it no longer fits the view.
     private func drawPausedFrameIfNeeded() {
-        guard needsPausedFrame, pipeline != nil, metalView.isPaused else { return }
-        if canUseGPU {
-            metalView.setNeedsDisplay()
-        } else {
-            // The stale frame can't be redrawn yet, so the still shows until it can.
-            hideFrame()
+        guard needsPausedFrame, pipeline != nil, metalView.isPaused, canUseGPU else { return }
+        metalView.setNeedsDisplay()
+    }
+    
+    /// Draws a frame that UIKit shows with the current transaction, together with the change that needs it.
+    private func drawWithTransaction() {
+        // Otherwise a frame of the loop still to be presented would be presented with a transaction too, maybe after this one.
+        framePresentedOnItsOwn?.buffer.waitUntilCompleted()
+        metalView.presentsWithTransaction = true
+        metalView.draw()
+        metalView.presentsWithTransaction = false
+    }
+    
+    private func noteWindowStyle() {
+        if let window {
+            windowStyle = window.traitCollection.userInterfaceStyle
+        }
+    }
+    
+    private func ownFrameDidComplete(_ number: Int?) {
+        if let number, framePresentedOnItsOwn?.number == number {
+            framePresentedOnItsOwn = nil
+        }
+    }
+    
+    private func holdOwnFrames() {
+        appearanceHoldEnd = CACurrentMediaTime() + appearanceHold
+        Task { [weak self, appearanceHold] in
+            try? await Task.sleep(for: .seconds(appearanceHold))
+            // A paused frame asked for meanwhile is drawn now.
+            self?.drawPausedFrameIfNeeded()
         }
     }
     
     private func hideFrame() {
         frameGeneration += 1
         hasDrawnFrame = false
-        metalView.alpha = 0
+        if metalView.alpha != 0 {
+            metalView.alpha = 0
+        }
         moveStillToFrame()
     }
     
@@ -587,8 +759,26 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         guard let run, run == watchdogRun, gpuTime > 0 else { return }
         if watchdog.recordFrame(duration: gpuTime, endingAt: end) {
             applyMotion()
-            LiveWallpaperConditions.shared.reportSlowFrames()
+            conditions.reportSlowFrames()
         }
+    }
+    
+    private func observeDeviceConditions() {
+        withObservationTracking {
+            _ = deviceStopsMotion
+        } onChange: { [weak self] in
+            // Called before the change is made.
+            Task { @MainActor in
+                self?.deviceConditionsDidChange()
+            }
+        }
+    }
+    
+    private func deviceConditionsDidChange() {
+        observeDeviceConditions()
+        guard deviceStopsMotion != isStoppedByDevice else { return }
+        isStoppedByDevice.toggle()
+        applyMotion()
     }
     
     private func updateCoverCheck() {
