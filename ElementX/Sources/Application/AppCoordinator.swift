@@ -90,6 +90,9 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     @Consumable private var storedRoomsToAwait: Set<String>?
     
     init(appDelegate: AppDelegate) {
+        // GUA FORK: checked before anything is read, as the unlock can come at any point of the launch.
+        let isBeforeFirstUnlock = BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory)
+        
         // GUA FORK: legacy settings move before AppSettings and the tracing configuration read the
         // suite. MXLog is not configured yet, so the entries are replayed below.
         var appGroupMigrationLog = [AppGroupMigration.LogEntry]()
@@ -181,7 +184,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         
         configureNotificationManager()
         
-        performLaunchMigrations(appGroupMigration: appGroupMigration)
+        performLaunchMigrations(appGroupMigration: appGroupMigration, isBeforeFirstUnlock: isBeforeFirstUnlock)
         
         setupStateMachine()
         
@@ -410,8 +413,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     // MARK: - AuthenticationFlowCoordinatorDelegate
     
     func authenticationFlowCoordinator(didLoginWithSession userSession: UserSessionProtocol) {
-        // A new login has nothing to migrate.
-        userSession.userSettings.account.lastVersionMigrated = appSettings.lastVersionLaunched
+        appSettings.recordNewLogin(for: userSession.userSettings.account, version: InfoPlistReader.main.bundleShortVersionString)
         userSessionManager.add(userSession)
         configureActiveSession()
         authenticationFlowCoordinator = nil
@@ -514,24 +516,28 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         
         // Settings that still read as empty must not look like a fresh install, the next launch runs the migrations instead.
         guard appSettings.lastVersionLaunched != nil else { return }
-        performLaunchMigrations(appGroupMigration: appGroupMigration)
+        performLaunchMigrations(appGroupMigration: appGroupMigration, isBeforeFirstUnlock: false)
     }
     
-    private func performLaunchMigrations(appGroupMigration: AppGroupMigration.Outcome) {
-        // GUA FORK: until the first unlock after a restart the settings and the keychain read as empty, like on a fresh install.
-        isAwaitingFirstUnlock = userSessionManager.userIDs.isEmpty && BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory)
-        guard !isAwaitingFirstUnlock else { return }
-        
+    private func performLaunchMigrations(appGroupMigration: AppGroupMigration.Outcome, isBeforeFirstUnlock: Bool) {
         guard let currentVersion = Version(InfoPlistReader(bundle: .main).bundleShortVersionString) else {
             fatalError("The app's version number **must** use semver for migration purposes.")
         }
         
-        guard appGroupMigration != .deferred else { return }
-        
-        if let previousVersion = appSettings.lastVersionLaunched.flatMap(Version.init) {
+        switch LaunchMigration(isBeforeFirstUnlock: isBeforeFirstUnlock,
+                               hasAccounts: !userSessionManager.userIDs.isEmpty,
+                               lastVersionLaunched: appSettings.lastVersionLaunched,
+                               appGroupMigration: appGroupMigration) {
+        case .awaitFirstUnlock:
+            isAwaitingFirstUnlock = true
+            return
+        case .leaveToNextLaunch:
+            return
+        case .migrate(let previousVersion):
             performMigrationsIfNecessary(from: previousVersion, to: currentVersion)
-        } else if appGroupMigration == .nothingToMigrate {
-            // GUA FORK: migrated data means the app was not deleted, so only a true fresh install wipes.
+        case .recordVersion:
+            break
+        case .wipe:
             wipeUserData(includingSettings: true)
         }
         appSettings.lastVersionLaunched = currentVersion.description
@@ -1828,7 +1834,44 @@ private extension AppCoordinator {
     }
 }
 
-// MARK: Account migrations
+// MARK: Launch and account migrations
+
+/// GUA FORK: what a launch does with the data that's already on the device.
+nonisolated enum LaunchMigration: Equatable {
+    case awaitFirstUnlock
+    case leaveToNextLaunch
+    case migrate(from: Version)
+    case recordVersion
+    case wipe
+    
+    init(isBeforeFirstUnlock: Bool, hasAccounts: Bool, lastVersionLaunched: String?, appGroupMigration: AppGroupMigration.Outcome) {
+        let previousVersion = lastVersionLaunched.flatMap(Version.init)
+        
+        // The settings and the keychain read as empty until the unlock, which can come after reading only one of them.
+        if isBeforeFirstUnlock, !hasAccounts || previousVersion == nil {
+            self = .awaitFirstUnlock
+            return
+        }
+        
+        self = switch (appGroupMigration, previousVersion) {
+        case (.deferred, _): .leaveToNextLaunch
+        case (_, .some(let previousVersion)): .migrate(from: previousVersion)
+        // Migrated data means the app was not deleted, so only a true fresh install wipes.
+        case (.migrated, .none): .recordVersion
+        case (.nothingToMigrate, .none): .wipe
+        }
+    }
+}
+
+/// GUA FORK
+nonisolated extension AppSettings {
+    /// A new login has nothing to migrate.
+    func recordNewLogin(for account: AccountSettings, version: String) {
+        // Without a version the next launch would take the account for one left behind by a deleted app and wipe it.
+        lastVersionLaunched = lastVersionLaunched ?? version
+        account.lastVersionMigrated = lastVersionLaunched
+    }
+}
 
 /// GUA FORK
 nonisolated extension AccountSettings {
