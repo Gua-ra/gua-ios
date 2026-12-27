@@ -92,6 +92,9 @@ class AppCoordinatorStateMachine {
             case (.signingOut, .signOut):
                 // A sign out in progress keeps the options it started with.
                 return fromState
+            case (.sessionUnavailable, .signOut(isSoft: true)):
+                // A soft sign out must never delete the data.
+                return fromState
             case (.signedOut, .signOut), (.sessionUnavailable, .signOut):
                 // There is no session to tear down, so the coordinator handles the request in place.
                 return .signedOut

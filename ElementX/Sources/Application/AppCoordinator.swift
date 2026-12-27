@@ -768,7 +768,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                 // We can ignore signOut when already in the process of signing out,
                 // such as the SDK sending an authError due to token invalidation.
                 break
-            case (.signedOut, .signOut, .signedOut):
+            case (.signedOut, .signOut, .signedOut), (.sessionUnavailable, .signOut, .sessionUnavailable):
                 break
             case (_, .signOut(let isSoft), .signingOut):
                 logout(isSoft: isSoft)

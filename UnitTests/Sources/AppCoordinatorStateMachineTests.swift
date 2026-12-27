@@ -199,6 +199,23 @@ final class AppCoordinatorStateMachineTests {
     }
     
     @Test
+    func softSignOutWhileRestoringSessionThatCannotBeOpenedKeepsTheData() {
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.signOut(isSoft: true))
+        #expect(stateMachine.state == .restoringSession)
+        
+        stateMachine.processEvent(.failedOpeningSession)
+        #expect(stateMachine.state == .sessionUnavailable)
+        #expect(!(transitions.contains { $0.to == .signedOut }))
+        #expect(!(transitions.contains { $0.removesAppLock(hasSessions: false) }))
+        
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.createdUserSession)
+        #expect(stateMachine.state == .signedIn)
+        #expect(failedTransitionCount == 0)
+    }
+    
+    @Test
     func signOutBeforeStartIsReplayedOnceStarted() {
         stateMachine.processEvent(.signOut(isSoft: false))
         #expect(stateMachine.state == .initial)
