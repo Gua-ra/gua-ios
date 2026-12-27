@@ -1369,6 +1369,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     // MARK: Session unavailable
     
+    private static let sessionUnavailableSignOutAlertID = UUID()
+    
     /// GUA FORK: signing in again would replace the token that opens the data on this device, so trying again comes first.
     private func showSessionUnavailableAlert() {
         showAlertWhileSessionUnavailable(.init(id: .init(),
@@ -1384,7 +1386,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     }
     
     private func showSessionUnavailableSignOutAlert() {
-        showAlertWhileSessionUnavailable(.init(id: .init(),
+        showAlertWhileSessionUnavailable(.init(id: Self.sessionUnavailableSignOutAlertID,
                                                title: UntranslatedL10n.guaSignoutLastDeviceTitle,
                                                message: UntranslatedL10n.guaSignoutLastDeviceMessage,
                                                primaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
@@ -1402,6 +1404,16 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             guard stateMachine.state == .sessionUnavailable else { return }
             navigationRootCoordinator.alertInfo = alertInfo
         }
+    }
+    
+    /// Opening may only have failed for a moment, e.g. during a background launch.
+    private func retryUnavailableSession() {
+        // A sign out that's waiting to be confirmed stays on screen, its cancel button tries again too.
+        guard stateMachine.state == .sessionUnavailable,
+              navigationRootCoordinator.alertInfo?.id != Self.sessionUnavailableSignOutAlertID else { return }
+        
+        navigationRootCoordinator.alertInfo = nil
+        stateMachine.processEvent(.startWithExistingSession)
     }
     
     // MARK: - Application State
@@ -1581,6 +1593,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         if isAwaitingFirstUnlock {
             start()
         }
+        retryUnavailableSession()
         
         Task {
             await resumeClientServices()
