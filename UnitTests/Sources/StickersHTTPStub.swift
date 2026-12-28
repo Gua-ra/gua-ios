@@ -17,6 +17,7 @@ final nonisolated class StickersHTTPStub: URLProtocol {
     
     private struct State {
         var requests: [URLRequest] = []
+        var bodies: [String] = []
         var responses: [String: Response] = [:]
     }
     
@@ -24,6 +25,11 @@ final nonisolated class StickersHTTPStub: URLProtocol {
     
     static var requests: [URLRequest] {
         state.withLock { $0.requests }
+    }
+    
+    /// The body of each request, empty for one without.
+    static var bodies: [String] {
+        state.withLock { $0.bodies }
     }
     
     static func reset() {
@@ -54,8 +60,10 @@ final nonisolated class StickersHTTPStub: URLProtocol {
     
     override func startLoading() {
         guard let url = request.url else { return }
+        let body = Self.body(of: request)
         let response = Self.state.withLock { state in
             state.requests.append(request)
+            state.bodies.append(body)
             return state.responses[url.path()] ?? Response(status: 404)
         }
         if let httpResponse = HTTPURLResponse(url: url, statusCode: response.status, httpVersion: "HTTP/1.1", headerFields: response.headers) {
@@ -66,4 +74,17 @@ final nonisolated class StickersHTTPStub: URLProtocol {
     }
     
     override func stopLoading() { }
+    
+    /// URLSession hands a protocol the body as a stream, never as `httpBody`.
+    private static func body(of request: URLRequest) -> String {
+        guard let stream = request.httpBodyStream else { return "" }
+        stream.open()
+        defer { stream.close() }
+        var body = Data()
+        var buffer = [UInt8](repeating: 0, count: 1024)
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+            body.append(contentsOf: buffer.prefix(count))
+        }
+        return String(data: body, encoding: .utf8) ?? ""
+    }
 }

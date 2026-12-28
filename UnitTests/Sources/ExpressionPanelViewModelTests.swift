@@ -19,6 +19,9 @@ final class ExpressionPanelViewModelTests {
     private var appSettings: AppSettings!
     private var clientProxy: ClientProxyMock!
     private var gifProvider: GifProviderMock!
+    private var homeserverProvider: GifProviderMock!
+    private let gifProviders = CurrentValueSubject<[GifProvider], Never>([])
+    private let gifProvidersMock = GifProvidersMock()
     private var packClient: StickerPackClientMock!
     private var stickerSender: StickerSenderMock!
     private var gifSender: GifSenderMock!
@@ -36,23 +39,33 @@ final class ExpressionPanelViewModelTests {
         try FileManager.default.createDirectory(at: directory.appending(path: "data"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: directory.appending(path: "cache"), withIntermediateDirectories: true)
         appSettings = AppSettings.volatile()
-        appSettings.guaGifSearchEnabled = true
         clientProxy = ClientProxyMock(.init())
         
         gifProvider = GifProviderMock()
-        gifProvider.underlyingId = KlipyGifProvider.providerID
-        gifProvider.underlyingIsAvailable = true
+        gifProvider.underlyingInfo = KlipyGifProvider.info
+        gifProvider.categoriesReturnValue = .success([])
         gifProvider.trendingPageReturnValue = .success(GifPage(items: [gif("trending")], page: 1, hasNext: false))
         gifProvider.searchPageClosure = { [weak self] query, page in
             .success(GifPage(items: [self?.gif(query) ?? .init(id: query, title: query, renditions: [:])], page: page, hasNext: false))
         }
+        
+        gifProviders.send([gifProvider])
+        gifProvidersMock.underlyingProvidersPublisher = gifProviders.asCurrentValuePublisher()
+        
+        homeserverProvider = GifProviderMock()
+        homeserverProvider.underlyingInfo = GifProviderInfo(id: "gua", name: "Gua", searchPlaceholder: nil, attribution: nil, allowedHosts: [])
+        homeserverProvider.categoriesReturnValue = .success([GifCategory(id: "greetings", title: "Greetings", cover: nil)])
+        homeserverProvider.trendingPageReturnValue = .success(GifPage(items: [gif("g-trending")], page: 1, hasNext: false))
+        homeserverProvider.searchPageReturnValue = .success(GifPage(items: [], page: 1, hasNext: false))
+        homeserverProvider.categoryIdPageReturnValue = .success(GifPage(items: [gif("g-hello")], page: 1, hasNext: false))
+        homeserverProvider.itemsIdsReturnValue = .success([gif("g-stored")])
         
         packClient = StickerPackClientMock()
         packClient.packEventsRoomIDReturnValue = .success([])
         stickerSender = StickerSenderMock()
         stickerSender.sendRelationReturnValue = .success("$sticker")
         gifSender = GifSenderMock()
-        gifSender.sendCaptionInReplyToEventIDReturnValue = .success(())
+        gifSender.sendFromCaptionInReplyToEventIDReturnValue = .success(())
     }
     
     deinit {
@@ -245,16 +258,288 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func withoutAKeyGifsAreUnavailable() {
-        gifProvider.underlyingIsAvailable = false
+    func aPageWithoutGIFsEndsTheList() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
+        gifProvider.trendingPageReturnValue = .success(GifPage(items: [], page: 1, hasNext: true))
         makeViewModel()
         
         viewModel.context.send(viewAction: .setPresentation(.compact))
-        viewModel.context.send(viewAction: .updateSearch("hi"))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
         
-        #expect(viewModel.state.gifContent == .unavailable)
+        #expect(!viewModel.state.gifHasNextPage)
+    }
+    
+    @Test
+    func theGridAsksForEachPageWhenItsEndIsReached() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProvider.trendingPageClosure = { [weak self] page in
+            guard let self else { return .failure(.cancelled) }
+            return .success(GifPage(items: (0..<40).map { self.gif("\(page)-\($0)") }, page: page, hasNext: page < 4))
+        }
+        gifProvider.dataFromReturnValue = .failure(.cancelled)
+        makeViewModel()
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: GifPanelTab(context: viewModel.context))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(gifProvider.trendingPageReceivedInvocations == [1])
+        
+        for page in 2...4 {
+            try await waitUntil {
+                window.layoutIfNeeded()
+                self.verticalScrollView(in: window)?.scrollToEnd()
+                return self.viewModel.state.gifItems.count == page * 40
+            }
+        }
+        #expect(gifProvider.trendingPageReceivedInvocations == [1, 2, 3, 4])
+    }
+    
+    @Test
+    func theGridIsDrawnDownToTheEdgeOfThePanel() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        let items = (0..<30).map { self.gif("edge-\($0)", height: 200) }
+        gifProvider.trendingPageReturnValue = .success(GifPage(items: items, page: 1, hasNext: true))
+        let picture = try Self.imageData()
+        gifProvider.dataFromClosure = { _ in
+            // The pictures come after the tiles.
+            try? await Task.sleep(for: .milliseconds(80))
+            return .success(picture)
+        }
+        makeViewModel()
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ExpressionPanel(context: viewModel.context)
+            .frame(maxHeight: .infinity, alignment: .bottom))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        try await Task.sleep(for: .milliseconds(500))
+        window.layoutIfNeeded()
+        
+        let grid = try #require(verticalScrollView(in: window))
+        for offset in [0, grid.bounds.height] {
+            grid.contentOffset.y = offset
+            try await waitUntil { self.columnsDrawnToTheEdges(of: grid) == 2 }
+        }
+        #expect(gifProvider.trendingPageReceivedInvocations == [1])
+    }
+    
+    @Test
+    func theHomeserversProviderIsUsedFirstAndTheLastPickedOneIsRemembered() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        #expect(viewModel.state.gifProvider?.id == "gua")
+        #expect(viewModel.state.searchPlaceholder == UntranslatedL10n.guaGifsSearchPlaceholder)
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-trending"] }
         #expect(!gifProvider.trendingPageCalled)
+        
+        viewModel.context.send(viewAction: .selectGifProvider(id: "klipy"))
+        #expect(viewModel.state.gifItems.isEmpty)
+        #expect(viewModel.state.searchPlaceholder == "Search KLIPY")
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(homeserverProvider.trendingPageCallsCount == 1)
+        
+        makeViewModel()
+        #expect(viewModel.state.gifProvider?.id == "klipy")
+        #expect(viewModel.state.gifProviders.map(\.id) == ["gua", "klipy"])
+    }
+    
+    @Test
+    func aSearchNeverMovesToAnotherProvider() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        try await waitUntil { self.homeserverProvider.searchPageCalled && self.viewModel.state.gifContent == .loaded }
+        #expect(viewModel.state.gifSource == .search("cat"))
+        #expect(viewModel.state.gifItems.isEmpty)
+        #expect(!gifProvider.searchPageCalled)
+        
+        viewModel.context.send(viewAction: .selectGifProvider(id: "klipy"))
+        #expect(viewModel.state.searchText.isEmpty)
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(viewModel.state.gifSource == .trending)
+        
+        viewModel.context.send(viewAction: .updateSearch("dog"))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["dog"] }
+        gifProviders.send([homeserverProvider])
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-trending"] }
+        #expect(gifProvider.searchPageReceivedInvocations.map(\.query) == ["dog"])
+        #expect(homeserverProvider.searchPageReceivedInvocations.map(\.query) == ["cat"])
+    }
+    
+    @Test
+    func aStickerSearchNeverReachesAGifProvider() async throws {
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        #expect(viewModel.state.searchText.isEmpty)
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        
+        viewModel.context.send(viewAction: .updateSearch("dog"))
+        viewModel.context.send(viewAction: .selectTab(.stickers))
+        #expect(viewModel.state.searchText == "cat")
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(!gifProvider.searchPageCalled)
+        
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["dog"] }
+        #expect(gifProvider.searchPageReceivedInvocations.map(\.query) == ["dog"])
+    }
+    
+    @Test
+    func aGifSearchDoesNotReachAnotherProviderFromTheStickerTab() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        try await waitUntil { self.homeserverProvider.searchPageCalled }
+        viewModel.context.send(viewAction: .selectTab(.stickers))
+        
+        gifProviders.send([gifProvider])
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(viewModel.state.searchText.isEmpty)
+        #expect(!gifProvider.searchPageCalled)
+    }
+    
+    @Test
+    func aStickerSearchStaysWhenTheListOfProvidersChanges() {
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        
+        gifProviders.send([gifProvider])
+        
+        #expect(viewModel.state.gifProvider?.id == "klipy")
+        #expect(viewModel.state.searchText == "cat")
+    }
+    
+    @Test
+    func aFailureNeverAsksAnotherProvider() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        homeserverProvider.trendingPageReturnValue = .failure(.server(status: 503))
+        homeserverProvider.searchPageReturnValue = .failure(.network(URLError(.timedOut)))
+        homeserverProvider.categoriesReturnValue = .failure(.server(status: 503))
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .failed }
+        viewModel.context.send(viewAction: .retryGifs)
+        try await waitUntil { self.homeserverProvider.trendingPageCallsCount == 2 && self.viewModel.state.gifContent == .failed }
+        viewModel.context.send(viewAction: .updateSearch("cat"))
+        try await waitUntil { self.homeserverProvider.searchPageCalled && self.viewModel.state.gifContent == .failed }
+        
+        #expect(viewModel.state.gifProvider?.id == "gua")
+        #expect(!gifProvider.trendingPageCalled)
+        #expect(!gifProvider.searchPageCalled)
+        #expect(!gifProvider.categoriesCalled)
+    }
+    
+    @Test
+    func categoriesOfTheProviderInUseCanBePicked() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifCategories.map(\.id) == ["greetings"] }
+        viewModel.context.send(viewAction: .selectGifSource(.category(id: "greetings")))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-hello"] }
+        #expect(homeserverProvider.categoryIdPageReceivedArguments?.id == "greetings")
+        
+        viewModel.context.send(viewAction: .selectGifProvider(id: "klipy"))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        #expect(viewModel.state.gifSource == .trending)
+        #expect(viewModel.state.gifCategories.isEmpty)
+        #expect(!gifProvider.categoryIdPageCalled)
+    }
+    
+    @Test
+    func recentsAndFavouritesBelongToTheirProvider() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        try JSONEncoder().encode(["wave"]).write(to: directory.appending(path: "data/gua-recent-gifs.json"))
+        try Data(#"{"favourites":[{"id":"g-stored","p":"gua"},{"id":"hello","p":"klipy"},{"id":"x","p":"another"}],"v":1}"#.utf8)
+            .write(to: directory.appending(path: "cache/account-data-global.gua.gifs.json"))
+        gifProviders.send([homeserverProvider, gifProvider])
+        makeViewModel()
+        #expect(viewModel.state.gifFavouriteIDs == ["g-stored"])
+        
+        viewModel.context.send(viewAction: .selectGifSource(.favourites))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        #expect(homeserverProvider.itemsIdsReceivedInvocations == [["g-stored"]])
+        viewModel.context.send(viewAction: .openGif(gif("g-hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        try await waitUntil { self.viewModel.state.bindings.gifPreview == nil }
+        #expect(gifSender.sendFromCaptionInReplyToEventIDReceivedArguments?.provider.id == "gua")
+        #expect(stickersAndGifs.recentGifs(provider: "gua").itemsPublisher.value == ["g-hello"])
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value == ["wave"])
+        
+        viewModel.context.send(viewAction: .selectGifProvider(id: "klipy"))
+        #expect(viewModel.state.gifFavouriteIDs == ["hello"])
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["trending"] }
+        #expect(!gifProvider.itemsIdsCalled)
+    }
+    
+    @Test
+    func withoutAProviderThereIsNoGifTabUntilOneArrives() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        gifProviders.send([])
+        makeViewModel()
+        #expect(!viewModel.state.showsGifs)
+        #expect(viewModel.state.tab == .stickers)
+        
+        gifProviders.send([homeserverProvider])
+        #expect(viewModel.state.showsGifs)
+        #expect(viewModel.state.tab == .gifs)
+        #expect(!homeserverProvider.trendingPageCalled)
+        
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        gifProviders.send([])
+        
+        #expect(!viewModel.state.showsGifs)
+        #expect(viewModel.state.tab == .stickers)
+        #expect(viewModel.state.gifItems.isEmpty)
+        #expect(viewModel.state.bindings.gifPreview == nil)
+        #expect(appSettings.guaExpressionPanelShowsGifs)
+    }
+    
+    @Test
+    func aProviderThatArrivesLateLeavesWhatIsOnScreen() async throws {
+        makeViewModel()
+        viewModel.context.send(viewAction: .setPresentation(.compact))
+        #expect(gifProvidersMock.retryIfNeededCallsCount == 1)
+        viewModel.context.send(viewAction: .selectTab(.gifs))
+        try await waitUntil { self.viewModel.state.gifContent == .loaded }
+        
+        gifProviders.send([homeserverProvider, gifProvider])
+        
+        #expect(viewModel.state.gifProviders.count == 2)
+        #expect(viewModel.state.gifProvider?.id == "klipy")
+        #expect(viewModel.state.gifItems.map(\.id) == ["trending"])
+        #expect(!homeserverProvider.trendingPageCalled)
     }
     
     @Test
@@ -274,16 +559,18 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func recentGifsKeepThisDevicesOrder() async throws {
+    func recentGifsAreAskedForInThisDevicesOrder() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
-        try JSONEncoder().encode(["second", "first"]).write(to: directory.appending(path: "data/gua-recent-gifs.json"))
-        gifProvider.itemsIdsReturnValue = .success([gif("first"), gif("second")])
+        try JSONEncoder().encode(["second", "gone", "first"]).write(to: directory.appending(path: "data/gua-recent-gifs.json"))
+        gifProvider.itemsIdsReturnValue = .success([gif("second"), gif("first")])
         makeViewModel()
         
         viewModel.context.send(viewAction: .selectGifSource(.recent))
         try await waitUntil { self.viewModel.state.gifContent == .loaded }
         
+        #expect(gifProvider.itemsIdsReceivedInvocations == [["second", "gone", "first"]])
         #expect(viewModel.state.gifItems.map(\.id) == ["second", "first"])
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value == ["second", "gone", "first"])
     }
     
     @Test
@@ -670,9 +957,38 @@ final class ExpressionPanelViewModelTests {
         viewModel.context.send(viewAction: .sendGif)
         try await waitUntil { self.viewModel.state.bindings.gifPreview == nil }
         
-        #expect(gifSender.sendCaptionInReplyToEventIDReceivedArguments?.caption == "Hi there")
-        #expect(gifSender.sendCaptionInReplyToEventIDReceivedArguments?.inReplyToEventID == "$reply")
-        #expect(stickersAndGifs.recentGifs.itemsPublisher.value == ["hello"])
+        #expect(gifSender.sendFromCaptionInReplyToEventIDReceivedArguments?.caption == "Hi there")
+        #expect(gifSender.sendFromCaptionInReplyToEventIDReceivedArguments?.inReplyToEventID == "$reply")
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value == ["hello"])
+    }
+    
+    @Test
+    func aGifThatWasNotSentStaysInItsPreviewWhichSaysSo() async throws {
+        gifSender.sendFromCaptionInReplyToEventIDReturnValue = .failure(.noRendition)
+        makeViewModel()
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        
+        try await waitUntil { self.viewModel.context.gifPreviewAlertInfo != nil }
+        #expect(viewModel.context.gifPreviewAlertInfo?.title == UntranslatedL10n.guaGifSendError)
+        #expect(viewModel.context.gifPreview?.isSending == false)
+        #expect(viewModel.context.alertInfo == nil)
+        #expect(stickersAndGifs.recentGifs(provider: "klipy").itemsPublisher.value.isEmpty)
+    }
+    
+    @Test
+    func aFailedSendIsAlsoSaidWhenThePreviewWasClosed() async throws {
+        gifSender.sendFromCaptionInReplyToEventIDClosure = { [weak self] _, _, _, _ in
+            self?.viewModel.context.gifPreview = nil
+            return .failure(.noRendition)
+        }
+        makeViewModel()
+        viewModel.context.send(viewAction: .openGif(gif("hello")))
+        viewModel.context.send(viewAction: .sendGif)
+        
+        try await waitUntil { self.viewModel.context.alertInfo != nil }
+        #expect(viewModel.context.alertInfo?.title == UntranslatedL10n.guaGifSendError)
+        #expect(viewModel.context.gifPreviewAlertInfo == nil)
     }
     
     @Test
@@ -683,6 +999,27 @@ final class ExpressionPanelViewModelTests {
         try await waitUntil { self.viewModel.state.gifFavouriteIDs == ["hello"] }
         viewModel.context.send(viewAction: .toggleGifFavourite(gif("hello")))
         try await waitUntil { self.viewModel.state.gifFavouriteIDs.isEmpty }
+    }
+    
+    @Test
+    func aGifTakenOutOfTheFavouritesLeavesTheirGrid() async throws {
+        appSettings.guaExpressionPanelShowsGifs = true
+        try Data(#"{"favourites":[{"id":"g-stored","p":"gua"},{"id":"g-other","p":"gua"}],"v":1}"#.utf8)
+            .write(to: directory.appending(path: "cache/account-data-global.gua.gifs.json"))
+        homeserverProvider.itemsIdsReturnValue = .success([gif("g-stored"), gif("g-other")])
+        gifProviders.send([homeserverProvider])
+        makeViewModel()
+        viewModel.context.send(viewAction: .selectGifSource(.favourites))
+        try await waitUntil { self.viewModel.state.gifItems.count == 2 }
+        
+        viewModel.context.send(viewAction: .toggleGifFavourite(gif("g-stored")))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-other"] }
+        
+        viewModel.context.send(viewAction: .selectGifSource(.trending))
+        try await waitUntil { self.viewModel.state.gifItems.map(\.id) == ["g-trending"] }
+        viewModel.context.send(viewAction: .toggleGifFavourite(gif("g-other")))
+        try await waitUntil { self.viewModel.state.gifFavouriteIDs.isEmpty }
+        #expect(viewModel.state.gifItems.map(\.id) == ["g-trending"])
     }
     
     @Test
@@ -701,8 +1038,8 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func withGifSearchOffThereIsNoGifTabAndNothingReachesTheProvider() async throws {
-        appSettings.guaGifSearchEnabled = false
+    func withoutAProviderThereIsNoGifTabAndNothingIsSent() async throws {
+        gifProviders.send([])
         appSettings.guaExpressionPanelShowsGifs = true
         makeViewModel()
         
@@ -725,21 +1062,24 @@ final class ExpressionPanelViewModelTests {
         #expect(!gifProvider.searchPageCalled)
         #expect(!gifProvider.itemsIdsCalled)
         #expect(!gifProvider.dataFromCalled)
-        #expect(!gifSender.sendCaptionInReplyToEventIDCalled)
+        #expect(!gifSender.sendFromCaptionInReplyToEventIDCalled)
     }
     
     @Test
-    func gifSearchIsOffByDefaultAndTheDeveloperOptionTurnsItOn() {
-        appSettings = AppSettings.volatile()
-        makeViewModel()
+    func gifSearchIsOffByDefaultAndTheDeveloperOptionTurnsItOn() async throws {
+        appSettings.guaStickersAndGifsEnabled = true
+        let discovery = GifServiceDiscoveryMock()
+        discovery.providerServerNameReturnValue = .success(homeserverProvider)
+        makeViewModel(gifProviders: GifProviders(appSettings: appSettings, serverName: { "example.org" }, discovery: discovery, builtInProvider: nil))
+        try await Task.sleep(for: .milliseconds(50))
         #expect(!viewModel.state.showsGifs)
+        #expect(!discovery.providerServerNameCalled)
         #expect(viewModel.state.openButtonLabel == UntranslatedL10n.guaExpressionOpenNoGifsA11y)
         
         let developerOptions = DeveloperOptionsScreenViewModel(developerOptions: appSettings, screenHook: DefaultDeveloperOptionsScreenHook(), clientProxy: nil)
         developerOptions.context.guaGifSearchEnabled = true
-        makeViewModel()
         
-        #expect(viewModel.state.showsGifs)
+        try await waitUntil { self.viewModel.state.showsGifs }
         #expect(viewModel.state.openButtonLabel == UntranslatedL10n.guaExpressionOpenA11y)
         #expect(UntranslatedL10n.guaExpressionOpenA11y != UntranslatedL10n.guaExpressionOpenNoGifsA11y)
     }
@@ -768,8 +1108,11 @@ final class ExpressionPanelViewModelTests {
     }
     
     /// `loadedEvents` maps an event the open timeline holds to the root of its thread, or nil outside a thread.
-    private func makeViewModel(threadRootEventID: String? = nil, loadedEvents: [String: String?] = [:], searchDebounce: Duration = .milliseconds(10)) {
-        stickersAndGifs = makeStickersAndGifs()
+    private func makeViewModel(threadRootEventID: String? = nil,
+                               loadedEvents: [String: String?] = [:],
+                               gifProviders: GifProvidersProtocol? = nil,
+                               searchDebounce: Duration = .milliseconds(10)) {
+        stickersAndGifs = makeStickersAndGifs(gifProviders: gifProviders)
         roomProxy = JoinedRoomProxyMock(.init(name: "Family"))
         roomProxy.loadOrFetchEventDetailsForReturnValue = .success(TimelineEventSDKMock())
         roomProxy.infoPublisher = .init(RoomInfoProxyMock(.init(name: "Family", isEncrypted: false)))
@@ -797,11 +1140,11 @@ final class ExpressionPanelViewModelTests {
         viewModel.process(composerAction: .composerModeChanged(mode: .reply(eventID: eventID, replyDetails: .loading(eventID: eventID), isThread: isThread)))
     }
     
-    private func makeStickersAndGifs() -> StickersAndGifs {
+    private func makeStickersAndGifs(gifProviders: GifProvidersProtocol? = nil) -> StickersAndGifs {
         StickersAndGifs(clientProxy: clientProxy,
                         appSettings: appSettings,
                         sessionDirectories: SessionDirectories(dataDirectory: directory.appending(path: "data"), cacheDirectory: directory.appending(path: "cache")),
-                        gifProvider: gifProvider,
+                        gifProviders: gifProviders ?? gifProvidersMock,
                         packClient: packClient)
     }
     
@@ -848,8 +1191,8 @@ final class ExpressionPanelViewModelTests {
         StickerImage(url: "mxc://gua.global/\(name)", body: body ?? name, info: info)
     }
     
-    private func gif(_ id: String) -> GifItem {
-        let file = GifFile(url: URL(string: "https://static.klipy.com/\(id).webp") ?? .homeDirectory, width: 200, height: 100, size: 1000)
+    private func gif(_ id: String, height: Int = 100) -> GifItem {
+        let file = GifFile(url: URL(string: "https://static.klipy.com/\(id).webp") ?? .homeDirectory, width: 200, height: height, size: 1000)
         let still = GifFile(url: URL(string: "https://static.klipy.com/\(id).jpg") ?? .homeDirectory, width: 200, height: 100, size: 100)
         return GifItem(id: id, title: id, renditions: [.sm: GifRendition(name: .sm, animated: file, still: still)])
     }
@@ -863,10 +1206,42 @@ final class ExpressionPanelViewModelTests {
         return data as Data
     }
     
+    private func verticalScrollView(in view: UIView) -> UIScrollView? {
+        if let scrollView = view as? UIScrollView, scrollView.contentSize.height > scrollView.bounds.height {
+            return scrollView
+        }
+        return view.subviews.lazy.compactMap { self.verticalScrollView(in: $0) }.first
+    }
+    
+    /// How many of the grid's columns have pictures from its upper to its lower edge, with no more than the space between two tiles left out.
+    private func columnsDrawnToTheEdges(of grid: UIScrollView) -> Int {
+        let pictures = subviews(of: grid)
+            .filter { ($0 as? UIImageView)?.image != nil }
+            .map { $0.convert($0.bounds, to: grid) }
+            .filter { $0.width > 100 && $0.intersects(grid.bounds) }
+        return Dictionary(grouping: pictures) { $0.midX < grid.bounds.midX }.values.count { column in
+            var edge = grid.bounds.minY
+            for picture in column.sorted(using: KeyPathComparator(\.minY)) where picture.minY - edge <= 9 {
+                edge = picture.maxY
+            }
+            return grid.bounds.maxY - edge <= 9
+        }
+    }
+    
+    private func subviews(of view: UIView) -> [UIView] {
+        view.subviews.flatMap { [$0] + subviews(of: $0) }
+    }
+    
     private func waitUntil(_ condition: () -> Bool) async throws {
         for _ in 0..<300 where !condition() {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(condition())
+    }
+}
+
+private extension UIScrollView {
+    func scrollToEnd() {
+        contentOffset.y = max(contentSize.height - bounds.height, 0)
     }
 }

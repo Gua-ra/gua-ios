@@ -12,7 +12,7 @@ import Testing
 @MainActor
 final class AnimatedImageAutoplayTests {
     private let gifFile = ExpressionPanelPreviewFixtures.gifItems[0].preview?.animated
-    private let gifProvider = ExpressionPanelPreviewFixtures.gifPreviewViewModel().context.viewState.gifProvider
+    private let gifProvider = ExpressionPanelPreviewFixtures.gifProvider(info: KlipyGifProvider.info)
     
     // The system's Auto-Play Animated Images stays the same while these run, so one of the two cases differs from it.
     @Test(arguments: [true, false])

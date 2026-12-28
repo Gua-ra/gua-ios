@@ -402,12 +402,22 @@ internal nonisolated enum UntranslatedL10n {
   }
   /// This took too long. Please start again.
   internal static var guaFlowExpired: String { return UntranslatedL10n.tr("Untranslated", "gua_flow_expired") }
+  /// Couldn’t send the GIF
+  internal static var guaGifSendError: String { return UntranslatedL10n.tr("Untranslated", "gua_gif_send_error") }
   /// Couldn’t load GIFs
   internal static var guaGifsLoadError: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_load_error") }
+  /// No GIFs for “%1$@”
+  internal static func guaGifsNoResults(_ p1: Any) -> String {
+    return UntranslatedL10n.tr("Untranslated", "gua_gifs_no_results", String(describing: p1))
+  }
+  /// No GIFs found
+  internal static var guaGifsNoneFound: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_none_found") }
+  /// Search GIFs
+  internal static var guaGifsSearchPlaceholder: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_search_placeholder") }
+  /// GIF source
+  internal static var guaGifsSourceA11y: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_source_a11y") }
   /// Trending
   internal static var guaGifsTrending: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_trending") }
-  /// GIFs aren’t available in this version
-  internal static var guaGifsUnavailable: String { return UntranslatedL10n.tr("Untranslated", "gua_gifs_unavailable") }
   /// %1$@’s security details changed. This can happen when they reinstall Gua or get a new phone. %2$@
   internal static func guaIdentityChangeBannerDescription(_ p1: Any, _ p2: Any) -> String {
     return UntranslatedL10n.tr("Untranslated", "gua_identity_change_banner_description", String(describing: p1), String(describing: p2))

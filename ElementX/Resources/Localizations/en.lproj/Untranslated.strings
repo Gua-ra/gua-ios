@@ -286,7 +286,7 @@
 
 "gua_sticker_send_error" = "Couldn’t send the sticker";
 "gua_sticker_limit_error" = "You can have up to %1$d stickers";
-"gua_gifs_unavailable" = "GIFs aren’t available in this version";
+"gua_gif_send_error" = "Couldn’t send the GIF";
 "gua_gifs_load_error" = "Couldn’t load GIFs";
 "gua_expression_open_a11y" = "Stickers and GIFs";
 "gua_expression_open_no_gifs_a11y" = "Stickers";
@@ -296,6 +296,10 @@
 "gua_expression_favourites" = "Favourites";
 "gua_stickers_mine" = "My stickers";
 "gua_gifs_trending" = "Trending";
+"gua_gifs_search_placeholder" = "Search GIFs";
+"gua_gifs_no_results" = "No GIFs for “%1$@”";
+"gua_gifs_none_found" = "No GIFs found";
+"gua_gifs_source_a11y" = "GIF source";
 "gua_sticker_create" = "Create sticker";
 "gua_stickers_search_placeholder" = "Search stickers";
 "gua_sticker_add_favourite" = "Add to favourites";

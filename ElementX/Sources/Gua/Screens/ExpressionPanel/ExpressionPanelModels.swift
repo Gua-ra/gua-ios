@@ -41,6 +41,7 @@ enum ExpressionPanelViewAction {
     /// Without data when the photo can't be loaded, such as one that is only in iCloud while there is no connection.
     case pickedPhoto(Data?)
     
+    case selectGifProvider(id: String)
     case selectGifSource(GifPanelSource)
     case loadMoreGifs
     case retryGifs
@@ -82,11 +83,11 @@ enum GifPanelSource: Hashable {
     case recent
     case favourites
     case trending
+    case category(id: String)
     case search(String)
 }
 
 enum GifPanelContent: Equatable {
-    case unavailable
     case loading
     case loaded
     case failed
@@ -109,18 +110,20 @@ enum ExpressionPanelAlert: Hashable {
 }
 
 struct ExpressionPanelViewState: BindableState {
-    let gifProvider: GifProvider
-    let showsGifs: Bool
     var presentation: ExpressionPanelPresentation = .hidden
     var keyboardHeight: CGFloat?
-    var tab: ExpressionPanelTab
+    var tab: ExpressionPanelTab = .stickers
     var searchText = ""
     
     var stickerSections: [StickerPanelSection] = []
     var sendingStickerIDs: Set<String> = []
     
+    var gifProviders: [GifProvider] = []
+    /// The one in use. Without it there is no GIF tab.
+    var gifProvider: GifProvider?
+    var gifCategories: [GifCategory] = []
     var gifSource: GifPanelSource = .trending
-    var gifContent: GifPanelContent
+    var gifContent: GifPanelContent = .loading
     var gifItems: [GifItem] = []
     var gifPage = 0
     var gifHasNextPage = false
@@ -128,13 +131,17 @@ struct ExpressionPanelViewState: BindableState {
     
     var bindings = ExpressionPanelViewStateBindings()
     
+    var showsGifs: Bool {
+        gifProvider != nil
+    }
+    
     var openButtonLabel: String {
         showsGifs ? UntranslatedL10n.guaExpressionOpenA11y : UntranslatedL10n.guaExpressionOpenNoGifsA11y
     }
     
     var searchPlaceholder: String {
         switch tab {
-        case .gifs: "Search KLIPY" // l10n-ignore
+        case .gifs: gifProvider?.info.searchPlaceholder ?? UntranslatedL10n.guaGifsSearchPlaceholder
         case .stickers: UntranslatedL10n.guaStickersSearchPlaceholder
         }
     }
@@ -152,6 +159,8 @@ struct ExpressionPanelViewState: BindableState {
 struct ExpressionPanelViewStateBindings {
     var alertInfo: AlertInfo<ExpressionPanelAlert>?
     var gifPreview: GifPreview?
+    /// The preview's own alert: the panel cannot show one while it presents the preview.
+    var gifPreviewAlertInfo: AlertInfo<ExpressionPanelAlert>?
     var isPhotoPickerPresented = false
     var stickerEditor: StickerEditorScreenViewModel?
 }

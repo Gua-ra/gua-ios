@@ -675,6 +675,36 @@ final class StickerLibrarySettingTests {
         #expect(setting.favouritesPublisher.value.ids(provider: "klipy") == ["wave-2", "hello-1"])
     }
     
+    @Test
+    func aFavouriteOfAnUnknownProviderSurvivesAnEdit() async throws {
+        let setting = GifFavouritesSetting(clientProxy: clientProxy, cache: cache)
+        clientProxy.accountDataTypeReturnValue = .success(#"{"favourites":[{"extra":{"a":[1]},"id":"x-1","p":"another"},{"id":"hello-1","p":"klipy"}],"v":1}"#)
+        
+        try await setting.favourite(id: "wave-2", provider: "klipy").get()
+        #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.content
+            == #"{"favourites":[{"id":"wave-2","p":"klipy"},{"extra":{"a":[1]},"id":"x-1","p":"another"},{"id":"hello-1","p":"klipy"}],"v":1}"#)
+        
+        try await setting.unfavourite(id: "wave-2", provider: "klipy").get()
+        #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.content
+            == #"{"favourites":[{"extra":{"a":[1]},"id":"x-1","p":"another"},{"id":"hello-1","p":"klipy"}],"v":1}"#)
+    }
+    
+    @Test
+    func eachProviderKeepsFiftyFavourites() {
+        var favourites = GifFavourites(contentJSON: nil)
+        for index in 0..<GifFavourites.maxFavourites {
+            favourites.favourite(id: "a\(index)", provider: "another")
+        }
+        for index in 0...GifFavourites.maxFavourites {
+            favourites.favourite(id: "k\(index)", provider: "klipy")
+        }
+        
+        #expect(favourites.ids(provider: "another").count == 50)
+        #expect(favourites.ids(provider: "klipy").count == 50)
+        #expect(favourites.ids(provider: "klipy").first == "k50")
+        #expect(favourites.ids(provider: "klipy").last == "k1")
+    }
+    
     private func library(favourites: [StickerImage]) -> StickerLibrary {
         var library = StickerLibrary(contentJSON: nil)
         for image in favourites.reversed() {

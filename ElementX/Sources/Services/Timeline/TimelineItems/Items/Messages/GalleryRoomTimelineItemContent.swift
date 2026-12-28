@@ -99,6 +99,12 @@ nonisolated enum GalleryItem: Hashable, Identifiable {
         }
     }
     
+    /// GUA FORK: see `ImageRoomTimelineItemContent.displayName`.
+    var displayName: String {
+        guard case .image(_, let content) = self else { return filename }
+        return content.displayName
+    }
+    
     var mediaSource: MediaSourceProxy? {
         switch self {
         case .image(_, let content): content.imageInfo.source

@@ -148,7 +148,7 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
         func processResult(_ result: PHPickerResult) async -> URL? {
             let provider = result.itemProvider
             
-            guard let contentType = provider.preferredContentType else {
+            guard let contentType = await provider.contentTypeToLoad() else {
                 Task { @MainActor in
                     photoLibraryPicker.callback(.error(.failedLoadingFileRepresentation(nil)))
                 }

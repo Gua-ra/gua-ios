@@ -62,12 +62,13 @@ enum StickerPreviewImages {
 }
 
 enum ExpressionPanelPreviewFixtures {
-    static func viewModel(tab: ExpressionPanelTab, withContent: Bool = true, gifContent: GifPanelContent = .loaded) -> ExpressionPanelViewModel {
+    static func viewModel(tab: ExpressionPanelTab,
+                          withContent: Bool = true,
+                          gifContent: GifPanelContent = .loaded,
+                          gifProviders: [GifProvider] = [gifProvider(info: KlipyGifProvider.info)]) -> ExpressionPanelViewModel {
         let appSettings = AppSettings.volatile()
-        appSettings.guaGifSearchEnabled = true
         appSettings.guaExpressionPanelShowsGifs = tab == .gifs
         let directories = sessionDirectories(withContent: withContent)
-        let gifProvider = Self.gifProvider(isAvailable: gifContent != .unavailable)
         
         let packClient = StickerPackClientMock()
         packClient.packEventsRoomIDReturnValue = .success([])
@@ -75,7 +76,7 @@ enum ExpressionPanelPreviewFixtures {
         let viewModel = ExpressionPanelViewModel(stickersAndGifs: StickersAndGifs(clientProxy: ClientProxyMock(.init()),
                                                                                   appSettings: appSettings,
                                                                                   sessionDirectories: directories,
-                                                                                  gifProvider: gifProvider,
+                                                                                  gifProviders: GifProvidersMock(gifProviders),
                                                                                   packClient: packClient),
                                                  roomProxy: JoinedRoomProxyMock(.init(name: "Family")),
                                                  stickerSender: StickerSenderMock(),
@@ -87,16 +88,36 @@ enum ExpressionPanelPreviewFixtures {
                                                  loadedReplyTarget: { _ in .notLoaded },
                                                  mediaProvider: mediaProvider,
                                                  userIndicatorController: UserIndicatorControllerMock())
-        if gifContent != .unavailable {
-            viewModel.state.gifContent = gifContent
-            viewModel.state.gifItems = gifContent == .loaded && withContent ? gifItems : []
-        }
+        viewModel.state.gifContent = gifContent
+        viewModel.state.gifItems = gifContent == .loaded && withContent ? gifItems : []
         return viewModel
     }
     
-    static func gifPreviewViewModel() -> ExpressionPanelViewModel {
+    static func gifSourcesViewModel() -> ExpressionPanelViewModel {
+        let service = GifProviderInfo(id: "example",
+                                      name: "Example",
+                                      searchPlaceholder: nil,
+                                      attribution: .init(text: "GIFs by Example", url: nil),
+                                      allowedHosts: [])
+        let viewModel = viewModel(tab: .gifs, gifProviders: [gifProvider(info: service), gifProvider(info: KlipyGifProvider.info)])
+        viewModel.state.gifCategories = [GifCategory(id: "greetings", title: "Greetings", cover: gifItems[0]), // l10n-ignore
+                                         GifCategory(id: "love", title: "Love", cover: nil)] // l10n-ignore
+        viewModel.state.gifSource = .category(id: "greetings")
+        return viewModel
+    }
+    
+    static func gifNoResultsViewModel() -> ExpressionPanelViewModel {
+        let viewModel = viewModel(tab: .gifs, withContent: false)
+        viewModel.state.searchText = "qwerty"
+        viewModel.state.gifSource = .search("qwerty")
+        return viewModel
+    }
+    
+    static func gifPreviewViewModel(credit: GifCredit? = nil) -> ExpressionPanelViewModel {
         let viewModel = viewModel(tab: .gifs)
-        viewModel.state.bindings.gifPreview = GifPreview(item: gifItems[0], caption: "So true")
+        var item = gifItems[0]
+        item.credit = credit
+        viewModel.state.bindings.gifPreview = GifPreview(item: item, caption: "So true")
         return viewModel
     }
     
@@ -107,8 +128,8 @@ enum ExpressionPanelPreviewFixtures {
         return GifItem(id: "preview-\(index)", title: "Preview \(index)", renditions: [.sm: GifRendition(name: .sm, animated: file, still: still)]) // l10n-ignore
     }
     
-    static let gifImages: [URL: UIImage] = Dictionary(uniqueKeysWithValues: gifItems.enumerated().compactMap { index, item in
-        item.preview.map { ($0.animated.url, UIImage(cgImage: StickerPreviewImages.sticker(index))) }
+    static let gifImages: [URL: UIImage] = Dictionary(uniqueKeysWithValues: gifItems.enumerated().flatMap { index, item in
+        [item.preview?.animated, item.preview?.still].compactMap { $0 }.map { ($0.url, UIImage(cgImage: StickerPreviewImages.sticker(index))) }
     })
     
     static let mediaProvider: MediaProviderProtocol = {
@@ -125,10 +146,10 @@ enum ExpressionPanelPreviewFixtures {
         return mediaProvider
     }()
     
-    private static func gifProvider(isAvailable: Bool) -> GifProviderMock {
+    static func gifProvider(info: GifProviderInfo) -> GifProviderMock {
         let provider = GifProviderMock()
-        provider.underlyingId = KlipyGifProvider.providerID
-        provider.underlyingIsAvailable = isAvailable
+        provider.underlyingInfo = info
+        provider.categoriesReturnValue = .success([])
         provider.dataFromClosure = { url in
             .success(StickerPreviewImages.pngData(Int(url.deletingPathExtension().lastPathComponent) ?? 0))
         }

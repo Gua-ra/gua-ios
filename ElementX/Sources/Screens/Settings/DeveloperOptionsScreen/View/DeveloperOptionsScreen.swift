@@ -97,7 +97,7 @@ struct DeveloperOptionsScreen: View {
                 
                 Toggle(isOn: $context.guaGifSearchEnabled) {
                     Text("GIF search")
-                    Text("Adds the GIF tab to the sticker panel. Reopen a room to apply it.")
+                    Text("Adds the GIF tab to the sticker panel, when there is a GIF provider.")
                 }
             }
             

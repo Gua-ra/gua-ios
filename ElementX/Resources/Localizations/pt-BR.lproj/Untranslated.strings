@@ -237,7 +237,7 @@
 
 "gua_sticker_send_error" = "Não foi possível enviar a figurinha";
 "gua_sticker_limit_error" = "Você pode ter até %1$d figurinhas";
-"gua_gifs_unavailable" = "Os GIFs não estão disponíveis nesta versão";
+"gua_gif_send_error" = "Não foi possível enviar o GIF";
 "gua_gifs_load_error" = "Não foi possível carregar os GIFs";
 "gua_expression_open_a11y" = "Figurinhas e GIFs";
 "gua_expression_open_no_gifs_a11y" = "Figurinhas";
@@ -247,6 +247,10 @@
 "gua_expression_favourites" = "Favoritos";
 "gua_stickers_mine" = "Minhas figurinhas";
 "gua_gifs_trending" = "Em alta";
+"gua_gifs_search_placeholder" = "Buscar GIFs";
+"gua_gifs_no_results" = "Nenhum GIF para “%1$@”";
+"gua_gifs_none_found" = "Nenhum GIF encontrado";
+"gua_gifs_source_a11y" = "Fonte dos GIFs";
 "gua_sticker_create" = "Criar figurinha";
 "gua_stickers_search_placeholder" = "Buscar figurinhas";
 "gua_sticker_add_favourite" = "Adicionar aos favoritos";

@@ -34,7 +34,13 @@ enum ShareExtensionPayload: Hashable, Codable {
                 let newURL = URL.temporaryDirectory.appending(path: path)
                 
                 try? FileManager.default.removeItem(at: newURL)
+                try FileManager.default.createDirectoryIfNeeded(at: newURL.deletingLastPathComponent())
                 try FileManager.default.moveItem(at: mediaFile.url, to: newURL)
+                
+                if path.contains("/") {
+                    // A folder left behind would count as a pending share. `rmdir` only removes an empty one.
+                    rmdir(mediaFile.url.deletingLastPathComponent().path(percentEncoded: false))
+                }
                 
                 return mediaFile.replacingURL(with: newURL)
             })

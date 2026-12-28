@@ -43,14 +43,13 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     private var gifBrowseSource: GifPanelSource = .trending
     private var gifTask: Task<Void, Never>?
     private var gifSearchTask: Task<Void, Never>?
+    /// Kept apart from the text on screen, so that no GIF provider is asked for what was typed in the sticker search.
+    private var otherTabSearchText = ""
+    private var gifCategoriesTask: Task<Void, Never>?
     
     private let actionsSubject: PassthroughSubject<ExpressionPanelViewModelAction, Never> = .init()
     var actions: AnyPublisher<ExpressionPanelViewModelAction, Never> {
         actionsSubject.eraseToAnyPublisher()
-    }
-    
-    private var gifProvider: GifProvider {
-        stickersAndGifs.gifProvider
     }
     
     init(stickersAndGifs: StickersAndGifs,
@@ -77,12 +76,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         self.userIndicatorController = userIndicatorController
         self.searchDebounce = searchDebounce
         
-        let showsGifs = appSettings.guaGifSearchEnabled
-        super.init(initialViewState: ExpressionPanelViewState(gifProvider: stickersAndGifs.gifProvider,
-                                                              showsGifs: showsGifs,
-                                                              tab: showsGifs && appSettings.guaExpressionPanelShowsGifs ? .gifs : .stickers,
-                                                              gifContent: stickersAndGifs.gifProvider.isAvailable ? .loading : .unavailable),
-                   mediaProvider: mediaProvider)
+        super.init(initialViewState: ExpressionPanelViewState(), mediaProvider: mediaProvider)
         
         stickersAndGifs.library.libraryPublisher
             .sink { [weak self] _ in self?.rebuildStickerSections() }
@@ -90,11 +84,11 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         stickersAndGifs.recentStickers.itemsPublisher
             .sink { [weak self] _ in self?.rebuildStickerSections() }
             .store(in: &cancellables)
+        stickersAndGifs.gifProviders.providersPublisher
+            .sink { [weak self] in self?.updateGifProviders($0) }
+            .store(in: &cancellables)
         stickersAndGifs.gifFavourites.favouritesPublisher
-            .sink { [weak self] favourites in
-                guard let self else { return }
-                state.gifFavouriteIDs = Set(favourites.ids(provider: gifProvider.id))
-            }
+            .sink { [weak self] in self?.updateGifFavourites($0) }
             .store(in: &cancellables)
     }
     
@@ -108,7 +102,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         return ExpressionPanelViewModel(stickersAndGifs: stickersAndGifs,
                                         roomProxy: roomProxy,
                                         stickerSender: StickerSender(roomProxy: roomProxy, clientProxy: userSession.clientProxy),
-                                        gifSender: GifSender(provider: stickersAndGifs.gifProvider, timelineController: timelineController),
+                                        gifSender: GifSender(timelineController: timelineController),
                                         cutoutService: StickerCutoutService(),
                                         appSettings: userSession.userSettings.app,
                                         threadRootEventID: timelineController.timelineKind.threadRootEventID,
@@ -155,12 +149,15 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
             state.bindings.isPhotoPickerPresented = true
         case .pickedPhoto(let data):
             openEditor(with: data)
+        case .selectGifProvider(let id):
+            selectGifProvider(id: id)
         case .selectGifSource(let source):
             selectGifSource(source)
         case .loadMoreGifs:
             loadMoreGifs()
         case .retryGifs:
             loadGifs(reset: true)
+            loadGifCategories()
         case .openGif(let item):
             state.bindings.gifPreview = GifPreview(item: item)
         case .toggleGifFavourite(let item):
@@ -228,17 +225,27 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
             hasLoadedPacks = true
             Task { await loadPacks() }
         }
-        if state.tab == .gifs, state.gifItems.isEmpty, state.gifContent != .unavailable {
-            applyGifSearch()
+        stickersAndGifs.gifProviders.retryIfNeeded()
+        if state.tab == .gifs {
+            showGifs()
         }
     }
     
     private func selectTab(_ tab: ExpressionPanelTab) {
+        if tab != state.tab {
+            swapSearchText()
+        }
         state.tab = tab
         appSettings.guaExpressionPanelShowsGifs = tab == .gifs
         if tab == .gifs {
-            applyGifSearch()
+            showGifs()
         }
+    }
+    
+    private func swapSearchText() {
+        gifSearchTask?.cancel()
+        swap(&state.searchText, &otherTabSearchText)
+        rebuildStickerSections()
     }
     
     private func updateSearch(_ text: String) {
@@ -482,6 +489,99 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
+    /// The list also changes while the panel is open: when the homeserver answers late, and when GIF search is switched on or off.
+    private func updateGifProviders(_ providers: [GifProvider]) {
+        let isOpen = state.presentation != .hidden
+        // Someone who is looking at a provider's GIFs stays there, whatever was added to the list.
+        let current = isOpen && state.tab == .gifs ? providers.first { $0.id == state.gifProvider?.id } : nil
+        let lastPicked = providers.first { $0.id == appSettings.guaGifProviderID }
+        
+        let hadGifs = state.showsGifs
+        state.gifProviders = providers
+        guard let provider = current ?? lastPicked ?? providers.first else {
+            removeGifs()
+            return
+        }
+        if !hadGifs, !isOpen, appSettings.guaExpressionPanelShowsGifs {
+            state.tab = .gifs
+        }
+        if provider.id != state.gifProvider?.id {
+            useGifProvider(provider)
+        }
+    }
+    
+    private func selectGifProvider(id: String) {
+        guard id != state.gifProvider?.id, let provider = state.gifProviders.first(where: { $0.id == id }) else { return }
+        appSettings.guaGifProviderID = id
+        useGifProvider(provider)
+    }
+    
+    private func useGifProvider(_ provider: GifProvider) {
+        cancelGifTasks()
+        state.gifProvider = provider
+        state.gifCategories = []
+        state.gifItems = []
+        state.gifHasNextPage = false
+        state.gifContent = .loading
+        updateGifFavourites(stickersAndGifs.gifFavourites.favouritesPublisher.value)
+        // The tab starts over, so that no provider is asked for what was typed or picked in another.
+        gifBrowseSource = .trending
+        if state.tab == .stickers {
+            otherTabSearchText = ""
+        } else if !state.searchText.isEmpty {
+            state.searchText = ""
+            rebuildStickerSections()
+        }
+        if state.presentation != .hidden, state.tab == .gifs {
+            showGifs()
+        }
+    }
+    
+    private func removeGifs() {
+        cancelGifTasks()
+        state.gifProvider = nil
+        state.gifItems = []
+        if state.tab == .gifs {
+            swapSearchText()
+        }
+        otherTabSearchText = ""
+        state.tab = .stickers
+        state.bindings.gifPreview = nil
+    }
+    
+    private func cancelGifTasks() {
+        gifTask?.cancel()
+        gifTask = nil
+        gifSearchTask?.cancel()
+        gifCategoriesTask?.cancel()
+        gifCategoriesTask = nil
+    }
+    
+    private func updateGifFavourites(_ favourites: GifFavourites) {
+        state.gifFavouriteIDs = Set(state.gifProvider.map { favourites.ids(provider: $0.id) } ?? [])
+        if state.gifSource == .favourites {
+            state.gifItems.removeAll { !state.gifFavouriteIDs.contains($0.id) }
+        }
+    }
+    
+    private func showGifs() {
+        applyGifSearch()
+        loadGifCategories()
+    }
+    
+    /// Without an answer the buttons are left out, and the next opening asks again.
+    private func loadGifCategories() {
+        guard let provider = state.gifProvider, state.gifCategories.isEmpty, gifCategoriesTask == nil else { return }
+        gifCategoriesTask = Task { [weak self] in
+            let result = await provider.categories()
+            guard let self, !Task.isCancelled else { return }
+            gifCategoriesTask = nil
+            if case .success(let categories) = result {
+                state.gifCategories = categories
+            }
+        }
+    }
+    
     private func selectGifSource(_ source: GifPanelSource) {
         gifSearchTask?.cancel()
         if case .search = source {
@@ -509,10 +609,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     }
     
     private func loadGifs(reset: Bool) {
-        guard gifProvider.isAvailable else {
-            state.gifContent = .unavailable
-            return
-        }
+        guard let provider = state.gifProvider else { return }
         
         gifTask?.cancel()
         let source = state.gifSource
@@ -525,7 +622,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         
         gifTask = Task { [weak self] in
             guard let self else { return }
-            let result = await fetchGifs(source, page: page)
+            let result = await fetchGifs(source, page: page, from: provider)
             guard !Task.isCancelled else { return }
             gifTask = nil
             
@@ -533,7 +630,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
             case .success(let gifPage):
                 state.gifItems = reset ? gifPage.items : state.gifItems + gifPage.items
                 state.gifPage = gifPage.page
-                state.gifHasNextPage = gifPage.hasNext
+                // A page without a GIF to show ends the list, because nothing new comes on screen that could ask for the next page.
+                state.gifHasNextPage = gifPage.hasNext && !gifPage.items.isEmpty
                 state.gifContent = .loaded
             case .failure(.cancelled):
                 break
@@ -547,32 +645,32 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    private func fetchGifs(_ source: GifPanelSource, page: Int) async -> Result<GifPage, GifProviderError> {
+    private func fetchGifs(_ source: GifPanelSource, page: Int, from provider: GifProvider) async -> Result<GifPage, GifProviderError> {
         switch source {
         case .trending:
-            return await gifProvider.trending(page: page)
+            return await provider.trending(page: page)
+        case .category(let id):
+            return await provider.category(id: id, page: page)
         case .search(let query):
-            return await gifProvider.search(query, page: page)
+            return await provider.search(query, page: page)
         case .recent:
-            return await items(ids: stickersAndGifs.recentGifs.itemsPublisher.value)
+            return await items(ids: stickersAndGifs.recentGifs(provider: provider.id).itemsPublisher.value, from: provider)
         case .favourites:
-            return await items(ids: stickersAndGifs.gifFavourites.favouritesPublisher.value.ids(provider: gifProvider.id))
+            return await items(ids: stickersAndGifs.gifFavourites.favouritesPublisher.value.ids(provider: provider.id), from: provider)
         }
     }
     
-    private func items(ids: [String]) async -> Result<GifPage, GifProviderError> {
-        await gifProvider.items(ids: ids).map { items in
-            let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            return GifPage(items: ids.compactMap { byID[$0] }, page: 1, hasNext: false)
-        }
+    private func items(ids: [String], from provider: GifProvider) async -> Result<GifPage, GifProviderError> {
+        await provider.items(ids: ids).map { GifPage(items: $0, page: 1, hasNext: false) }
     }
     
     private func toggleFavourite(_ item: GifItem) async {
+        guard let provider = state.gifProvider else { return }
         let favourites = stickersAndGifs.gifFavourites
         let result = if state.gifFavouriteIDs.contains(item.id) {
-            await favourites.unfavourite(id: item.id, provider: gifProvider.id)
+            await favourites.unfavourite(id: item.id, provider: provider.id)
         } else {
-            await favourites.favourite(id: item.id, provider: gifProvider.id)
+            await favourites.favourite(id: item.id, provider: provider.id)
         }
         if case .failure = result {
             showLibraryError(L10n.errorUnknown)
@@ -580,24 +678,30 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     }
     
     private func sendGif() async {
-        guard var preview = state.bindings.gifPreview, !preview.isSending else { return }
+        guard let provider = state.gifProvider, var preview = state.bindings.gifPreview, !preview.isSending else { return }
         preview.isSending = true
         state.bindings.gifPreview = preview
         
         let caption = preview.caption.trimmingCharacters(in: .whitespacesAndNewlines)
         let replyEventID = composerMode.replyEventID
-        let result = await gifSender.send(preview.item, caption: caption.isEmpty ? nil : caption, inReplyToEventID: replyEventID)
+        let result = await gifSender.send(preview.item, from: provider, caption: caption.isEmpty ? nil : caption, inReplyToEventID: replyEventID)
         
         switch result {
         case .success:
-            stickersAndGifs.recentGifs.add(preview.item.id)
+            stickersAndGifs.recentGifs(provider: provider.id).add(preview.item.id)
             if replyEventID != nil {
                 actionsSubject.send(.didSendReply)
             }
             state.bindings.gifPreview = nil
         case .failure:
-            state.bindings.gifPreview?.isSending = false
-            state.bindings.alertInfo = AlertInfo(id: .gifSendFailed, title: UntranslatedL10n.guaGifsLoadError)
+            let alertInfo = AlertInfo(id: ExpressionPanelAlert.gifSendFailed, title: UntranslatedL10n.guaGifSendError)
+            // The user may have closed the preview while the GIF was being sent.
+            if state.bindings.gifPreview == nil {
+                state.bindings.alertInfo = alertInfo
+            } else {
+                state.bindings.gifPreview?.isSending = false
+                state.bindings.gifPreviewAlertInfo = alertInfo
+            }
         }
     }
     
@@ -612,7 +716,7 @@ private extension ExpressionPanelViewAction {
         switch self {
         case .selectTab(let tab):
             tab == .gifs
-        case .selectGifSource, .loadMoreGifs, .retryGifs, .openGif, .toggleGifFavourite, .sendGif:
+        case .selectGifProvider, .selectGifSource, .loadMoreGifs, .retryGifs, .openGif, .toggleGifFavourite, .sendGif:
             true
         case .setPresentation, .chatVisibilityChanged, .keyboardHeightChanged, .updateSearch, .sendSticker, .favouriteSticker, .unfavouriteSticker,
              .removeRecentSticker, .deleteSticker, .saveSticker, .createSticker, .pickedPhoto:

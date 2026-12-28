@@ -9,15 +9,6 @@ import Foundation
 extension StickersAndGifs {
     /// Owns its client, so the account data reads it makes once the flag is on never count against a test's client.
     static func mock(appSettings: AppSettings) -> StickersAndGifs {
-        let emptyPage = GifPage(items: [], page: 1, hasNext: false)
-        let gifProvider = GifProviderMock()
-        gifProvider.underlyingId = KlipyGifProvider.providerID
-        gifProvider.underlyingIsAvailable = true
-        gifProvider.searchPageReturnValue = .success(emptyPage)
-        gifProvider.trendingPageReturnValue = .success(emptyPage)
-        gifProvider.itemsIdsReturnValue = .success([])
-        gifProvider.dataFromReturnValue = .failure(.unavailable)
-        
         let packClient = StickerPackClientMock()
         packClient.packEventsRoomIDReturnValue = .success([])
         
@@ -28,7 +19,14 @@ extension StickersAndGifs {
         return StickersAndGifs(clientProxy: ClientProxyMock(.init()),
                                appSettings: appSettings,
                                sessionDirectories: directories,
-                               gifProvider: gifProvider,
+                               gifProviders: GifProvidersMock([]),
                                packClient: packClient)
+    }
+}
+
+extension GifProvidersMock {
+    convenience init(_ providers: [GifProvider]) {
+        self.init()
+        underlyingProvidersPublisher = CurrentValuePublisher(providers)
     }
 }

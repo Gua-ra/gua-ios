@@ -38,8 +38,12 @@ nonisolated extension FileManager {
     }
     
     @discardableResult
-    func writeDataToTemporaryDirectory(data: Data, fileName: String, withinAppGroupContainer: Bool = false) throws -> URL {
-        let baseURL: URL = withinAppGroupContainer ? .appGroupTemporaryDirectory : .temporaryDirectory
+    func writeDataToTemporaryDirectory(data: Data, fileName: String, withinAppGroupContainer: Bool = false, inUniqueFolder: Bool = false) throws -> URL {
+        var baseURL: URL = withinAppGroupContainer ? .appGroupTemporaryDirectory : .temporaryDirectory
+        if inUniqueFolder {
+            baseURL.append(component: UUID().uuidString, directoryHint: .isDirectory)
+            try createDirectoryIfNeeded(at: baseURL)
+        }
         let newURL = baseURL.appendingPathComponent(fileName)
         
         try data.write(to: newURL)

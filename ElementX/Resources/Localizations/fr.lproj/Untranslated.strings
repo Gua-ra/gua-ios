@@ -237,7 +237,7 @@
 
 "gua_sticker_send_error" = "Impossible d’envoyer l’autocollant";
 "gua_sticker_limit_error" = "Vous pouvez avoir jusqu’à %1$d autocollants";
-"gua_gifs_unavailable" = "Les GIF ne sont pas disponibles dans cette version";
+"gua_gif_send_error" = "Impossible d’envoyer le GIF";
 "gua_gifs_load_error" = "Impossible de charger les GIF";
 "gua_expression_open_a11y" = "Autocollants et GIF";
 "gua_expression_open_no_gifs_a11y" = "Autocollants";
@@ -247,6 +247,10 @@
 "gua_expression_favourites" = "Favoris";
 "gua_stickers_mine" = "Mes autocollants";
 "gua_gifs_trending" = "Tendances";
+"gua_gifs_search_placeholder" = "Rechercher des GIF";
+"gua_gifs_no_results" = "Aucun GIF pour « %1$@ »";
+"gua_gifs_none_found" = "Aucun GIF trouvé";
+"gua_gifs_source_a11y" = "Source des GIF";
 "gua_sticker_create" = "Créer un autocollant";
 "gua_stickers_search_placeholder" = "Rechercher des autocollants";
 "gua_sticker_add_favourite" = "Ajouter aux favoris";

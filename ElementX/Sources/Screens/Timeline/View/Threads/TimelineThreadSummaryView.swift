@@ -49,7 +49,7 @@ struct TimelineThreadSummaryView: View {
                 case .image(let content):
                     ThreadView(senderID: senderID,
                                sender: sender,
-                               plainBody: content.caption ?? content.filename,
+                               plainBody: content.caption ?? content.displayName,
                                formattedBody: content.formattedCaption,
                                numberOfReplies: numberOfReplies)
                 case .notice(let content):

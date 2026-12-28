@@ -14,8 +14,8 @@ struct GifPreviewSheet: View {
         if let preview = context.gifPreview {
             VStack(spacing: 16) {
                 ZStack(alignment: .topTrailing) {
-                    if let file = preview.item.sendChoice?.animated ?? preview.item.preview?.animated {
-                        GifImage(file: file, provider: context.viewState.gifProvider)
+                    if let file = preview.item.sendChoice?.animated ?? preview.item.preview?.animated, let provider = context.viewState.gifProvider {
+                        GifImage(file: file, provider: provider)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             .accessibilityLabel(preview.item.accessibilityLabel)
                             // Opening a GIF asks for it to play, so the autoplay setting does not apply.
@@ -24,6 +24,13 @@ struct GifPreviewSheet: View {
                     favouriteButton(preview.item)
                 }
                 .frame(maxHeight: 320)
+                
+                if let credit = preview.item.credit {
+                    Text(credit.text)
+                        .font(.compound.bodySM)
+                        .foregroundStyle(.compound.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
                 
                 HStack(alignment: .bottom, spacing: 12) {
                     TextField(L10n.richTextEditorComposerCaptionPlaceholder, text: captionBinding, axis: .vertical)
@@ -48,6 +55,7 @@ struct GifPreviewSheet: View {
             .padding(16)
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+            .alert(item: $context.gifPreviewAlertInfo)
         }
     }
     
@@ -73,9 +81,13 @@ struct GifPreviewSheet: View {
 
 struct GifPreviewSheet_Previews: PreviewProvider, TestablePreview {
     static let viewModel = ExpressionPanelPreviewFixtures.gifPreviewViewModel()
+    static let creditViewModel = ExpressionPanelPreviewFixtures.gifPreviewViewModel(credit: GifCredit(author: "Example Studio", licence: "CC-BY-4.0"))
     
     static var previews: some View {
         GifPreviewSheet(context: viewModel.context)
             .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+        GifPreviewSheet(context: creditViewModel.context)
+            .environment(\.gifPreviewImages, ExpressionPanelPreviewFixtures.gifImages)
+            .previewDisplayName("Credit")
     }
 }

@@ -529,6 +529,10 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var guaExpressionPanelShowsGifs: Bool
     
+    /// The last provider picked in the GIF tab.
+    @UserPreference
+    var guaGifProviderID: String?
+    
     @UserPreference(defaultValue: false)
     var guaStickerCreatorNoteShown: Bool
     
