@@ -73,7 +73,7 @@ struct ExpressionPanel: View {
     }
     
     private var panelHeight: CGFloat {
-        max(160, dragTranslation == 0 ? heights.height(for: context.viewState.presentation) : heightBeforeDrag - dragTranslation)
+        max(160, dragTranslation == 0 ? heights.height(for: context.viewState.presentation) : min(heights.expanded, heightBeforeDrag - dragTranslation))
     }
     
     private static var window: UIWindow? {
@@ -86,7 +86,8 @@ struct ExpressionPanel: View {
             .frame(width: 36, height: 5)
             .frame(maxWidth: .infinity, minHeight: 20)
             .contentShape(.rect)
-            .gesture(DragGesture()
+            // The grabber moves with the panel, so in its own space the translation would lack the distance the panel has already followed.
+            .gesture(DragGesture(coordinateSpace: .global)
                 .onChanged { dragTranslation = $0.translation.height }
                 .onEnded { value in
                     dragTranslation = 0
