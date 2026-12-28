@@ -283,7 +283,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
                                 items: items(.pack(pack.id), pack.stickers.map { ($0.image, $0.shortcode) }))
         }
         
-        state.stickerSections = [recent] + ([favourites, mine] + packSections).filter { !$0.items.isEmpty }
+        state.stickerSections = ([recent, favourites, mine] + packSections).filter { !$0.items.isEmpty || $0.id == .recent && state.showsCreateSticker }
     }
     
     static func matches(_ query: String, image: StickerImage, shortcode: String?) -> Bool {

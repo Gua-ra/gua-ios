@@ -138,6 +138,15 @@ struct ExpressionPanelViewState: BindableState {
         case .stickers: UntranslatedL10n.guaStickersSearchPlaceholder
         }
     }
+    
+    /// The keyboard leaves little room for what a search finds, so Create sticker makes way. Spaces alone are not a search.
+    var showsCreateSticker: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    var hasNoStickerResults: Bool {
+        !showsCreateSticker && stickerSections.isEmpty
+    }
 }
 
 struct ExpressionPanelViewStateBindings {

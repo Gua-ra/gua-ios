@@ -146,6 +146,48 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
+    func aSearchShowsOnlyWhatItFinds() throws {
+        try storeStickers(recent: [sticker("cat", body: "Gato")], mine: [sticker("dog", body: "Cão")])
+        makeViewModel()
+        #expect(viewModel.state.stickerSections.map(\.id) == [.recent, .mine])
+        #expect(viewModel.state.showsCreateSticker)
+        
+        viewModel.context.send(viewAction: .updateSearch("gato"))
+        #expect(viewModel.state.stickerSections.map(\.id) == [.recent])
+        #expect(!viewModel.state.showsCreateSticker)
+        #expect(!viewModel.state.hasNoStickerResults)
+        
+        viewModel.context.send(viewAction: .updateSearch("cao"))
+        #expect(viewModel.state.stickerSections.map(\.id) == [.mine])
+        #expect(!viewModel.state.showsCreateSticker)
+        #expect(!viewModel.state.hasNoStickerResults)
+        
+        viewModel.context.send(viewAction: .updateSearch("bird"))
+        #expect(viewModel.state.stickerSections.isEmpty)
+        #expect(!viewModel.state.showsCreateSticker)
+        #expect(viewModel.state.hasNoStickerResults)
+        
+        viewModel.context.send(viewAction: .updateSearch(""))
+        #expect(viewModel.state.stickerSections.map(\.id) == [.recent, .mine])
+        #expect(viewModel.state.showsCreateSticker)
+        #expect(!viewModel.state.hasNoStickerResults)
+    }
+    
+    @Test
+    func aSearchOfSpacesKeepsRecentForItsCreateStickerTile() throws {
+        try storeStickers(mine: [sticker("dog", body: "Cão")])
+        makeViewModel()
+        
+        viewModel.context.send(viewAction: .updateSearch("bird"))
+        viewModel.context.send(viewAction: .updateSearch(" \n "))
+        
+        #expect(viewModel.state.stickerSections.map(\.id) == [.recent, .mine])
+        #expect(viewModel.state.stickerSections.first?.items.isEmpty == true)
+        #expect(viewModel.state.showsCreateSticker)
+        #expect(!viewModel.state.hasNoStickerResults)
+    }
+    
+    @Test
     func gifSearchWaitsForTypingToStop() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         makeViewModel(searchDebounce: .milliseconds(100))
@@ -791,6 +833,15 @@ final class ExpressionPanelViewModelTests {
             Color.clear
                 .expressionPanelHost(expressionPanel, composerFocused: $isFocused)
         }
+    }
+    
+    private func storeStickers(recent: [StickerImage] = [], mine: [StickerImage]) throws {
+        try JSONEncoder().encode(recent).write(to: directory.appending(path: "data/gua-recent-stickers.json"))
+        var library = StickerLibrary(contentJSON: nil)
+        for (index, image) in mine.enumerated() {
+            try library.add(image, now: Int64(index))
+        }
+        try Data(library.contentJSON.utf8).write(to: directory.appending(path: "cache/account-data-global.gua.stickers.json"))
     }
     
     private func sticker(_ name: String, body: String? = nil) -> StickerImage {
