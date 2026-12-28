@@ -39,11 +39,11 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case photoYukonTrail = "photo-yukon-trail"
     case photoGrutaAzul = "photo-gruta-azul"
     case photoLencoisLagoon = "photo-lencois-lagoon"
-    case photoIpe = "photo-ipe"
-    case photoAraucaria = "photo-araucaria"
+    case photoManedWolfSmiling = "photo-maned-wolf-smiling"
     case photoManedWolf = "photo-maned-wolf"
     case photoManedWolfStanding = "photo-maned-wolf-standing"
-    case photoManedWolfSmiling = "photo-maned-wolf-smiling"
+    case photoAraucaria = "photo-araucaria"
+    case photoIpe = "photo-ipe"
     case currents
     case azulejo
     case calcadao
