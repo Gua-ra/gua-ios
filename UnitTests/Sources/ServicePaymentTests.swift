@@ -8,6 +8,7 @@
 @testable import ElementX
 import Foundation
 import Testing
+import UIKit
 
 struct ServicePaymentTests {
     // MARK: - Payment
@@ -217,9 +218,21 @@ struct ServicePaymentTests {
     @Test(arguments: ServicePaymentTexts.Key.allCases)
     func everyTextIsRequired(key: ServicePaymentTexts.Key) {
         let valid = ServicePaymentFixtures.sheet
-        #expect(throws: ServiceCardFormatError(field: key.rawValue)) { try sheet(valid.setting("texts", key.rawValue, to: nil)) }
-        #expect(throws: ServiceCardFormatError(field: key.rawValue)) { try sheet(valid.setting("texts", key.rawValue, to: .string(String(repeating: "a", count: 241)))) }
+        for broken in [nil, .string(""), .string(" "), .string(String(repeating: "a", count: 241))] as [JSONValue?] {
+            #expect(throws: ServiceCardFormatError(field: key.rawValue)) { try sheet(valid.setting("texts", key.rawValue, to: broken)) }
+        }
         #expect(throws: Never.self) { try sheet(valid.setting("texts", key.rawValue, to: .string(String(repeating: "a", count: 240)))) }
+    }
+    
+    @Test
+    func theTextForAnotherChosenAmountIsOptional() throws {
+        let valid = ServicePaymentFixtures.sheet
+        #expect(try sheet(valid).texts.selectedOther == nil)
+        #expect(try sheet(valid.setting("texts", "selected_other", to: .null)).texts.selectedOther == nil)
+        #expect(try sheet(valid.setting("texts", "selected_other", to: .string("Another amount"))).texts.selectedOther == "Another amount")
+        for broken in [JSONValue.string(""), .string(" "), .string(String(repeating: "a", count: 241)), .int(1)] {
+            #expect(throws: ServiceCardFormatError(field: "selected_other")) { try sheet(valid.setting("texts", "selected_other", to: broken)) }
+        }
     }
     
     @Test
@@ -291,6 +304,12 @@ struct ServicePaymentTests {
     }
     
     @Test
+    func aBlankDetailOfATargetIsLeftOut() throws {
+        #expect(try target(ServicePaymentFixtures.target).detail == "For people")
+        #expect(try target(ServicePaymentFixtures.target.setting("detail", to: .string(" "))).detail == nil)
+    }
+    
+    @Test
     func aTargetNeedsSomethingToOpen() {
         let target = ServicePaymentFixtures.target
         #expect(throws: Never.self) { try sheet(target: target.setting("app_store", to: nil)) }
@@ -358,6 +377,31 @@ struct ServicePaymentTests {
         #expect(try await ServicePaymentAppLauncher(opener: opener).open(target(ServicePaymentFixtures.storeTarget)) == .openedStore)
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.url.absoluteString == "https://apps.apple.com/app/id987654321")
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.universalLinksOnly == false)
+    }
+    
+    // MARK: - Pasteboard
+    
+    @Test
+    func aCodeCopiedBeforeTheAppWasClosedIsRemovedToo() {
+        let system = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: system.name) }
+        
+        #expect(ServicePaymentPasteboard(pasteboard: system).copy(ServiceSecret("PAY 0000"), expirationDate: .now + 60))
+        #expect(system.string == "PAY 0000")
+        ServicePaymentPasteboard(pasteboard: system).clear()
+        #expect(!system.hasStrings)
+    }
+    
+    @Test
+    func whatWasCopiedAfterTheCodeStays() {
+        let system = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: system.name) }
+        
+        let pasteboard = ServicePaymentPasteboard(pasteboard: system)
+        #expect(pasteboard.copy(ServiceSecret("PAY 0000"), expirationDate: .now + 60))
+        system.string = "Something else"
+        pasteboard.clear()
+        #expect(system.string == "Something else")
     }
     
     // MARK: - Private

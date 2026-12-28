@@ -53,6 +53,12 @@ struct ServicePaymentScreenViewState: BindableState {
         case notCopied, copied, failed
     }
     
+    /// Why the code pays another amount than the last one the person copied.
+    enum AmountNotice: Hashable {
+        case selectedOther
+        case changed(earlierMinor: Int64)
+    }
+    
     /// What the code pays. It stays on screen after the code itself is gone.
     struct Details: Hashable {
         let minor: Int64
@@ -98,8 +104,7 @@ struct ServicePaymentScreenViewState: BindableState {
     var isCodeShown = false
     /// Stays true after the code was hidden again.
     var isCodeRevealed = false
-    /// The amount of an earlier code that the person already took from here.
-    var earlierMinor: Int64?
+    var amountNotice: AmountNotice?
     var isCopyFirstShown = false
     var failedLaunch: FailedLaunch?
     
@@ -154,6 +159,15 @@ struct ServicePaymentScreenViewState: BindableState {
             return nil
         case .loading, .unavailable, .choose, .amount, .settled:
             return nil
+        }
+    }
+    
+    var amountNoticeText: String? {
+        guard let sheet else { return nil }
+        return switch amountNotice {
+        case .selectedOther: sheet.texts.selectedOther
+        case .changed(let earlierMinor): sheet.texts.text(.changed, .amount, sheet.formatted(minor: earlierMinor))
+        case nil: nil
         }
     }
     

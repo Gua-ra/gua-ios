@@ -25,6 +25,7 @@ extension ServicePaymentSheet {
                 "copy_again": "Copy again", "copy_failed": "Couldn’t copy. Try again.",
                 "show_code": "Show the code", "hide_code": "Hide the code", "hold_to_copy": "Touch and hold the code to copy it.",
                 "changed": "The amount changed. Copy the new code. Don’t use the earlier one, for {amount}.",
+                "selected_other": "You chose another amount. Copy the new code before you open the bank.",
                 "copy_first": "Copy the code before you open the bank.",
                 "step_open": "Open your bank’s app", "paste": "Choose to pay with a code and paste it.",
                 "paste_after_manual_copy": "After you copy the code, open your bank and paste it.",
