@@ -65,6 +65,76 @@ struct UserSessionManagerTests {
     }
     
     @Test
+    func restoringCanBeTriedAgainForAnAccountThatCannotBeOpened() async {
+        let manager = makeManager(userIDs: ["@alice:matrix.org"])
+        userSessionStore.restoreUserSessionUserIDReturnValue = .failure(.failedOpeningSession)
+        
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect(manager.userIDs == ["@alice:matrix.org"])
+        #expect(manager.activeSession == nil)
+        
+        let alice = makeUserSession(userID: "@alice:matrix.org")
+        userSessionStore.restoreUserSessionUserIDReturnValue = .success(alice)
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect((manager.activeSession as? UserSessionMock) === alice)
+    }
+    
+    @Test
+    func restoringCanBeTriedAgainForAnAccountWhoseCredentialsCannotBeRead() async {
+        let manager = makeManager(userIDs: ["@alice:matrix.org"])
+        userSessionStore.restoreUserSessionUserIDReturnValue = .failure(.unknownAccount)
+        
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect(manager.userIDs == ["@alice:matrix.org"])
+        #expect(manager.activeSession == nil)
+        
+        let alice = makeUserSession(userID: "@alice:matrix.org")
+        userSessionStore.restoreUserSessionUserIDReturnValue = .success(alice)
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect((manager.activeSession as? UserSessionMock) === alice)
+    }
+    
+    @Test
+    func accountsAreListedOnceTheKeychainCanBeRead() async {
+        // Given an app launched before the first unlock after a restart, when the keychain reads as empty.
+        appSettings.userSettings(for: "@bob:matrix.org").account.lastSelectedDate = .now
+        let manager = makeManager(userIDs: [])
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect(manager.userIDs.isEmpty)
+        #expect(!userSessionStore.resetCalled)
+        
+        // When loading the accounts after the unlock.
+        userSessionStore.userIDs = ["@alice:matrix.org", "@bob:matrix.org"]
+        manager.loadAccounts()
+        
+        // Then they can be restored as usual.
+        #expect(manager.userIDs == ["@bob:matrix.org", "@alice:matrix.org"])
+        let bob = makeUserSession(userID: "@bob:matrix.org")
+        userSessionStore.restoreUserSessionUserIDReturnValue = .success(bob)
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        #expect((manager.activeSession as? UserSessionMock) === bob)
+        
+        // And loading again leaves the live session alone.
+        manager.loadAccounts()
+        #expect((manager.activeSession as? UserSessionMock) === bob)
+    }
+    
+    @Test
+    func anAccountThatCannotBeOpenedMakesWayForTheNextOne() async {
+        let manager = makeManager(userIDs: ["@alice:matrix.org", "@bob:matrix.org"])
+        let bob = makeUserSession(userID: "@bob:matrix.org")
+        userSessionStore.restoreUserSessionUserIDClosure = { userID in
+            userID == "@bob:matrix.org" ? .success(bob) : .failure(.failedOpeningSession)
+        }
+        
+        await manager.restoreSessions { _ in } didAdd: { _ in }
+        
+        #expect(userSessionStore.restoreUserSessionUserIDReceivedInvocations == ["@alice:matrix.org", "@bob:matrix.org"])
+        #expect(manager.userIDs == ["@bob:matrix.org", "@alice:matrix.org"])
+        #expect((manager.activeSession as? UserSessionMock) === bob)
+    }
+    
+    @Test
     func restoringMakesOnlyOneAccountLiveWithoutMultiAccount() async {
         let manager = makeManager(userIDs: ["@alice:matrix.org", "@bob:matrix.org"])
         let sessions = ["@alice:matrix.org": makeUserSession(userID: "@alice:matrix.org"), "@bob:matrix.org": makeUserSession(userID: "@bob:matrix.org")]

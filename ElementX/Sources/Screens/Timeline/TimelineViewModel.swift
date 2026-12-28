@@ -316,6 +316,14 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         }
     }
     
+    func scrollToBottom() {
+        if state.timelineState.isLive {
+            state.timelineState.scrollToBottomPublisher.send(())
+        } else {
+            focusLive()
+        }
+    }
+    
     func stopLiveLocationSharing() async {
         await userSession.liveLocationService.stopLiveLocation(roomID: roomProxy.id)
     }
@@ -693,14 +701,6 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             }
             
             paginateForwardsTask = nil
-        }
-    }
-    
-    private func scrollToBottom() {
-        if state.timelineState.isLive {
-            state.timelineState.scrollToBottomPublisher.send(())
-        } else {
-            focusLive()
         }
     }
     
@@ -1369,8 +1369,9 @@ extension TimelineViewModel {
     static func mock(timelineKind: TimelineKind = .live,
                      timelineController: TimelineControllerMock? = nil,
                      hasPredecessor: Bool = false,
-                     contentScannerService: ContentScannerServiceProtocol? = nil) -> TimelineViewModel {
-        let clientProxyMock = ClientProxyMock(.init())
+                     contentScannerService: ContentScannerServiceProtocol? = nil,
+                     timelineMediaVisibility: TimelineMediaVisibility = .always) -> TimelineViewModel {
+        let clientProxyMock = ClientProxyMock(.init(timelineMediaVisibility: timelineMediaVisibility))
         clientProxyMock.roomSummaryForAliasReturnValue = .mock(id: "!room:matrix.org", name: "Room")
         clientProxyMock.roomSummaryForIdentifierReturnValue = .mock(id: "!room:matrix.org", name: "Room", canonicalAlias: "#room:matrix.org")
         let roomProxy = JoinedRoomProxyMock(.init(name: "Preview room", predecessor: hasPredecessor ? .init(roomId: UUID().uuidString) : nil))

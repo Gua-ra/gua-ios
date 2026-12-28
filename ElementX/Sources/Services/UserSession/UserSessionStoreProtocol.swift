@@ -10,8 +10,12 @@ import Foundation
 import MatrixRustSDK
 
 enum UserSessionStoreError: Error {
+    /// The account's credentials couldn't be read. They may still be on the device, with its data.
     case unknownAccount
+    /// The account's data is missing. Its credentials were deleted.
     case failedRestoringLogin
+    /// GUA FORK: the account's data couldn't be opened. Its credentials and data are still on the device.
+    case failedOpeningSession
     case failedSettingUpSession
     case failedSettingUpClientProxy(Error)
 }
@@ -30,7 +34,8 @@ protocol UserSessionStoreProtocol {
     /// Returns the delegate that should handle any changes to a `Client`'s `Session`.
     var clientSessionDelegate: ClientSessionDelegate { get }
     
-    /// Restores the session of the given account. If this fails, the account's credentials and data are deleted.
+    /// Restores the session of the given account. The account's credentials and data are only deleted when its data is missing,
+    /// after a `failedOpeningSession` it can be restored again.
     func restoreUserSession(userID: String) async -> Result<UserSessionProtocol, UserSessionStoreError>
     
     /// Creates a user session for a new client from the SDK along with the passphrase used for the data stores.

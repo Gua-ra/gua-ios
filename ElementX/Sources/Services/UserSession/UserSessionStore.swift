@@ -17,6 +17,7 @@ class UserSessionStore: UserSessionStoreProtocol {
     private let networkMonitor: NetworkMonitorProtocol
     private let appHooks: AppHooks
     private let serviceCardsStore: ServiceCardsStoreProtocol
+    private let openRetryDelay: Duration
     
     /// Whether or not there are sessions in the store.
     var hasSessions: Bool {
@@ -38,7 +39,8 @@ class UserSessionStore: UserSessionStoreProtocol {
          analyticsService: AnalyticsServiceProtocol,
          appHooks: AppHooks,
          networkMonitor: NetworkMonitorProtocol,
-         serviceCardsStore: ServiceCardsStoreProtocol = ServiceCardsStore()) {
+         serviceCardsStore: ServiceCardsStoreProtocol = ServiceCardsStore(),
+         openRetryDelay: Duration = .seconds(1)) {
         self.keychainController = keychainController
         self.clientFactory = clientFactory
         self.appSettings = appSettings
@@ -46,12 +48,18 @@ class UserSessionStore: UserSessionStoreProtocol {
         self.appHooks = appHooks
         self.networkMonitor = networkMonitor
         self.serviceCardsStore = serviceCardsStore
+        self.openRetryDelay = openRetryDelay
     }
     
     /// Deletes all data stored in the shared container and keychain
     func reset() {
         MXLog.warning("Resetting the UserSessionStore. All accounts will be affected.")
         try? FileManager.default.removeItem(at: .sessionsBaseDirectory)
+        try? FileManager.default.removeItem(at: .sessionCachesBaseDirectory)
+        // GUA FORK: recovery keys are kept, the next sign in recovers the messages with them. Reading one moves an old copy away from the tokens.
+        for userID in userIDs {
+            _ = keychainController.recoveryKey(forUsername: userID)
+        }
         keychainController.removeAllRestorationTokens()
         // GUA FORK: the keychain outlives the app, and with it the connections of every account.
         try? serviceCardsStore.removeAll()
@@ -71,10 +79,13 @@ class UserSessionStore: UserSessionStoreProtocol {
             return await .success(buildUserSessionWithClient(clientProxy,
                                                              userSettings: userSettings,
                                                              sessionDirectories: credentials.restorationToken.sessionDirectories))
+        case .failure(.failedOpeningSession):
+            // GUA FORK: a failure to open the data doesn't mean that it's lost, so it stays for the next attempt.
+            return .failure(.failedOpeningSession)
         case .failure(let error):
             MXLog.error("Failed restoring login with error: \(error)")
             
-            // On any restoration failure reset the token and restart
+            // The data is gone, reset the token and restart
             keychainController.removeRestorationTokenForUsername(credentials.userID)
             try? serviceCardsStore.removeConnections(forUserID: credentials.userID) // GUA FORK
             do {
@@ -371,7 +382,8 @@ class UserSessionStore: UserSessionStoreProtocol {
                                                               cache: chatBackgroundCache,
                                                               localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectories.dataDirectory))
         defaultChatThemeSetting.start()
-        let chatBackgroundService = ChatBackgroundService(roomStateClient: roomStateClient,
+        let chatBackgroundService = ChatBackgroundService(clientProxy: clientProxy,
+                                                          roomStateClient: roomStateClient,
                                                           cache: chatBackgroundCache,
                                                           defaultThemeSetting: defaultChatThemeSetting)
         let stickersAndGifs = StickersAndGifs(clientProxy: clientProxy, appSettings: userSettings.app, sessionDirectories: sessionDirectories)
@@ -397,10 +409,7 @@ class UserSessionStore: UserSessionStoreProtocol {
         appHooks.remoteSettingsHook.loadCache(forHomeserver: credentials.restorationToken.session.homeserverUrl, applyingTo: appSettings)
         
         do {
-            let client = try await clientFactory.makeAppClient(credentials: credentials,
-                                                               clientSessionDelegate: keychainController,
-                                                               appSettings: appSettings,
-                                                               appHooks: appHooks)
+            let client = try await openClient(credentials: credentials)
             
             MXLog.info("Set up session for user \(credentials.userID) at: \(credentials.restorationToken.sessionDirectories)")
             
@@ -413,8 +422,34 @@ class UserSessionStore: UserSessionStoreProtocol {
             // So it's better to crash here and let the app restart
             fatalError("Failed setting up the client proxy with error: \(error)")
         } catch {
-            MXLog.error("Failed restoring login with error: \(error)")
-            return .failure(.failedRestoringLogin)
+            MXLog.error("Failed opening the session with error: \(error)")
+            return .failure(.failedOpeningSession)
+        }
+    }
+    
+    /// GUA FORK: the notification extension opens the same databases. When both upgrade them at once the slower one fails,
+    /// which another attempt fixes, except in the event cache: that can be left unusable, so the last attempt starts without it.
+    private func openClient(credentials: KeychainCredentials) async throws -> ClientProtocol {
+        var remainingRetries = 2
+        
+        while true {
+            do {
+                return try await clientFactory.makeAppClient(credentials: credentials,
+                                                             clientSessionDelegate: keychainController,
+                                                             appSettings: appSettings,
+                                                             appHooks: appHooks)
+            } catch {
+                guard remainingRetries > 0 else { throw error }
+                MXLog.error("Failed opening the session, retrying: \(error)")
+                
+                try await Task.sleep(for: openRetryDelay)
+                remainingRetries -= 1
+                
+                if remainingRetries == 0 {
+                    MXLog.warning("Deleting the event cache before the last attempt.")
+                    try? credentials.restorationToken.sessionDirectories.deleteEventCache()
+                }
+            }
         }
     }
     

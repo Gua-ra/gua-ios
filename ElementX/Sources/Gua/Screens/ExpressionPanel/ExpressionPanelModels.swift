@@ -20,10 +20,13 @@ enum ExpressionPanelPresentation: Equatable {
 enum ExpressionPanelViewModelAction {
     /// A send from the panel used the composer's reply. The composer's text stays as typed.
     case didSendReply
+    /// The chat moves down when a sticker is inserted, not when it arrives: by then the person can be reading older messages.
+    case didStartSendingSticker
 }
 
 enum ExpressionPanelViewAction {
     case setPresentation(ExpressionPanelPresentation)
+    case chatVisibilityChanged(isVisible: Bool, composerID: UUID)
     case keyboardHeightChanged(CGFloat)
     case selectTab(ExpressionPanelTab)
     case updateSearch(String)
@@ -35,7 +38,8 @@ enum ExpressionPanelViewAction {
     case deleteSticker(shortcode: String)
     case saveSticker(StickerImage)
     case createSticker
-    case pickedPhoto(Data)
+    /// Without data when the photo can't be loaded, such as one that is only in iCloud while there is no connection.
+    case pickedPhoto(Data?)
     
     case selectGifSource(GifPanelSource)
     case loadMoreGifs
@@ -133,6 +137,15 @@ struct ExpressionPanelViewState: BindableState {
         case .gifs: "Search KLIPY" // l10n-ignore
         case .stickers: UntranslatedL10n.guaStickersSearchPlaceholder
         }
+    }
+    
+    /// The keyboard leaves little room for what a search finds, so Create sticker makes way. Spaces alone are not a search.
+    var showsCreateSticker: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    var hasNoStickerResults: Bool {
+        !showsCreateSticker && stickerSections.isEmpty
     }
 }
 

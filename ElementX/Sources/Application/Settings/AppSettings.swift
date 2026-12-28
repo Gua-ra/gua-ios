@@ -502,8 +502,7 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var guaAccountGenesisEnabled: Bool
     
-    /// GUA FORK: off in production until released Android builds stop showing the raw event in group timelines.
-    @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
+    @UserPreference(defaultValue: true)
     var guaChatBackgroundsEnabled: Bool
     
     /// GUA FORK: report-only resolver verification.
@@ -520,7 +519,7 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var multiAccountEnabled: Bool
     
-    @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
+    @UserPreference(defaultValue: true)
     var guaStickersAndGifsEnabled: Bool
     
     /// Off in every build: without it the panel has no GIF tab and nothing reaches a GIF provider. Stickers don't need it.

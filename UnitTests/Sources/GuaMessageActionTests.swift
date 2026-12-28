@@ -706,22 +706,47 @@ extension GuaMessageActionTests {
 /// VoiceOver reaches a bubble's URL buttons as named actions, which must keep the order they are drawn in.
 struct GuaMessageActionAccessibilityTests {
     private let labels = ["Open the plan", "See the map", "Vote on the date"]
+    private let windows = TestWindows()
+    
+    init() throws {
+        try turnOnAccessibility()
+    }
     
     @Test
     func namedActionsFollowTheDrawnOrder() async throws {
         let item = try textItem()
         #expect(item.guaMessageActions.map(\.label) == labels)
         
-        let window = try host(Text("Plans for Saturday").timelineItemAccessibility(item) { })
-        defer { window.isHidden = true }
-        
-        var names = [String]()
-        for _ in 0..<100 where names.isEmpty {
-            try await Task.sleep(for: .milliseconds(20))
-            window.layoutIfNeeded()
-            names = actionNames(in: window)
-        }
+        let window = try windows.show(UIHostingController(rootView: Text("Plans for Saturday").timelineItemAccessibility(item) { }))
+        let names = try await messageElement(in: window).accessibilityCustomActions?.map(\.name)
         #expect(names == labels + [L10n.commonMessageActions])
+    }
+    
+    /// Only a link that ends the text gives way to its button. The ones before it stay in the text.
+    @Test
+    func theBubbleReadsTheLastLinkOnlyAsItsButtonAndEachNamedActionOpensItsLink() async throws {
+        let item = try textItem()
+        let viewModel = TimelineViewModel.mock
+        var openedURL: URL?
+        let bubble = TextRoomTimelineView(timelineItem: item)
+            .environmentObject(viewModel.context)
+            .environment(\.timelineContext, viewModel.context)
+            .environment(\.openURL, OpenURLAction { url in
+                openedURL = url
+                return .handled
+            })
+        let window = try windows.show(UIHostingController(rootView: bubble))
+        
+        let message = try await messageElement(in: window)
+        let spokenLabel = try #require(message.accessibilityLabel)
+        let timesRead = labels.map { spokenLabel.components(separatedBy: $0).count - 1 }
+        #expect(timesRead == [2, 2, 1], "Read: \(spokenLabel)")
+        
+        for messageAction in item.guaMessageActions {
+            let namedAction = try #require(message.accessibilityCustomActions?.first { $0.name == messageAction.label })
+            #expect(namedAction.actionHandler?(namedAction) == true)
+            #expect(openedURL == messageAction.urlToOpen)
+        }
     }
     
     private func textItem() throws -> TextRoomTimelineItem {
@@ -746,35 +771,17 @@ struct GuaMessageActionAccessibilityTests {
                                     content: content.addingGuaMessageActions(latestJSON: json))
     }
     
-    private func host(_ view: some View) throws -> UIWindow {
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: view)
-        window.isHidden = false
-        window.layoutIfNeeded()
-        return window
-    }
-    
-    /// The named actions of the element that offers the message actions, as UIKit hands them to VoiceOver.
-    private func actionNames(in root: NSObject) -> [String] {
-        var queue = [root]
-        var visited = Set<ObjectIdentifier>()
-        while !queue.isEmpty {
-            let object = queue.removeFirst()
-            guard visited.insert(ObjectIdentifier(object)).inserted else { continue }
-            let names = (object.accessibilityCustomActions ?? []).map(\.name)
-            if names.contains(L10n.commonMessageActions) {
-                return names
-            }
-            queue += (object.accessibilityElements ?? []).compactMap { $0 as? NSObject }
-            let count = object.accessibilityElementCount()
-            if count != NSNotFound, count > 0 {
-                queue += (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-            }
-            if let view = object as? UIView {
-                queue += view.subviews
+    /// The element that offers the message actions, as UIKit hands it to VoiceOver. SwiftUI adds it some time after the first layout.
+    private func messageElement(in window: UIWindow) async throws -> NSObject {
+        var element: NSObject?
+        for _ in 0..<100 where element == nil {
+            try await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+            element = window.accessibilityObjects.first { object in
+                object.accessibilityCustomActions?.contains { $0.name == L10n.commonMessageActions } == true
             }
         }
-        return []
+        let labels = window.accessibilityObjects.compactMap(\.accessibilityLabel)
+        return try #require(element, "Only these labels were read, and none offers the message actions: \(labels)")
     }
 }

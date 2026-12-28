@@ -38,7 +38,8 @@ enum ComposerToolbarViewModelAction {
     case contentChanged(isEmpty: Bool)
     
     case sendStickerGlyphs([StickerGlyph])
-    case sendPastedSticker(Data)
+    /// Without data when the pasted sticker can't be read.
+    case sendPastedSticker(Data?)
 }
 
 enum ComposerToolbarViewAction {
@@ -80,6 +81,8 @@ struct ComposerToolbarViewState: BindableState {
     var suggestions: [SuggestionItem] = []
     
     var isRoomEncrypted: Bool
+    /// GUA FORK: whether the text field takes Genmoji and pasted stickers, which are uploaded without encryption.
+    var supportsStickerGlyphs: Bool
     var isLocationSharingEnabled: Bool
     
     var keyCommands: [WysiwygKeyCommand] = []

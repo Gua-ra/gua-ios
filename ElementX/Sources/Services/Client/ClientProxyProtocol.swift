@@ -208,6 +208,9 @@ protocol ClientProxyProtocol: AnyObject {
     /// released. A call while a guard is held returns that guard.
     func acquireIdentityResetGuard() async -> IdentityResetGuardProtocol
     
+    /// GUA FORK: the identity reset that is running now, if any. Reading it does not stop the sync.
+    var runningIdentityReset: Task<Result<Void, Error>, Never>? { get }
+    
     func resumeServices() async
     
     func pauseServices() async
@@ -221,6 +224,9 @@ protocol ClientProxyProtocol: AnyObject {
     func expireSyncSessions() async
     
     func accountURL(action: AccountManagementAction) async -> URL?
+    
+    /// The page where the user approves an identity reset, or nil when the server asks for the account password.
+    func identityResetApprovalURL() async -> Result<URL?, ClientProxyError>
     
     func directRoomForUserID(_ userID: String) -> Result<String?, ClientProxyError>
     

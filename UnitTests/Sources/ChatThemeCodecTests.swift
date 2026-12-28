@@ -188,12 +188,12 @@ final class ChatThemeCodecTests {
         #expect(photos.allSatisfy { $0.id.hasPrefix("photo-") && !$0.isLive })
         #expect(photos.filter { $0.credit?.licence == .ccBy4 } == [.photoYukonTrail])
         #expect(photos.filter { $0.credit?.licence == .allRightsReserved } == [.photoManedWolfSmiling])
-        #expect(photos.filter { $0.credit?.sourceURL == nil } == [.photoManedWolfSmiling, .photoYukonTrail])
+        #expect(photos.filter { $0.credit?.sourceURL == nil } == [.photoYukonTrail, .photoManedWolfSmiling])
         #expect(photos.filter { $0.credit?.notice != nil } == [.photoManedWolfSmiling])
         #expect(photos.allSatisfy { $0.creditDark?.notice == nil })
         #expect(ChatArtwork.photoManedWolfSmiling.credit?.notice == .gabrielBonfaPhoto)
         #expect(ChatArtwork.LicenceNotice.allCases.map(\.rawValue) == ["LicenseRef-Gabriel-Bonfa-Photo"])
-        #expect(photos.filter { $0.credit?.author == "Wilfredo Rodríguez (Wilfredor)" } == [.photoGrutaAzul, .photoManedWolf, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves])
+        #expect(photos.filter { $0.credit?.author == "Wilfredo Rodríguez (Wilfredor)" } == [.photoQuebecLeaves, .photoQuebecIce, .photoLacDelage, .photoGrutaAzul, .photoManedWolf])
     }
     
     @Test

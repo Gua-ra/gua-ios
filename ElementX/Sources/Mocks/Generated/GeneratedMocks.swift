@@ -2918,6 +2918,7 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
     }
     nonisolated(unsafe) var underlyingMaxMediaUploadSize: Result<UInt, ClientProxyError>!
     nonisolated(unsafe) var maxMediaUploadSizeClosure: (() async -> Result<UInt, ClientProxyError>)?
+    nonisolated(unsafe) var runningIdentityReset: Task<Result<Void, Error>, Never>?
     var isSearchBackfillRunning: Bool {
         get { return underlyingIsSearchBackfillRunning }
         set(value) { underlyingIsSearchBackfillRunning = value }
@@ -3197,6 +3198,34 @@ nonisolated class ClientProxyMock: ClientProxyProtocol, @unchecked Sendable {
             return await accountURLActionClosure(action)
         } else {
             return accountURLActionReturnValue
+        }
+    }
+    //MARK: - identityResetApprovalURL
+
+    private let identityResetApprovalURLCallsCountLock = NSLock()
+    private nonisolated(unsafe) var identityResetApprovalURLUnderlyingCallsCount = 0
+    var identityResetApprovalURLCallsCount: Int {
+        get { identityResetApprovalURLCallsCountLock.withLock { identityResetApprovalURLUnderlyingCallsCount } }
+        set { identityResetApprovalURLCallsCountLock.withLock { identityResetApprovalURLUnderlyingCallsCount = newValue } }
+    }
+    var identityResetApprovalURLCalled: Bool {
+        return identityResetApprovalURLCallsCount > 0
+    }
+
+    private let identityResetApprovalURLReturnValueLock = NSLock()
+    private nonisolated(unsafe) var identityResetApprovalURLUnderlyingReturnValue: Result<URL?, ClientProxyError>!
+    var identityResetApprovalURLReturnValue: Result<URL?, ClientProxyError>! {
+        get { identityResetApprovalURLReturnValueLock.withLock { identityResetApprovalURLUnderlyingReturnValue } }
+        set { identityResetApprovalURLReturnValueLock.withLock { identityResetApprovalURLUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var identityResetApprovalURLClosure: (() async -> Result<URL?, ClientProxyError>)?
+
+    @concurrent func identityResetApprovalURL() async -> Result<URL?, ClientProxyError> {
+        identityResetApprovalURLCallsCountLock.withLock { identityResetApprovalURLUnderlyingCallsCount += 1 }
+        if let identityResetApprovalURLClosure = identityResetApprovalURLClosure {
+            return await identityResetApprovalURLClosure()
+        } else {
+            return identityResetApprovalURLReturnValue
         }
     }
     //MARK: - directRoomForUserID
@@ -6326,44 +6355,44 @@ nonisolated class IdentityResetGuardMock: IdentityResetGuardProtocol, @unchecked
 
     //MARK: - runReset
 
-    private let runResetAuthCallsCountLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingCallsCount = 0
-    var runResetAuthCallsCount: Int {
-        get { runResetAuthCallsCountLock.withLock { runResetAuthUnderlyingCallsCount } }
-        set { runResetAuthCallsCountLock.withLock { runResetAuthUnderlyingCallsCount = newValue } }
+    private let runResetCallsCountLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingCallsCount = 0
+    var runResetCallsCount: Int {
+        get { runResetCallsCountLock.withLock { runResetUnderlyingCallsCount } }
+        set { runResetCallsCountLock.withLock { runResetUnderlyingCallsCount = newValue } }
     }
-    var runResetAuthCalled: Bool {
-        return runResetAuthCallsCount > 0
+    var runResetCalled: Bool {
+        return runResetCallsCount > 0
     }
-    private let runResetAuthReceivedArgumentsLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingReceivedArguments: (handle: IdentityResetHandle, auth: AuthData)?
-    var runResetAuthReceivedArguments: (handle: IdentityResetHandle, auth: AuthData)? {
-        get { runResetAuthReceivedArgumentsLock.withLock { runResetAuthUnderlyingReceivedArguments } }
-        set { runResetAuthReceivedArgumentsLock.withLock { runResetAuthUnderlyingReceivedArguments = newValue } }
+    private let runResetReceivedOperationLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingReceivedOperation: (() async throws -> Void)?
+    var runResetReceivedOperation: (() async throws -> Void)? {
+        get { runResetReceivedOperationLock.withLock { runResetUnderlyingReceivedOperation } }
+        set { runResetReceivedOperationLock.withLock { runResetUnderlyingReceivedOperation = newValue } }
     }
-    private let runResetAuthReceivedInvocationsLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingReceivedInvocations: [(handle: IdentityResetHandle, auth: AuthData)] = []
-    var runResetAuthReceivedInvocations: [(handle: IdentityResetHandle, auth: AuthData)] {
-        get { runResetAuthReceivedInvocationsLock.withLock { runResetAuthUnderlyingReceivedInvocations } }
-        set { runResetAuthReceivedInvocationsLock.withLock { runResetAuthUnderlyingReceivedInvocations = newValue } }
+    private let runResetReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingReceivedInvocations: [(() async throws -> Void)] = []
+    var runResetReceivedInvocations: [(() async throws -> Void)] {
+        get { runResetReceivedInvocationsLock.withLock { runResetUnderlyingReceivedInvocations } }
+        set { runResetReceivedInvocationsLock.withLock { runResetUnderlyingReceivedInvocations = newValue } }
     }
 
-    private let runResetAuthReturnValueLock = NSLock()
-    private nonisolated(unsafe) var runResetAuthUnderlyingReturnValue: Task<Result<Void, Error>, Never>!
-    var runResetAuthReturnValue: Task<Result<Void, Error>, Never>! {
-        get { runResetAuthReturnValueLock.withLock { runResetAuthUnderlyingReturnValue } }
-        set { runResetAuthReturnValueLock.withLock { runResetAuthUnderlyingReturnValue = newValue } }
+    private let runResetReturnValueLock = NSLock()
+    private nonisolated(unsafe) var runResetUnderlyingReturnValue: Task<Result<Void, Error>, Never>!
+    var runResetReturnValue: Task<Result<Void, Error>, Never>! {
+        get { runResetReturnValueLock.withLock { runResetUnderlyingReturnValue } }
+        set { runResetReturnValueLock.withLock { runResetUnderlyingReturnValue = newValue } }
     }
-    nonisolated(unsafe) var runResetAuthClosure: ((IdentityResetHandle, AuthData) -> Task<Result<Void, Error>, Never>)?
+    nonisolated(unsafe) var runResetClosure: ((@escaping () async throws -> Void) -> Task<Result<Void, Error>, Never>)?
 
-    func runReset(_ handle: IdentityResetHandle, auth: AuthData) -> Task<Result<Void, Error>, Never> {
-        runResetAuthCallsCountLock.withLock { runResetAuthUnderlyingCallsCount += 1 }
-        runResetAuthReceivedArguments = (handle: handle, auth: auth)
-        runResetAuthReceivedInvocationsLock.withLock { runResetAuthUnderlyingReceivedInvocations.append((handle: handle, auth: auth)) }
-        if let runResetAuthClosure = runResetAuthClosure {
-            return runResetAuthClosure(handle, auth)
+    func runReset(_ operation: @escaping () async throws -> Void) -> Task<Result<Void, Error>, Never> {
+        runResetCallsCountLock.withLock { runResetUnderlyingCallsCount += 1 }
+        runResetReceivedOperation = operation
+        runResetReceivedInvocationsLock.withLock { runResetUnderlyingReceivedInvocations.append(operation) }
+        if let runResetClosure = runResetClosure {
+            return runResetClosure(operation)
         } else {
-            return runResetAuthReturnValue
+            return runResetReturnValue
         }
     }
     //MARK: - releaseIfIdle
@@ -9933,6 +9962,48 @@ nonisolated class MediaProviderMock: MediaProviderProtocol, @unchecked Sendable 
             return loadFileFromSourceFilenameReturnValue
         }
     }
+    //MARK: - loadFileRetryingOnReconnection
+
+    private let loadFileRetryingOnReconnectionFilenameCallsCountLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount = 0
+    var loadFileRetryingOnReconnectionFilenameCallsCount: Int {
+        get { loadFileRetryingOnReconnectionFilenameCallsCountLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount } }
+        set { loadFileRetryingOnReconnectionFilenameCallsCountLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount = newValue } }
+    }
+    var loadFileRetryingOnReconnectionFilenameCalled: Bool {
+        return loadFileRetryingOnReconnectionFilenameCallsCount > 0
+    }
+    private let loadFileRetryingOnReconnectionFilenameReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingReceivedArguments: (source: MediaSourceProxy, filename: String?)?
+    var loadFileRetryingOnReconnectionFilenameReceivedArguments: (source: MediaSourceProxy, filename: String?)? {
+        get { loadFileRetryingOnReconnectionFilenameReceivedArgumentsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedArguments } }
+        set { loadFileRetryingOnReconnectionFilenameReceivedArgumentsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedArguments = newValue } }
+    }
+    private let loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations: [(source: MediaSourceProxy, filename: String?)] = []
+    var loadFileRetryingOnReconnectionFilenameReceivedInvocations: [(source: MediaSourceProxy, filename: String?)] {
+        get { loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations } }
+        set { loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations = newValue } }
+    }
+
+    private let loadFileRetryingOnReconnectionFilenameReturnValueLock = NSLock()
+    private nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameUnderlyingReturnValue: Result<MediaFileHandleProxy, MediaProviderError>!
+    var loadFileRetryingOnReconnectionFilenameReturnValue: Result<MediaFileHandleProxy, MediaProviderError>! {
+        get { loadFileRetryingOnReconnectionFilenameReturnValueLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReturnValue } }
+        set { loadFileRetryingOnReconnectionFilenameReturnValueLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var loadFileRetryingOnReconnectionFilenameClosure: ((MediaSourceProxy, String?) async -> Result<MediaFileHandleProxy, MediaProviderError>)?
+
+    @concurrent func loadFileRetryingOnReconnection(_ source: MediaSourceProxy, filename: String?) async -> Result<MediaFileHandleProxy, MediaProviderError> {
+        loadFileRetryingOnReconnectionFilenameCallsCountLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingCallsCount += 1 }
+        loadFileRetryingOnReconnectionFilenameReceivedArguments = (source: source, filename: filename)
+        loadFileRetryingOnReconnectionFilenameReceivedInvocationsLock.withLock { loadFileRetryingOnReconnectionFilenameUnderlyingReceivedInvocations.append((source: source, filename: filename)) }
+        if let loadFileRetryingOnReconnectionFilenameClosure = loadFileRetryingOnReconnectionFilenameClosure {
+            return await loadFileRetryingOnReconnectionFilenameClosure(source, filename)
+        } else {
+            return loadFileRetryingOnReconnectionFilenameReturnValue
+        }
+    }
 }
 nonisolated class NSEUserSessionMock: NSEUserSessionProtocol, @unchecked Sendable {
     var userSettings: UserSettings {
@@ -10896,6 +10967,73 @@ nonisolated class NotificationSettingsProxyMock: NotificationSettingsProxyProtoc
             return canPushEncryptedEventsToDeviceReturnValue
         }
     }
+    //MARK: - getRawPushRules
+
+    nonisolated(unsafe) var getRawPushRulesThrowableError: Error?
+    private let getRawPushRulesCallsCountLock = NSLock()
+    private nonisolated(unsafe) var getRawPushRulesUnderlyingCallsCount = 0
+    var getRawPushRulesCallsCount: Int {
+        get { getRawPushRulesCallsCountLock.withLock { getRawPushRulesUnderlyingCallsCount } }
+        set { getRawPushRulesCallsCountLock.withLock { getRawPushRulesUnderlyingCallsCount = newValue } }
+    }
+    var getRawPushRulesCalled: Bool {
+        return getRawPushRulesCallsCount > 0
+    }
+
+    private let getRawPushRulesReturnValueLock = NSLock()
+    private nonisolated(unsafe) var getRawPushRulesUnderlyingReturnValue: String?
+    var getRawPushRulesReturnValue: String? {
+        get { getRawPushRulesReturnValueLock.withLock { getRawPushRulesUnderlyingReturnValue } }
+        set { getRawPushRulesReturnValueLock.withLock { getRawPushRulesUnderlyingReturnValue = newValue } }
+    }
+    nonisolated(unsafe) var getRawPushRulesClosure: (() async throws -> String?)?
+
+    @concurrent func getRawPushRules() async throws -> String? {
+        if let error = getRawPushRulesThrowableError {
+            throw error
+        }
+        getRawPushRulesCallsCountLock.withLock { getRawPushRulesUnderlyingCallsCount += 1 }
+        if let getRawPushRulesClosure = getRawPushRulesClosure {
+            return try await getRawPushRulesClosure()
+        } else {
+            return getRawPushRulesReturnValue
+        }
+    }
+    //MARK: - setCustomPushRule
+
+    nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsThrowableError: Error?
+    private let setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock = NSLock()
+    private nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount = 0
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCount: Int {
+        get { setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount } }
+        set { setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount = newValue } }
+    }
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsCalled: Bool {
+        return setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCount > 0
+    }
+    private let setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArgumentsLock = NSLock()
+    private nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedArguments: (ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])?
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArguments: (ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])? {
+        get { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArgumentsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedArguments } }
+        set { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArgumentsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedArguments = newValue } }
+    }
+    private let setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock = NSLock()
+    private nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations: [(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])] = []
+    var setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocations: [(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition])] {
+        get { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations } }
+        set { setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations = newValue } }
+    }
+    nonisolated(unsafe) var setCustomPushRuleRuleIdRuleKindActionsConditionsClosure: ((String, RuleKind, [Action], [PushCondition]) async throws -> Void)?
+
+    @concurrent func setCustomPushRule(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition]) async throws {
+        if let error = setCustomPushRuleRuleIdRuleKindActionsConditionsThrowableError {
+            throw error
+        }
+        setCustomPushRuleRuleIdRuleKindActionsConditionsCallsCountLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingCallsCount += 1 }
+        setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedArguments = (ruleId: ruleId, ruleKind: ruleKind, actions: actions, conditions: conditions)
+        setCustomPushRuleRuleIdRuleKindActionsConditionsReceivedInvocationsLock.withLock { setCustomPushRuleRuleIdRuleKindActionsConditionsUnderlyingReceivedInvocations.append((ruleId: ruleId, ruleKind: ruleKind, actions: actions, conditions: conditions)) }
+        try await setCustomPushRuleRuleIdRuleKindActionsConditionsClosure?(ruleId, ruleKind, actions, conditions)
+    }
 }
 nonisolated class NotificationToneManagerMock: NotificationToneManagerProtocol, @unchecked Sendable {
 
@@ -11510,6 +11648,11 @@ nonisolated class RoomInfoProxyMock: RoomInfoProxyProtocol, @unchecked Sendable 
         set(value) { underlyingIsEncrypted = value }
     }
     nonisolated(unsafe) var underlyingIsEncrypted: Bool!
+    var isKnownToBeUnencrypted: Bool {
+        get { return underlyingIsKnownToBeUnencrypted }
+        set(value) { underlyingIsKnownToBeUnencrypted = value }
+    }
+    nonisolated(unsafe) var underlyingIsKnownToBeUnencrypted: Bool!
     var isDirect: Bool {
         get { return underlyingIsDirect }
         set(value) { underlyingIsDirect = value }
@@ -17058,6 +17201,23 @@ nonisolated class UserSessionManagerMock: UserSessionManagerProtocol, @unchecked
         } else {
             return sessionForReturnValue
         }
+    }
+    //MARK: - loadAccounts
+
+    private let loadAccountsCallsCountLock = NSLock()
+    private nonisolated(unsafe) var loadAccountsUnderlyingCallsCount = 0
+    var loadAccountsCallsCount: Int {
+        get { loadAccountsCallsCountLock.withLock { loadAccountsUnderlyingCallsCount } }
+        set { loadAccountsCallsCountLock.withLock { loadAccountsUnderlyingCallsCount = newValue } }
+    }
+    var loadAccountsCalled: Bool {
+        return loadAccountsCallsCount > 0
+    }
+    nonisolated(unsafe) var loadAccountsClosure: (() -> Void)?
+
+    func loadAccounts() {
+        loadAccountsCallsCountLock.withLock { loadAccountsUnderlyingCallsCount += 1 }
+        loadAccountsClosure?()
     }
     //MARK: - restoreSessions
 

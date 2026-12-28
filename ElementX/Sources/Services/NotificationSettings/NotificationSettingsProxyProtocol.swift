@@ -33,4 +33,8 @@ protocol NotificationSettingsProxyProtocol {
     func setInviteForMeEnabled(enabled: Bool) async throws
     func getRoomsWithUserDefinedRules() async throws -> [String]
     func canPushEncryptedEventsToDevice() async -> Bool
+    /// GUA FORK: the account's push rules as JSON, or `nil` until the first sync brings them.
+    func getRawPushRules() async throws -> String?
+    /// GUA FORK: adds a rule of the account's own, or replaces the one with the same identifier.
+    func setCustomPushRule(ruleId: String, ruleKind: RuleKind, actions: [Action], conditions: [PushCondition]) async throws
 }

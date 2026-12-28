@@ -14,6 +14,9 @@ struct ExpressionPanel: View {
     var screenHeight: CGFloat?
     
     @State private var dragTranslation: CGFloat = 0
+    @State private var shownHeight: CGFloat = 0
+    /// Stays true until the keyboard is off the screen, so the panel grows back with the space the keyboard leaves.
+    @State private var isKeyboardOpen = false
     @State private var pickedPhoto: PhotosPickerItem?
     
     var body: some View {
@@ -22,10 +25,17 @@ struct ExpressionPanel: View {
             header
             content
         }
-        .frame(height: max(160, height(for: context.viewState.presentation) - dragTranslation))
+        // At a fixed height the panel and the keyboard of its search field would push the message field under the title bar.
+        .frame(minHeight: isKeyboardOpen ? nil : panelHeight, idealHeight: panelHeight, maxHeight: panelHeight, alignment: .top)
         .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if dragTranslation == 0 {
+                shownHeight = height
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in setKeyboardOpen(true) }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in setKeyboardOpen(false) }
         .background(Color.compound.bgSubtleSecondary.ignoresSafeArea(edges: .bottom))
-        .alert(item: $context.alertInfo)
         .sheet(item: $context.gifPreview) { _ in
             GifPreviewSheet(context: context)
         }
@@ -37,9 +47,8 @@ struct ExpressionPanel: View {
             guard let item else { return }
             pickedPhoto = nil
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self) {
-                    context.send(viewAction: .pickedPhoto(data))
-                }
+                let data = try? await item.loadTransferable(type: Data.self)
+                context.send(viewAction: .pickedPhoto(data))
             }
         }
         // The composer inherits the media previews setting, which is for other people's media, not your library or a search you opened.
@@ -53,8 +62,18 @@ struct ExpressionPanel: View {
                                       bottomInset: window?.safeAreaInsets.bottom ?? 0)
     }
     
-    private func height(for presentation: ExpressionPanelPresentation) -> CGFloat {
-        presentation == .expanded ? heights.expanded : heights.opening
+    /// Animated, because the expanded panel's own height is more than the closed keyboard leaves it.
+    private func setKeyboardOpen(_ isOpen: Bool) {
+        withElementAnimation { isKeyboardOpen = isOpen }
+    }
+    
+    private var heightBeforeDrag: CGFloat {
+        let height = heights.height(for: context.viewState.presentation)
+        return isKeyboardOpen ? min(height, shownHeight) : height
+    }
+    
+    private var panelHeight: CGFloat {
+        max(160, dragTranslation == 0 ? heights.height(for: context.viewState.presentation) : min(heights.expanded, heightBeforeDrag - dragTranslation))
     }
     
     private static var window: UIWindow? {
@@ -67,7 +86,8 @@ struct ExpressionPanel: View {
             .frame(width: 36, height: 5)
             .frame(maxWidth: .infinity, minHeight: 20)
             .contentShape(.rect)
-            .gesture(DragGesture()
+            // The grabber moves with the panel, so in its own space the translation would lack the distance the panel has already followed.
+            .gesture(DragGesture(coordinateSpace: .global)
                 .onChanged { dragTranslation = $0.translation.height }
                 .onEnded { value in
                     dragTranslation = 0
@@ -122,8 +142,8 @@ struct ExpressionPanel: View {
     }
     
     private func settle(afterDragging translation: CGFloat) {
-        let height = height(for: context.viewState.presentation) - translation
-        context.send(viewAction: .setPresentation(heights.presentation(afterDraggingTo: height)))
+        let presentation = heights.presentation(afterDragging: context.viewState.presentation, from: heightBeforeDrag, downBy: translation)
+        context.send(viewAction: .setPresentation(presentation))
     }
 }
 

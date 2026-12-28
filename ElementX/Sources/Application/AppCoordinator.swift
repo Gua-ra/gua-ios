@@ -51,9 +51,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     private var backgroundAppRefreshTask: BGAppRefreshTask?
     private var searchBackfillTask: BGProcessingTask?
     
-    private var userSessionMigrationsOldVersion: Version?
-    /// The accounts migrated since launch, so restoring one again (e.g. after clearing the cache) never migrates it twice.
-    private var migratedUserIDs: Set<String> = []
     /// Restores the signed in accounts. Cancelled when signing out or clearing the cache.
     private var restorationTask: Task<Void, Never>?
     private var userSession: UserSessionProtocol? {
@@ -81,6 +78,10 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     }
     
     private let appRouteURLParser: AppRouteURLParser
+    
+    /// GUA FORK: whether the app was launched before the first unlock after a restart, so it has yet to read what's on the device.
+    /// An initial value as it has to be checked before anything is read, the unlock can come at any point of the launch.
+    private var isAwaitingFirstUnlock = BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory)
     
     private var storedAppRoute: AppRoute?
     /// The account of a notification tapped while restoring, its route only opens once that account is the active one.
@@ -235,6 +236,15 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         guard stateMachine.state == .initial else {
             MXLog.info("Received a start request when already started")
             return
+        }
+        
+        if isAwaitingFirstUnlock {
+            // The check also fails on a full disk, which must not stop an app that's in use.
+            guard UIApplication.shared.isProtectedDataAvailable || !BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory) else {
+                MXLog.info("Waiting for the first unlock, entering the foreground starts again.")
+                return
+            }
+            performLaunchAfterFirstUnlock()
         }
         
         guard !userSessionManager.userIDs.isEmpty else {
@@ -401,8 +411,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     // MARK: - AuthenticationFlowCoordinatorDelegate
     
     func authenticationFlowCoordinator(didLoginWithSession userSession: UserSessionProtocol) {
-        // A new login has nothing to migrate.
-        migratedUserIDs.insert(userSession.clientProxy.userID)
+        appSettings.recordNewLogin(for: userSession.userSettings.account, version: InfoPlistReader.main.bundleShortVersionString)
         userSessionManager.add(userSession)
         configureActiveSession()
         authenticationFlowCoordinator = nil
@@ -497,17 +506,36 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     
     // MARK: - Private
     
+    private func performLaunchAfterFirstUnlock() {
+        isAwaitingFirstUnlock = false
+        
+        let appGroupMigration = AppGroupMigration.live { $0.writeToMXLog() }?.run() ?? .nothingToMigrate
+        userSessionManager.loadAccounts()
+        
+        // Settings that still read as empty must not look like a fresh install, the next launch runs the migrations instead.
+        guard appSettings.lastVersionLaunched != nil else { return }
+        performLaunchMigrations(appGroupMigration: appGroupMigration)
+    }
+    
     private func performLaunchMigrations(appGroupMigration: AppGroupMigration.Outcome) {
         guard let currentVersion = Version(InfoPlistReader(bundle: .main).bundleShortVersionString) else {
             fatalError("The app's version number **must** use semver for migration purposes.")
         }
         
-        guard appGroupMigration != .deferred else { return }
+        let launchMigration = LaunchMigration(isBeforeFirstUnlock: isAwaitingFirstUnlock,
+                                              hasAccounts: !userSessionManager.userIDs.isEmpty,
+                                              lastVersionLaunched: appSettings.lastVersionLaunched,
+                                              appGroupMigration: appGroupMigration)
+        isAwaitingFirstUnlock = launchMigration == .awaitFirstUnlock
         
-        if let previousVersion = appSettings.lastVersionLaunched.flatMap(Version.init) {
+        switch launchMigration {
+        case .awaitFirstUnlock, .leaveToNextLaunch:
+            return
+        case .migrate(let previousVersion):
             performMigrationsIfNecessary(from: previousVersion, to: currentVersion)
-        } else if appGroupMigration == .nothingToMigrate {
-            // GUA FORK: migrated data means the app was not deleted, so only a true fresh install wipes.
+        case .recordVersion:
+            break
+        case .wipe:
             wipeUserData(includingSettings: true)
         }
         appSettings.lastVersionLaunched = currentVersion.description
@@ -549,25 +577,20 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             }
         }
         
-        // Store the old version to run additional migrations on the user session once it has been set up.
-        userSessionMigrationsOldVersion = oldVersion
+        // Store the old version to run additional migrations on the user sessions once they have been set up.
+        // GUA FORK: stored per account before `lastVersionLaunched` changes, so an interrupted launch leaves them to the next one.
+        for userID in userSessionManager.userIDs {
+            appSettings.userSettings(for: userID).account.recordUpdate(from: oldVersion.description)
+        }
     }
     
     // swiftlint:disable:next cyclomatic_complexity
     private func performUserSessionMigrations(_ userSession: UserSessionProtocol) async {
-        guard let oldVersion = userSessionMigrationsOldVersion,
-              migratedUserIDs.insert(userSession.clientProxy.userID).inserted else {
+        guard let oldVersion = userSession.userSettings.account.versionToMigrate(to: appSettings.lastVersionLaunched) else {
             return
         }
         
         MXLog.info("Migrating user session from \(oldVersion)")
-        
-        // Vacuuming can outlast a background task, getting the app killed before the migrations below run.
-        if appMediator.appState != .background {
-            MXLog.info("Performing client store optimizations.")
-            await userSession.clientProxy.optimizeStores()
-            MXLog.info("Finished optimizing client stores.")
-        }
         
         if oldVersion < Version(1, 6, 0) {
             MXLog.info("Migrating to v1.6.0, marking identity confirmation onboarding as ran.")
@@ -626,6 +649,15 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         if oldVersion < Version(26, 10, 4) {
             MXLog.info("Migrating to version 26.10.4, moving the seen invites into the account.")
             userSession.userSettings.account.migrateAppSettingsValue(\.seenInvitesKey)
+        }
+        
+        userSession.userSettings.account.lastVersionMigrated = appSettings.lastVersionLaunched
+        
+        // GUA FORK: last, as vacuuming can take long enough for the app to be closed or killed meanwhile.
+        if appMediator.appState != .background {
+            MXLog.info("Performing client store optimizations.")
+            await userSession.clientProxy.optimizeStores()
+            MXLog.info("Finished optimizing client stores.")
         }
     }
     
@@ -731,6 +763,9 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             if context.toState != .restoringSession {
                 isSessionRestoredSubject.send(true)
             }
+            if context.fromState == .restoringSession {
+                hideLoadingIndicator()
+            }
             
             switch (context.fromState, context.event, context.toState) {
             case (.initial, .startWithAuthentication, .signedOut):
@@ -743,6 +778,28 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             case (.restoringSession, .failedRestoringSession, .signedOut):
                 showLoginErrorToast()
                 presentSplashScreen()
+            case (.restoringSession, .failedOpeningSession, .sessionUnavailable):
+                // The flow stopped by clearing the cache would swallow the routes that arrive until a session opens.
+                tearDownUserSession()
+                showSessionUnavailableAlert()
+            case (.sessionUnavailable, .startWithExistingSession, .restoringSession):
+                showLoadingIndicator()
+                restoreUserSessions()
+            case (.sessionUnavailable, .signOut, .signedOut):
+                navigationRootCoordinator.alertInfo = nil
+                windowManager.closeAllSecondaryWindows()
+                elementCallService.setUserSession(nil)
+                for userID in userSessionManager.userIDs {
+                    appSettings.userSettings(for: userID).account.reset()
+                }
+                userSessionManager.reset()
+                notificationManager.reset()
+                // Otherwise the next sign in doesn't set up its key storage.
+                appSettings.resetSessionSpecificSettings()
+                appHooks.remoteSettingsHook.reset(appSettings)
+                analyticsService.optOut()
+                analyticsService.resetConsentState()
+                presentSplashScreen()
             case (.restoringSession, .createdUserSession, .signedIn):
                 setupUserSession(isNewLogin: false)
             case (.softLogout, .createdUserSession, .signedIn):
@@ -753,7 +810,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                 // We can ignore signOut when already in the process of signing out,
                 // such as the SDK sending an authError due to token invalidation.
                 break
-            case (.signedOut, .signOut, .signedOut):
+            case (.signedOut, .signOut, .signedOut), (.sessionUnavailable, .signOut, .sessionUnavailable):
                 break
             case (_, .signOut(let isSoft), .signingOut):
                 logout(isSoft: isSoft)
@@ -803,7 +860,8 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             
             if stateMachine.state == .restoringSession {
                 MXLog.error("Failed to restore an existing session.")
-                stateMachine.processEvent(.failedRestoringSession)
+                // GUA FORK: an account that's still listed kept its data.
+                stateMachine.processEvent(userSessionManager.userIDs.isEmpty ? .failedRestoringSession : .failedOpeningSession)
             }
         }
     }
@@ -913,7 +971,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                     
                     switch action {
                     case .signedIn(let session):
-                        self.migratedUserIDs.insert(session.clientProxy.userID)
+                        session.userSettings.account.lastVersionMigrated = self.appSettings.lastVersionLaunched
                         self.userSessionManager.add(session)
                         self.configureActiveSession()
                         self.softLogoutCoordinator = nil
@@ -1325,6 +1383,55 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaRestoreSigninFailed))
     }
     
+    // MARK: Session unavailable
+    
+    private static let sessionUnavailableSignOutAlertID = UUID()
+    
+    /// GUA FORK: signing in again would replace the token that opens the data on this device, so trying again comes first.
+    private func showSessionUnavailableAlert() {
+        showAlertWhileSessionUnavailable(.init(id: .init(),
+                                               title: L10n.commonSomethingWentWrong,
+                                               message: L10n.commonSomethingWentWrongMessage,
+                                               primaryButton: .init(title: L10n.actionTryAgain) { [weak self] in
+                                                   self?.stateMachine.processEvent(.startWithExistingSession)
+                                               },
+                                               // Not destructive, as SwiftUI may then add a Cancel button that leaves an empty screen.
+                                               secondaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut) { [weak self] in
+                                                   self?.showSessionUnavailableSignOutAlert()
+                                               }))
+    }
+    
+    private func showSessionUnavailableSignOutAlert() {
+        showAlertWhileSessionUnavailable(.init(id: Self.sessionUnavailableSignOutAlertID,
+                                               title: UntranslatedL10n.guaSignoutLastDeviceTitle,
+                                               message: UntranslatedL10n.guaSignoutLastDeviceMessage,
+                                               primaryButton: .init(title: UntranslatedL10n.guaSettingsSignOut, role: .destructive) { [weak self] in
+                                                   self?.stateMachine.processEvent(.signOut(isSoft: false))
+                                               },
+                                               secondaryButton: .init(title: L10n.actionCancel, role: .cancel) { [weak self] in
+                                                   self?.stateMachine.processEvent(.startWithExistingSession)
+                                               }))
+    }
+    
+    private func showAlertWhileSessionUnavailable(_ alertInfo: AlertInfo<UUID>) {
+        Task {
+            // The previous alert clears `alertInfo` after its button's action.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard stateMachine.state == .sessionUnavailable else { return }
+            navigationRootCoordinator.alertInfo = alertInfo
+        }
+    }
+    
+    /// Opening may only have failed for a moment, e.g. during a background launch.
+    private func retryUnavailableSession() {
+        // A sign out that's waiting to be confirmed stays on screen, its cancel button tries again too.
+        guard stateMachine.state == .sessionUnavailable,
+              navigationRootCoordinator.alertInfo?.id != Self.sessionUnavailableSignOutAlertID else { return }
+        
+        navigationRootCoordinator.alertInfo = nil
+        stateMachine.processEvent(.startWithExistingSession)
+    }
+    
     // MARK: - Application State
     
     private func pauseClientServices(isBackgroundTask: Bool) async {
@@ -1498,6 +1605,12 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         MXLog.info("Application will enter foreground")
         endActiveBackgroundTask()
         finishBackgroundAppRefreshEarly()
+        
+        if isAwaitingFirstUnlock {
+            start()
+        }
+        retryUnavailableSession()
+        
         Task {
             await resumeClientServices()
         }
@@ -1641,7 +1754,8 @@ private extension AppCoordinator {
     /// When iOS relaunches a terminated app for a background task, the session needs restoring before the task can run.
     private func waitForSessionRestore() async {
         // A background launch doesn't necessarily connect a scene, which is what normally calls `start()`.
-        if stateMachine.state == .initial, !userSessionManager.userIDs.isEmpty {
+        // GUA FORK: a launch before the first unlock hasn't listed the accounts yet, starting does.
+        if stateMachine.state == .initial, isAwaitingFirstUnlock || !userSessionManager.userIDs.isEmpty {
             start()
         }
         
@@ -1718,6 +1832,64 @@ private extension AppCoordinator {
         
         MXLog.info("Marking search backfill task as complete.")
         task.setTaskCompleted(success: !isExpired)
+    }
+}
+
+// MARK: Launch and account migrations
+
+/// GUA FORK: what a launch does with the data that's already on the device.
+nonisolated enum LaunchMigration: Equatable {
+    case awaitFirstUnlock
+    case leaveToNextLaunch
+    case migrate(from: Version)
+    case recordVersion
+    case wipe
+    
+    init(isBeforeFirstUnlock: Bool, hasAccounts: Bool, lastVersionLaunched: String?, appGroupMigration: AppGroupMigration.Outcome) {
+        let previousVersion = lastVersionLaunched.flatMap(Version.init)
+        
+        // The settings and the keychain read as empty until the unlock, which can come after reading only one of them.
+        if isBeforeFirstUnlock, !hasAccounts || previousVersion == nil {
+            self = .awaitFirstUnlock
+            return
+        }
+        
+        self = switch (appGroupMigration, previousVersion) {
+        case (.deferred, _): .leaveToNextLaunch
+        case (_, .some(let previousVersion)): .migrate(from: previousVersion)
+        // Migrated data means the app was not deleted, so only a true fresh install wipes.
+        case (.migrated, .none): .recordVersion
+        case (.nothingToMigrate, .none): .wipe
+        }
+    }
+}
+
+/// GUA FORK
+nonisolated extension AppSettings {
+    /// A new login has nothing to migrate.
+    func recordNewLogin(for account: AccountSettings, version: String) {
+        // Without a version the next launch would take the account for one left behind by a deleted app and wipe it.
+        lastVersionLaunched = lastVersionLaunched ?? version
+        account.lastVersionMigrated = lastVersionLaunched
+    }
+}
+
+/// GUA FORK
+nonisolated extension AccountSettings {
+    /// Remembers the version that the account's session has to be migrated from, until it has been.
+    func recordUpdate(from oldVersion: String) {
+        // An earlier update may still have to be finished.
+        lastVersionMigrated = lastVersionMigrated ?? oldVersion
+    }
+    
+    /// The version that the account's session has to be migrated from, or `nil` when there is nothing to migrate.
+    func versionToMigrate(to lastVersionLaunched: String?) -> Version? {
+        guard let oldVersion = lastVersionMigrated.flatMap(Version.init),
+              let newVersion = lastVersionLaunched.flatMap(Version.init),
+              oldVersion < newVersion else {
+            return nil
+        }
+        return oldVersion
     }
 }
 

@@ -175,8 +175,11 @@ private struct ChatBackgroundPhotoView: View {
             }
             .task(id: LoadRequest(url: photo.url, maxPixelSize: maxPixelSize)) {
                 guard image == nil, maxPixelSize > 0 else { return }
-                loadedImage = await ChatBackgroundPhotoLoader.loadImage(for: photo, maxPixelSize: maxPixelSize, mediaProvider: mediaProvider)
-                hasFailed = loadedImage == nil
+                let result = await ChatBackgroundPhotoLoader.loadImage(for: photo, maxPixelSize: maxPixelSize, mediaProvider: mediaProvider)
+                // Cancelled while waiting for the server, so the next load still needs the placeholder.
+                guard result != nil || !Task.isCancelled else { return }
+                loadedImage = result
+                hasFailed = result == nil
             }
         }
     }
