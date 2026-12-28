@@ -370,6 +370,17 @@ jobs:
             exit 1
           fi
 
+      - name: Leave the location background mode out of the prod archive
+        # Location sharing is hidden without a map key, and App Review refuses a background mode that no feature uses.
+        if: needs.gate.outputs.target != 'dev'
+        run: |
+          set -euo pipefail
+          perl -pi -e 's/^(\s*UIBackgroundModes: \[audio, fetch, processing, voip), location\]$/$1]/' ElementX/SupportingFiles/target.yml
+          if ! grep -qE '^\s*UIBackgroundModes: \[audio, fetch, processing, voip\]$' ElementX/SupportingFiles/target.yml; then
+            echo "::error::Could not remove the location background mode from ElementX/SupportingFiles/target.yml."
+            exit 1
+          fi
+
       - name: Inject the GIF provider config
         # QA builds only. Production builds get neither value, so GIF search stays unavailable there even if
         # the developer setting is switched on. Without KLIPY_API_KEY the GIF tab reports that GIFs are unavailable.
