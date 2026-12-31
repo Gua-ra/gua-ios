@@ -315,7 +315,8 @@ struct ChatThemeTile: View {
                         .font(.compound.bodyXSSemibold)
                         .foregroundStyle(.compound.textPrimary)
                         .multilineTextAlignment(.center)
-                        .lineLimit(2)
+                        // LazyHStack takes its height from the first visible tiles, so a one-line name has to reserve the space of two lines.
+                        .lineLimit(2, reservesSpace: true)
                         .minimumScaleFactor(0.7)
                         .frame(width: width)
                 }
