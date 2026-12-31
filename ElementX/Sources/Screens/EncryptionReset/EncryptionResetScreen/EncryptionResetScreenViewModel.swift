@@ -92,14 +92,14 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     // MARK: - Private
 
     private func confirmReset() {
-        // Set synchronously, so a second press cannot get past the check while the approval is requested.
+        // Set synchronously to prevent a double tap from starting two resets.
         guard !state.isResetting else { return }
         state.isResetting = true
         Task { await startResetFlow() }
     }
 
-    /// GUA FORK: resetIdentity() deletes the key backup and secret storage as soon as it is called,
-    /// so it only runs once the server has approved the reset.
+    /// GUA FORK: `resetIdentity()` immediately deletes the key backup and secret storage. It must not run before the reset is approved.
+    /// Password sign-in is the only exception. See `startPasswordReset()`.
     private func startResetFlow() async {
         if let runningReset {
             await awaitReset(runningReset)
@@ -122,8 +122,8 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
     }
 
     private func requestApproval(at url: URL) async {
-        // GUA FORK: approve with the app's own access token first. The web sheet uses the
-        // system browser's cookies, which may belong to another account.
+        // GUA FORK: request approval with the app's access token first. The web sheet shares cookies with the system browser
+        // and can be signed in to another account.
         showFinishingIndicator()
         let isApproved = if let accessToken = clientProxy.accessToken {
             await approveReset(url, accessToken)
@@ -138,8 +138,7 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
             return
         }
 
-        // Older servers: fall back to the web sheet. The approval page hands control back to the
-        // app once the user has approved. The sheet closing by hand means no approval.
+        // Fallback when the access token cannot approve the reset. Dismissing the sheet manually leaves the reset unapproved.
         let outcomePublisher = PassthroughSubject<OIDCAccountSettingsPresenter.Outcome, Never>()
         oidcCancellable = outcomePublisher.sink { [weak self] outcome in
             guard let self else { return }
@@ -150,7 +149,8 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
         actionsSubject.send(.requestOIDCAuthorisation(url: url, completionPublisher: outcomePublisher))
     }
 
-    /// The SDK deletes the key backup before the password is asked for. No Gua server uses password sign-in.
+    /// Obtaining the password challenge requires calling `resetIdentity()` first, which deletes the key backup before the user
+    /// authenticates. Gua homeservers do not use password sign-in.
     private func startPasswordReset() async {
         showLoadingIndicator()
 
@@ -271,11 +271,11 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
             return
         }
 
-        // See IdentityResetPendingStore: from here on the setup banner must not repair around the reset.
+        // Mark as pending before starting. This blocks key storage repairs during the reset, including after app termination.
         IdentityResetPendingStore.markPending(for: clientProxy.userID)
 
         let operation = resetGuard.runReset { [clientProxy] in
-            // No handle means the server accepted the new identity at once, because the reset was already approved.
+            // A nil handle means that the homeserver accepted the new identity without further authentication.
             guard let handle = try await clientProxy.resetIdentity().get() else { return }
             guard case .oAuth = handle.authType() else {
                 await handle.cancel()

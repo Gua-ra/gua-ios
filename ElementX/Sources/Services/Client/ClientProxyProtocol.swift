@@ -163,7 +163,7 @@ protocol ClientProxyProtocol: AnyObject {
         
     func accountURL(action: AccountManagementAction) async -> URL?
 
-    /// The page where the user approves an identity reset, or nil when the server asks for the account password.
+    /// Nil when the homeserver offers no approval page, for example when it authenticates the reset with the account password.
     func identityResetApprovalURL() async -> Result<URL?, ClientProxyError>
     
     func directRoomForUserID(_ userID: String) -> Result<String?, ClientProxyError>

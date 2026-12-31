@@ -86,7 +86,7 @@ class AppCoordinatorStateMachine {
                 // A sign out in progress keeps the options it started with.
                 return fromState
             case (.signedOut, .signOut):
-                // There is no session to tear down, so the coordinator handles the request in place.
+                // The coordinator handles the request in place because there is no session to tear down.
                 return fromState
             case (_, .signOut(let isSoft)):
                 return .signingOut(isSoft: isSoft)
