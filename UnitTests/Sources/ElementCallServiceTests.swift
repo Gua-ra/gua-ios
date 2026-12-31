@@ -151,7 +151,7 @@ final class ElementCallServiceTests {
     }
     
     @Test
-    func aRingingOrOngoingCallIsReported() async {
+    func reportsCallWhileRingingOrOngoing() async {
         #expect(!service.hasCallPublisher.value)
         
         await reportIncomingPush(isVoiceCall: false)
@@ -165,7 +165,7 @@ final class ElementCallServiceTests {
     }
     
     @Test
-    func aRingCallKitRefusedIsNotReported() async {
+    func reportsNoCallWhenCallKitRejectsIncomingCall() async {
         callProvider.reportNewIncomingCallWithUpdateCompletionClosure = { _, _, completion in
             completion(CXErrorCodeIncomingCallError(.filteredByDoNotDisturb))
         }
@@ -176,7 +176,7 @@ final class ElementCallServiceTests {
     }
     
     @Test
-    func aRingAnsweredForTheWebViewIsNotReported() async throws {
+    func reportsNoCallForAnsweredWebViewCallBeforeSessionSetup() async throws {
         await reportIncomingPush(isVoiceCall: false)
         
         try await answerReportedCall()
@@ -185,7 +185,7 @@ final class ElementCallServiceTests {
     }
     
     @Test
-    func decliningARingAsksTheAppToSendTheDecline() async throws {
+    func decliningIncomingCallEmitsDeclineAction() async throws {
         await reportIncomingPush(isVoiceCall: false)
         let callID = try #require(callProvider.reportNewIncomingCallWithUpdateCompletionReceivedArguments?.uuid)
         
@@ -205,7 +205,7 @@ final class ElementCallServiceTests {
     }
     
     @Test
-    func aRingIsWatchedOnceItsRoomLoads() async throws {
+    func observesIncomingCallOnceRoomIsAvailable() async throws {
         let roomInfoSubject = CurrentValueSubject<RoomInfoProxyProtocol, Never>(RoomInfoProxyMock(.init(id: "!room:example.com", hasOngoingCall: true)))
         let roomProxy = JoinedRoomProxyMock(.init(id: "!room:example.com"))
         roomProxy.infoPublisher = roomInfoSubject.asCurrentValuePublisher()

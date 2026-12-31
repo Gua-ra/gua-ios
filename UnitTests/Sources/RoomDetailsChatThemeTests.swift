@@ -14,7 +14,7 @@ struct RoomDetailsChatThemeTests {
     private let userSettings = UserSettings.mock()
     
     @Test
-    func detailsRowShowsTheThemeAndPermission() async throws {
+    func detailsRowShowsThemeAndPermission() async throws {
         userSettings.app.guaChatBackgroundsEnabled = true
         let theme = ChatTheme(wallpaper: .preset(.lavender), bubble: .purple)
         let service = ChatBackgroundServiceMock(.init(theme: theme))
@@ -32,7 +32,7 @@ struct RoomDetailsChatThemeTests {
     }
     
     @Test
-    func detailsRowIsHiddenBehindTheFlagAndInSpaces() {
+    func hidesDetailsRowWhenFlagIsDisabledOrRoomIsSpace() {
         let theme = ChatTheme(wallpaper: .preset(.lavender))
         let service = ChatBackgroundServiceMock(.init(theme: theme))
         
@@ -45,7 +45,7 @@ struct RoomDetailsChatThemeTests {
     }
     
     @Test
-    func rowValueNamesTheTheme() {
+    func rowValueShowsThemeName() {
         #expect(ChatTheme.stock.displayName(in: .light) == UntranslatedL10n.guaChatBackgroundValueDefault)
         #expect(ChatTheme(wallpaper: .preset(.dawn), bubble: .blue).displayName(in: .light) == UntranslatedL10n.guaChatThemePresetDawn)
         #expect(ChatTheme(wallpaper: .photo(.mock), bubble: .pink).displayName(in: .light) == UntranslatedL10n.guaChatBackgroundValuePhoto)
@@ -54,7 +54,7 @@ struct RoomDetailsChatThemeTests {
     }
     
     @Test
-    func rowValueWithoutAWallpaperNamesTheBubbleShownInEachAppearance() {
+    func rowValueShowsBubbleNamePerAppearanceWithoutWallpaper() {
         let theme = ChatTheme(wallpaper: .none, bubble: .purple, bubbleDark: .pink)
         #expect(theme.displayName(in: .light) == UntranslatedL10n.guaChatThemeBubblePurple)
         #expect(theme.displayName(in: .dark) == UntranslatedL10n.guaChatThemeBubblePink)

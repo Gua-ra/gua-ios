@@ -73,7 +73,6 @@ struct RoomScreen: View {
                 .animation(.elementDefault, value: markAsReadSource)
             }
             .background {
-                // GUA FORK: fills from below the top bar to the screen edges and ignores the keyboard.
                 ZStack {
                     Color.compound.bgCanvasDefault.ignoresSafeArea()
                     ChatBackgroundView(background: timelineContext.viewState.effectiveChatTheme.wallpaper,

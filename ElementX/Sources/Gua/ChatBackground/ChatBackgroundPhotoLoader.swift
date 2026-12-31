@@ -19,7 +19,7 @@ enum ChatBackgroundPhotoLoader {
     
     private static let placeholders = NSCache<NSString, UIImage>()
     private static let placeholderSize = 32
-    /// Gua clients upload at most 2048 pixels on an edge, so anything far larger is refused before decoding.
+    /// Maximum edge length in pixels. Larger images are rejected before decoding. Gua clients upload at most 2048.
     private nonisolated static let maxDecodedEdge = 4096
     private nonisolated static let decodableTypes: Set<String> = [UTType.jpeg.identifier, UTType.png.identifier, UTType.heic.identifier, UTType.webP.identifier]
     
@@ -49,7 +49,7 @@ enum ChatBackgroundPhotoLoader {
         return image
     }
     
-    /// Fixed size, so a crafted width and height cannot make decoding expensive.
+    /// Uses a fixed size because the dimensions in the event are untrusted.
     static func placeholder(blurhash: String) -> UIImage? {
         if let image = placeholders.object(forKey: blurhash as NSString) {
             return image
@@ -61,7 +61,7 @@ enum ChatBackgroundPhotoLoader {
         return image
     }
     
-    /// The event is not trusted: the file's size, type and pixel size are checked before anything is decoded.
+    /// Validates file size, type and pixel dimensions before decoding because the event content is untrusted.
     private nonisolated static func decodeImage(at url: URL?, maxPixelSize: Int) -> UIImage? {
         guard let url,
               let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,

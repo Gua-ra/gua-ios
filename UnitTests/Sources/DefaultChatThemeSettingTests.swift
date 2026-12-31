@@ -27,7 +27,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func cachedThemeIsShownBeforeTheStoreIsRead() {
+    func publishesCachedThemeBeforeReadingStore() {
         cache.defaultTheme = aurora.contentJSON
         
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache)
@@ -37,7 +37,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func storedThemeIsReadAndCached() async {
+    func publishesAndCachesStoredTheme() async {
         clientProxy.accountDataTypeReturnValue = .success(ocean.contentJSON)
         
         await setting.refresh()
@@ -48,7 +48,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func emptyContentClearsTheDefault() async {
+    func emptyContentClearsDefaultTheme() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache)
         clientProxy.accountDataTypeReturnValue = .success("{}")
@@ -60,7 +60,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func nothingStoredOnlyClearsTheCachedThemeAfterASync() async {
+    func missingAccountDataClearsCachedThemeOnlyAfterSync() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache)
         clientProxy.accountDataTypeReturnValue = .success(nil)
@@ -73,7 +73,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func readFailureKeepsTheTheme() async {
+    func failedReadKeepsCurrentTheme() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache)
         clientProxy.accountDataTypeReturnValue = .failure(.forbiddenAccess)
@@ -85,7 +85,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func writeShowsTheThemeBeforeTheServerAnswers() async throws {
+    func appliesThemeOptimistically() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -103,7 +103,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func clearingWritesEmptyContentNeverADeletion() async throws {
+    func removingDefaultThemeWritesEmptyContent() async throws {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache)
         
@@ -114,7 +114,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func failedWritePutsThePreviousThemeBack() async {
+    func failedWriteRestoresPreviousTheme() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache)
         clientProxy.setAccountDataTypeContentReturnValue = .failure(.forbiddenAccess)
@@ -127,7 +127,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func staleReadsDoNotUndoAWriteUntilItsEchoArrives() async {
+    func ignoresStaleReadsUntilWriteIsEchoed() async {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
@@ -154,7 +154,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func echoOfARoundedPhotoIsRecognised() async {
+    func recognisesEchoOfRoundedPhoto() async {
         var photo = ChatBackground.Photo.mock
         photo.alignX = 0.123456
         photo.dim = 0.15000000000000002
@@ -172,7 +172,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func newerThemeFromAnotherDeviceWinsOnceTheEchoTimesOut() async {
+    func appliesRemoteThemeAfterEchoTimeout() async {
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, echoTimeout: 0)
         
         _ = await setting.set(ocean)
@@ -183,7 +183,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func confirmedWriteIsKeptWhileTheStoreHasNothingYet() async {
+    func keepsConfirmedWriteWhileStoreIsEmpty() async {
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, echoTimeout: 0)
         clientProxy.accountDataTypeReturnValue = .success(nil)
         
@@ -194,7 +194,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func overlappingWritesEndOnTheLastChoice() async {
+    func lastOverlappingWriteWins() async {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -215,7 +215,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func storeIsReadAtStartThenAtMostOncePerSyncInterval() async throws {
+    func readsStoreAtStartAndThrottlesReadsAfterSync() async throws {
         let syncUpdates = PassthroughSubject<ClientProxyAction, Never>()
         clientProxy.actionsPublisher = syncUpdates.eraseToAnyPublisher()
         cache.defaultTheme = aurora.contentJSON

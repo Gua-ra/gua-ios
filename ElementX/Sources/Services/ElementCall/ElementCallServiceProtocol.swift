@@ -22,7 +22,7 @@ enum ElementCallServiceAction {
     case receivedIncomingCallRequest
     case startCall(roomID: String, isVoiceCall: Bool)
     case endCall(roomID: String)
-    /// GUA FORK: the app sends the decline, as the client has to keep running until it's out.
+    /// GUA FORK: the subscriber sends the decline event and must keep the client running until it is sent.
     case declineCall(roomID: String, rtcNotificationID: String)
     case setAudioEnabled(_ enabled: Bool, roomID: String)
     /// CallKit activated the audio session: a native call may start its audio engine now.
@@ -38,7 +38,6 @@ protocol ElementCallServiceProtocol: AnyObject {
     
     var ongoingCallRoomIDPublisher: CurrentValuePublisher<String?, Never> { get }
     
-    /// GUA FORK: whether a call is ringing or ongoing.
     var hasCallPublisher: CurrentValuePublisher<Bool, Never> { get }
     
     /// The controller for this session's native call stack, `nil` when native calls are unavailable.
@@ -79,7 +78,6 @@ protocol ElementCallServiceProtocol: AnyObject {
     
     func setAudioEnabled(_ enabled: Bool, roomID: String)
     
-    /// GUA FORK: watches the ringing call for being ended or answered elsewhere, unless that is already set up.
-    /// Watching it fails while the client is paused, so call this once it has resumed.
+    /// GUA FORK: call only after the client has resumed. The subscription fails while the client is paused.
     func observeIncomingCallIfNeeded() async
 }

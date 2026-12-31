@@ -12,13 +12,13 @@ import Testing
 import UniformTypeIdentifiers
 
 final class ChatBackgroundImageProcessorTests {
-    /// ImageIO always writes these from the pixels themselves, and nothing else may survive from the original.
+    /// EXIF keys that ImageIO derives from the pixels. Any other key would come from the original photo.
     private let allowedExifKeys: Set<String> = [kCGImagePropertyExifColorSpace as String,
                                                 kCGImagePropertyExifPixelXDimension as String,
                                                 kCGImagePropertyExifPixelYDimension as String]
     
     @Test
-    func largePhotoIsUprightDownscaledSRGBAndStripped() throws {
+    func normalisesLargePhotoAndStripsMetadata() throws {
         let original = try makeJPEG(width: 4000, height: 3000, colorSpace: CGColorSpace(name: CGColorSpace.displayP3), orientation: .right)
         #expect(properties(of: original)[kCGImagePropertyGPSDictionary as String] != nil)
         
@@ -49,7 +49,7 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func smallPhotoIsNeverUpscaled() throws {
+    func doesNotUpscaleSmallPhoto() throws {
         let original = try makeJPEG(width: 800, height: 600)
         
         let upload = try ChatBackgroundImageProcessor.process(original)
@@ -59,7 +59,7 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func heavyPhotoIsReencodedSmaller() throws {
+    func reducesResolutionWhenEncodedPhotoIsTooLarge() throws {
         let original = try makeJPEG(width: 3000, height: 3000, isNoise: true)
         
         let upload = try ChatBackgroundImageProcessor.process(original)
@@ -68,7 +68,7 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func transparencyIsFlattenedOntoBlack() throws {
+    func flattensTransparencyOntoBlack() throws {
         let original = try makeImage(width: 64, height: 64, type: .png, alpha: 0)
         
         let upload = try ChatBackgroundImageProcessor.process(original)
@@ -80,13 +80,13 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func unreadableDataFails() {
+    func throwsForUnreadableData() {
         #expect(throws: (any Error).self) { try ChatBackgroundImageProcessor.process(Data("not an image".utf8)) }
     }
     
     @MainActor
     @Test
-    func placeholderIsDecodedAtAFixedSize() throws {
+    func decodesPlaceholderAtFixedSize() throws {
         let placeholder = try #require(ChatBackgroundPhotoLoader.placeholder(blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH"))
         #expect(placeholder.size.width * placeholder.scale == 32)
         #expect(placeholder.size.height * placeholder.scale == 32)

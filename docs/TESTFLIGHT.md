@@ -14,8 +14,8 @@ Actions UI. No local Xcode, no Match repo, no manual certificate juggling.
    up in App Store Connect -> TestFlight after Apple finishes processing
    (usually another 5-15 min).
 
-Each run uses `github.run_number` as the build number, so every upload is unique
-and monotonically increasing: TestFlight never rejects a duplicate.
+The build number defaults to the current UTC time in `YYMMDDHHMM` format. TestFlight
+requires a higher build number for each upload.
 
 ## Signing: manual, at archive time
 
@@ -106,7 +106,7 @@ builds.
 
 ```
 checkout (with LFS)
-  -> select Xcode 16.x
+  -> select Xcode 27
   -> cache SwiftPM + Homebrew
   -> brew install xcodegen (+ xcbeautify if missing)
   -> xcodegen generate            # regenerate Gua.xcodeproj from project.yml
@@ -128,9 +128,8 @@ Key build facts the workflow relies on:
 - **Build system:** Element X fork using **XcodeGen**. `Gua.xcodeproj` is generated
   from `project.yml` + `app.yml` + the per-target `target.yml` files, so the
   workflow regenerates it rather than trusting the committed copy.
-- **Scheme:** `Gua`. **Configuration:** `Release` (which compiles with the
-  `GUA_DEVELOPMENT` flag: TestFlight currently points at the dev backend; see the
-  note in `ElementX/SupportingFiles/target.yml`).
+- **Scheme:** `Gua`. **Configuration:** `Release`. Only dev builds set the
+  `GUA_DEVELOPMENT` compilation condition (`Variants/Dev/dev.yml`).
 - **Secrets file:** the committed placeholder `Components/Secrets/Secrets.swift`
   compiles fine for an archive. A prod archive needs no injected secrets.
 
@@ -144,12 +143,10 @@ Key build facts the workflow relies on:
   `.p8` key must not be left on disk. The workflow writes the key under
   `~/.appstoreconnect/private_keys` and an always-run "Clean up API key" step shreds it at
   the end of every run (including on failure). Keep that step intact.
-- **Xcode version:** the project requires Xcode 16+. The workflow selects
-  `Xcode_16.4` if present, else the newest `Xcode_16*`. If no `Xcode_16*` is found
-  it **fails fast** (rather than silently picking an incompatible toolchain), and it
-  also asserts the active `xcodebuild` reports major version >= 16. If the runner
-  image drops 16.x or the project later requires a newer Xcode, adjust the
-  "Select Xcode" step.
+- **Run artifacts:** workflow artifacts in a public repository are public. Do not upload the archive
+  or the app, which contain licensed artwork. QA builds also contain the dev backend URLs.
+- **Xcode version:** the project requires the iOS 27 SDK. The workflow selects Xcode 27
+  and fails if the runner image does not include it.
 - **`altool` vs `notarytool`:** TestFlight/App Store uploads use `xcrun altool`
   (`--upload-package`, with `--validate-app` first). `notarytool` notarizes Mac apps
   for Gatekeeper and is **not** used for iOS App Store uploads. Note that `altool`
@@ -160,6 +157,5 @@ Key build facts the workflow relies on:
 - **First run is slow:** SwiftPM has to resolve the Matrix Rust SDK and many other
   packages on a cold cache, and Apple has to provision new signing assets the first
   time. Expect the first green run to take longer than subsequent ones.
-- **Marketing version:** `MARKETING_VERSION` comes from `project.yml`
-  (currently `25.09.12`). Only the build number auto-increments. Bump the marketing
-  version in `project.yml` when you want a new TestFlight version string.
+- **Marketing version:** the workflow does not change `MARKETING_VERSION`. Update it in
+  `project.yml` to publish a new version.

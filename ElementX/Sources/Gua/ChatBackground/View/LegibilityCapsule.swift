@@ -13,7 +13,7 @@ extension EnvironmentValues {
 }
 
 enum LegibilityCapsuleShape {
-    /// Fully rounded while it holds a single line, so a notice that wraps keeps its corners clear of the text.
+    /// The corner radius is limited to 12 points to keep the corners clear of wrapped text.
     case capsule
     case circle
     case roundedRectangle(cornerRadius: CGFloat)
@@ -91,7 +91,7 @@ extension View {
 }
 
 extension Color {
-    /// The ring cuts a pill or avatar out of the bubble, and over a background it would show as a halo.
+    /// The ring simulates a cut-out by matching the canvas colour. On a wallpaper it would appear as a halo.
     static func cutOutRing(isOnBackground: Bool) -> Color {
         isOnBackground ? .clear : .compound.bgCanvasDefault
     }

@@ -60,7 +60,6 @@ struct RoomDetailsScreenViewState: BindableState {
     var canEditRoomAvatar = false
     var canEditRolesOrPermissions = false
     var canEditSecurityAndPrivacy = false
-    /// GUA FORK: nil hides the Chat theme row.
     var chatTheme: ChatTheme?
     var canChangeChatTheme = false
     var canKickUsers = false

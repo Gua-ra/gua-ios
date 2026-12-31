@@ -34,7 +34,6 @@ nonisolated struct ChatTheme: Hashable {
         self.init(wallpaper: wallpaper, bubbles: ChatBubblePair(bubble, dark: bubbleDark))
     }
     
-    /// When the media setting hides the chat's photo, the whole default theme shows instead. The default's own photo always shows.
     static func effective(chatTheme: ChatTheme, defaultTheme: ChatTheme, roomIsPrivate: Bool, mediaShown: Bool) -> ChatTheme {
         guard !chatTheme.isStock else { return defaultTheme }
         if chatTheme.wallpaper.photo != nil, !roomIsPrivate, !mediaShown {
@@ -54,10 +53,10 @@ nonisolated enum ChatBackground: Hashable {
         static let defaultDim = 0.35
         static let maxDim = 0.8
         static let defaultAlign = 0.5
-        /// Room versions 6 and later refuse floats in events, so dim is stored in whole percent and align in thousandths.
+        /// Room versions 6 and later do not allow floats in events. `dim` is stored as a percentage and `align` in thousandths.
         static let dimScale = 100.0
         static let alignScale = 1000.0
-        /// The largest photo file accepted as declared and decoded; the SDK downloads the whole file before it is checked.
+        /// Maximum file size in bytes. The SDK downloads the entire file before the size can be verified.
         static let maxSize = 20_000_000
         
         var url: String
@@ -67,7 +66,7 @@ nonisolated enum ChatBackground: Hashable {
         var size: Int
         var blurhash: String?
         var dim = defaultDim
-        /// Where the photo sits when it overflows the frame: 0 pins its left or top edge, 1 its right or bottom edge.
+        /// Crop position from 0 (left or top edge) to 1 (right or bottom edge).
         var alignX = defaultAlign
         var alignY = defaultAlign
     }
@@ -178,7 +177,6 @@ private nonisolated struct Content: Decodable {
             Self.preset(from: container, key: .fallbackPreset)
         }
         
-        // Only v1 has bubbles. An unknown bubble reads as standard and keeps the wallpaper.
         let bubble = version == 1 ? Self.bubble(from: container, key: .bubble) : nil
         let bubbleDark = version == 1 ? Self.bubble(from: container, key: .bubbleDark) : nil
         theme = ChatTheme(wallpaper: wallpaper, bubble: bubble ?? .standard, bubbleDark: bubbleDark)
@@ -307,7 +305,7 @@ private nonisolated extension KeyedDecodingContainer {
         return try !decodeNil(forKey: key)
     }
     
-    /// 800.0 is the same JSON number as 800, and Android reads it as an integer too.
+    /// Accepts integral floats such as 800.0, matching the Android client.
     func decodeInteger(forKey key: Key) throws -> Int {
         if let integer = try? decode(Int.self, forKey: key) {
             return integer
@@ -334,7 +332,6 @@ private nonisolated extension Double {
 nonisolated struct ChatBackgroundTimelineEvent: Equatable {
     let eventID: String
     let timestamp: UInt64
-    /// Nil when the event's JSON cannot be read, which still reads as a change.
     let contentJSON: String?
     
     var isRemoval: Bool {

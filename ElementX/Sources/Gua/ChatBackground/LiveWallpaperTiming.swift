@@ -7,9 +7,8 @@
 
 import QuartzCore
 
-/// The shader's `u_time`: the still time plus the seconds spent animating.
 nonisolated struct LiveWallpaperClock {
-    /// Wraps the time so the Float keeps millisecond precision.
+    /// Shader time wraps after this period to keep millisecond precision in a Float.
     static let period: TimeInterval = 1800
     
     let stillTime: TimeInterval
@@ -37,7 +36,6 @@ nonisolated struct LiveWallpaperClock {
     }
 }
 
-/// The send pulse envelope from the Wallpaper Lab.
 nonisolated enum LiveWallpaperPulse {
     static let rise: TimeInterval = 0.25
     static let decay: TimeInterval = 0.9
@@ -49,28 +47,27 @@ nonisolated enum LiveWallpaperPulse {
         return rising * rising * (3 - 2 * rising) * exp(-max(0, seconds - rise) / decay)
     }
     
-    /// A send during a pulse starts where the rising edge has the current value, so the pulse never snaps back to zero.
+    /// A send during an active pulse restarts the rise from the current value.
     static func start(ofSendAt time: TimeInterval, currentStart: TimeInterval?) -> TimeInterval {
         let current = currentStart.map { value(secondsSinceSend: time - $0) } ?? 0
-        // The inverse of the rising edge's smoothstep.
+        // Inverse smoothstep of the rising edge.
         return time - rise * (0.5 - sin(asin(1 - 2 * current) / 3))
     }
 }
 
-/// A chat's send pulse, from sends on this device, placed above the composer.
 final class ChatWallpaperSendPulse {
     private static var rooms: [String: ChatWallpaperSendPulse] = [:]
     
     private let now: () -> TimeInterval
-    /// The last send, or earlier when that send came during a pulse.
+    /// Backdated when a message is sent during an active pulse, to keep the value continuous.
     private(set) var pulseStart: TimeInterval?
-    /// The top edge of the composer, or of the theme preview's controls, in SwiftUI's global space.
+    /// Top edge of the composer or of the preview controls, in global coordinates.
     var composerTop: CGFloat?
     private var seenTransactionIDs: Set<String> = []
-    /// Local echoes seen while the timeline opens were sent before it opened.
+    /// While true, local echoes do not trigger a pulse because they predate the opening of the timeline.
     private var isOpeningTimeline = true
     
-    /// `now` must be the clock the renderer draws with.
+    /// `now` must use the same time base as the renderer.
     init(now: @escaping () -> TimeInterval = CACurrentMediaTime) {
         self.now = now
     }
@@ -84,7 +81,7 @@ final class ChatWallpaperSendPulse {
         return pulse
     }
     
-    /// Threads, pinned events and the media browser don't show the room's wallpaper, so they never pulse it.
+    /// Only the room timeline shows the wallpaper.
     static func recordLocalEchoes(in items: [RoomTimelineItemProtocol], isSwitchingTimelines: Bool, roomID: String, timelineKind: TimelineKind) {
         switch timelineKind {
         case .live, .detached:
@@ -94,8 +91,7 @@ final class ChatWallpaperSendPulse {
         }
     }
     
-    /// Pulses for each local echo first seen after the timeline opened. Only this device's send queue creates local
-    /// echoes, one per new event, so history, edits, reactions and the user's other devices never pulse.
+    /// Messages sent from other devices have no local echo and do not trigger a pulse.
     func recordLocalEchoes(in items: [RoomTimelineItemProtocol], isSwitchingTimelines: Bool) {
         if isSwitchingTimelines {
             isOpeningTimeline = true
@@ -110,7 +106,7 @@ final class ChatWallpaperSendPulse {
         }
         
         if isOpeningTimeline {
-            // A timeline can open empty, so opening lasts until an update holds events.
+            // The timeline can be empty initially. Opening completes with the first update that contains events.
             isOpeningTimeline = !items.contains { $0 is EventBasedTimelineItemProtocol || $0 is CollapsibleTimelineItem }
         } else if hasNewLocalEcho {
             recordSend()
