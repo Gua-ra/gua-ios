@@ -18,7 +18,6 @@ enum ChatArtworkLoader {
         }
     }
     
-    /// Decode sizes round up to this step, so a slightly resized frame reuses the cached image.
     private static let pixelStep = 256.0
     private static let images: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
@@ -42,7 +41,7 @@ enum ChatArtworkLoader {
         if let image = images.object(forKey: request.cacheKey) {
             return image
         }
-        // Snapshot tests render once, so they decode here instead of waiting for a load.
+        // Snapshot tests render once and cannot await a load.
         guard ProcessInfo.isRunningTests, let image = decodeImage(for: request) else { return nil }
         store(image, for: request)
         return image

@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Case order is the gallery order and must match `Wallpapers/manifest.json`. Raw values go on the wire and never change.
+/// Case order defines the gallery order and must match `Wallpapers/manifest.json`.
+/// Raw values are wire IDs and must remain stable.
 nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case glassDrops = "glass-drops"
     case glassDropsBlue = "glass-drops-blue"
@@ -129,7 +130,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// The point of the image kept on screen when it is cropped.
+    /// Point that stays visible when the image is cropped.
     var anchor: UnitPoint {
         switch self {
         case .glassDrops: UnitPoint(x: 0.5, y: 0.08)
@@ -148,7 +149,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Written beside the artwork for clients that don't know it, so it never changes once shipped.
+    /// Sent with the artwork ID as the fallback for clients that do not support the artwork. Must not change after release.
     var fallbackPreset: ChatBackgroundPreset {
         switch self {
         case .glassDrops: .blush

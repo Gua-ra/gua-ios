@@ -743,12 +743,12 @@ class ElementCallService: NSObject, ElementCallServiceProtocol, PKPushRegistryDe
         declineListenerHandle = handle
     }
     
-    /// GUA FORK: an answer for the web view ends the CallKit call, so the app is no longer kept running for it.
+    /// GUA FORK: excludes an incoming call answered in the web view until `setupCallSession` runs, because its CallKit call is ended on answer.
     private func updateHasCall() {
         hasCallSubject.send((incomingCallID != nil && !isIncomingCallAnswered) || ongoingCallID != nil)
     }
     
-    /// GUA FORK: a call CallKit refused never rings, so it mustn't keep the client running.
+    /// GUA FORK: a call rejected by CallKit must not keep the client running in the background.
     private func clearIncomingCallStateIfRefused(_ callID: CallID, isRefused: Bool) {
         guard isRefused, incomingCallID?.callKitID == callID.callKitID else { return }
         clearIncomingCallState()

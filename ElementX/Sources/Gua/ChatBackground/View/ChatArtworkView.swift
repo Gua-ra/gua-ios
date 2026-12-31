@@ -14,7 +14,6 @@ struct ChatArtworkView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     
-    /// The last image, shown instead of the fallback while another size or appearance loads.
     @State private var loadedImage: UIImage?
     
     var body: some View {
@@ -23,7 +22,7 @@ struct ChatArtworkView: View {
             let image = ChatArtworkLoader.cachedImage(for: request) ?? loadedImage
             let fallback = artwork.fallbackPreset.fill(for: colorScheme)
             
-            // One canvas, so the grain blends once instead of on every scrolled frame.
+            // Drawing the grain in the same canvas avoids compositing a separate blend layer on every scrolled frame.
             Canvas { context, size in
                 context.drawChatBackgroundFill(fallback, size: size)
                 if let image {
@@ -56,13 +55,12 @@ struct ChatArtworkLiveBadge: View {
 }
 
 extension GraphicsContext {
-    /// Faint grain, about one or two levels, that breaks up banding in smooth fills.
+    /// Adds one or two levels of noise to reduce banding in gradients.
     func drawChatBackgroundGrain(size: CGSize) {
         guard let tile = ChatArtworkLoader.grainTile else { return }
         var context = self
         context.blendMode = .softLight
         context.opacity = 0.08
-        // One grain pixel per screen pixel, whatever the scale.
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .tiledImage(Image(decorative: tile, scale: environment.displayScale)))
     }
 }

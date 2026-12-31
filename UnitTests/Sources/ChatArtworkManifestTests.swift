@@ -13,7 +13,7 @@ import Testing
 
 final class ChatArtworkManifestTests {
     @Test
-    func catalogMatchesTheManifest() throws {
+    func catalogMatchesManifest() throws {
         let entries = try Self.artworkEntries()
         #expect(entries.map { $0["id"] as? String } == ChatArtwork.allCases.map(\.id))
         
@@ -33,7 +33,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func everyArtworkIsBundledAsListed() throws {
+    func bundledArtworkFilesMatchManifest() throws {
         let entries = try Self.artworkEntries()
         
         for (artwork, entry) in zip(ChatArtwork.allCases, entries) {
@@ -49,7 +49,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func grainTileIsBundledAsListed() throws {
+    func bundledGrainTileMatchesManifest() throws {
         let noise = try #require(Self.manifest()["noise"] as? [String: Any])
         let file = try #require(noise["file"] as? String)
         let url = try #require(ChatArtworkLoader.url(for: file))
@@ -60,7 +60,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func artworksDecodeAtTheRequestedSize() async throws {
+    func artworkDecodesAtRequestedSize() async throws {
         let request = ChatArtworkLoader.request(for: .glacierLake, colorScheme: .dark, filling: CGSize(width: 84, height: 149), displayScale: 2)
         #expect(request.file == "glacier-lake-dark.webp")
         #expect(request.maxPixelSize == 512)

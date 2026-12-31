@@ -310,7 +310,7 @@ targets:
       - path: ../Resources
         # Upstream's other languages stay on disk for the Localazy sync but never ship.
         excludes:
-          - Wallpapers # Shipped as a folder below.
+          - Wallpapers # Added as a folder reference below.
           - Localizations/ar.lproj
           - Localizations/be.lproj
           - Localizations/bg.lproj
@@ -348,7 +348,7 @@ targets:
           - Localizations/vi.lproj
           - Localizations/zh-Hans.lproj
           - Localizations/zh-Hant-TW.lproj
-      # A folder reference, so the files ship under Wallpapers/ with their own names.
+      # A folder reference keeps the Wallpapers/ path in the bundle.
       - path: ../Resources/Wallpapers
         type: folder
       - path: ../SupportingFiles

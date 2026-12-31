@@ -8,9 +8,8 @@
 import Compound
 import SwiftUI
 
-/// Colours only the outgoing bubble, in picker order.
+/// Case order defines the picker order. Raw values are wire IDs and must remain stable.
 nonisolated enum ChatBubbleColor: String, CaseIterable, Identifiable {
-    /// The stock bubble, omitted from the stored content.
     case standard
     case green
     case teal
@@ -39,7 +38,7 @@ nonisolated enum ChatBubbleColor: String, CaseIterable, Identifiable {
         }
     }
     
-    /// No Increase Contrast variants: these already give the stock text the stock bubble's contrast.
+    /// No Increase Contrast variants are needed because the text contrast matches that of the standard bubble.
     var hex: (light: UInt32, dark: UInt32)? {
         switch self {
         case .standard: nil
@@ -59,7 +58,6 @@ nonisolated struct ChatBubblePair: Hashable {
     static let standard = ChatBubblePair(.standard)
     
     let bubble: ChatBubbleColor
-    /// Nil when it equals `bubble` or either side is the standard bubble.
     let bubbleDark: ChatBubbleColor?
     
     init(_ bubble: ChatBubbleColor, dark: ChatBubbleColor? = nil) {

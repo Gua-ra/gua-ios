@@ -18,7 +18,6 @@ struct ChatBubblePicker: View {
         context.viewState
     }
     
-    /// Falls back to the saved bubbles while the sheet slides away.
     private var choice: ChatBubblePair {
         viewState.bindings.bubbleChoice ?? viewState.baseTheme.bubbles
     }
@@ -68,7 +67,7 @@ struct ChatBubblePicker: View {
         let isSelected = bubble == choice.shown(in: colorScheme)
         
         return Button {
-            // Re-choosing the checked swatch would drop the bubble the pair shows in the other appearance.
+            // Reselecting the current swatch would discard the pair's bubble colour for the other appearance.
             guard !isSelected else { return }
             context.send(viewAction: .chooseBubble(bubble))
         } label: {
