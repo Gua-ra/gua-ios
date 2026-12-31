@@ -9,7 +9,7 @@ import Combine
 import Foundation
 
 extension ServiceCards {
-    /// - Parameter connections: By service origin. Connections without an approved source are removed.
+    /// - Parameter connections: Keyed by service origin. Connections without an approved source are removed.
     static func mock(approvals: ServiceCardApprovalsProtocol = ServiceCardApprovedList(nil),
                      connections: [String: ServiceConnection] = [:]) -> ServiceCards {
         let api = ServiceCardsAPIMock()
@@ -31,7 +31,7 @@ extension ServiceCards {
 }
 
 final class InMemoryServiceCardsStore: ServiceCardsStoreProtocol {
-    /// By user ID, then by service origin.
+    /// Keyed by user ID, then by service origin.
     private(set) var connections: [String: [String: ServiceConnection]]
     /// Thrown by every method when set, to simulate a locked device.
     var error: Error?

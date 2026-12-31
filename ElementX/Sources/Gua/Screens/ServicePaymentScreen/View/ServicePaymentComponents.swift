@@ -81,7 +81,7 @@ struct ServicePaymentAmountBox: View {
             
             row(sheet.texts[.payeeLabel]) {
                 VStack(alignment: .trailing, spacing: 0) {
-                    // The blank text reserves the height of the line.
+                    // Blank text reserves the line height.
                     Text(details?.payee.name ?? " ")
                         .font(.compound.bodyMDSemibold)
                         .foregroundStyle(.compound.textPrimary)
@@ -137,7 +137,7 @@ struct ServicePaymentAmountBox: View {
             .font(.compound.bodyMDSemibold)
             .monospacedDigit()
             .foregroundStyle(.compound.textPrimary)
-            // Do not wrap or truncate: a partial amount reads as a different amount.
+            // Must not wrap or truncate because a partial amount could be read as a different amount.
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .fixedSize(horizontal: false, vertical: true)

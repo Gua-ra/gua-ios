@@ -16,7 +16,7 @@ nonisolated enum ServiceCardParser {
     private static let maxCardBytes = 8192
     private static let maxRefLength = 64
     private static let fillerTags: Set = ["body", "p", "div", "span", "br", "a"]
-    /// Includes rejected cards, because every timeline diff rebuilds every item.
+    /// Also caches rejected cards because every timeline diff rebuilds all items.
     private static let cache = LRUCache<SHA256.Digest, ServiceCard?>(countLimit: 200)
     
     private struct Event: Decodable {
@@ -143,7 +143,7 @@ nonisolated enum ServiceCardParser {
         }
     }
     
-    /// Compares raw strings, because URL parsers disagree on where a host ends.
+    /// Compares raw strings because URL parsers disagree on host boundaries.
     private static func isInside(_ link: String, service: String) -> Bool {
         guard link.utf8.starts(with: service.utf8) else {
             return false
@@ -157,7 +157,7 @@ nonisolated enum ServiceCardParser {
         return link.hasPrefix(prefix) && (target.hasPrefix("@") || target.hasPrefix("%40")) && !target.contains("/")
     }
     
-    /// Also checks the text of both bodies, because clients convert addresses in it to links.
+    /// Also checks plain URLs in the text of both bodies because clients linkify them.
     private static func linksStayInside(_ service: String, message: Message) throws -> Bool {
         guard addressesStayInside(service, text: message.body) else {
             return false
@@ -176,8 +176,9 @@ nonisolated enum ServiceCardParser {
         isInside(link, service: service) || isUserMention(link)
     }
     
-    /// Text nodes are joined without a separator, and other text can directly precede a scheme. Only the characters of `https` are
-    /// compared before each `://`. Addresses are checked one at a time to limit memory use for a word with thousands of them.
+    /// Text nodes are concatenated without a separator, which can leave other text directly before a scheme. Only the five characters
+    /// before each `://` are therefore compared with `https`. URLs are checked one at a time to limit memory use for a word that
+    /// contains thousands of them.
     private static func addressesStayInside(_ service: String, text: String) -> Bool {
         let scheme = "https"
         return text.unicodeScalars.split(whereSeparator: \.isGuaWhiteSpace).allSatisfy { word in
@@ -202,8 +203,8 @@ nonisolated enum ServiceCardParser {
         }
     }
     
-    /// Requires HTML that passed `strictDocument`. The HTML after the last quote passes it only when the quote is not nested in another
-    /// element. In that case the HTML before the quote is also complete.
+    /// Requires HTML that passed `strictDocument`. The HTML after the last quote passes `strictDocument` only when the quote is a
+    /// top-level element, in which case the HTML before the quote is also well-formed.
     private static func html(beforeLastQuoteOf html: String, hiddenLink: GuaMessageAction?) -> String? {
         guard let start = html.range(of: "<blockquote>", options: [.backwards, .literal]),
               let end = html.range(of: "</blockquote>", options: .literal, range: start.upperBound..<html.endIndex),

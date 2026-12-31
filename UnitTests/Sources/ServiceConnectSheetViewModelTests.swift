@@ -27,7 +27,7 @@ struct ServiceConnectSheetViewModelTests {
     }
     
     @Test
-    func aFailedSignInCanBeRepeated() async throws {
+    func failedSignInCanBeRetried() async throws {
         viewModel.context.send(viewAction: .signIn)
         try await eventually { viewModel.state.hasFailed }
         #expect(!viewModel.state.isConnecting)
@@ -38,7 +38,7 @@ struct ServiceConnectSheetViewModelTests {
     }
     
     @Test
-    func aCancelledSignInIsNoFailure() async throws {
+    func cancelledSignInIsNotAFailure() async throws {
         presenter.presentReturnValue = .failure(.cancelled)
         viewModel.context.send(viewAction: .signIn)
         try await eventually { presenter.presentCalled && !viewModel.state.isConnecting }
@@ -47,7 +47,7 @@ struct ServiceConnectSheetViewModelTests {
     }
     
     @Test
-    func aSecondTapStartsNoSecondSignIn() async throws {
+    func ignoresRepeatedSignInTaps() async throws {
         viewModel.context.send(viewAction: .signIn)
         viewModel.context.send(viewAction: .signIn)
         try await eventually { viewModel.state.hasFailed }
@@ -55,7 +55,7 @@ struct ServiceConnectSheetViewModelTests {
     }
     
     @Test
-    func theOtherButtons() {
+    func portalAndCancelButtonsSendTheirActions() {
         viewModel.context.send(viewAction: .openPortal)
         viewModel.context.send(viewAction: .cancel)
         #expect(actions.received == [.openPortal, .dismiss])
@@ -64,12 +64,12 @@ struct ServiceConnectSheetViewModelTests {
     
     @Test(arguments: [("Craft", "Craft"), ("  Craft  ", "Craft"), (nil, nil), ("", nil), ("   ", nil), ("@craft:example.org", nil),
                       ("https://craft.example.org", nil), ("Craft 123456789012", nil), ("Cra\u{200B}ft", nil), (String(repeating: "B", count: 41), nil)])
-    func theTitleNamesTheServiceOnlyWithAUsableName(displayName: String?, expected: String?) {
+    func serviceNameRequiresAValidDisplayName(displayName: String?, expected: String?) {
         #expect(makeViewModel(senderDisplayName: displayName).state.serviceName == expected)
     }
     
     @Test
-    func theSheetKeepsTheCardsLanguageAndWhetherItPays() {
+    func stateContainsTheLocaleAndPaymentAvailability() {
         let viewModel = makeViewModel(canPay: true, locale: ServiceLocale("pt-BR"))
         #expect(viewModel.state.canPay)
         #expect(viewModel.state.locale == ServiceLocale("pt-BR"))
@@ -77,7 +77,7 @@ struct ServiceConnectSheetViewModelTests {
     }
     
     @Test
-    func theTextsInTheCardsLanguage() {
+    func stringsUseTheServiceLocale() {
         let strings = ServiceCardStrings(locale: ServiceLocale("pt-BR"))
         #expect(strings(.connectTitleNamed, "Craft") == "Conectar ao Craft")
         #expect(strings[.connectMessagePay] == "Entre para consultar seu saldo atualizado e pagar diretamente pelo Gua.")
@@ -88,7 +88,7 @@ struct ServiceConnectSheetViewModelTests {
     }
     
     @Test(arguments: ["en", "pt-BR", "es", "fr"])
-    func everyTextHasATranslation(language: String) throws {
+    func allStringsAreTranslated(language: String) throws {
         let locale = try #require(ServiceLocale(language))
         let strings = ServiceCardStrings(locale: locale)
         let english = ServiceCardStrings(locale: ServiceLocale("en"))

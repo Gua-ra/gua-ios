@@ -37,7 +37,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     private var requestTask: Task<Void, Never>?
     private var expiryTask: Task<Void, Never>?
     private var codeExpiresAt: Date?
-    /// Also set after a failed copy once the code was shown as text, because the user can copy it manually.
+    /// Also set after a failed copy if the code has been shown as text, because the user may have copied it manually.
     private var lastCopy: CopiedAmount?
     private var copiedAt: Date?
     private var leftAt: Date?
@@ -175,7 +175,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         }
     }
     
-    /// `ServiceCards` rejects a second payment request for a card while the first one is running.
+    /// Waits for the previous request to finish because `ServiceCards` rejects concurrent payment requests for a card.
     private func startRequest(_ request: @escaping () async -> Void) {
         let previousTask = requestTask
         previousTask?.cancel()
@@ -192,7 +192,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
             state.sheet = sheet
             return true
         case .failure(.notFound), .failure(.rejected), .failure(.invalidAnswer):
-            // Retrying is not expected to help.
+            // These errors are not expected to be transient.
             actionsSubject.send(.openPortal(.payment))
         case .failure(let error):
             failed(error)

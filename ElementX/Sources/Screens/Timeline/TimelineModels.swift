@@ -161,7 +161,7 @@ struct TimelineViewState: BindableState {
     /// A closure that returns the associated room name give its alias
     var roomNameForAliasResolver: (@MainActor (String) -> String?)?
     
-    /// GUA FORK: must be called while rendering the card. SwiftUI tracks the observed values and updates the card when they change.
+    /// GUA FORK: must be called from a view body. Observation then updates the card when its values change.
     var serviceCardPresentationProvider: (@MainActor (ServiceCardMessage) -> ServiceCardPresentation)?
     
     var emojiProvider: EmojiProviderProtocol

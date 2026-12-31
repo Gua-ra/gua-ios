@@ -132,7 +132,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
                         token: ServiceSecret?,
                         body: (any Encodable & Sendable)? = nil,
                         maxBytes: Int = ServiceCardsAPI.maxAnswerBytes) async -> Result<Answer, ServiceCardsError> {
-        // A `ref` such as `..` would change the path when the URL is normalised.
+        // Prevents path traversal. A `ref` such as `..` would change the path when the URL is normalised.
         guard let url = URL(string: service + Self.basePath + path), url.scheme == "https", url.standardized.path() == url.path() else {
             return .failure(.unavailable)
         }

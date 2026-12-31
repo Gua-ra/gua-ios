@@ -53,14 +53,14 @@ nonisolated struct ServicePayment: Hashable, Sendable {
     let payFirst: CardToPayFirst?
 }
 
-/// The code and its details come from the same response. Do not save them.
+/// The code and its details come from the same response and must not be persisted.
 nonisolated struct ServicePaymentCode: Hashable, Sendable {
     struct Payee: Hashable, Sendable {
         let name: String
         let bank: String
     }
     
-    /// Open balance before and after this payment, in minor units.
+    /// Outstanding balance before and after this payment, in minor units.
     struct Balance: Hashable, Sendable {
         let open: Int64
         let after: Int64
@@ -70,9 +70,9 @@ nonisolated struct ServicePaymentCode: Hashable, Sendable {
     let minor: Int64
     let payee: Payee
     let reference: String
-    /// Nil when no balance remains open after this payment.
+    /// Nil when this payment leaves no outstanding balance.
     let balance: Balance?
-    /// Time in seconds after which the code is removed from the screen and the pasteboard.
+    /// Lifetime in seconds of the code on screen and in the pasteboard.
     let showFor: TimeInterval
     let note: String?
 }
@@ -93,7 +93,7 @@ nonisolated extension ServicePayment {
         options = state == .open ? try object.objects("options").map(Option.init) : []
         payFirst = try object.object("oldest_open").map(CardToPayFirst.init)
         
-        // Option IDs must be unique. With a duplicate, the code could be for an option that the user did not select.
+        // Option IDs must be unique. With duplicates, the service could return a code for an option other than the selected one.
         guard state != .open || !options.isEmpty, Set(options.map(\.id)).count == options.count else {
             throw ServiceCardFormatError(field: "options")
         }
@@ -131,7 +131,7 @@ nonisolated extension ServicePaymentCode {
     private static let maxShowFor: Int64 = 3600
     
     init(_ object: ServiceCardObject) throws {
-        // Do not apply the content rules, which reject payment codes.
+        // The content rules of `ServiceCardText` do not apply because they reject payment codes.
         let code = try object.required(object.string("code"), "code")
         guard (1...Self.maxCodeLength).contains(code.utf8.count), !code.unicodeScalars.contains(where: \.isGuaControl) else {
             throw ServiceCardFormatError(field: "code")

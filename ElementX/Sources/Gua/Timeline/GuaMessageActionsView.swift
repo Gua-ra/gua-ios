@@ -22,7 +22,7 @@ struct GuaMessageActionButton: View {
         Button(action: action) {
             Label(label, icon: icon)
                 .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Self.minimumLabelHeight)
-                // The bubble's grid proposes the height of one line, which truncates a two-line label.
+                // Prevents truncation of a two-line label when the bubble layout proposes a smaller height.
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.compound(kind, size: .medium))

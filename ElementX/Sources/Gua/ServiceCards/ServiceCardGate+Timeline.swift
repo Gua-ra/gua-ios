@@ -8,7 +8,7 @@
 import Foundation
 
 extension ServiceCards {
-    /// Create a new gate when the room becomes encrypted.
+    /// The gate captures the encryption state of the room. Create a new gate when the room becomes encrypted.
     func gate(for roomProxy: JoinedRoomProxyProtocol) -> ServiceCardGate? {
         guard !approvals.isEmpty else { return nil }
         return ServiceCardGate(approvals: approvals,
@@ -29,7 +29,7 @@ nonisolated extension ServiceCardGate {
 }
 
 nonisolated extension TextRoomTimelineItemContent {
-    /// `body` and `formattedBody` stay unchanged, because copy, reply previews and search use them.
+    /// Leaves `body` and `formattedBody` unchanged because copying, reply previews and search use them.
     func addingServiceCard(_ message: ServiceCardMessage?, attributedStringBuilder: AttributedStringBuilderProtocol) -> Self {
         guard let message else { return self }
         

@@ -12,7 +12,7 @@ import UIKit
 
 struct ServicePaymentTests {
     @Test
-    func readsEveryField() throws {
+    func parsesAllPaymentFields() throws {
         let payment = try payment(ServicePaymentFixtures.payment)
         
         #expect(payment.state == .open)
@@ -27,13 +27,13 @@ struct ServicePaymentTests {
     }
     
     @Test(arguments: ["paid", "review"])
-    func onlyAnOpenPaymentHasOptions(state: String) throws {
+    func onlyOpenPaymentsHaveOptions(state: String) throws {
         #expect(try payment(ServicePaymentFixtures.payment.setting("state", to: .string(state))).options.isEmpty)
         #expect(try payment(ServicePaymentFixtures.payment.setting("state", to: .string(state)).setting("options", to: nil)).options.isEmpty)
     }
     
     @Test
-    func brokenPayments() {
+    func rejectsInvalidPayments() {
         let valid = ServicePaymentFixtures.payment
         let option = ServicePaymentFixtures.option
         let typed = ServicePaymentFixtures.typedOption
@@ -64,7 +64,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func readsACode() throws {
+    func parsesACode() throws {
         let code = try code(ServicePaymentFixtures.code)
         
         #expect(code.code.value == "PAY 0000 1111 2222 3333")
@@ -74,17 +74,17 @@ struct ServicePaymentTests {
         #expect(code.balance == .init(open: 200_000, after: 79000))
         #expect(code.showFor == 120)
         #expect(code.note == "Adult tickets")
-        #expect(!"\(code)".contains("2222"), "Printing an answer never shows the code.")
+        #expect(!"\(code)".contains("2222"), "The description must not contain the code.")
         #expect(!String(reflecting: code).contains("2222"))
     }
     
     @Test
-    func aCodeStaysForAnHourAtMost() throws {
+    func limitsCodeLifetimeToOneHour() throws {
         #expect(try code(ServicePaymentFixtures.code.setting("show_for", to: .int(1_000_000))).showFor == 3600)
     }
     
     @Test
-    func aCodeForEverythingOpenHasNoBalance() throws {
+    func balanceIsOptional() throws {
         let valid = ServicePaymentFixtures.code
         #expect(try code(valid.setting("open", to: nil).setting("after", to: nil)).balance == nil)
         #expect(try code(valid.setting("open", to: .null).setting("after", to: .null)).balance == nil)
@@ -93,13 +93,13 @@ struct ServicePaymentTests {
     
     @Test(arguments: [(Int64?.some(200_000), Int64?.none), (nil, 79000), (200_000, 79001), (200_000, 78999), (200_000, 200_000),
                       (121_000, 0), (121_000, nil), (100_000, -21000), (100_000, 21000), (0, 0)])
-    func aBalanceThatDoesNotAddUpRefusesTheCode(open: Int64?, after: Int64?) {
+    func rejectsInvalidBalance(open: Int64?, after: Int64?) {
         let answer = ServicePaymentFixtures.code.setting("open", to: open.map { .int($0) }).setting("after", to: after.map { .int($0) })
         #expect(throws: ServiceCardFormatError.self) { try code(answer) }
     }
     
     @Test
-    func brokenCodes() {
+    func rejectsInvalidCodes() {
         let valid = ServicePaymentFixtures.code
         let broken: [JSONValue] = [
             valid.setting("code", to: nil),
@@ -120,7 +120,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func readsASheet() throws {
+    func parsesASheet() throws {
         let sheet = try sheet(ServicePaymentFixtures.sheet)
         
         #expect(sheet.texts[.storeHintIOS] == "store_hint_ios {max}{time}{amount}")
@@ -145,13 +145,13 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func aCurrencyWithoutCents() throws {
+    func formatsCurrencyWithoutMinorUnits() throws {
         let sheet = try sheet(ServicePaymentFixtures.sheet.setting("currency", to: .string("JPY")).setting("locale", to: .string("en-US")))
         #expect(sheet.formatted(minor: 1500) == "¥1,500")
     }
     
     @Test
-    func theCardsLanguageFormatsTheSheet() throws {
+    func formattingUsesTheServiceLocale() throws {
         let english = try sheet(ServicePaymentFixtures.sheet.setting("locale", to: .string("en-US")))
         #expect(english.formatted(minor: 121_000) == "R$1,210.00")
         
@@ -165,25 +165,25 @@ struct ServicePaymentTests {
     @Test(arguments: [("1590,00", Int64?.some(159_000)), ("1590.0", 159_000), ("1.590,00", 159_000), ("1,590.00", 159_000), ("1.590", 159_000), ("1.234.567", 123_456_700),
                       ("5,", 500), (",50", 50), ("007", 700), ("1.2345", nil), ("1234.567", nil), ("1..50", nil), (".123", nil), ("-5", nil), ("5 0", nil), ("\u{0665}", nil),
                       ("99999999999999999999", nil)])
-    func typedAmounts(text: String, minor: Int64?) throws {
+    func parsesCustomAmounts(text: String, minor: Int64?) throws {
         #expect(try sheet(ServicePaymentFixtures.sheet).minor(from: text) == minor)
     }
     
     @Test
-    func aTypedAmountWithoutCents() throws {
+    func parsesCustomAmountsWithoutMinorUnits() throws {
         let sheet = try sheet(ServicePaymentFixtures.sheet.setting("currency", to: .string("JPY")))
         #expect(sheet.minor(from: "1.500") == 1500)
         #expect(sheet.minor(from: "15.0") == nil)
     }
     
     @Test
-    func theCurrencySignIsMarked() throws {
+    func currencySymbolHasTheNumberSymbolAttribute() throws {
         let amount = try sheet(ServicePaymentFixtures.sheet).attributed(minor: 159_000)
         #expect(amount.runs.filter { $0.numberSymbol == .currency }.map { String(amount[$0.range].characters) } == ["R$"])
     }
     
     @Test(arguments: [("Could not open it. Look for the app.", "Could not open it. "), ("The amount changed! Copy the new one.", "The amount changed! "), ("Copy the code first.", nil), ("", nil)])
-    func theFirstSentenceIsBold(text: String, bold: String?) {
+    func boldsTheFirstSentenceOnlyWhenAnotherFollows(text: String, bold: String?) {
         let attributed = AttributedString.boldingFirstSentence(of: text)
         #expect(String(attributed.characters) == text)
         #expect(attributed.runs.first { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(attributed[$0.range].characters) } == bold)
@@ -191,24 +191,24 @@ struct ServicePaymentTests {
     
     @Test(arguments: [("The price is now R$\u{00A0}590,00, not R$\u{00A0}1.590,00.", ["R$\u{00A0}590,00", "R$\u{00A0}1.590,00"]), ("Paid (5,00\u{00A0}€)", ["5,00\u{00A0}€"]),
                       ("Pay in $ at the studio", []), ("", [])])
-    func anAmountIsBold(text: String, bold: [String]) {
+    func boldsAmounts(text: String, bold: [String]) {
         let attributed = AttributedString.boldingAmounts(in: text)
         #expect(String(attributed.characters) == text)
         #expect(attributed.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(attributed[$0.range].characters) } == bold)
     }
     
     @Test(arguments: [(UInt32(0xFFFFFF), UInt32(0xFFFFFF), 1.0), (0x000000, 0xFFFFFF, 21), (0xFFFFFF, 0x000000, 21), (0x767676, 0xFFFFFF, 4.54)])
-    func theContrastOfTwoColors(color: UInt32, other: UInt32, contrast: Double) {
+    func calculatesContrastRatio(color: UInt32, other: UInt32, contrast: Double) {
         #expect(abs(color.contrast(with: other) - contrast) < 0.01)
     }
     
     @Test(arguments: [(UInt32(0xFFFFFF), false), (0x000000, true), (0x0A1B2C, true), (0x757575, true), (0x767676, false), (0xCC0000, true), (0xFFCC00, false)])
-    func whiteTextOnlyOnDarkBackgrounds(color: UInt32, isDark: Bool) {
+    func detectsDarkBackgrounds(color: UInt32, isDark: Bool) {
         #expect(color.isDarkBackground == isDark)
     }
     
     @Test(arguments: ServicePaymentTexts.Key.allCases)
-    func everyTextIsRequired(key: ServicePaymentTexts.Key) {
+    func rejectsMissingOrInvalidStrings(key: ServicePaymentTexts.Key) {
         let valid = ServicePaymentFixtures.sheet
         for broken in [nil, .string(""), .string(" "), .string(String(repeating: "a", count: 241))] as [JSONValue?] {
             #expect(throws: ServiceCardFormatError(field: key.rawValue)) { try sheet(valid.setting("texts", key.rawValue, to: broken)) }
@@ -217,7 +217,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func theTextForAnotherChosenAmountIsOptional() throws {
+    func selectedOtherStringIsOptional() throws {
         let valid = ServicePaymentFixtures.sheet
         #expect(try sheet(valid).texts.selectedOther == nil)
         #expect(try sheet(valid.setting("texts", "selected_other", to: .null)).texts.selectedOther == nil)
@@ -228,7 +228,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func theTextsOfTheContract() {
+    func requiredStringKeysMatchTheContract() {
         #expect(ServicePaymentTexts.Key.allCases.map(\.rawValue) == [
             "title", "choose", "choose_loading", "updated", "amount_title", "amount_title_short", "amount_hint", "amount_too_high", "continue",
             "pay_label", "payee_label", "balance_label", "after_label", "after_note",
@@ -241,7 +241,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func brokenSheets() {
+    func rejectsInvalidSheets() {
         let valid = ServicePaymentFixtures.sheet
         let broken: [JSONValue] = [
             valid.setting("v", to: .int(2)),
@@ -259,7 +259,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func brokenApps() {
+    func rejectsInvalidApps() {
         let app = ServicePaymentFixtures.app
         let twoTargets = ServicePaymentFixtures.appWithTwoTargets
         let target = ServicePaymentFixtures.target
@@ -283,12 +283,12 @@ struct ServicePaymentTests {
     
     @Test(arguments: ["http://example.org/open", "example://open", "https://example.org/open?code=1", "https://example.org/open#1", "https://sam@example.org/open",
                       "https://example.org:pass@evil.example/", "itms-apps://apps.apple.com/app/id1", "javascript:alert(1)", "", "https://"])
-    func aBrokenLinkRefusesTheSheet(link: String) {
+    func rejectsInvalidUniversalLinks(link: String) {
         #expect(throws: ServiceCardFormatError.self) { try sheet(target: ServicePaymentFixtures.target.setting("ios_links", to: .array([.string(link)]))) }
     }
     
     @Test
-    func theAppStoreIsOpenedByNumber() {
+    func rejectsInvalidAppStoreIDs() {
         for identifier in ["", "id123", "123/../evil", "١٢٣", "1234567890123456"] {
             #expect(throws: ServiceCardFormatError.self) { try sheet(target: ServicePaymentFixtures.target.setting("app_store", to: .string(identifier))) }
         }
@@ -296,13 +296,13 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func aBlankDetailOfATargetIsLeftOut() throws {
+    func blankTargetDetailIsOmitted() throws {
         #expect(try target(ServicePaymentFixtures.target).detail == "For people")
         #expect(try target(ServicePaymentFixtures.target.setting("detail", to: .string(" "))).detail == nil)
     }
     
     @Test
-    func aTargetNeedsSomethingToOpen() {
+    func targetRequiresALinkOrStoreID() {
         let target = ServicePaymentFixtures.target
         #expect(throws: Never.self) { try sheet(target: target.setting("app_store", to: nil)) }
         #expect(throws: ServiceCardFormatError.self) { try sheet(target: target.setting("app_store", to: nil).setting("ios_links", to: .array([]))) }
@@ -311,13 +311,13 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func aLogo() async throws {
+    func decodesALogo() async throws {
         let image = try #require(await ServicePaymentLogo(base64: ServicePaymentFixtures.png)?.image())
         #expect(image.width == 1)
     }
     
     @Test
-    func anUnusableLogoLeavesTheName() throws {
+    func invalidLogoIsIgnored() throws {
         let gif = Data("GIF89a".utf8).base64EncodedString()
         let large = (Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + Data(count: 40 * 1024)).base64EncodedString()
         for logo in ["", "not base64", gif, large] {
@@ -328,7 +328,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func aLogoThatCannotBeDrawn() async throws {
+    func undecodableOrOversizedLogoReturnsNoImage() async throws {
         let wide = try #require(ServicePaymentLogo(base64: ServicePaymentFixtures.widePNG))
         #expect(await wide.image() == nil)
         
@@ -349,7 +349,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func aFailedLaunchDoesNotOpenTheStore() async throws {
+    func failedLaunchDoesNotOpenTheStore() async throws {
         let opener = ServiceURLOpenerMock()
         opener.openUniversalLinksOnlyReturnValue = false
         
@@ -358,7 +358,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func anAppWithoutLinksOpensItsStorePage() async throws {
+    func appWithoutLinksOpensTheStorePage() async throws {
         let opener = ServiceURLOpenerMock()
         opener.openUniversalLinksOnlyReturnValue = true
         
@@ -368,7 +368,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func aCodeCopiedBeforeTheAppWasClosedIsRemovedToo() {
+    func clearsACodeCopiedBeforeARelaunch() {
         let system = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: system.name) }
         
@@ -379,7 +379,7 @@ struct ServicePaymentTests {
     }
     
     @Test
-    func whatWasCopiedAfterTheCodeStays() {
+    func clearKeepsContentCopiedAfterTheCode() {
         let system = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: system.name) }
         

@@ -22,7 +22,7 @@ extension ServiceCards {
                   hasLeftRoom: { roomID in
                       switch await clientProxy.roomForIdentifier(roomID) {
                       case .left, .banned, .invited, .knocked: true
-                      // An unknown room can be missing only until the next sync, for example after the cache is cleared.
+                      // Nil does not mean that the user left. The room can be missing until the next sync, for example after the cache is cleared.
                       case .joined, nil: false
                       }
                   },

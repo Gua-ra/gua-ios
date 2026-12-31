@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Messages and service responses use the same fields.
+/// Schema shared by the `global.gua.card` message field and the card responses of the service.
 nonisolated struct ServiceCardContent: Hashable, Codable, Sendable {
     struct Value: Hashable, Codable, Sendable {
         let label: String
@@ -27,7 +27,7 @@ nonisolated struct ServiceCardContent: Hashable, Codable, Sendable {
         let text: String
         let detail: String?
         let tone: ServiceCardTone
-        /// Draws a divider above the row.
+        /// Renders a divider above the row.
         let isSeparated: Bool
     }
     
@@ -108,7 +108,7 @@ private nonisolated extension ServiceCardContent.Status {
 }
 
 private nonisolated extension ServiceCardContent.Row {
-    /// The rows below the value repeat the label text after the " · " separator.
+    /// Omits the label text after the " · " separator because the rows below the value repeat it.
     init(_ value: ServiceCardContent.Value) {
         label = value.label.components(separatedBy: " · ")[0]
         text = [value.prefix, value.text].compactMap(\.self).joined(separator: "\u{00A0}")

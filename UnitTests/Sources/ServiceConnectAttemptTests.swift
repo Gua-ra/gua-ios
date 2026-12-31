@@ -19,7 +19,7 @@ struct ServiceConnectAttemptTests {
     }
     
     @Test
-    func theAddressOfThePage() throws {
+    func authorizationURLContainsThePKCEParameters() throws {
         let url = try #require(attempt.url)
         #expect(url.absoluteString.hasPrefix("https://craft.example.org/conectar?"))
         #expect(try query("redirect_uri", of: url) == "https://gua.global/connect/return")
@@ -33,7 +33,7 @@ struct ServiceConnectAttemptTests {
     }
     
     @Test
-    func everyAttemptHasItsOwnSecrets() throws {
+    func secretsAreUniquePerAttempt() throws {
         let other = ServiceConnectAttempt(service: attempt.service, startedAt: start)
         // 32 bytes in base64url without padding.
         #expect(attempt.verifier.value.count == 43)
@@ -44,12 +44,12 @@ struct ServiceConnectAttemptTests {
     }
     
     @Test
-    func aMatchingReturnGivesTheCode() throws {
+    func validCallbackReturnsTheCode() throws {
         #expect(try result("?code=abc&state=\(state())") == .success(ServiceSecret("abc")))
     }
     
     @Test
-    func aWrongState() throws {
+    func rejectsInvalidState() throws {
         let state = try state()
         for query in ["?code=abc&state=other", "?code=abc", "?code=abc&state=", "?code=abc&state=\(state)a", "?code=abc&state=\(state.dropLast())",
                       "?code=abc&state=\(state)&state=\(state)", "?code=abc&state=\(state)&state=other", "?code=abc&state=\(state.uppercased())"] {
@@ -58,7 +58,7 @@ struct ServiceConnectAttemptTests {
     }
     
     @Test
-    func anErrorCountsOnlyWithTheRightState() throws {
+    func errorsRequireAValidState() throws {
         #expect(try result("?error=access_denied&state=other") == .failure(.invalidReturn))
         #expect(try result("?error=access_denied&state=\(state())") == .failure(.cancelled))
         #expect(try result("?error=server_error&state=\(state())") == .failure(.failed))
@@ -66,7 +66,7 @@ struct ServiceConnectAttemptTests {
     }
     
     @Test
-    func aBrokenCode() throws {
+    func rejectsInvalidCode() throws {
         for query in ["", "&code=", "&code=a%20b", "&code=a%0Ab", "&code=abc&code=abd", "&code=\(String(repeating: "a", count: 513))"] {
             #expect(try result("?state=\(state())\(query)") == .failure(.invalidReturn), "\(query)")
         }
@@ -74,13 +74,13 @@ struct ServiceConnectAttemptTests {
     
     @Test(arguments: ["http://gua.global/connect/return", "https://gua.global/connect/return/", "https://gua.global/connect", "https://gua.global.evil.example/connect/return",
                       "https://evil.example/connect/return", "https://sam@gua.global/connect/return", "https://gua.global:444/connect/return", "gua://connect/return"])
-    func anotherReturnAddress(address: String) throws {
+    func rejectsOtherCallbackURLs(address: String) throws {
         let url = try #require(URL(string: "\(address)?code=abc&state=\(state())"))
         #expect(attempt.code(from: url, at: start) == .failure(.invalidReturn))
     }
     
     @Test
-    func anAttemptLastsTenMinutes() throws {
+    func attemptExpiresAfterTenMinutes() throws {
         let query = try "?code=abc&state=\(state())"
         #expect(try result(query, after: 600) == .success(ServiceSecret("abc")))
         #expect(try result(query, after: 601) == .failure(.invalidReturn))

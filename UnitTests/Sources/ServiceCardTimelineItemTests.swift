@@ -16,18 +16,18 @@ struct ServiceCardTimelineItemTests {
     private let builder = AttributedStringBuilder(cacheKey: "ServiceCardTimelineItemTests", mentionBuilder: MentionBuilder())
     
     @Test
-    func aCardForTheWholeMessageLeavesNoText() throws {
+    func bodyReplacementHidesTheMessageText() throws {
         let content = try content(of: "places")
         
         #expect(content.serviceCard?.card.content.title == "Pottery class")
         #expect(!content.hasBubbleBody)
         #expect(content.actions.map(\.label) == ["Pay", "View class"])
-        #expect(content.body.contains("Places for Pottery class"), "Copy, replies and search keep the text.")
+        #expect(content.body.contains("Places for Pottery class"), "Copying, replies and search must use the original text.")
         #expect(content.formattedBody.map { String($0.characters) }?.contains("All tickets") == true)
     }
     
     @Test
-    func aCardForTheQuoteLeavesTheTextBeforeIt() throws {
+    func quoteReplacementKeepsThePrecedingText() throws {
         let content = try content(of: "confirmation")
         let shown = try #require(content.formattedBodyWithoutFallback)
         
@@ -39,7 +39,7 @@ struct ServiceCardTimelineItemTests {
     }
     
     @Test(arguments: ["no title", "a link to another site", "text after the quote"])
-    func aRefusedCardChangesNothing(name: String) throws {
+    func rejectedCardLeavesTheContentUnchanged(name: String) throws {
         let withGate = try content(of: name)
         #expect(withGate.serviceCard == nil)
         #expect(try withGate == content(of: name, gate: nil))
@@ -47,7 +47,7 @@ struct ServiceCardTimelineItemTests {
     }
     
     @Test
-    func theTextAboveACardStopsGrowing() {
+    func limitsFontSizeOfTextAboveTheCard() {
         let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraLarge)
         let maximum = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
         var amount = AttributedString("R$ 9,99")
@@ -63,7 +63,7 @@ struct ServiceCardTimelineItemTests {
     }
     
     @Test
-    func theGateDecides() throws {
+    func factoryAppliesTheGate() throws {
         #expect(try content(of: "places", gate: nil).serviceCard == nil)
         #expect(try content(of: "places", gate: gate(isRoomEncrypted: false)).serviceCard == nil)
         #expect(try content(of: "places", isOwn: true).serviceCard == nil)
@@ -73,7 +73,7 @@ struct ServiceCardTimelineItemTests {
     }
     
     @Test
-    func aRoomGetsAGateOnlyWithApprovals() throws {
+    func gateRequiresApprovals() throws {
         let room = JoinedRoomProxyMock(.init(id: "!room:example.org", isEncrypted: true))
         #expect(ServiceCards.mock().gate(for: room) == nil)
         

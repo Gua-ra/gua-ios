@@ -35,7 +35,7 @@ enum ServiceCardSheet: Identifiable {
 }
 
 enum ServiceCardInteractionHandlerAction {
-    /// Nil closes the current sheet.
+    /// Nil dismisses the current sheet.
     case present(ServiceCardSheet?)
     case openPortal(URL)
     case attach(ComposerAttachmentType, language: ServiceLocale?)
@@ -49,7 +49,7 @@ final class ServiceCardInteractionHandler {
     
     private var sheet: ServiceCardSheet?
     private var sheetCancellable: AnyCancellable?
-    /// Sent after the sheet is dismissed. The picker cannot be presented while the sheet is closing.
+    /// Sent after the sheet is dismissed because the picker cannot be presented during the dismissal.
     private var pendingAttachment: (type: ComposerAttachmentType, language: ServiceLocale?)?
     
     private let actionsSubject: PassthroughSubject<ServiceCardInteractionHandlerAction, Never> = .init()
@@ -175,7 +175,7 @@ final class ServiceCardInteractionHandler {
     }
     
     private func present(_ sheet: ServiceCardSheet?) {
-        // When closing, keep `self.sheet` until `sheetDismissed()`.
+        // On dismissal, `self.sheet` is retained until `sheetDismissed()`.
         if let sheet {
             // `sheetDismissed()` is not called for a sheet that is replaced while it is closing.
             stopPayment()

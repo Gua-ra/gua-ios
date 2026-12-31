@@ -48,7 +48,7 @@ final class ServiceConnectSheetViewModel: ServiceConnectSheetViewModelType {
         }
     }
     
-    /// `isConnecting` stays true after a success, until the sheet is closed or replaced.
+    /// `isConnecting` remains true after a successful sign-in until the sheet is dismissed or replaced.
     private func signIn() async {
         guard !state.isConnecting else { return }
         state.isConnecting = true
@@ -63,7 +63,7 @@ final class ServiceConnectSheetViewModel: ServiceConnectSheetViewModelType {
         }
     }
     
-    /// The sender controls the display name. Returns nil for a name that is too long or breaks the content rules.
+    /// The display name is controlled by the sender and untrusted. Returns nil for a name that is too long or violates the content rules.
     private static func serviceName(_ displayName: String?) -> String? {
         guard let name = displayName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
               name.unicodeScalars.count <= ServiceCardText.MaxLength.label, ServiceCardText.isAllowed(name) else {

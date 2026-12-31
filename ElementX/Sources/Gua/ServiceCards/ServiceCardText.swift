@@ -20,7 +20,7 @@ nonisolated enum ServiceCardText {
     private static let maxDigits = 10
     private static let uuidLength = 36
     private static let uuidHyphens: Set = [8, 13, 18, 23]
-    /// Invisible letters and marks that are not in the Unicode category for format characters.
+    /// Invisible characters outside the Unicode format category (Cf).
     private static let blankScalars: Set<Unicode.Scalar> = ["\u{034F}", "\u{115F}", "\u{1160}", "\u{3164}", "\u{FFA0}"]
     
     static func isAllowed(_ text: String) -> Bool {
@@ -74,7 +74,7 @@ nonisolated enum ServiceCardText {
 }
 
 nonisolated extension String {
-    /// Compares bytes. `contains` matches canonically equivalent text and only at grapheme boundaries.
+    /// Compares UTF-8 bytes. `contains` also matches canonically equivalent text, but only at grapheme cluster boundaries.
     func containsExactly(_ other: String) -> Bool {
         utf8.firstRange(of: other.utf8) != nil
     }

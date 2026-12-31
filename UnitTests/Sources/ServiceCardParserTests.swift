@@ -15,33 +15,33 @@ struct ServiceCardParserTests {
     private let confirmation = ServiceCardFixtures.content("confirmation")
     
     @Test(arguments: ServiceCardFixtures.shared.cases)
-    func sharedCase(fixture: ServiceCardFixtures.Case) {
+    func parsesSharedFixture(fixture: ServiceCardFixtures.Case) {
         #expect((parse(fixture.content) != nil) == fixture.card)
         // The second call returns the cached result.
         #expect((parse(fixture.content) != nil) == fixture.card)
     }
     
     @Test(arguments: ServiceCardFixtures.shared.cases)
-    func sharedCaseAsAnEdit(fixture: ServiceCardFixtures.Case) {
+    func parsesSharedFixtureAsAnEdit(fixture: ServiceCardFixtures.Case) {
         let fallback = fixture.card ? ServiceCardFixtures.content("no title") : places
         let json = ServiceCardFixtures.editJSON(newContent: fixture.content, fallback: fallback)
-        #expect((ServiceCardParser.parse(eventJSON: json) != nil) == fixture.card, "Only the new content of an edit counts.")
+        #expect((ServiceCardParser.parse(eventJSON: json) != nil) == fixture.card, "An edit must be parsed from its new content only.")
     }
     
     @Test(arguments: ServiceCardFixtures.texts.refused)
-    func refusedText(text: String) {
+    func rejectsDisallowedText(text: String) {
         #expect(!ServiceCardText.isAllowed(text))
         #expect(parse(places.setting(cardKey, "note", to: .string(text))) == nil)
     }
     
     @Test(arguments: ServiceCardFixtures.texts.accepted)
-    func acceptedText(text: String) {
+    func acceptsAllowedText(text: String) {
         #expect(ServiceCardText.isAllowed(text))
         #expect(parse(places.setting(cardKey, "note", to: .string(text)))?.content.note == text.keepingAmountsTogether)
     }
     
     @Test
-    func anIdentifierWithoutALongNumber() {
+    func rejectsUUIDWithoutALongNumber() {
         // The shared case also contains a long number, which is rejected by a different rule.
         #expect(!ServiceCardText.isAllowed("key a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6"))
         #expect(!ServiceCardText.isAllowed("KEY A1B2C3D4-E5F6-A7B8-C9D0-E1F2A3B4C5D6"))
@@ -49,7 +49,7 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func readsEveryField() throws {
+    func parsesAllFields() throws {
         let content = places
             .setting(cardKey, "status", to: .object(["tone": .string("attention"), "text": .string("Closes today"), "icon": .string("info")]))
             .setting(cardKey, "progress", to: .int(56))
@@ -74,20 +74,20 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func unknownToneAndIconFallBack() throws {
+    func unknownToneAndIconUseDefaults() throws {
         let content = places.setting(cardKey, "status", to: .object(["tone": .string("sparkling"), "text": .string("Open"), "icon": .string("star")]))
         #expect(try #require(parse(content)).content.status == .init(tone: .neutral, text: "Open", icon: nil))
     }
     
     @Test
-    func nullReadsAsMissing() throws {
+    func nullIsTreatedAsMissing() throws {
         let card = try #require(parse(places.setting(cardKey, "ref", to: .null).setting(cardKey, "pay", to: .null)))
         #expect(card.ref == nil)
         #expect(card.pay == nil)
     }
     
     @Test(arguments: ["title", "caption", "value", "status", "progress", "progress_text", "rows", "note", "eyebrow", "ref", "pay", "service", "replaces", "v"])
-    func aFieldOfAnotherTypeRefusesTheCard(field: String) {
+    func rejectsFieldOfTheWrongType(field: String) {
         let wrongValues: [JSONValue] = [.bool(true), .object(["a": .array([])]), .array([.null]), .double(1.5)]
         for value in wrongValues {
             #expect(parse(places.setting(cardKey, field, to: value)) == nil, "\(value)")
@@ -95,17 +95,17 @@ struct ServiceCardParserTests {
     }
     
     @Test(arguments: [0, 99])
-    func progressLimits(progress: Int64) {
+    func acceptsProgressWithinLimits(progress: Int64) {
         #expect(parse(places.setting(cardKey, "progress", to: .int(progress)))?.content.progress == Int(progress))
     }
     
     @Test(arguments: [-1, 100, Int64.max])
-    func progressOutsideTheLimits(progress: Int64) {
+    func rejectsProgressOutsideLimits(progress: Int64) {
         #expect(parse(places.setting(cardKey, "progress", to: .int(progress))) == nil)
     }
     
     @Test
-    func anAmountNeedsToAppearExactly() {
+    func rejectsAmountsMissingFromTheBody() {
         // Combining and invisible characters change the bytes of the amounts.
         let content = places.setting("body", to: .string("All tickets: 4.350,00\u{0301} Adults: R$ 2.760,00 Children: R$ 1.590,0\u{200B}0"))
         #expect(parse(content) == nil)
@@ -113,20 +113,20 @@ struct ServiceCardParserTests {
     
     @Test(arguments: [("Your place: R$ 9,99.", "Your place: R$\u{00A0}9,99."), ("9,99 € or 1 US$", "9,99\u{00A0}€ or 1 US$"), ("R$ 1,00 of R$ 2,00", "R$\u{00A0}1,00 of R$\u{00A0}2,00"),
                       ("R$", "R$"), ("$ ", "$ "), (" $ 5", " $\u{00A0}5"), ("Pay in R$ now", "Pay in R$ now"), ("5 of 9", "5 of 9"), ("", "")])
-    func anAmountStaysInOneLine(text: String, expected: String) {
+    func amountsUseNonBreakingSpaces(text: String, expected: String) {
         #expect(text.keepingAmountsTogether == expected)
         #expect(String(AttributedString(text).keepingAmountsTogether.characters) == expected)
     }
     
     @Test(arguments: [("Check the name and a value", "Check the name and a\u{00A0}value"), ("I saw a b c", "I\u{00A0}saw a\u{00A0}b\u{00A0}c"), ("Part 1 of 22", "Part 1 of\u{00A0}22"), ("The app, or it", "The app, or\u{00A0}it"),
                       ("Plan B ", "Plan B "), ("a", "a"), ("", "")])
-    func aShortWordStaysWithTheNext(text: String, expected: String) {
+    func shortWordsUseNonBreakingSpaces(text: String, expected: String) {
         #expect(text.keepingShortWordsWithTheNext == expected)
         #expect(String(AttributedString(text).keepingShortWordsWithTheNext.characters) == expected)
     }
     
     @Test(arguments: [("pt_BR", 1, "1º de dezembro"), ("pt_BR", 11, "11 de dezembro"), ("fr_FR", 1, "1er décembre"), ("en_US", 1, "December 1")])
-    func aDayReadsAsInASentence(locale: String, day: Int, expected: String) throws {
+    func formatsDaysForTheGivenLocale(locale: String, day: Int, expected: String) throws {
         let date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 12)))
         #expect(date.formattedServiceCardDay(now: date, locale: Locale(identifier: locale)) == expected)
         let nextYear = date.addingTimeInterval(370 * 24 * 60 * 60)
@@ -134,7 +134,7 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func anAmountKeepsItsStyle() {
+    func nonBreakingSpacePreservesAttributes() {
         var text = AttributedString("You get ")
         text.append(AttributedString("R$ 9,99", attributes: .init().inlinePresentationIntent(.stronglyEmphasized)))
         let bold = text.keepingAmountsTogether.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
@@ -142,7 +142,7 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func anOutdatedCardOnlyKeepsItsAmounts() throws {
+    func outdatedContentKeepsOnlyTitleAndAmounts() throws {
         let content = places
             .setting(cardKey, "value", "label", to: .string("All tickets · Adults and children"))
             .setting(cardKey, "status", to: .object(["tone": .string("attention"), "text": .string("Closes today")]))
@@ -161,19 +161,19 @@ struct ServiceCardParserTests {
     
     @Test(arguments: ["https://craft.example.org/", "https://craft.example.org?a", "https://craft.example.org#a", "https://a@craft.example.org",
                       "HTTPS://craft.example.org", "https://", "https://craft.example.org\\", "https://craft.example.org ", "craft.example.org", ""])
-    func aServiceIsOnlyAnOrigin(service: String) {
+    func rejectsServiceThatIsNotAnOrigin(service: String) {
         #expect(parse(places.setting(cardKey, "service", to: .string(service))) == nil)
     }
     
     @Test
-    func anOriginThatOnlyStartsLikeTheServiceIsAnotherSite() {
+    func rejectsLinksOutsideTheServiceOrigin() {
         #expect(parse(places.setting(cardKey, "service", to: .string("https://craft.example.or"))) == nil)
         #expect(parse(places.setting(cardKey, "service", to: .string("https://craft.example.org:8443"))) == nil)
     }
     
     @Test(arguments: ["Look at https://other.example.org/", "Look at http://craft.example.org/", "evil://craft.example.org",
                       "https://craft.example.org.evil.example/", "https://craft.example.org@evil.example/"])
-    func anAddressInTheTextOutsideTheService(text: String) {
+    func rejectsURLInTextOutsideTheService(text: String) {
         let body = places.objectValue?["body"]?.stringValue ?? ""
         #expect(parse(places.setting("body", to: .string(body + "\n" + text))) == nil)
         let html = places.objectValue?["formatted_body"]?.stringValue ?? ""
@@ -181,14 +181,14 @@ struct ServiceCardParserTests {
     }
     
     @Test(arguments: [("://", false), ("https://craft.example.org/", true), ("https://craft.example.org/https://", false)])
-    func manyAddressesInOneWord(address: String, isCard: Bool) {
+    func checksEveryURLInOneWord(address: String, isCard: Bool) {
         let body = places.objectValue?["body"]?.stringValue ?? ""
         let word = String(repeating: address, count: 1000)
         #expect((parse(places.setting("body", to: .string(body + "\n" + word))) != nil) == isCard)
     }
     
     @Test
-    func onlyUserMentionsMayLeaveTheService() {
+    func allowsOnlyUserMentionsOutsideTheService() {
         let html = confirmation.objectValue?["formatted_body"]?.stringValue ?? ""
         for target in ["#room:example.org", "!room:example.org", "!room:example.org/$event", "@sam:example.org/$event"] {
             let changed = html.replacingOccurrences(of: "https://matrix.to/#/@sam:example.org", with: "https://matrix.to/#/\(target)")
@@ -199,17 +199,17 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func theQuoteLeavesTheTextBeforeIt() throws {
+    func quoteReplacementKeepsThePrecedingText() throws {
         let card = try #require(parse(confirmation))
         #expect(card.replacement == .quote(precedingHTML: "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.550,00."))
     }
     
     @Test
-    func onlyTheLastQuoteIsReplaced() throws {
+    func replacesOnlyTheLastQuote() throws {
         let html = confirmation.objectValue?["formatted_body"]?.stringValue ?? ""
         let card = try #require(parse(confirmation.setting("formatted_body", to: .string("<blockquote>Earlier</blockquote>" + html))))
         guard case .quote(let precedingHTML) = card.replacement else {
-            Issue.record("The card should replace the quote.")
+            Issue.record("Expected a quote replacement.")
             return
         }
         #expect(precedingHTML.hasPrefix("<blockquote>Earlier</blockquote>"))
@@ -217,18 +217,18 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func aQuoteInsideAnotherElementIsNotReplaced() {
+    func rejectsNestedQuote() {
         let link = "<a href=\"https://craft.example.org/class/pottery\">View place</a>"
         let quote = "<blockquote>POTTERY CLASS</blockquote>"
         for html in ["<div>\(quote)</div>\(link)", "<blockquote>\(quote)</blockquote>\(link)", "<div>Text\(quote)\(link)</div>"] {
             #expect(parse(confirmation.setting("formatted_body", to: .string(html))) == nil, "\(html)")
         }
         #expect(parse(confirmation.setting("formatted_body", to: .string(quote + " <br> " + link))) != nil)
-        #expect(parse(confirmation.setting("formatted_body", to: .string(quote + "<ul><li></li></ul>" + link))) == nil, "An empty list still draws its bullet.")
+        #expect(parse(confirmation.setting("formatted_body", to: .string(quote + "<ul><li></li></ul>" + link))) == nil, "An empty list item renders a bullet and is treated as content after the quote.")
     }
     
     @Test
-    func anUnknownFieldMayNest() {
+    func acceptsNestedUnknownFieldsUpToTheDepthLimit() {
         func nested(_ depth: Int) -> JSONValue {
             (0..<depth).reduce(.null) { value, _ in .array([value]) }
         }
@@ -237,7 +237,7 @@ struct ServiceCardParserTests {
     }
     
     @Test
-    func deepJSONIsRefusedBeforeItIsDecoded() {
+    func rejectsDeeplyNestedJSON() {
         let depth = 100_000
         let nested = String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
         #expect(ServiceCardParser.parse(eventJSON: "{\"content\":{\"global.gua.card\":\(nested)}}") == nil)
@@ -246,17 +246,17 @@ struct ServiceCardParserTests {
     
     @Test(arguments: ["", "global.gua.card", "[\"global.gua.card\"]", "{\"content\":\"global.gua.card\"}", "{\"content\":{\"global.gua.card\":null}}",
                       "{\"content\":{\"msgtype\":\"m.text\",\"body\":1,\"global.gua.card\":{}}}", "{\"content\":{\"global.gua.card\":{\"v\":1}"])
-    func brokenEvents(json: String) {
+    func rejectsMalformedEvents(json: String) {
         #expect(ServiceCardParser.parse(eventJSON: json) == nil)
     }
     
     @Test(arguments: ["m.notice", "m.emote", "m.image"])
-    func onlyTextMessagesHaveCards(type: String) {
+    func rejectsOtherMessageTypes(type: String) {
         #expect(parse(places.setting("msgtype", to: .string(type))) == nil)
     }
     
     @Test
-    func anEditWithoutACardHasNone() {
+    func editWithoutACardRemovesTheCard() {
         let plain = JSONValue.object(["msgtype": .string("m.text"), "body": .string("Cancelled")])
         #expect(ServiceCardParser.parse(eventJSON: ServiceCardFixtures.editJSON(newContent: plain, fallback: places)) == nil)
     }

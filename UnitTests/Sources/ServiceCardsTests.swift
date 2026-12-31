@@ -29,7 +29,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aCardWithoutRefNeverRefreshes() async throws {
+    func cardWithoutRefIsNotRefreshed() async throws {
         let cards = try makeCards(connected: true)
         let message = message(ref: nil)
         
@@ -42,7 +42,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func withoutAConnectionTheMessageKeepsItsValues() async throws {
+    func showsMessageValuesWithoutAConnection() async throws {
         let cards = try makeCards()
         
         cards.cardAppeared(message())
@@ -59,7 +59,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aConnectedCardShowsTheLiveValues() async throws {
+    func connectedCardShowsCurrentValues() async throws {
         let cards = try makeCards(connected: true)
         #expect(cards.presentation(of: message()).status == .connected(asOf: nil, hasFailed: false))
         
@@ -74,7 +74,7 @@ struct ServiceCardsTests {
     }
     
     @Test(arguments: [(ServiceCardSnapshot.PayMode.sheet, ServiceCardPayAction.paymentSheet), (.portal, .openURL), (.hidden, .hidden)])
-    func theServiceDecidesWhatTheButtonDoes(pay: ServiceCardSnapshot.PayMode, action: ServiceCardPayAction) async throws {
+    func payActionFollowsTheSnapshot(pay: ServiceCardSnapshot.PayMode, action: ServiceCardPayAction) async throws {
         api.cardRefServiceTokenClosure = { _, _, _ in .success(Self.snapshot(pay: pay)) }
         let cards = try makeCards(connected: true)
         
@@ -86,7 +86,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aFailedReadKeepsTheLastValues() async throws {
+    func failedRefreshKeepsTheLastValues() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.unavailable) }
         
@@ -98,7 +98,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func onlyOldValuesAreReadOnAppear() async throws {
+    func appearanceRefreshesOnlyStaleValues() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot(refreshAfter: 300))
         
         clock.advance(by: 299)
@@ -112,7 +112,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aClockThatWentBackProvesNothing() async throws {
+    func appearanceRefreshesAfterTheClockIsSetBack() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         clock.advance(by: -10)
         cards.cardAppeared(message())
@@ -120,7 +120,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aFailedReadIsNotRepeatedOnEveryAppear() async throws {
+    func appearanceDoesNotImmediatelyRetryAFailedRefresh() async throws {
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.unavailable) }
         let cards = try makeCards(connected: true)
         
@@ -132,14 +132,14 @@ struct ServiceCardsTests {
         
         cards.refresh(message())
         await settle()
-        #expect(api.cardRefServiceTokenCallsCount == 2, "The person can always ask.")
+        #expect(api.cardRefServiceTokenCallsCount == 2, "A manual refresh must not be delayed after a failure.")
     }
     
     @Test
-    func theForegroundRefreshesVisibleCards() async throws {
+    func enteringForegroundRefreshesVisibleCards() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
-        // A reused cell can appear in its new position before it disappears from the old one.
+        // A reused cell can appear at its new position before it disappears from the old one.
         cards.cardAppeared(message())
         cards.cardDisappeared(message())
         await settle()
@@ -157,7 +157,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aNewerCardReadsTheCardOnScreenAgainOnce() async throws {
+    func newerCardRefreshesVisibleCardsOnce() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
         
@@ -170,7 +170,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aCardSentBeforeTheAnswerReadsNothing() async throws {
+    func olderCardDoesNotTriggerARefresh() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
         
@@ -181,7 +181,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aServiceClockBehindTheHomeserverStillReads() async throws {
+    func toleratesAServiceClockAheadOfTheHomeserver() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
         
@@ -191,7 +191,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func answersOffScreenAreReadWhenTheirCardAppearsHoweverFresh() async throws {
+    func newerCardRefreshesAnOffscreenCardOnItsNextAppearance() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         
         cards.cardAppeared(message(ref: nil), sentAt: Self.afterTheAnswer)
@@ -203,7 +203,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aNewerCardIsNotForgottenWhenItsReadFails() async throws {
+    func refreshForANewerCardIsRetriedAfterAFailure() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot(refreshAfter: 86400))
         cards.cardAppeared(message())
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.unavailable) }
@@ -212,7 +212,7 @@ struct ServiceCardsTests {
         await settle()
         cards.cardAppeared(message())
         await settle()
-        #expect(api.cardRefServiceTokenCallsCount == 1, "A failed read is not repeated at once.")
+        #expect(api.cardRefServiceTokenCallsCount == 1, "A failed refresh must not be retried before the minimum delay.")
         
         clock.advance(by: 60)
         cards.cardAppeared(message())
@@ -220,7 +220,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func anAnswerAskedForBeforeANewerCardAndReceivedAfterItIsReadAgain() async throws {
+    func newerCardDuringARefreshTriggersAnotherRefresh() async throws {
         let pending = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
         api.cardRefServiceTokenClosure = { _, _, _ in await pending.wait() }
         let cards = try makeCards(connected: true)
@@ -235,11 +235,11 @@ struct ServiceCardsTests {
         try await eventually { api.cardRefServiceTokenCallsCount == 2 }
         pending.answerAll(.success(Self.snapshot()))
         await settle()
-        #expect(api.cardRefServiceTokenCallsCount == 2, "The second read started after the newer card.")
+        #expect(api.cardRefServiceTokenCallsCount == 2, "The second refresh started after the newer card and must not trigger another one.")
     }
     
     @Test
-    func aCardDatedFarAheadDoesNotHideTheOnesAfterIt() async throws {
+    func futureTimestampDoesNotSuppressLaterRefreshes() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
         
@@ -252,7 +252,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aNewerCardThatIsNotApprovedReadsNothing() async throws {
+    func unapprovedNewerCardDoesNotTriggerARefresh() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
         
@@ -263,7 +263,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func oneRequestPerRefAtATime() async throws {
+    func allowsOneConcurrentRequestPerRef() async throws {
         let pending = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
         api.cardRefServiceTokenClosure = { _, _, _ in await pending.wait() }
         let cards = try makeCards(connected: true)
@@ -284,7 +284,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func a401EndsTheConnection() async throws {
+    func unauthorizedResponseRemovesTheConnection() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.notConnected) }
         
@@ -293,11 +293,11 @@ struct ServiceCardsTests {
         
         #expect(cards.presentation(of: message()).content == message().card.content)
         #expect(store.connections.isEmpty)
-        #expect(!api.disconnectServiceTokenCalled, "The service already ended it.")
+        #expect(!api.disconnectServiceTokenCalled, "No disconnect request is needed after a 401.")
     }
     
     @Test
-    func a404RemovesTheValuesOfOneCard() async throws {
+    func notFoundResponseRemovesTheValuesOfOneCard() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         api.cardRefServiceTokenClosure = { ref, _, _ in ref == "pottery" ? .failure(.notFound) : .success(Self.snapshot()) }
         
@@ -321,7 +321,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func a429PausesTheWholeService() async throws {
+    func rateLimitPausesCardAndPaymentRequestsToTheService() async throws {
         let cards = try makeCards(connected: true)
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.rateLimited(retryAfter: 30)) }
         cards.refresh(message())
@@ -344,7 +344,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func connecting() async throws {
+    func connectingStoresTheConnection() async throws {
         let cards = try makeCards()
         cards.cardAppeared(message())
         
@@ -362,7 +362,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aReturnWithAWrongState() async throws {
+    func rejectsCallbackWithInvalidState() async throws {
         presenter.presentClosure = { _ in .success("https://gua.global/connect/return?code=code&state=wrong") }
         let cards = try makeCards()
         
@@ -373,7 +373,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aReturnThatComesTooLate() async throws {
+    func rejectsExpiredCallback() async throws {
         presenter.presentClosure = { [clock] in
             clock.advance(by: 601)
             return .success(Self.returnURL(for: $0))
@@ -384,7 +384,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aConnectionThatWasNotMade() async throws {
+    func failedConnectionStoresNothing() async throws {
         let cards = try makeCards()
         
         presenter.presentClosure = { _ in .failure(.cancelled) }
@@ -397,11 +397,11 @@ struct ServiceCardsTests {
         
         let other = ServiceCardSource(senderID: "@other:example.org", service: service, roomID: message().source.roomID)
         #expect(await cards.connect(to: other, presenter: presenter).error == .failed)
-        #expect(presenter.presentCallsCount == 2, "The page of a source without approval is never opened.")
+        #expect(presenter.presentCallsCount == 2, "The authorization page must not open for an unapproved source.")
     }
     
     @Test
-    func oneAttemptAtATime() async throws {
+    func allowsOneConcurrentConnectionAttempt() async throws {
         let pending = Pending<Result<URL, ServiceConnectError>>()
         presenter.presentClosure = { _ in await pending.wait() }
         let cards = try makeCards()
@@ -419,7 +419,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func signingOutWhileThePageIsOpen() async throws {
+    func signOutDuringAuthorizationCancelsTheAttempt() async throws {
         let cards = try makeCards()
         presenter.presentClosure = {
             cards.signOut()
@@ -430,7 +430,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aConnectionMadeAfterTheSignOutIsEnded() async throws {
+    func signOutDuringTheCodeExchangeRevokesTheConnection() async throws {
         let pending = Pending<Result<ServiceConnectionGrant, ServiceCardsError>>()
         api.connectServiceCodeVerifierClosure = { _, _, _ in await pending.wait() }
         let cards = try makeCards()
@@ -447,7 +447,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aPaymentRequestGoesBeforeTheCard() async throws {
+    func paymentRequestTakesPrecedenceOverARefresh() async throws {
         let cardAnswers = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
         let paymentAnswers = Pending<Result<ServicePayment, ServiceCardsError>>()
         api.cardRefServiceTokenClosure = { _, _, _ in await cardAnswers.wait() }
@@ -470,13 +470,13 @@ struct ServiceCardsTests {
         try paymentAnswers.answerAll(.success(Self.payment()))
         #expect(await payment.value.isSuccess)
         try await eventually { cardAnswers.count == 1 }
-        #expect(api.cardRefServiceTokenCallsCount == 2, "The card is read once after it.")
+        #expect(api.cardRefServiceTokenCallsCount == 2, "The deferred refresh must run once after the payment request.")
         cardAnswers.answerAll(.success(Self.snapshot()))
         try await eventually { cards.presentation(of: message()).payAction == .paymentSheet }
     }
     
     @Test
-    func closingTheSheetDuringARequestReadsTheCardAfterIt() async throws {
+    func refreshIsDeferredUntilTheCodeRequestCompletes() async throws {
         let answers = Pending<Result<ServicePaymentCodeAnswer, ServiceCardsError>>()
         api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in await answers.wait() }
         let cards = try makeCards(connected: true)
@@ -493,12 +493,12 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func failuresInTheSheetCountForTheCard() async throws {
+    func paymentFailuresUpdateTheCardStatus() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.notFound) }
         api.paymentSheetServiceTokenReturnValue = .failure(.notFound)
         #expect(await cards.paymentSheet(for: message()) == .failure(.notFound))
-        #expect(cards.presentation(of: message()).payAction == .paymentSheet, "That address names no card.")
+        #expect(cards.presentation(of: message()).payAction == .paymentSheet, "The payment sheet endpoint is not specific to a card.")
         
         api.paymentRefServiceTokenReturnValue = .failure(.notFound)
         #expect(await cards.payment(for: message()) == .failure(.notFound))
@@ -511,7 +511,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func theLastUsedApp() throws {
+    func appChoicesAreStoredWithTheConnection() throws {
         let cards = try makeCards(connected: true)
         #expect(cards.lastUsedAppID(for: message()) == nil)
         cards.setLastUsedAppID("app1", for: message())
@@ -531,7 +531,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func signingOutDeletesEverythingAtOnce() async throws {
+    func signOutRemovesConnectionsImmediately() async throws {
         let pending = Pending<Void>()
         api.disconnectServiceTokenClosure = { _, _ in await pending.wait() }
         let cards = try makeCards(connected: true, saved: Self.snapshot())
@@ -552,7 +552,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func anAnswerAfterTheSignOutIsNotSaved() async throws {
+    func responsesAfterSignOutAreDiscarded() async throws {
         let cardAnswers = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
         let paymentAnswers = Pending<Result<ServicePayment, ServiceCardsError>>()
         api.cardRefServiceTokenClosure = { _, _, _ in await cardAnswers.wait() }
@@ -573,7 +573,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func anAnswerToAnEarlierTokenDoesNotEndTheNewConnection() async throws {
+    func unauthorizedResponseForAnOldTokenKeepsTheNewConnection() async throws {
         let answers = Pending<Result<ServicePaymentSheet, ServiceCardsError>>()
         api.paymentSheetServiceTokenClosure = { _, _ in await answers.wait() }
         let cards = try makeCards(connected: true)
@@ -589,7 +589,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func leavingTheLastRoomEndsTheConnection() async throws {
+    func leavingTheLastRoomRemovesTheConnection() async throws {
         let second = "!second:example.org"
         let cards = try makeCards(approvedRoomIDs: [Self.roomID, second], connected: true, sources: [message().source, message(roomID: second).source])
         
@@ -610,7 +610,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aCardInAnotherRoomKeepsTheConnection() async throws {
+    func approvedCardInAnotherRoomKeepsTheConnection() async throws {
         let second = "!second:example.org"
         let cards = try makeCards(approvedRoomIDs: [Self.roomID, second], connected: true)
         cards.cardAppeared(message(roomID: second))
@@ -622,7 +622,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aConnectionWithoutApprovalIsRemoved() throws {
+    func removesConnectionWithoutApproval() throws {
         let connection = connection(sources: [message().source])
         try store.setConnections([service: connection], forUserID: userID)
         #expect(try makeCards(approvedRoomIDs: ["!other:example.org"]).presentation(of: message()).status == .notConnected)
@@ -634,7 +634,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aConnectionOutlivesItsDateOnThisDevice() async throws {
+    func localExpiryDateDoesNotEndTheConnection() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         clock.advance(by: 1000)
         cards.cardAppeared(message())
@@ -645,7 +645,7 @@ struct ServiceCardsTests {
     }
     
     @Test(arguments: [true, false])
-    func aConnectionPastItsDateStillPaysAndRefreshes(isPaying: Bool) async throws {
+    func requestsContinueAfterTheLocalExpiryDate(isPaying: Bool) async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
         await settle()
@@ -666,7 +666,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func otherAccountsKeepTheirConnections() throws {
+    func signOutKeepsTheConnectionsOfOtherAccounts() throws {
         let other = "@other-account:example.org"
         try store.setConnections([service: connection(sources: [message().source])], forUserID: other)
         let cards = try makeCards(connected: true)
@@ -674,13 +674,13 @@ struct ServiceCardsTests {
         #expect(store.connections.keys.sorted() == [other])
     }
     
-    /// Storage format of earlier builds. App updates must keep reading it.
+    /// Storage format of earlier builds, which must remain decodable.
     private static let savedByAnEarlierBuild = #"{"https://craft.example.org":{"token":{"value":"saved-token"},"expiresAt":788918400,"#
         + #""sources":[{"senderID":"@craft:example.org","service":"https://craft.example.org","roomID":"!craft:example.org"}],"#
         + #""snapshots":{},"chosenTargetIDs":{}}}"#
     
     @Test
-    func theKeychainReadsAConnectionSavedByEarlierBuilds() throws {
+    func keychainStoreDecodesConnectionsFromEarlierBuilds() throws {
         let (store, keychain) = Self.keychainStore()
         defer { try? store.removeAll() }
         try keychain.set(Data(Self.savedByAnEarlierBuild.utf8), key: userID)
@@ -691,7 +691,7 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func theKeychainKeepsAConnectionWhoseSavedValuesAreUnreadable() throws {
+    func keychainStoreRecoversConnectionWithUndecodableSnapshots() throws {
         let (store, keychain) = Self.keychainStore()
         defer { try? store.removeAll() }
         let unreadable = Self.savedByAnEarlierBuild.replacingOccurrences(of: #""snapshots":{}"#,
@@ -702,11 +702,11 @@ struct ServiceCardsTests {
         #expect(connection.token == ServiceSecret("saved-token"))
         #expect(connection.snapshots.isEmpty)
         let saved = try #require(try keychain.getData(userID))
-        #expect(try JSONDecoder().decode([String: ServiceConnection].self, from: saved)[service] == connection, "What was readable is saved again.")
+        #expect(try JSONDecoder().decode([String: ServiceConnection].self, from: saved)[service] == connection, "The recovered connection must be written back to the Keychain.")
     }
     
     @Test
-    func theKeychainKeepsSavedValuesAcrossALaunch() throws {
+    func keychainStorePersistsSnapshots() throws {
         let store = Self.keychainStore().store
         defer { try? store.removeAll() }
         let saved = connection(sources: [message().source], saved: Self.snapshot())
@@ -716,12 +716,12 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aLockedDeviceDoesNotLoseTheConnection() async throws {
+    func lockedDeviceDoesNotOverwriteStoredConnections() async throws {
         try store.setConnections([service: connection(sources: [message().source], saved: Self.snapshot())], forUserID: userID)
         store.error = StoreError.locked
         let cards = try makeCards()
         #expect(cards.presentation(of: message()).status == .notConnected)
-        #expect(await cards.connect(to: message().source, presenter: presenter).error == .failed, "Saving would replace the unread connections.")
+        #expect(await cards.connect(to: message().source, presenter: presenter).error == .failed, "Connecting must fail because saving would overwrite the stored connections.")
         
         store.error = nil
         foreground.send()
@@ -729,14 +729,14 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func savedValuesSurviveARelaunch() throws {
+    func storedValuesAreRestoredAfterRelaunch() throws {
         _ = try makeCards(connected: true, saved: Self.snapshot())
         let relaunched = try makeCards()
         #expect(relaunched.presentation(of: message()).content == Self.snapshot().content)
     }
     
     @Test
-    func onlyTheNewestValuesAreKept() async throws {
+    func evictsTheOldestSnapshots() async throws {
         let cards = try makeCards(connected: true)
         for index in 0..<30 {
             clock.advance(by: 1)
@@ -750,11 +750,11 @@ struct ServiceCardsTests {
     }
     
     @Test
-    func aConnectionCanBeStored() throws {
+    func connectionRoundTripsThroughJSON() throws {
         let connection = connection(sources: [message().source], saved: Self.snapshot())
         let decoded = try JSONDecoder().decode(ServiceConnection.self, from: JSONEncoder().encode(connection))
         #expect(decoded == connection)
-        #expect(!"\(connection)".contains("\"token\""), "Printing a connection never shows its token.")
+        #expect(!"\(connection)".contains("\"token\""), "The description must not contain the token.")
     }
     
     private enum StoreError: Error { case locked }
@@ -853,7 +853,7 @@ struct ServiceCardsTests {
         return URL(string: "https://gua.global/connect/return?code=code&state=\(state)") ?? url
     }
     
-    /// Requires that all tested code runs on the main actor.
+    /// Relies on all tested code running on the main actor.
     private func settle() async {
         for _ in 0..<50 {
             await Task.yield()
@@ -887,7 +887,7 @@ private extension Result {
 }
 
 private extension ServiceCards {
-    /// The timestamp is older than every response and does not indicate a change.
+    /// Uses a timestamp older than every response, which does not indicate a newer change.
     func cardAppeared(_ message: ServiceCardMessage) {
         cardAppeared(message, sentAt: .distantPast)
     }

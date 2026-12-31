@@ -12,9 +12,9 @@ nonisolated struct ServiceCardFormatError: Error, Equatable {
     let field: String
 }
 
-/// A field of the wrong type throws. Null is treated as missing.
+/// Throws for a field of the wrong type. Null is treated as missing.
 nonisolated struct ServiceCardObject {
-    /// Prevents a stack overflow: decoding is recursive and timeline items are built on threads with small stacks.
+    /// Nesting limit that prevents a stack overflow. Decoding is recursive and timeline items are built on threads with small stacks.
     private static let maxDepth = 32
     
     private let fields: [String: JSONValue]

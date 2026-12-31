@@ -41,7 +41,7 @@ struct ServiceCardsSessionTests {
     }
     
     @Test
-    func loggingOut() {
+    func logoutRemovesOnlyTheConnectionsOfTheAccount() {
         keychainController.restorationTokensReturnValue = []
         let api = ServiceCardsAPIMock()
         let serviceCards = ServiceCards(userID: userID,
@@ -60,13 +60,13 @@ struct ServiceCardsSessionTests {
     }
     
     @Test
-    func resetting() {
+    func resetRemovesAllConnections() {
         store.reset()
         #expect(serviceCardsStore.connections.isEmpty)
     }
     
     @Test
-    func anAccountThatCannotBeRestored() async {
+    func failedRestorationRemovesTheConnectionsOfTheAccount() async {
         let session = Session(accessToken: "accessToken", refreshToken: nil, userId: userID, deviceId: "deviceID",
                               homeserverUrl: "https://example.org", oauthData: nil, slidingSyncVersion: .native)
         let token = RestorationToken(session: session, sessionDirectories: .init(), passphrase: RestorationTokenFixtures.passphrase, pusherNotificationClientIdentifier: nil)

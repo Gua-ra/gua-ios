@@ -27,7 +27,7 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
         return components.url ?? url
     }
     
-    /// Adjacent links to the same URL render as one run. Only the end that matches the label is removed.
+    /// Adjacent links to the same URL are merged into one run. Only the suffix that matches the label is removed.
     func removingTrailingLink(from attributedString: AttributedString) -> AttributedString? {
         let characters = attributedString.characters
         let links = attributedString.runs[\.link].compactMap { link, range in link.map { (url: $0, range: range) } }
@@ -52,7 +52,7 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
         link.absoluteString == url.absoluteString || link.confirmationParameters?.internalURL.absoluteString == url.absoluteString
     }
     
-    /// Compares whitespace runs as one space: rendering turns a CR or `<br>` in the link into other whitespace.
+    /// Treats each whitespace run as a single space because rendering converts a CR or `<br>` in the link to other whitespace.
     private func labelStart(in characters: AttributedString.CharacterView, linkRange: Range<AttributedString.Index>) -> AttributedString.Index? {
         let space: Unicode.Scalar = " "
         let reversedLabel = Array(label.unicodeScalars.split(whereSeparator: \.isGuaWhiteSpace).joined(separator: [space]).reversed())
@@ -87,11 +87,11 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
 nonisolated enum GuaMessageActionParser {
     struct Result: Equatable, Sendable {
         var actions: [GuaMessageAction] = []
-        /// The action whose link is the last element of the formatted body.
+        /// The action whose link ends the formatted body. Trailing whitespace and line breaks are ignored.
         var fallback: GuaMessageAction?
     }
     
-    /// Decodes only the required fields, because decoding arbitrary JSON recurses with its depth.
+    /// Decodes only the required fields. Decoding arbitrary JSON would recurse to the nesting depth of the input.
     struct Content: Decodable {
         var message: Message
         var isReplacement: Bool
@@ -142,7 +142,7 @@ nonisolated enum GuaMessageActionParser {
             case type, label, url
         }
         
-        /// Non-throwing: a throwing element would discard the whole array.
+        /// Must not throw because one invalid element would discard the entire array.
         init(from decoder: any Decoder) {
             let container = try? decoder.container(keyedBy: CodingKeys.self)
             type = try? container?.decode(String.self, forKey: .type)
@@ -201,7 +201,7 @@ nonisolated enum GuaMessageActionParser {
     private static let maxURLLength = 2048
     private static let maxPort = 65535
     private static let urlCharacters = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?@!$&'()*+,;=".utf8)
-    /// Same limit as the attributed string cache: a timeline diff rebuilds every item. Digest keys avoid retaining event JSON.
+    /// Uses the limit of the attributed string cache because a timeline diff rebuilds all items. Digest keys avoid retaining the event JSON.
     private static let cache = LRUCache<SHA256.Digest, Result>(countLimit: 1000)
     
     static func parse(eventJSON: String) -> Result {
@@ -263,7 +263,7 @@ nonisolated enum GuaMessageActionParser {
         passesRawChecks(formattedBody) ? document(formattedBody) : nil
     }
     
-    /// For markup that passes rule 1, a document parse and the spec's fragment parse build the same tree.
+    /// For markup that passes rule 1, document parsing produces the same tree as the fragment parsing required by the spec.
     private static func document(_ formattedBody: String) -> Element? {
         try? SwiftSoup.parse("<body>" + preprocessed(formattedBody)).body()
     }
@@ -272,7 +272,7 @@ nonisolated enum GuaMessageActionParser {
         content.isReplacement ? content.newContent : content.message
     }
     
-    /// Checks rule 1 on the raw string, because HTML parsers repair invalid markup.
+    /// Checks rule 1 on the raw string because HTML parsers repair invalid markup.
     private static func passesRawChecks(_ html: String) -> Bool {
         guard html.unicodeScalars.count <= maxFormattedBodyLength,
               !html.unicodeScalars.contains(where: { ($0.isGuaControl && !allowedControls.contains($0)) || $0.isGuaNoncharacter }) else {
@@ -418,7 +418,7 @@ nonisolated enum GuaMessageActionParser {
         return GuaMessageAction(label: label, rawURL: rawURL, url: url)
     }
     
-    /// Checks rule 5 on the raw string, because URL parsers accept different input.
+    /// Checks rule 5 on the raw string because URL parsers differ in the input they accept.
     static func isAllowedURL(_ string: String) -> Bool {
         let bytes = Array(string.utf8)
         let scheme = Array("https://".utf8)
@@ -484,7 +484,7 @@ nonisolated enum GuaMessageActionParser {
         }
     }
     
-    /// WHATWG input preprocessing, which SwiftSoup skips: CRLF and lone CR become LF.
+    /// WHATWG input stream preprocessing, which SwiftSoup skips. Normalises CRLF and lone CR to LF.
     private static func preprocessed(_ html: String) -> String {
         var scalars = String.UnicodeScalarView()
         var previous: Unicode.Scalar?

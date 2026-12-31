@@ -11,7 +11,7 @@ import Foundation
 nonisolated struct ServiceCard: Hashable, Sendable {
     enum Replacement: Hashable, Sendable {
         case body
-        /// The last quote and everything after it. The HTML before it stays on screen.
+        /// Replaces the last `<blockquote>` and everything after it. The preceding HTML is still rendered.
         case quote(precedingHTML: String)
     }
     
@@ -22,7 +22,7 @@ nonisolated struct ServiceCard: Hashable, Sendable {
     
     /// Origin exactly as received. Approval hashes are computed from this string.
     let service: String
-    /// Identifies the card in requests to the service. Nil for a card without current values.
+    /// Card identifier in service requests. Nil for a static card, which cannot be refreshed.
     let ref: String?
     let replacement: Replacement
     let eyebrow: Eyebrow?
@@ -31,7 +31,7 @@ nonisolated struct ServiceCard: Hashable, Sendable {
     let pay: String?
 }
 
-/// An approval is for one sender and service, in one room or in every room. All approved sources of a service share its connection.
+/// Approvals are scoped to a sender and service, in one room or in all rooms. All approved sources of a service share one connection.
 nonisolated struct ServiceCardSource: Hashable, Codable, Sendable {
     let senderID: String
     let service: String
@@ -42,7 +42,7 @@ nonisolated struct ServiceCardSource: Hashable, Codable, Sendable {
 nonisolated struct ServiceCardMessage: Hashable, Sendable {
     let source: ServiceCardSource
     let card: ServiceCard
-    /// The approved service locale. Nil uses the app language.
+    /// Approved service locale. Nil falls back to the app language.
     var locale: ServiceLocale?
     var senderDisplayName: String?
     

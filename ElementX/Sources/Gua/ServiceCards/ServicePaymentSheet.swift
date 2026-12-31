@@ -9,8 +9,8 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Provided by the service to support new payment methods and banks without an app update.
-/// Request it each time the sheet opens and do not save it.
+/// Localized strings and payment apps provided by the service, which can add payment methods and banks without an app update.
+/// Fetch the sheet each time it opens and do not persist it.
 nonisolated struct ServicePaymentSheet: Hashable, Sendable {
     static let maxApps = 8
     static let maxTargets = 2
@@ -41,8 +41,8 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
         date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
     }
     
-    /// Parses a typed amount. Points and commas are equivalent, because the locales of the keyboard and the sheet can differ.
-    /// The last separator starts the decimals when at most `fractionDigits` digits follow it. The others separate thousands.
+    /// Parses a user-entered amount. Points and commas are interchangeable because the locales of the keyboard and the sheet can differ.
+    /// The last separator is the decimal separator when at most `fractionDigits` digits follow it. All others are grouping separators.
     func minor(from text: String) -> Int64? {
         let parts = text.split(omittingEmptySubsequences: false) { ".,".contains($0) }
         guard parts.joined().utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }), let first = parts.first, let last = parts.last else {
@@ -58,14 +58,14 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
         return Int64(groups.joined() + decimals + String(repeating: "0", count: fractionDigits - decimals.count))
     }
     
-    /// The currency sign has the `numberSymbol` attribute. Its position depends on the locale.
+    /// The currency symbol has the `numberSymbol` attribute. Its position depends on the locale.
     func attributed(minor: Int64) -> AttributedString {
         (Decimal(minor) / pow(10, fractionDigits)).formatted(.currency(code: currency).locale(locale).attributed)
     }
 }
 
 nonisolated struct ServicePaymentTexts: Hashable, Sendable {
-    /// JSON keys of the required texts. A sheet without one of them is rejected.
+    /// JSON keys of the required localized strings. A sheet with a missing key is rejected.
     enum Key: String, CaseIterable, Sendable {
         case title, choose
         case chooseLoading = "choose_loading"
@@ -208,7 +208,7 @@ nonisolated extension AttributedString {
         return result
     }
     
-    /// - Parameter text: Requires non-breaking spaces inside amounts.
+    /// - Parameter text: Must use non-breaking spaces within amounts.
     static func boldingAmounts(in text: String) -> AttributedString {
         var result = AttributedString(text)
         for word in text.split(separator: " ") where word.contains(where: \.isCurrencySymbol) && word.contains(where: \.isNumber) {
@@ -220,8 +220,8 @@ nonisolated extension AttributedString {
     }
 }
 
-// The content rules of `ServiceCardText` do not apply to this response, which has separate limits. Any violation except an
-// invalid logo rejects the whole sheet, and the payment button then opens the portal.
+// The content rules of `ServiceCardText` do not apply to this response, which has separate limits. Any violation other than
+// invalid logo data rejects the entire sheet, and the payment button opens the portal instead.
 
 nonisolated extension ServicePaymentSheet {
     init(_ object: ServiceCardObject) throws {
@@ -326,7 +326,7 @@ private nonisolated extension ServicePaymentTarget {
 
 /// RGB colour as `0xRRGGBB`.
 nonisolated extension UInt32 {
-    /// White and black text have the same contrast at a luminance of 0.179.
+    /// White and black text have the same contrast at a relative luminance of 0.179.
     var isDarkBackground: Bool {
         relativeLuminance < 0.179
     }

@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 struct MediaPickerScreenMode: Hashable {
     let source: MediaPickerScreenSource
     let selectionType: MediaPickerScreenSelectionType
-    /// GUA FORK: nil uses the app language.
+    /// GUA FORK: nil falls back to the app language.
     var language: ServiceLocale?
 }
 

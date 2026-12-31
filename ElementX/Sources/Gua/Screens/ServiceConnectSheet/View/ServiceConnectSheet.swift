@@ -69,9 +69,9 @@ struct ServiceConnectSheet: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             CompoundIcon(\.lockSolid, size: .xSmall, relativeTo: .compound.bodyMD)
                 .accessibilityHidden(true)
-                // Aligns the icon with the capital letters of the first line.
+                // Aligns the icon with the cap height of the first line.
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + hostMiddle }
-            // Allows line breaks after dots. Automatic hyphenation adds a hyphen that is not part of the host.
+            // Allows line breaks after dots. Automatic hyphenation would insert a hyphen that is not part of the host.
             Text(context.viewState.host.replacingOccurrences(of: ".", with: ".\u{200B}"))
                 .font(.compound.bodyMD)
                 .serviceTextLine()

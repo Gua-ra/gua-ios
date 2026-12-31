@@ -280,7 +280,7 @@ struct ServicePaymentPayStep: View {
                 .foregroundStyle(isCurrent ? .compound.textOnSolidPrimary : ServiceCardColors.boxNumber)
                 .frame(width: numberCircleSize, height: numberCircleSize)
                 .background(isCurrent ? .compound.bgActionPrimaryRest : ServiceCardColors.box, in: .circle)
-                // Aligns the circle with the capital letters of the first line.
+                // Aligns the circle with the cap height of the first line.
                 .alignmentGuide(.firstTextBaseline) { [titleMiddle] in $0[VerticalAlignment.center] + titleMiddle }
             ServiceBalancedText(title)
                 .font(.compound.bodyLGSemibold)
@@ -355,7 +355,7 @@ private struct ServicePaymentAppButton: View {
             VStack(spacing: 4) {
                 if isLastOpened {
                     lastOpenedTag
-                        // Uses the colour scheme of the sheet. The other texts use `contentColorScheme`.
+                        // Uses the colour scheme of the sheet. The other labels use `contentColorScheme`.
                         .environment(\.colorScheme, colorScheme)
                 }
                 name

@@ -23,7 +23,7 @@ struct ServicePaymentLoadingStep: View {
                 HStack(spacing: 8) {
                     ServicePaymentPlaceholder(width: labelWidth, height: 17)
                     Spacer()
-                    // The last row represents the option with a typed amount.
+                    // The last row represents the custom amount option, which has no fixed amount.
                     if labelWidth < 176 {
                         ServicePaymentPlaceholder(width: 86, height: 17)
                     }
@@ -181,7 +181,7 @@ struct ServicePaymentAmountStep: View {
             Text(currencySymbol)
                 .font(.compound.bodyMDSemibold)
                 .foregroundStyle(ServiceCardColors.secondaryText)
-                // Matches the baseline offset of the currency sign in `ServiceAmountText`.
+                // Matches the baseline offset of the currency symbol in `ServiceAmountText`.
                 .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] + 5 }
                 .accessibilityHidden(true)
             TextField("", text: $context.amount)
@@ -218,7 +218,7 @@ struct ServicePaymentReturnStep: View {
         if isExpired {
             .expired
         } else {
-            // The service sends a note when the receipt will be checked manually.
+            // The service includes a note when the receipt requires manual review.
             context.viewState.details?.note == nil ? .returnText : .returnTextManual
         }
     }
@@ -301,7 +301,8 @@ struct ServicePaymentQRCodeStep: View {
             }
         }
         .frame(width: 186, height: 186)
-        // Together with the margin in the image, provides the quiet zone of four modules that QR code readers require.
+        // With the one-module margin of the image, provides the four-module quiet zone that QR code readers require for codes longer than
+        // 86 bytes. The quiet zone of shorter codes is narrower.
         .padding(11)
         .background(.white, in: .rect(cornerRadius: 6))
         .overlay {

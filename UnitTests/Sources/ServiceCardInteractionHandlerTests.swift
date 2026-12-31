@@ -52,16 +52,16 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func payingWithoutAConnectionAsksFirst() throws {
+    func payingWithoutAConnectionPresentsTheConnectSheet() throws {
         handler.process(.pay(message, links))
         let sheet = try #require(received.connectSheet)
         #expect(sheet.state.purpose == .pay)
         #expect(sheet.state.host == "craft.example.org")
-        #expect(!presenter.presentCalled, "The service's page only opens after a yes.")
+        #expect(!presenter.presentCalled, "The authorization page must not open before the user signs in from the sheet.")
     }
     
     @Test
-    func signingInToPayGoesOnToThePayment() async throws {
+    func signingInToPayPresentsThePaymentSheet() async throws {
         handler.process(.pay(message, links))
         try #require(received.connectSheet).context.send(viewAction: .signIn)
         try await eventually { received.paymentSheet != nil }
@@ -70,7 +70,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test(arguments: [ServiceCardSnapshot.PayMode.portal, .hidden])
-    func signingInNeverOpensWhatTheServiceDoesNotOffer(pay: ServiceCardSnapshot.PayMode) async throws {
+    func signingInToPayDismissesTheSheetWhenNoPaymentSheetIsOffered(pay: ServiceCardSnapshot.PayMode) async throws {
         api.cardRefServiceTokenReturnValue = .success(Self.snapshot(pay: pay))
         handler.process(.pay(message, links))
         try #require(received.connectSheet).context.send(viewAction: .signIn)
@@ -80,7 +80,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func signingInToSeeTheValuesOnlyClosesTheSheet() async throws {
+    func signingInToSeeValuesDismissesTheSheet() async throws {
         handler.process(.connect(message, links))
         let sheet = try #require(received.connectSheet)
         #expect(sheet.state.purpose == .seeValues)
@@ -92,7 +92,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func closingTheSheetWhileSigningInPresentsNothingLater() async throws {
+    func dismissalDuringSignInPreventsThePaymentSheet() async throws {
         let answers = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
         api.cardRefServiceTokenClosure = { _, _, _ in await answers.wait() }
         handler.process(.pay(message, links))
@@ -106,7 +106,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func thePortalNeedsNoConnection() throws {
+    func portalOpensWithoutAConnection() throws {
         handler.process(.pay(message, links))
         try #require(received.connectSheet).context.send(viewAction: .openPortal)
         #expect(received.isClosed)
@@ -118,7 +118,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func theLiveAnswerDecidesWhatPayingDoes() async throws {
+    func payActionFollowsTheLatestSnapshot() async throws {
         try await connect()
         handler.process(.pay(message, links))
         #expect(received.paymentSheet != nil)
@@ -138,7 +138,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func thePickerOpensOnceTheSheetIsGone() async throws {
+    func pickerIsPresentedAfterTheSheetIsDismissed() async throws {
         try await connect()
         handler.process(.pay(message, links))
         try #require(received.paymentSheet).context.send(viewAction: .sendReceipt(.file))
@@ -147,13 +147,13 @@ struct ServiceCardInteractionHandlerTests {
         
         handler.process(.sheetDismissed)
         #expect(received.attachments == [.file])
-        #expect(received.attachmentLanguages == [nil], "Without a language the pickers follow the app.")
+        #expect(received.attachmentLanguages == [nil], "Without a service locale, the picker must use the app language.")
         handler.process(.sheetDismissed)
         #expect(received.attachments == [.file])
     }
     
     @Test
-    func aReceiptKeepsTheLanguageOfItsCard() async throws {
+    func receiptPickerUsesTheServiceLocale() async throws {
         try await connect()
         var portuguese = message
         portuguese.locale = ServiceLocale("pt-BR")
@@ -166,7 +166,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func aPaymentReplacedWhileItClosesIsOver() async throws {
+    func replacingAClosingPaymentSheetStopsThePayment() async throws {
         try await connect()
         handler.process(.pay(message, links))
         let sheet = try #require(received.paymentSheet)
@@ -179,11 +179,11 @@ struct ServiceCardInteractionHandlerTests {
         #expect(received.paymentSheet !== sheet)
         #expect(sheet.state.code == nil)
         handler.process(.sheetDismissed)
-        #expect(received.attachments.isEmpty, "The person went on to pay instead.")
+        #expect(received.attachments.isEmpty, "Replacing the payment sheet must discard the pending attachment.")
     }
     
     @Test
-    func closingThePaymentReadsTheCardAgain() async throws {
+    func dismissingThePaymentSheetRefreshesTheCard() async throws {
         try await connect()
         handler.process(.pay(message, links))
         let sheet = try #require(received.paymentSheet)
@@ -197,7 +197,7 @@ struct ServiceCardInteractionHandlerTests {
     }
     
     @Test
-    func aPaymentWithoutTextsOpensThePortal() async throws {
+    func invalidPaymentSheetResponseOpensThePortal() async throws {
         try await connect()
         api.paymentSheetServiceTokenReturnValue = .failure(.invalidAnswer)
         handler.process(.pay(message, links))
@@ -274,7 +274,7 @@ struct ServiceCardInteractionHandlerTests {
         await serviceCards.waitForRefresh(of: message)
     }
     
-    /// Requires that all tested code runs on the main actor.
+    /// Relies on all tested code running on the main actor.
     private func settle() async {
         for _ in 0..<50 {
             await Task.yield()

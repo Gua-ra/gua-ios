@@ -11,7 +11,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The device and the app are in English. The texts from the service are in Portuguese.
+/// The device and the app use English. The strings from the service are in Portuguese.
 @MainActor
 struct ServiceCardLanguageTests {
     private let portuguese = ServiceLocale("pt-BR")
@@ -22,27 +22,27 @@ struct ServiceCardLanguageTests {
     }
     
     @Test
-    func theCardIsDrawnInItsLanguage() async throws {
+    func cardUsesTheServiceLocale() async throws {
         try await expectNoEnglish(in: cardCases())
     }
     
     @Test
-    func theSignInSheetIsDrawnInTheLanguageOfTheCard() async throws {
+    func connectSheetUsesTheServiceLocale() async throws {
         try await expectNoEnglish(in: sheetCases())
     }
     
     @Test
-    func theChoiceOfWhatToPayIsDrawnInTheLanguageOfTheCard() async throws {
+    func paymentOptionsUseTheServiceLocale() async throws {
         try await expectNoEnglish(in: paymentChoiceCases())
     }
     
     @Test
-    func thePaymentCodeIsDrawnInTheLanguageOfTheCard() async throws {
+    func paymentCodeStepsUseTheServiceLocale() async throws {
         try await expectNoEnglish(in: paymentCodeCases())
     }
     
     @Test
-    func theChoiceBetweenTheAppsOfABankIsDrawnInTheLanguageOfTheCard() async throws {
+    func bankAppSelectionUsesTheServiceLocale() async throws {
         let sheet = try portugueseSheet()
         let ownCode = code(minor: 159_000)
         let window = try host(payment(.pay, sheet: sheet) { state in
@@ -59,7 +59,7 @@ struct ServiceCardLanguageTests {
     }
     
     @Test
-    func theReceiptIsDrawnInTheLanguageOfTheCard() async throws {
+    func receiptPreviewUsesTheServiceLocale() async throws {
         let preview = receiptPreview(maxUploadSize: nil)
         let window = try host(ElementNavigationStack { MediaUploadPreviewScreen(context: preview.context) }.serviceLocale(portuguese))
         defer { window.isHidden = true }
@@ -72,7 +72,7 @@ struct ServiceCardLanguageTests {
     }
     
     @Test
-    func theAlertForAReceiptThatIsTooLargeIsDrawnInTheLanguageOfTheCard() async throws {
+    func oversizedReceiptAlertUsesTheServiceLocale() async throws {
         let preview = receiptPreview(maxUploadSize: 100)
         let window = try host(ElementNavigationStack { MediaUploadPreviewScreen(context: preview.context) }.serviceLocale(portuguese))
         defer { window.isHidden = true }
@@ -84,9 +84,9 @@ struct ServiceCardLanguageTests {
         report.recordEnglish()
     }
     
-    /// Checks the strings directly, because the items of the receipt menu and the toasts are not visible in the rendered screens.
+    /// Checks the localized strings directly because menu items and toasts are not part of the rendered screens.
     @Test
-    func theTextsShownLaterAreInTheLanguageOfTheCard() throws {
+    func menuToastAndAlertStringsUseTheServiceLocale() throws {
         let strings = ServiceCardStrings(locale: portuguese)
         var report = try DrawnLanguageReport()
         try report.add("texts of the receipt menu, a toast or an alert", ServiceCardStrings.Key.allCases.map { key in
@@ -140,7 +140,7 @@ struct ServiceCardLanguageTests {
             .environment(\.timelineContext, refreshing.context)
     }
     
-    /// The card without its bubble. The timestamp, sender name and message menu of the bubble use the app language.
+    /// Renders the card without the message bubble, whose timestamp, sender name and menu use the app language.
     private func cardStack(_ item: TextRoomTimelineItem) -> some View {
         item.content.serviceCard.map { message in
             ServiceCardStack(message: message, actions: item.content.actions, sentAt: item.timestamp) {
@@ -438,7 +438,7 @@ struct ServiceCardLanguageTests {
             }
             previous = texts
         }
-        try #require(isPresented || !isPresenting, "Nothing appeared over the screen")
+        try #require(isPresented || !isPresenting, "No sheet or alert was presented")
         return previous ?? []
     }
     
@@ -469,14 +469,14 @@ private struct AppLanguageCheck {
     // Excludes Jan, Mar, Jun, Jul and Nov, which are also Portuguese abbreviations.
     private static let englishDate = regex(#"\b(January|February|March|April|May|June|July|August|September|October|November|December|"# +
         #"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Feb|Apr|Aug|Sept?|Oct|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|\d[\s\u00A0\u202F]?[AP]M\b"#)
-    // Comma before thousands or point before cents, as in 1,234.50.
+    // Matches a comma as grouping separator or a point as decimal separator, as in 1,234.50.
     private static let englishAmount = regex(#"\d,\d{3}(?!\d)|\d\.\d{2}(?![\d.])"#)
     
     init(language: String) throws {
         let english = Self.tables(for: "en")
         let translated = Self.tables(for: language)
         try #require(!english.isEmpty && !translated.isEmpty, "No string tables in the app bundle")
-        // English texts that are equal to a translation are valid, for example names and loanwords.
+        // English strings identical to a translation are valid, for example names and loanwords.
         let translatedValues = Set(translated.values.joined())
         // Keys without a translation fall back to English.
         let englishOnly = Set(english.flatMap { key, values in
@@ -583,7 +583,7 @@ private struct DrawnLanguageReport {
     }
     
     mutating func add(_ name: String, _ texts: [String]) throws {
-        try #require(!texts.isEmpty, "\(name): nothing was drawn")
+        try #require(!texts.isEmpty, "\(name): no text was rendered")
         counts.append("\(name): \(texts.count)")
         for text in Set(texts).sorted() {
             if let reason = check.englishIn(text) {
@@ -593,7 +593,7 @@ private struct DrawnLanguageReport {
     }
     
     func recordEnglish() {
-        #expect(!counts.isEmpty, "No case was drawn")
+        #expect(!counts.isEmpty, "No case was rendered")
         if !findings.isEmpty {
             Issue.record(Comment(rawValue: "\(findings.count) English texts:\n" + findings.joined(separator: "\n") +
                     "\n\nTexts drawn per case:\n" + counts.joined(separator: "\n")))

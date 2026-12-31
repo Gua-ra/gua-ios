@@ -15,7 +15,7 @@ enum ServiceConnectError: Error, Equatable {
     case failed
 }
 
-/// PKCE: send the verifier only in the code exchange.
+/// Authorization attempt with PKCE. The verifier must only be sent in the code exchange.
 struct ServiceConnectAttempt {
     /// Associated domain of the app. Other apps cannot receive this callback URL.
     static let returnHost = "gua.global"
@@ -64,7 +64,7 @@ struct ServiceConnectAttempt {
         return .success(ServiceSecret(code))
     }
     
-    /// Nil for a missing or repeated parameter. Parsers disagree on which value of a repeated parameter to use.
+    /// Returns nil for a missing or duplicate parameter. Parsers disagree on which duplicate takes precedence.
     private static func onlyValue(_ name: String, in components: URLComponents) -> String? {
         let items = components.queryItems?.filter { $0.name == name } ?? []
         return items.count == 1 ? items[0].value : nil

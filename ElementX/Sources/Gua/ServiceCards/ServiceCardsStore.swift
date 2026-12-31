@@ -24,7 +24,7 @@ nonisolated struct ServiceConnection: Hashable, Codable, Sendable {
 }
 
 nonisolated extension ServiceConnection {
-    /// Fields that must stay readable across app updates. Used when the full connection cannot be decoded.
+    /// Fields that must remain decodable across app versions. Used as a fallback when the full connection cannot be decoded.
     struct Kept: Decodable {
         let token: ServiceSecret
         let expiresAt: Date
@@ -49,7 +49,8 @@ protocol ServiceCardsStoreProtocol {
     func removeAll() throws
 }
 
-/// The items contain tokens and amounts. Keep them on this device, unsynchronised and readable only while it is unlocked.
+/// The Keychain items contain tokens and amounts. They must stay on this device, excluded from iCloud Keychain and readable only while
+/// the device is unlocked.
 final class ServiceCardsStore: ServiceCardsStoreProtocol {
     private let keychain: Keychain
     
@@ -67,11 +68,11 @@ final class ServiceCardsStore: ServiceCardsStoreProtocol {
         do {
             return try JSONDecoder().decode([String: ServiceConnection].self, from: data)
         } catch {
-            // The data can come from another app version.
+            // Another app version may have written the data.
             if let kept = try? JSONDecoder().decode([String: ServiceConnection.Kept].self, from: data) {
                 MXLog.error("The saved service card values are unreadable, keeping only the connections.")
                 let connections = kept.mapValues(ServiceConnection.init)
-                // A failed write is not an error for the caller. The next read repeats the recovery.
+                // A failed write must not fail the read. The next read repeats the recovery.
                 do {
                     try setConnections(connections, forUserID: userID)
                 } catch {

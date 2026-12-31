@@ -22,26 +22,26 @@ struct TimelineServiceCardTests {
     private let links = ServiceCardLinks(pay: "https://craft.example.org/pay", details: "https://craft.example.org/pottery")
     
     @Test
-    func payingWithoutAConnectionShowsTheQuestion() throws {
+    func payingWithoutAConnectionPresentsTheConnectSheet() throws {
         let viewModel = makeViewModel(isConnected: false)
         #expect(viewModel.state.serviceCardPresentationProvider?(message).payAction == .connect)
         
         viewModel.context.send(viewAction: .handleServiceCardAction(.pay(message, links)))
         guard case .connect = try #require(viewModel.context.serviceCardSheet) else {
-            Issue.record("The question should be on screen.")
+            Issue.record("Expected the connect sheet.")
             return
         }
     }
     
     @Test(arguments: [(TimelineKind.live, true), (.detached, true), (.thread(rootEventID: "$root"), true), (.pinned, false), (.media(.mediaFilesScreen), false)])
-    func receiptsAreOfferedWhereThereIsAPicker(timelineKind: TimelineKind, isOffered: Bool) throws {
+    func receiptsRequireATimelineWithAPicker(timelineKind: TimelineKind, isOffered: Bool) throws {
         let viewModel = makeViewModel(timelineKind: timelineKind)
         viewModel.context.send(viewAction: .handleServiceCardAction(.pay(message, links)))
         #expect(try paymentSheet(of: viewModel).state.canSendReceipt == isOffered)
     }
     
     @Test
-    func aSheetThatReplacedAnotherIsKept() throws {
+    func dismissalOfAReplacedSheetKeepsTheNewSheet() throws {
         let viewModel = makeViewModel()
         var message = message
         message.locale = ServiceLocale("pt-BR")
@@ -74,7 +74,7 @@ struct TimelineServiceCardTests {
     }
     
     @Test
-    func aDoubleTapOpensOneSheet() throws {
+    func repeatedTapsPresentOneSheet() throws {
         let viewModel = makeViewModel()
         viewModel.context.send(viewAction: .handleServiceCardAction(.pay(message, links)))
         let sheet = try paymentSheet(of: viewModel)

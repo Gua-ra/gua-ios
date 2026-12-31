@@ -21,7 +21,7 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func readsACard() async throws {
+    func fetchesACard() async throws {
         respond(ServicePaymentFixtures.card)
         let snapshot = try await card().get()
         
@@ -52,7 +52,7 @@ struct ServiceCardsAPITests {
     }
     
     @Test(arguments: ["{}", "{\"token\":\"a b\",\"expires_in\":1}", "{\"token\":\"a\\nb\",\"expires_in\":1}", "{\"token\":\"\",\"expires_in\":1}", "{\"token\":\"a\",\"expires_in\":0}", "{\"token\":\"a\"}"])
-    func aBrokenConnection(body: String) async {
+    func rejectsInvalidConnectionResponses(body: String) async {
         StickersHTTPStub.respond(path: "/api/gua/v1/connection", body: body)
         #expect(await api.connect(service: service, code: ServiceSecret("code"), verifier: ServiceSecret("verifier")) == .failure(.invalidAnswer))
     }
@@ -68,13 +68,13 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func readsAPayment() async throws {
+    func fetchesAPayment() async throws {
         respond(ServicePaymentFixtures.payment, path: cardPath + "/payment")
         #expect(try await api.payment(ref: "pottery", service: service, token: token).get().options.count == 2)
     }
     
     @Test
-    func readsAPaymentSheetLargerThanOtherAnswers() async throws {
+    func allowsLargerPaymentSheetResponses() async throws {
         let sheet = ServicePaymentFixtures.sheet.setting("padding", to: .string(String(repeating: "a", count: 200 * 1024)))
         respond(sheet, path: "/api/gua/v1/payment-sheet")
         #expect(try await api.paymentSheet(service: service, token: token).get().apps.count == 2)
@@ -84,10 +84,10 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func readsACode() async throws {
+    func requestsAPaymentCode() async throws {
         respond(ServicePaymentFixtures.code, path: cardPath + "/payment/code")
         guard case .code(let code) = try await paymentCode().get() else {
-            Issue.record("The answer should be a code.")
+            Issue.record("Expected a payment code.")
             return
         }
         #expect(code.minor == 121_000)
@@ -98,16 +98,16 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func aCodeForAnotherAmountIsRefused() async {
+    func rejectsCodeForADifferentAmount() async {
         respond(ServicePaymentFixtures.code, path: cardPath + "/payment/code")
         #expect(await paymentCode(minor: 121_001) == .failure(.invalidAnswer))
     }
     
     @Test
-    func aChangedAmount() async throws {
+    func conflictReturnsTheUpdatedPayment() async throws {
         respond(ServicePaymentFixtures.changed, path: cardPath + "/payment/code", status: 409)
         guard case .changed(let message, let payment) = try await paymentCode().get() else {
-            Issue.record("The answer should say what changed.")
+            Issue.record("Expected a changed payment.")
             return
         }
         #expect(message == "The amount changed")
@@ -115,7 +115,7 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func aBrokenConflict() async {
+    func rejectsInvalidConflictResponses() async {
         respond(ServicePaymentFixtures.changed.setting("error", to: .string("other")), path: cardPath + "/payment/code", status: 409)
         #expect(await paymentCode() == .failure(.invalidAnswer))
         // Only the code endpoint supports a 409.
@@ -125,14 +125,14 @@ struct ServiceCardsAPITests {
     
     @Test(arguments: [(400, ServiceCardsError.rejected(status: 400)), (401, .notConnected), (403, .rejected(status: 403)), (404, .notFound), (413, .rejected(status: 413)),
                       (500, .unavailable), (503, .unavailable), (302, .unavailable)])
-    func statuses(status: Int, error: ServiceCardsError) async {
+    func mapsStatusCodesToErrors(status: Int, error: ServiceCardsError) async {
         // The body is valid. The status takes precedence.
         respond(ServicePaymentFixtures.card, status: status)
         #expect(await card() == .failure(error))
     }
     
     @Test(arguments: [("30", 30), (nil, 60), ("0", 1), ("-5", 1), ("999999", 3600), ("soon", 60), ("nan", 60)])
-    func rateLimit(header: String?, retryAfter: TimeInterval) async {
+    func clampsRetryAfter(header: String?, retryAfter: TimeInterval) async {
         StickersHTTPStub.respond(path: cardPath, status: 429, body: "", headers: header.map { ["Retry-After": $0] } ?? [:])
         #expect(await card() == .failure(.rateLimited(retryAfter: retryAfter)))
     }
@@ -152,25 +152,25 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func anAnswerThatIsTooLarge() async {
+    func rejectsOversizedResponses() async {
         respond(ServicePaymentFixtures.card.setting("padding", to: .string(String(repeating: "a", count: 32 * 1024))))
         #expect(await card() == .failure(.invalidAnswer))
     }
     
     @Test(arguments: [(200, ServiceCardsError.invalidAnswer), (401, .notConnected), (404, .notFound), (429, .rateLimited(retryAfter: 60))])
-    func aRefusalCountsWhateverSizeItAnnounces(status: Int, error: ServiceCardsError) async {
+    func errorStatusTakesPrecedenceOverContentLength(status: Int, error: ServiceCardsError) async {
         StickersHTTPStub.respond(path: cardPath, status: status, body: ServicePaymentFixtures.card.jsonString, headers: ["Content-Length": "1000000"])
         #expect(await card() == .failure(error))
     }
     
     @Test(arguments: ["", "[]", "null", "{", "<html></html>", "{\"v\":1}"])
-    func anAnswerThatIsNoCard(body: String) async {
+    func rejectsMalformedCardResponses(body: String) async {
         StickersHTTPStub.respond(path: cardPath, body: body)
         #expect(await card() == .failure(.invalidAnswer))
     }
     
     @Test
-    func brokenCards() async {
+    func rejectsInvalidCardFields() async {
         let valid = ServicePaymentFixtures.card
         for value in [valid.setting("v", to: .int(2)), valid.setting("pay", to: .string("other")), valid.setting("pay", to: nil), valid.setting("as_of", to: .string("now")),
                       valid.setting("refresh_after", to: nil), valid.setting("title", to: nil), valid.setting("note", to: .string("see https://craft.example.org"))] {
@@ -180,7 +180,7 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func theRefreshIntervalHasLimits() async throws {
+    func clampsTheRefreshInterval() async throws {
         respond(ServicePaymentFixtures.card.setting("refresh_after", to: .int(0)))
         #expect(try await card().get().refreshAfter == 10)
         respond(ServicePaymentFixtures.card.setting("refresh_after", to: .int(.max)))
@@ -188,19 +188,19 @@ struct ServiceCardsAPITests {
     }
     
     @Test(arguments: [".", ".."])
-    func aRefCannotLeaveItsPath(ref: String) async {
+    func rejectsPathTraversalInRef(ref: String) async {
         #expect(await api.card(ref: ref, service: service, token: token) == .failure(.unavailable))
         #expect(StickersHTTPStub.requests.isEmpty)
     }
     
     @Test
-    func aTokenOnlyTravelsOverHTTPS() async {
+    func requiresHTTPS() async {
         #expect(await api.card(ref: "pottery", service: "http://craft.example.org", token: token) == .failure(.unavailable))
         #expect(StickersHTTPStub.requests.isEmpty)
     }
     
     @Test
-    func aCancelledRequest() async {
+    func cancelledTaskReturnsCancelled() async {
         respond(ServicePaymentFixtures.card)
         let task = Task { await card() }
         task.cancel()
@@ -208,7 +208,7 @@ struct ServiceCardsAPITests {
     }
     
     @Test
-    func secretsAreNotPrinted() {
+    func secretsAreRedacted() {
         let grant = ServiceConnectionGrant(token: token, expiresIn: 1)
         for text in ["\(token)", String(reflecting: token), "\(grant)", String(reflecting: grant), String(describing: Optional(token))] {
             #expect(!text.contains(token.value))

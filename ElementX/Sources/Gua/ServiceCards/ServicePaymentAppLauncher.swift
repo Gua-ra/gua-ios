@@ -19,11 +19,11 @@ struct ServiceURLOpener: ServiceURLOpenerProtocol {
     }
 }
 
-/// Do not add the code, the amount or a name to the URLs.
+/// The opened URLs must not contain the payment code, the amount or any names.
 struct ServicePaymentAppLauncher {
     enum Outcome {
         case openedApp
-        /// App Store page of an app without universal links. The user opens the app from there.
+        /// The App Store page of an app without universal links was opened. The user can open the app from there.
         case openedStore
         case failed
     }

@@ -94,7 +94,7 @@ extension DynamicTypeSize {
 }
 
 extension AttributedString {
-    /// These fonts follow the system text size and ignore the `dynamicTypeSize` of the view.
+    /// Caps the font sizes. The UIKit fonts of the attributed string follow the system text size and ignore the `dynamicTypeSize` of the view.
     func limitingFonts(to size: DynamicTypeSize) -> AttributedString {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
         let maximum = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
@@ -127,7 +127,7 @@ nonisolated extension RoomTimelineItemProtocol {
         (self as? TextRoomTimelineItem)?.content.serviceCard
     }
     
-    /// The send info must not cover a card or buttons at the end of the bubble.
+    /// The send info must not overlap a card or buttons at the end of the bubble.
     var endsWithGuaControls: Bool {
         serviceCard != nil || !guaMessageActions.isEmpty
     }

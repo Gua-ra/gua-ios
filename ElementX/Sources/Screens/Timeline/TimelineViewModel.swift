@@ -1483,7 +1483,7 @@ extension TimelineViewModel {
             switch action {
             // Also sent when one sheet replaces another, in which case the new sheet remains presented.
             case .sheetDismissed: return
-            // Ignores the second tap of a double tap.
+            // Ignores repeated taps while a sheet is presented.
             case .connect, .pay: return
             case .appeared, .disappeared, .refresh: break
             }

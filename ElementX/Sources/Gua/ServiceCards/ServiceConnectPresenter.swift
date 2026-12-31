@@ -12,7 +12,7 @@ protocol ServiceConnectPresenterProtocol {
     func present(_ url: URL) async -> Result<URL, ServiceConnectError>
 }
 
-/// Shares the browser session, which keeps the user signed in at the service for later visits.
+/// Uses the shared browser session to keep the user signed in to the service.
 final class ServiceConnectPresenter: NSObject, ServiceConnectPresenterProtocol {
     private let presentationAnchor: UIWindow
     private var session: ASWebAuthenticationSession?
@@ -53,7 +53,8 @@ final class ServiceConnectPresenter: NSObject, ServiceConnectPresenterProtocol {
         }
     }
     
-    /// Can be called twice: a session that fails to start may also call its completion handler. Resume the continuation only once.
+    /// Can be called twice because a session that fails to start may also invoke its completion handler. The continuation must be resumed
+    /// only once.
     private func finish(_ result: Result<URL, ServiceConnectError>) {
         continuation?.resume(returning: result)
         continuation = nil

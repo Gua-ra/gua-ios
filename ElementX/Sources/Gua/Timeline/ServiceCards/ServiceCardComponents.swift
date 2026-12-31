@@ -14,7 +14,7 @@ enum ServiceCardColors {
     static let divider = dynamic(light: 0xC9D3DE, dark: 0x3B4F61)
     static let secondaryText = dynamic(light: 0x4C5158, dark: 0xA3AAB4)
     static let track = dynamic(light: 0xFFFFFF, dark: 0x15222E)
-    /// Contrast of at least 3:1 with the box and with the background of a sheet.
+    /// Contrast ratio of at least 3:1 against `box` and the sheet background.
     static let outline = dynamic(light: 0x818A95, dark: 0x808994)
     static let attention = dynamic(light: 0xA81414, dark: 0xFF8A8A)
     static let attentionBackground = dynamic(light: 0xFDECEC, dark: 0x2C1A1A)
@@ -64,7 +64,7 @@ struct ServiceAmountText: View {
         self.init(amount)
     }
     
-    /// - Parameter amount: The currency sign must have the `numberSymbol` attribute.
+    /// - Parameter amount: The currency symbol must have the `numberSymbol` attribute.
     init(_ amount: AttributedString) {
         self.amount = amount
     }
@@ -74,7 +74,7 @@ struct ServiceAmountText: View {
             .font(.compound.headingXLBold)
             .monospacedDigit()
             .foregroundStyle(.compound.textPrimary)
-            // Do not wrap or truncate: a partial amount reads as a different amount.
+            // Must not wrap or truncate because a partial amount could be read as a different amount.
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .fixedSize(horizontal: false, vertical: true)
@@ -269,7 +269,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sheets do not inherit this environment. Apply this modifier to the content of each sheet.
+    /// Sheets are presented outside the card and do not inherit its environment. Apply this modifier to the content of each sheet.
     func serviceLocale(_ locale: ServiceLocale?) -> some View {
         environment(\.serviceCardStrings, ServiceCardStrings(locale: locale))
             .transformEnvironment(\.locale) { value in

@@ -12,12 +12,12 @@ import UniformTypeIdentifiers
 protocol ServicePaymentPasteboardProtocol {
     /// The code must stay on this device and expire at `expirationDate`.
     func copy(_ code: ServiceSecret, expirationDate: Date) -> Bool
-    /// Removes the code if it is still the content of the pasteboard.
+    /// Clears the pasteboard only if it still contains a payment code.
     func clear()
 }
 
 struct ServicePaymentPasteboard: ServicePaymentPasteboardProtocol {
-    /// Marks the pasteboard item as a payment code, to recognise it after an app restart.
+    /// Identifies the pasteboard item as a payment code, including after an app restart.
     private static let codeType = "global.gua.payment-code"
     
     private let pasteboard: UIPasteboard

@@ -146,7 +146,7 @@ struct ServicePaymentScreen: View {
         let title = viewState.sheet?.texts[.back] ?? strings[.back]
         return Button { context.send(viewAction: .back) } label: {
             if #available(iOS 26, *) {
-                // Explicit colour, as in ToolbarButton. With the default tint, iOS 27 draws the icon white on white in light mode.
+                // Explicit colour, as in ToolbarButton. With the default tint, iOS 27 renders the icon white on white in light mode.
                 CompoundIcon(\.chevronLeft)
                     .foregroundStyle(.compound.iconPrimary)
                     .accessibilityLabel(title)

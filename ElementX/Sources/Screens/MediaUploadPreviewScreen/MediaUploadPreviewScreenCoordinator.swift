@@ -20,7 +20,7 @@ struct MediaUploadPreviewScreenCoordinatorParameters {
     let timelineController: TimelineControllerProtocol
     let clientProxy: ClientProxyProtocol
     let userIndicatorController: UserIndicatorControllerProtocol
-    /// GUA FORK: nil uses the app language.
+    /// GUA FORK: nil falls back to the app language.
     var language: ServiceLocale?
 }
 

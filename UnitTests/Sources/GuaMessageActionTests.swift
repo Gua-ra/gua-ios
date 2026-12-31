@@ -25,7 +25,7 @@ struct GuaMessageActionTests {
     }
     
     @Test(arguments: GuaMessageActionTests.fixtures.cases)
-    func parser(fixture: Fixture) throws {
+    func parsesSharedFixture(fixture: Fixture) throws {
         let result = try parse(content: fixture.content)
         
         #expect(result.actions.map(ExpectedAction.init) == fixture.expectedActions)
@@ -33,7 +33,7 @@ struct GuaMessageActionTests {
     }
     
     @Test(arguments: GuaMessageActionTests.fixtures.cases)
-    func timelineItem(fixture: Fixture) throws {
+    func buildsTimelineItemFromSharedFixture(fixture: Fixture) throws {
         let displayedContent = fixture.content["m.new_content"]?.object ?? fixture.content
         let builder = AttributedStringBuilder(cacheKey: "GuaMessageActionTests", mentionBuilder: MentionBuilder())
         let msgType = try #require(messageType(of: displayedContent), "Unsupported msgtype in \(fixture.name)")
@@ -47,7 +47,7 @@ struct GuaMessageActionTests {
         
         if let itemContent, let html = itemContent.formattedBodyHTMLString {
             #expect(html == displayedContent["formatted_body"]?.string)
-            #expect(itemContent.formattedBody == builder.fromHTML(html), "Copy, selection and replies keep the original body.")
+            #expect(itemContent.formattedBody == builder.fromHTML(html), "Copying, selection and replies must use the original body.")
         }
         
         if fixture.fallbackHidden, let originalBody = itemContent?.formattedBody, let shownBody = itemContent?.formattedBodyWithoutFallback {
@@ -61,7 +61,7 @@ struct GuaMessageActionTests {
     }
     
     @Test(arguments: GuaMessageActionTests.fixtures.cases)
-    func everyButtonTargetsItsURLExactlyAsSent(fixture: Fixture) throws {
+    func buttonOpensTheURLExactlyAsReceived(fixture: Fixture) throws {
         for action in try parse(content: fixture.content).actions {
             let opened = action.urlToOpen.confirmationParameters?.internalURL ?? action.urlToOpen
             #expect(opened.absoluteString == action.rawURL)
@@ -82,9 +82,9 @@ struct GuaMessageActionTests {
         #expect(lazyProvider.latestJsonCallsCount == 1)
         #expect(item.content.actions.map(\.rawURL) == [url])
         #expect(item.content.formattedBodyWithoutFallback.map { String($0.characters) } == "Autumn programme")
-        #expect(item.content.formattedBody == cachedBody, "Copy, selection and replies keep the original body.")
+        #expect(item.content.formattedBody == cachedBody, "Copying, selection and replies must use the original body.")
         #expect(item.content.formattedBodyHTMLString == html)
-        #expect(item.links.isEmpty, "A link replaced by a button gets no preview.")
+        #expect(item.links.isEmpty, "A link replaced by a button must not have a preview.")
         #expect(builder.fromHTML(html) == cachedBody, "The builder's cached string must not change.")
     }
     
@@ -104,7 +104,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func factorySkipsTheEventJSONWithoutAnHTMLBody() throws {
+    func factoryDoesNotReadTheEventJSONWithoutAnHTMLBody() throws {
         let url = "https://craft.example.org/programme/pottery"
         let (proxy, lazyProvider) = try makeItem(msgType: .text(content: .init(body: "View programme: \(url)", formatted: nil)),
                                                  latestJSON: eventJSON(html: "<a href=\"\(url)\">View programme</a>", actions: [("View programme", url)]))
@@ -116,7 +116,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func factoryHidesNothingWhenTheRenderedBodyLacksTheLink() throws {
+    func factoryKeepsTheRenderedBodyWhenItLacksTheLink() throws {
         let fixture = try #require(Self.fixtures.cases.first { $0.name == "trailing link becomes the button" })
         let renderedHTML = "<strong>Autumn programme</strong><br>Total: <strong>$10.00</strong>"
         let (proxy, _) = try makeItem(msgType: .text(content: .init(body: "x", formatted: .init(format: .html, body: renderedHTML))),
@@ -129,7 +129,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func factoryWithoutEventJSONKeepsTheLink() throws {
+    func factoryKeepsTheLinkWithoutEventJSON() throws {
         let html = "Text<br><a href=\"https://craft.example.org/programme/pottery\">View programme</a>"
         let (proxy, _) = makeItem(msgType: .text(content: .init(body: "", formatted: .init(format: .html, body: html))), latestJSON: nil)
         
@@ -153,12 +153,12 @@ struct GuaMessageActionTests {
         #expect(item.content.actions.map(\.rawURL) == [url])
         #expect(action.urlToOpen.absoluteString == url)
         #expect(item.content.formattedBodyWithoutFallback.map { String($0.characters) } == "Someone replied to your message",
-                "The link stays a regular link rather than a pill, so the button replaces it.")
+                "An event permalink is a regular link, not a pill, and must be replaced by its button.")
     }
     
     @Test(arguments: ["<a href=\"https://shop.example.org/orders/42\">View order</a>",
                       "<p><a href=\"https://shop.example.org/orders/42\">View order</a><br></p>"])
-    func aBodyThatIsOnlyTheLinkShowsOnlyTheButtons(html: String) throws {
+    func bodyContainingOnlyTheLinkIsReplacedByTheButtons(html: String) throws {
         let url = "https://shop.example.org/orders/42"
         let body = try #require(AttributedStringBuilder(cacheKey: "GuaMessageActionLinkOnlyTests", mentionBuilder: MentionBuilder()).fromHTML(html))
         let json = try eventJSON(html: html, actions: [("View order", url)])
@@ -172,7 +172,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func labelPosingAsAnotherLink() throws {
+    func misleadingLabelRequiresConfirmation() throws {
         let url = "https://craft.example.org/programme/pottery"
         let html = "Text<br><a href=\"\(url)\">other.example.org</a>"
         let builder = AttributedStringBuilder(cacheKey: "GuaMessageActionPhishingTests", mentionBuilder: MentionBuilder())
@@ -183,14 +183,14 @@ struct GuaMessageActionTests {
             .addingGuaMessageActions(latestJSON: json)
         
         let action = try #require(content.actions.first)
-        #expect(content.formattedBodyWithoutFallback.map { String($0.characters) } == "Text", "The rewritten link should still be hidden.")
+        #expect(content.formattedBodyWithoutFallback.map { String($0.characters) } == "Text", "The trailing link must be hidden even when it is rewritten for confirmation.")
         #expect(action.urlToOpen.requiresConfirmation)
         #expect(action.urlToOpen.confirmationParameters?.internalURL == action.url)
         #expect(GuaMessageAction(label: "View programme", rawURL: url, url: action.url).urlToOpen == action.url)
     }
     
     @Test
-    func anHrefOnlyCanonicallyEquivalentToTheURLDoesNotMatch() throws {
+    func canonicallyEquivalentHrefDoesNotMatch() throws {
         let html = "Text<br><a href=\"https://craft.example.org/\u{212A}\">View programme</a>"
         let content = fixtureContent(html: html, actions: [("View programme", "https://craft.example.org/K")])
         
@@ -198,26 +198,26 @@ struct GuaMessageActionTests {
     }
     
     @Test(arguments: ["\u{FEFF}", #"\ufeff"#])
-    func aLabelThatStartsWithAByteOrderMarkKeepsIt(mark: String) {
+    func labelPreservesLeadingByteOrderMark(mark: String) {
         let result = GuaMessageActionParser.parse(eventJSON: serverEventJSON(label: mark + "View programme"))
         
         #expect(result.actions.map(\.label) == ["\u{FEFF}View programme"])
         #expect(result.actions.map(\.rawURL) == ["https://craft.example.org/s"])
-        #expect(result.fallback == nil, "The link's text has no U+FEFF, so the link stays.")
+        #expect(result.fallback == nil, "The link text lacks the U+FEFF of the label and must not match.")
     }
     
     @Test(arguments: ["\u{FEFF}", #"\ufeff"#])
-    func aURLThatStartsWithAByteOrderMarkGetsNoAction(mark: String) {
+    func rejectsURLWithLeadingByteOrderMark(mark: String) {
         #expect(GuaMessageActionParser.parse(eventJSON: serverEventJSON(url: mark + "https://craft.example.org/s")).actions.isEmpty)
     }
     
     @Test(arguments: ["\u{FEFF}", #"\ufeff"#])
-    func anActionsKeyThatStartsWithAByteOrderMarkIsIgnored(mark: String) {
+    func ignoresActionsKeyWithLeadingByteOrderMark(mark: String) {
         #expect(GuaMessageActionParser.parse(eventJSON: serverEventJSON(key: mark + GuaMessageActionParser.contentKey)).actions.isEmpty)
     }
     
     @Test
-    func fieldsTheRulesNeverReadDoNotRejectTheEvent() {
+    func unrelatedEventFieldsDoNotAffectParsing() {
         let unsigned = String(repeating: #"{"a":[1.5e300,-0.0,null,true,"#, count: 200) + "0" + String(repeating: "]}", count: 200)
         let fields = #""origin_server_ts":1731800000000,"age":18446744073709551616,"unsigned":\#(unsigned),"#
         
@@ -225,75 +225,75 @@ struct GuaMessageActionTests {
     }
     
     @Test(arguments: ["null,", "1,", "true,", #""open_url","#, "[],", #"{"type":"open_url","label":5,"url":"https://craft.example.org/s"},"#])
-    func anElementOfAnotherShapeIsDroppedOnItsOwn(element: String) {
+    func malformedEntryDoesNotAffectOtherEntries(element: String) {
         #expect(GuaMessageActionParser.parse(eventJSON: serverEventJSON(elementsBefore: element)).actions.map(\.rawURL) == ["https://craft.example.org/s"])
     }
     
     @Test(arguments: GuaMessageActionTests.strictFormBodies)
-    func tagsInTheStrictFormKeepTheActions(html: String) throws {
+    func acceptsStrictlyFormedTags(html: String) throws {
         #expect(try keptURLs(html: html) == ["https://craft.example.org/s"])
     }
     
     @Test(arguments: GuaMessageActionTests.nestedAsWrittenBodies)
-    func elementsNestedAsWrittenKeepTheActions(html: String) throws {
+    func acceptsValidNesting(html: String) throws {
         #expect(try keptURLs(html: html) == ["https://craft.example.org/s"])
     }
     
     @Test(arguments: ["b", "blockquote", "code", "del", "div", "em", "h1", "h2", "h3", "h4", "h5", "h6", "i", "p", "s", "span", "strong", "sub", "sup", "u"])
-    func everyOtherElementOfRule1KeepsTheActions(name: String) throws {
+    func acceptsAllowedElements(name: String) throws {
         #expect(try keptURLs(html: "<\(name)>Total</\(name)>" + Self.link) == ["https://craft.example.org/s"])
     }
     
     @Test(arguments: GuaMessageActionTests.outsideTheStrictFormBodies)
-    func tagsOutsideTheStrictFormGetNoAction(html: String) throws {
+    func rejectsMalformedOrUnsupportedTags(html: String) throws {
         #expect(try keptURLs(html: html).isEmpty)
     }
     
     @Test(arguments: GuaMessageActionTests.rebuiltNestingBodies)
-    func nestingThatParsersRebuildGetsNoAction(html: String) throws {
+    func rejectsInvalidNestingAndExceededLimits(html: String) throws {
         #expect(try keptURLs(html: html).isEmpty)
     }
     
     @Test(arguments: ["blockquote", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ol", "p", "ul"])
-    func aBlockAnywhereInsideAParagraphGetsNoAction(name: String) throws {
+    func rejectsBlockElementInsideParagraph(name: String) throws {
         #expect(try keptURLs(html: "<p>Total <b><\(name)></\(name)></b></p>" + Self.link).isEmpty)
     }
     
     @Test(arguments: ["ul", "ol"], ["\t", "\n", "\u{0C}", "\r", " ", "\r\n", " \r\n\t "])
-    func whitespaceDirectlyInAListKeepsTheActions(list: String, whitespace: String) throws {
+    func acceptsWhitespaceBetweenListItems(list: String, whitespace: String) throws {
         let html = "<\(list)>" + whitespace + "<li>Total</li>" + whitespace + "<li>Open <ul><li>Autumn</li></ul></li>" + whitespace + "</\(list)>" + Self.link
         
         #expect(try keptURLs(html: html) == ["https://craft.example.org/s"])
     }
     
     @Test(arguments: ["ul", "ol"], GuaMessageActionTests.listChildren)
-    func anythingElseDirectlyInAListGetsNoAction(list: String, child: String) throws {
+    func rejectsNonItemListChildren(list: String, child: String) throws {
         #expect(try keptURLs(html: "<\(list)>" + child + "<li>Total</li></\(list)>" + Self.link).isEmpty)
         #expect(try keptURLs(html: "<\(list)><li>Total</li>" + child + "</\(list)>" + Self.link).isEmpty)
     }
     
     @Test(arguments: ["&#9;", "&#x9F;", "&#0;", "&#xD800;", "&#1114112;", "&#x110000;", "&#00000065;", "&#x0000041;", "&#x;", "&#;", "&#65", "&nbsp",
                       "&AMP;", "&times;", " & ", "&", "\u{0}", "\u{0B}", "\u{1B}", "\u{7F}", "\u{85}", "\u{9F}"])
-    func referencesAndControlsOutsideRule1GetNoAction(text: String) throws {
+    func rejectsDisallowedReferencesAndControlCharacters(text: String) throws {
         #expect(try keptURLs(html: "Text" + text + "<br>" + Self.link).isEmpty)
     }
     
     @Test(arguments: [0xFDCF, 0xFDF0, 0xFFFD, 0x1FFFD, 0x10FFFD] as [UInt32])
-    func scalarsNextToTheNoncharactersKeepTheActions(value: UInt32) throws {
+    func acceptsScalarsAdjacentToNoncharacters(value: UInt32) throws {
         for html in try noncharacterBodies(value) {
             #expect(try keptURLs(html: html) == ["https://craft.example.org/s"], "\(html)")
         }
     }
     
     @Test(arguments: [0xFDD0, 0xFDEF, 0xFFFE, 0xFFFF, 0x1FFFE, 0x1FFFF, 0x10FFFE, 0x10FFFF] as [UInt32])
-    func noncharactersGetNoAction(value: UInt32) throws {
+    func rejectsNoncharacters(value: UInt32) throws {
         for html in try noncharacterBodies(value) {
             #expect(try keptURLs(html: html).isEmpty, "\(html)")
         }
     }
     
     @Test
-    func aLoneCarriageReturnReadsAsALineFeed() throws {
+    func normalizesLoneCarriageReturnToLineFeed() throws {
         let url = "https://craft.example.org/programme/pottery"
         let content = fixtureContent(html: "Text<br><a href=\"\(url)\">View\rprogramme</a>", actions: [("View\nprogramme", url)])
         
@@ -301,7 +301,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func anAdjacentLinkToTheSameURLStaysDisplayed() throws {
+    func keepsAdjacentLinkToTheSameURL() throws {
         let url = "https://craft.example.org/programme/pottery"
         let html = "<a href=\"\(url)\">Other</a><a href=\"\(url)\">View programme</a>"
         let body = try #require(AttributedStringBuilder(cacheKey: "GuaMessageActionAdjacentLinkTests", mentionBuilder: MentionBuilder()).fromHTML(html))
@@ -315,7 +315,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func anAdjacentLinkToTheSameURLStaysDisplayedWhenTheLabelSpansLines() throws {
+    func keepsAdjacentLinkToTheSameURLWithMultilineLabel() throws {
         let url = "https://craft.example.org/programme/pottery"
         let html = "<a href=\"\(url)\">Programme</a><a href=\"\(url)\">View\r\nprogramme</a>"
         let body = try #require(AttributedStringBuilder(cacheKey: "GuaMessageActionAdjacentLineTests", mentionBuilder: MentionBuilder()).fromHTML(html))
@@ -328,7 +328,7 @@ struct GuaMessageActionTests {
     }
     
     @Test
-    func aLinkRunThatDoesNotEndWithTheLabelStaysDisplayed() throws {
+    func keepsLinkRunThatDoesNotEndWithTheLabel() throws {
         let url = try #require(URL(string: "https://craft.example.org/programme/pottery"))
         var body = AttributedString("Pay now")
         body.link = url
@@ -444,7 +444,7 @@ struct GuaMessageActionTests {
         return try #require(String(data: data, encoding: .utf8))
     }
     
-    /// Built by hand to keep `\ufeff` escapes in the JSON.
+    /// Built manually to preserve `\ufeff` escapes in the JSON.
     private func serverEventJSON(key: String = GuaMessageActionParser.contentKey, label: String = "View programme",
                                  url: String = "https://craft.example.org/s", elementsBefore: String = "", fields: String = "") -> String {
         #"{"type":"m.room.message",\#(fields)"content":{"msgtype":"m.text","body":"x","format":"org.matrix.custom.html","#
@@ -453,7 +453,7 @@ struct GuaMessageActionTests {
     }
 }
 
-/// Declared with explicit types: inline in `@Test(arguments:)` these lists exceed the compiler's type-checking limit.
+/// Declared with explicit types because these lists exceed the compiler's type-checking limit when inlined in `@Test(arguments:)`.
 extension GuaMessageActionTests {
     nonisolated static let strictFormBodies: [String] = ["Text<br>" + link,
                                                          "Text<br><a href='https://craft.example.org/s'>View programme</a>",
@@ -575,7 +575,7 @@ extension GuaMessageActionTests {
         }
     }
     
-    /// JSONSerialization strips a leading U+FEFF from strings and keys.
+    /// Used instead of `JSONSerialization`, which strips a leading U+FEFF from strings and keys.
     nonisolated enum JSONValue: Codable, Sendable, ExpressibleByStringLiteral {
         case string(String)
         case number(Double)
@@ -705,7 +705,7 @@ struct GuaMessageActionAccessibilityTests {
     }
     
     @Test
-    func namedActionsFollowTheDrawnOrder() async throws {
+    func accessibilityActionsFollowTheDisplayOrder() async throws {
         let item = try textItem()
         #expect(item.guaMessageActions.map(\.label) == labels)
         
@@ -715,7 +715,7 @@ struct GuaMessageActionAccessibilityTests {
     }
     
     @Test
-    func theBubbleReadsTheLastLinkOnlyAsItsButtonAndEachNamedActionOpensItsLink() async throws {
+    func trailingLinkIsReadOnceAndAccessibilityActionsOpenTheirLinks() async throws {
         let item = try textItem()
         let viewModel = TimelineViewModel.mock
         var openedURL: URL?
@@ -731,7 +731,7 @@ struct GuaMessageActionAccessibilityTests {
         let message = try await messageElement(in: window)
         let spokenLabel = try #require(message.accessibilityLabel)
         let timesRead = labels.map { spokenLabel.components(separatedBy: $0).count - 1 }
-        #expect(timesRead == [2, 2, 1], "Read: \(spokenLabel)")
+        #expect(timesRead == [2, 2, 1], "Accessibility label: \(spokenLabel)")
         
         for messageAction in item.guaMessageActions {
             let namedAction = try #require(message.accessibilityCustomActions?.first { $0.name == messageAction.label })
@@ -772,6 +772,6 @@ struct GuaMessageActionAccessibilityTests {
             }
         }
         let labels = window.accessibilityObjects.compactMap(\.accessibilityLabel)
-        return try #require(element, "Only these labels were read, and none offers the message actions: \(labels)")
+        return try #require(element, "No accessibility element has the message actions. Labels found: \(labels)")
     }
 }

@@ -56,9 +56,9 @@ final class ServiceCards {
     }
     
     private static let maxSnapshots = 24
-    /// Delay before a request is repeated automatically after a failure.
+    /// Minimum delay before a failed request is retried when a card appears. A manual refresh and a return to the foreground are not delayed.
     private static let defaultRefreshAfter: TimeInterval = 60
-    /// Tolerated lead of the service clock over the homeserver clock.
+    /// Tolerated clock skew when the service clock is ahead of the homeserver clock.
     private static let serviceClockMargin: TimeInterval = 30
     
     let approvals: ServiceCardApprovalsProtocol
@@ -76,18 +76,18 @@ final class ServiceCards {
     @ObservationIgnored private var hasLoaded = false
     @ObservationIgnored private var hasSignedOut = false
     @ObservationIgnored private var isConnecting = false
-    /// A count, because a reused cell can appear in its new position before it disappears from the old one.
+    /// Reference counts. A reused cell can appear at its new position before it disappears from the old one.
     @ObservationIgnored private var visibleCards: [CardID: Int] = [:]
     @ObservationIgnored private var paymentRequests: Set<CardID> = []
     @ObservationIgnored private var waitingRefreshes: Set<CardID> = []
     @ObservationIgnored private var pausedUntil: [String: Date] = [:]
-    /// Homeserver timestamps of the cards of each service, in the order in which they were first seen.
+    /// Homeserver timestamps of the cards of each service, in order of first appearance.
     @ObservationIgnored private var seenCards: [String: [Date]] = [:]
-    /// `Refresh.seenCards` of the request that returned the saved values of each card.
+    /// `Refresh.seenCards` of the request that returned the stored snapshot of each card.
     @ObservationIgnored private var seenCardsAtRead: [CardID: Int] = [:]
     @ObservationIgnored private var roomsBeingChecked: Set<String> = []
     
-    /// - Parameter joinedRoomIDsPublisher: Can be out of date. Delete data of a missing room only when `hasLeftRoom` returns true.
+    /// - Parameter joinedRoomIDsPublisher: Can be stale. Delete the data of a missing room only if `hasLeftRoom` returns true.
     init(userID: String,
          approvals: ServiceCardApprovalsProtocol,
          api: ServiceCardsAPIProtocol,
@@ -151,7 +151,7 @@ final class ServiceCards {
         loadIfNeeded()
         removeUnusableConnections()
         guard approvals.isApproved(message.source), let connection = validConnection(to: message.source.service) else { return }
-        // Required before the `ref` check: a payment confirmation has no `ref` but indicates that other cards changed.
+        // Must precede the `ref` check. A payment confirmation has no `ref` but indicates that other cards changed.
         sawCard(of: message.source.service, sentAt: sentAt)
         guard let cardID else { return }
         if !connection.sources.contains(message.source) {
@@ -355,7 +355,7 @@ final class ServiceCards {
         }
     }
     
-    /// A card with a 404 stays unavailable until a request succeeds.
+    /// A card that returned 404 remains unavailable until a refresh succeeds.
     private func failed(_ cardID: CardID) {
         let isUnavailable = attempts[cardID]?.outcome == .notFound
         attempts[cardID] = Attempt(outcome: isUnavailable ? .notFound : .failed, date: now())
@@ -431,8 +431,8 @@ final class ServiceCards {
         return missesNewerCard(cardID, snapshot: saved.snapshot) || !isWithin(saved.snapshot.refreshAfter, since: saved.receivedAt)
     }
     
-    /// Whether a card seen after the request started can report a newer change. Compare server timestamps only, because the device
-    /// clock can be wrong.
+    /// Whether a card first seen after the request started can reflect a change that is missing from the snapshot. Compares server
+    /// timestamps only. The device clock is not trusted.
     private func missesNewerCard(_ cardID: CardID, snapshot: ServiceCardSnapshot) -> Bool {
         seenCards[cardID.service, default: []]
             .dropFirst(seenCardsAtRead[cardID] ?? 0)
@@ -449,8 +449,8 @@ final class ServiceCards {
         return validConnection(to: message.source.service)?.token
     }
     
-    /// Loading fails while the device is locked. Do not save before the first successful load, because that would overwrite the stored
-    /// connections.
+    /// The stored connections cannot be read while the device is locked. Do not save before the first successful load because that would
+    /// overwrite them.
     private func loadIfNeeded() {
         guard !hasLoaded, !hasSignedOut else { return }
         do {
@@ -468,7 +468,7 @@ final class ServiceCards {
         removeUnusableConnections()
     }
     
-    /// Do not check `expiresAt`, which is based on the device clock and can be wrong. A connection ends when the service returns 401.
+    /// Do not check `expiresAt`, which depends on the device clock. The service ends an expired connection by returning 401.
     private func removeUnusableConnections() {
         removeSources { !approvals.isApproved($0) }
     }

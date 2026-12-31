@@ -13,7 +13,7 @@ nonisolated protocol ServiceCardApprovalsProtocol: Sendable {
     
     func isApproved(_ source: ServiceCardSource) -> Bool
     
-    /// Nil uses the app language.
+    /// Approved service locale. Nil falls back to the app language.
     func locale(for source: ServiceCardSource) -> ServiceLocale?
 }
 
@@ -23,16 +23,16 @@ nonisolated extension ServiceCardApprovalsProtocol {
     }
 }
 
-/// The locale of a service card can differ from the app language.
+/// Locale of a service card, which can differ from the app language.
 nonisolated struct ServiceLocale: Hashable, Sendable {
-    /// Language tag, identical to the name of the `.lproj` folder.
+    /// Language tag that matches the name of an `.lproj` directory.
     let language: String
     
     var locale: Locale {
         Locale(identifier: language)
     }
     
-    /// Nil for a language that the app does not ship, to avoid mixing two languages.
+    /// Returns nil for a language that the app does not ship, to avoid mixing languages in one card.
     init?(_ tag: String) {
         let parts = tag.split { $0 == "-" || $0 == "_" }.map { $0.lowercased() }
         switch parts.first {
@@ -48,18 +48,18 @@ nonisolated struct ServiceLocale: Hashable, Sendable {
 }
 
 nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
-    /// Replaces the room ID in a hash that approves every room.
+    /// Placeholder for the room ID in the hash of an approval for all rooms.
     static let anyRoom = "*"
     
-    /// Approved service locale by hash. Nil when the approval sets no supported locale.
+    /// Service locales keyed by approval hash. Nil for an approval without a supported locale.
     private let entries: [String: ServiceLocale?]
     
     var isEmpty: Bool {
         entries.isEmpty
     }
     
-    /// - Parameter list: Comma-separated hashes in lower-case hex, each with an optional `:language` suffix.
-    ///   A hash with an unshipped language is a valid approval and uses the app language. Other invalid entries are ignored.
+    /// - Parameter list: Comma-separated SHA-256 hashes in lowercase hex, each with an optional `:language` suffix.
+    ///   An unsupported language does not invalidate the approval and falls back to the app language. Malformed entries are ignored.
     init(_ list: String?) {
         var entries: [String: ServiceLocale?] = [:]
         for entry in (list ?? "").split(separator: ",") {
@@ -67,7 +67,7 @@ nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
             let hash = String(parts[0])
             guard Self.isHash(hash) else { continue }
             let locale = parts.count > 1 ? ServiceLocale(String(parts[1])) : nil
-            // For a repeated hash, keep the first valid language.
+            // For duplicate hashes, the first supported language takes precedence.
             entries[hash] = .some((entries[hash] ?? nil) ?? locale)
         }
         self.entries = entries
@@ -77,7 +77,7 @@ nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
         matchingHashes(of: source).contains(where: entries.keys.contains)
     }
     
-    /// The locale approved for the room takes precedence over the locale approved for every room.
+    /// The locale approved for the room takes precedence over the locale approved for all rooms.
     func locale(for source: ServiceCardSource) -> ServiceLocale? {
         matchingHashes(of: source).lazy.compactMap { entries[$0] ?? nil }.first
     }
@@ -103,7 +103,7 @@ nonisolated struct ServiceCardGate: Sendable {
     let roomID: String
     let isRoomEncrypted: Bool
     
-    /// - Parameter eventJSON: Latest edit, or the original event. Nil for a local echo.
+    /// - Parameter eventJSON: JSON of the latest edit, or of the original event. Nil for a local echo.
     func message(senderID: String,
                  senderDisplayName: String? = nil,
                  isOutgoing: Bool,
@@ -120,10 +120,10 @@ nonisolated struct ServiceCardGate: Sendable {
         return ServiceCardMessage(source: source, card: card, locale: approvals.locale(for: source), senderDisplayName: senderDisplayName)
     }
     
-    /// Do not use `isAlarming` here. It is false for devices that the sender did not sign.
+    /// Do not use `isAlarming` here. It is false for unsigned and unknown devices, which must be rejected.
     private static func isAccepted(_ authenticity: EncryptionAuthenticity?) -> Bool {
         switch authenticity {
-        // `notGuaranteed` includes old messages decrypted with restored keys. Accepted because a card only displays text.
+        // `notGuaranteed` includes historical messages decrypted with keys from a backup. Accepted because a card only displays text.
         case nil, .unverifiedIdentity, .notGuaranteed: true
         case .unsignedDevice, .unknownDevice, .verificationViolation, .mismatchedSender, .sentInClear: false
         }

@@ -55,7 +55,7 @@ struct ServicePaymentScreenViewState: BindableState {
         case changed(earlierMinor: Int64)
     }
     
-    /// Kept after the code expires.
+    /// Retained after the code expires.
     struct Details: Hashable {
         let minor: Int64
         let payee: ServicePaymentCode.Payee
@@ -67,7 +67,7 @@ struct ServicePaymentScreenViewState: BindableState {
     struct BalanceRows: Hashable {
         /// Nil until the code response arrives.
         let balance: ServicePaymentCode.Balance?
-        /// Upper limit of a typed amount. Nil for a fixed amount.
+        /// Upper limit of a custom amount. Nil for a fixed amount.
         let widestMinor: Int64?
     }
     
@@ -79,7 +79,7 @@ struct ServicePaymentScreenViewState: BindableState {
     /// Shown until `payment` is loaded. Nil after the user continues with another card.
     var cardTitle: String?
     let canSendReceipt: Bool
-    /// Nil uses the app language.
+    /// Nil falls back to the app language.
     var locale: ServiceLocale?
     
     var step: Step = .loading
@@ -96,7 +96,7 @@ struct ServicePaymentScreenViewState: BindableState {
     var code: ServiceSecret?
     var copyState: CopyState = .notCopied
     var isCodeShown = false
-    /// True once the code was shown as text, even if it is hidden again.
+    /// True once the code has been shown as text, even if it is hidden again.
     var isCodeRevealed = false
     var amountNotice: AmountNotice?
     var isCopyFirstShown = false
@@ -143,7 +143,7 @@ struct ServicePaymentScreenViewState: BindableState {
             if let details {
                 return details.balance.map { BalanceRows(balance: $0, widestMinor: widestMinor) }
             }
-            // A typed amount below the maximum leaves a balance. Show placeholder rows until the response arrives.
+            // A custom amount below the maximum leaves an outstanding balance. Show placeholder rows until the response arrives.
             guard let widestMinor, let selectedMinor, selectedMinor < widestMinor else { return nil }
             return BalanceRows(balance: nil, widestMinor: widestMinor)
         case .returned, .expired:
