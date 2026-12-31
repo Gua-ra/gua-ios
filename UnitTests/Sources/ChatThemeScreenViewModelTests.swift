@@ -27,7 +27,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func chatModeShowsTheChatsThemeAndTheDefaultTile() {
+    func chatModeShowsRoomThemeAndDefaultTile() {
         setUpViewModel(theme: ocean, defaultTheme: aurora)
         
         #expect(context.viewState.mode == .chat)
@@ -41,7 +41,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func defaultModeShowsTheDefaultAndTheClassicTile() {
+    func defaultModeShowsDefaultThemeAndClassicTile() {
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         
         #expect(context.viewState.mode == .defaultTheme)
@@ -54,7 +54,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func choosingATileOpensThePreviewAndSavesNothing() {
+    func selectingTileOpensPreviewWithoutSaving() {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .selectTheme(aurora))
@@ -72,7 +72,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func savingThePreviewSetsTheChatTheme() async throws {
+    func savingPreviewSetsRoomTheme() async throws {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .selectTheme(aurora))
@@ -89,7 +89,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func theCurrentThemeCannotBeSetAgain() {
+    func currentThemeCannotBeSaved() {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .selectTheme(ocean))
@@ -98,7 +98,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func defaultTilePreviewsTheDefaultAndRemovesTheChatTheme() async throws {
+    func defaultTilePreviewsDefaultAndRemovesRoomTheme() async throws {
         setUpViewModel(theme: ocean, defaultTheme: aurora)
         
         context.send(viewAction: .selectFirstTile)
@@ -115,7 +115,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func classicTileClearsTheDefault() async throws {
+    func classicTileRemovesDefaultTheme() async throws {
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         
         context.send(viewAction: .selectFirstTile)
@@ -130,7 +130,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func defaultModeSavesToTheDefault() async throws {
+    func defaultModeSavesDefaultTheme() async throws {
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         
         context.send(viewAction: .selectTheme(ocean))
@@ -144,7 +144,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func bubblePickerKeepsTheWallpaper() async throws {
+    func bubblePickerPreservesWallpaper() async throws {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .presentBubblePicker)
@@ -160,7 +160,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func standardBubbleWithoutAWallpaperRemovesTheTheme() async throws {
+    func standardBubbleWithoutWallpaperRemovesTheme() async throws {
         setUpViewModel(theme: ChatTheme(wallpaper: .none, bubble: .yellow))
         
         context.send(viewAction: .presentBubblePicker)
@@ -173,7 +173,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func wallpaperPickerKeepsTheBubble() async throws {
+    func wallpaperPickerPreservesBubble() async throws {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .presentWallpaperPicker)
@@ -190,7 +190,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func noWallpaperKeepsTheBubble() async throws {
+    func removingWallpaperPreservesBubble() async throws {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .presentWallpaperPicker)
@@ -203,7 +203,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func aChatFollowingTheDefaultStartsThePickersFromIt() async throws {
+    func pickersStartFromInheritedDefaultTheme() async throws {
         setUpViewModel(theme: .stock, defaultTheme: aurora)
         
         #expect(context.viewState.baseTheme == aurora)
@@ -228,7 +228,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func keepingWhatAPickerStartsFromSendsNothing() throws {
+    func unchangedPickerSelectionSendsNoEvent() throws {
         setUpViewModel(theme: .stock, defaultTheme: aurora)
         
         context.send(viewAction: .presentWallpaperPicker)
@@ -245,7 +245,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func standardBubbleOnAChatWithoutAThemeSendsNothing() {
+    func standardBubbleWithoutRoomThemeSendsNoEvent() {
         setUpViewModel(theme: .stock, defaultTheme: ChatTheme(wallpaper: .photo(.mock), bubble: .blue))
         
         context.send(viewAction: .presentBubblePicker)
@@ -258,7 +258,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func theDefaultPhotoNeverGoesIntoAChat() async throws {
+    func defaultPhotoIsExcludedFromRoomTheme() async throws {
         setUpViewModel(theme: .stock, defaultTheme: ChatTheme(wallpaper: .photo(.mock), bubble: .pink))
         
         #expect(context.viewState.baseTheme == ChatTheme(wallpaper: .none, bubble: .pink))
@@ -273,7 +273,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func noWallpaperThatRemovesTheThemePreviewsTheDefault() {
+    func removingWallpaperWithoutCustomBubblePreviewsDefault() {
         let dusk = ChatTheme(wallpaper: .preset(.dusk), bubble: .orange)
         setUpViewModel(theme: ChatTheme(wallpaper: .preset(.aurora)), defaultTheme: dusk)
         
@@ -285,7 +285,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func standardBubbleThatRemovesTheThemePreviewsTheDefault() {
+    func standardBubbleWithoutWallpaperPreviewsDefault() {
         let dusk = ChatTheme(wallpaper: .preset(.dusk), bubble: .orange)
         setUpViewModel(theme: ChatTheme(wallpaper: .none, bubble: .yellow), defaultTheme: dusk)
         
@@ -297,7 +297,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func cancellingTheWallpaperPreviewReturnsToThePicker() {
+    func cancellingWallpaperPreviewReturnsToPicker() {
         setUpViewModel(theme: ocean)
         
         context.send(viewAction: .presentWallpaperPicker)
@@ -310,7 +310,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func withoutPermissionNothingCanBeSaved() {
+    func themeCannotBeSavedWithoutPermission() {
         setUpViewModel(theme: ocean, canChange: false)
         
         #expect(!context.viewState.canChange)
@@ -318,7 +318,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func aChatPhotoIsHiddenOnlyWhereTheChatHidesIt() {
+    func hidesRoomPhotoOnlyInPublicRoomsWithMediaHidden() {
         setUpViewModel(theme: ChatTheme(wallpaper: .photo(.mock)), joinRule: .public, timelineMediaVisibility: .privateOnly)
         #expect(context.viewState.isPhotoHidden)
         #expect(context.viewState.shownWallpaper == .none)
@@ -332,7 +332,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func photoIsPreparedUploadedAndSetWithTheBubble() async throws {
+    func sharingPhotoUploadsItAndSetsWallpaper() async throws {
         setUpViewModel(theme: ocean)
         context.send(viewAction: .presentWallpaperPicker)
         
@@ -375,7 +375,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func defaultPhotoIsSavedToTheDefault() async throws {
+    func uploadsAndSavesDefaultPhoto() async throws {
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         
         let prepared = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 != nil }
@@ -392,7 +392,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func discardingThePhotoKeepsTheTheme() async throws {
+    func discardingPhotoDoesNotChangeTheme() async throws {
         setUpViewModel(theme: ocean)
         
         let prepared = deferFulfillment(context.observe(\.viewState.bindings.photoDraft)) { $0 != nil }
@@ -406,7 +406,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func photoOverTheUploadLimitIsRefused() async throws {
+    func rejectsPhotoOverUploadSizeLimit() async throws {
         setUpViewModel(theme: .stock, maxUploadSize: 1000)
         
         let alert = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
@@ -418,7 +418,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func unreadablePhotoShowsTheError() async throws {
+    func unreadablePhotoShowsError() async throws {
         setUpViewModel(theme: .stock)
         
         let alert = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
@@ -429,7 +429,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func uploadFailureShowsTheErrorAndKeepsThePhoto() async throws {
+    func uploadFailureShowsErrorAndKeepsDraft() async throws {
         setUpViewModel(theme: .stock)
         clientProxy.uploadMediaDataMimeTypeReturnValue = .failure(.sdkError(ClientProxyMockError.generic))
         
@@ -447,7 +447,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func refusedChangeKeepsThePreviewAndRereadsPermissions() async throws {
+    func rejectedChangeKeepsPreviewAndRefreshesPermissions() async throws {
         setUpViewModel(theme: .stock)
         service.setRoomProxyClosure = { _, _ in .failure(.sdkError(RoomProxyMockError.generic)) }
         (roomProxy.infoPublisher.value.powerLevels as? RoomPowerLevelsProxyMock)?.canOwnUserSendStateEventClosure = { _ in false }
@@ -463,7 +463,7 @@ final class ChatThemeScreenViewModelTests {
     }
     
     @Test
-    func failedDefaultWriteShowsTheError() async throws {
+    func failedDefaultThemeUpdateShowsError() async throws {
         setUpViewModel(mode: .defaultTheme, defaultTheme: aurora)
         service.setDefaultThemeClosure = { _ in .failure(.forbiddenAccess) }
         

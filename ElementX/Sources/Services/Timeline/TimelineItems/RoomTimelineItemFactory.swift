@@ -53,7 +53,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .failedToParseState(let eventType, _, let error):
             return buildUnsupportedTimelineItem(eventItemProxy, eventType, error, isOutgoing)
         case .state(let stateKey, let content):
-            // GUA FORK: a chat theme change is visible chat content, so 1:1 chats show it too.
+            // GUA FORK: must precede the DM check below, which drops all state events.
             if case .custom(let eventType) = content, eventType == ChatBackground.eventType {
                 return stateKey.isEmpty ? buildChatBackgroundTimelineItem(for: eventItemProxy, isOutgoing: isOutgoing) : nil
             }

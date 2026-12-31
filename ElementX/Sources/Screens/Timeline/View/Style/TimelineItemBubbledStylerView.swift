@@ -175,7 +175,7 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                     }
                 }
                 .lineLimit(1)
-                // GUA FORK: the capsule has its own vertical padding and must clear the 8 pt the bubble tucks under the header.
+                // GUA FORK: the bottom padding offsets the 8 pt overlap with the bubble, which the capsule would otherwise cover.
                 .scaledPadding(.top, isChatBackgroundActive ? 0 : 3)
                 .legibilityCapsule()
                 .padding(.bottom, isChatBackgroundActive ? 8 : 0)
@@ -311,7 +311,6 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
         TimelineBubbleLayout(spacing: 8) {
             if !context.viewState.timelineKind.isThread, timelineItem.properties.isThreaded {
                 ThreadDecorator()
-                    // A sticker has no bubble, so over a chat background the label needs its own.
                     .legibilityCapsule(isEnabled: timelineItem is StickerRoomTimelineItem)
                     .padding(.leading, 4)
                     .timelineBubbleLayoutSize(.natural)

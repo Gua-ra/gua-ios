@@ -19,7 +19,6 @@ struct ChatThemeRow: View {
                     details: .title(theme.displayName),
                     kind: .navigationLink(action: action))
         } else {
-            // Compound's disabled description colour would make the reason the hardest text on the row to read.
             ListRow(kind: .custom { NoPermissionRowContent(value: theme.displayName, icon: icon) })
         }
     }

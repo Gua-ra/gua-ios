@@ -986,7 +986,7 @@
       }
     },
     {
-      "name": "unknown bubble reads as standard and keeps the wallpaper",
+      "name": "unknown bubble is decoded as standard and keeps the wallpaper",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -999,7 +999,7 @@
       }
     },
     {
-      "name": "bubble with an invalid id reads as standard",
+      "name": "bubble with an invalid id is decoded as standard",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1012,7 +1012,7 @@
       }
     },
     {
-      "name": "bubble as a number reads as standard and keeps the wallpaper",
+      "name": "bubble as a number is decoded as standard and keeps the wallpaper",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1025,7 +1025,7 @@
       }
     },
     {
-      "name": "bubble as an object reads as standard and keeps the photo",
+      "name": "bubble as an object is decoded as standard and keeps the photo",
       "content": {
         "v": 1,
         "kind": "photo",
@@ -1058,7 +1058,7 @@
       }
     },
     {
-      "name": "null bubble reads as standard",
+      "name": "null bubble is decoded as standard",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1071,7 +1071,7 @@
       }
     },
     {
-      "name": "bubble written as standard reads as standard",
+      "name": "an explicit standard bubble is decoded as standard",
       "content": {
         "v": 1,
         "kind": "preset",

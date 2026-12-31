@@ -113,7 +113,7 @@ struct ChatThemeScreen: View {
 }
 
 extension Binding where Value == AlertInfo<ChatThemeScreenAlertType>? {
-    /// Each layer binds the same alert, and only the topmost may present it.
+    /// The screens presented by this flow share the same alert binding. Only the topmost screen can present it.
     func presented(if isTopmost: Bool) -> Binding<Value> {
         Binding {
             isTopmost ? wrappedValue : nil
@@ -132,7 +132,7 @@ private struct ChatThemeRoundButton<Content: View>: View {
     @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric private var size = 64.0
     
-    /// Capped so both circles fit one row on the narrowest phone at accessibility text sizes.
+    /// Capped to fit two circles side by side on the narrowest iPhone at accessibility text sizes.
     private var diameter: CGFloat {
         min(size, 96)
     }
@@ -165,7 +165,6 @@ private struct ChatThemeRoundButton<Content: View>: View {
 
 struct ChatThemeTile: View {
     let theme: ChatTheme
-    /// Only the Default and Classic tiles carry a name.
     let name: String?
     let isSelected: Bool
     let mediaProvider: MediaProviderProtocol?

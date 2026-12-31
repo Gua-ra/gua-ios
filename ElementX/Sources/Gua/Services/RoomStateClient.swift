@@ -8,7 +8,7 @@
 import Foundation
 
 enum RoomStateReadResult {
-    /// The timestamp is 0 when the server returned the content without the event.
+    /// The timestamp is 0 when the server omits `origin_server_ts`.
     case found(ChatBackgroundStoredValue)
     case notFound
     case failed(ClientServerError)
@@ -19,7 +19,7 @@ protocol RoomStateClientProtocol {
     func chatBackground(roomID: String) async -> RoomStateReadResult
 }
 
-/// Reads a chat's background from the server, since the SDK can neither fetch nor reliably store this custom state.
+/// Calls the Client-Server API directly because the SDK cannot fetch this custom state event and does not store it reliably.
 final class RoomStateClient: RoomStateClientProtocol {
     private let session: URLSession
     private let homeserver: () -> String

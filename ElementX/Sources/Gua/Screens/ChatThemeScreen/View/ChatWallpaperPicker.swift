@@ -82,7 +82,6 @@ struct ChatWallpaperPicker: View {
     }
 }
 
-/// Columns fit the longest name of any preset on one line, with at least three.
 struct ChatBackgroundPresetGrid: View {
     let presets: [ChatBackgroundPreset]
     let selected: ChatBackgroundPreset?

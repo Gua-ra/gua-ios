@@ -92,7 +92,6 @@ nonisolated enum ChatBackgroundPreset: String, CaseIterable, Identifiable {
     }
 }
 
-/// Points are in unit coordinates of the frame, never mirrored for right-to-left layouts.
 nonisolated enum ChatBackgroundFill {
     struct Stop {
         let color: UInt32
@@ -107,7 +106,7 @@ nonisolated enum ChatBackgroundFill {
     struct Glow {
         let color: UInt32
         let center: UnitPoint
-        /// A fraction of the frame's longest side.
+        /// Fraction of the frame's longest side.
         let radius: CGFloat
     }
     

@@ -17,7 +17,7 @@ struct ChatBubblePicker: View {
         context.viewState
     }
     
-    /// Falls back to the saved colour while the sheet slides away.
+    /// Falls back to the saved colour during the sheet's dismissal animation.
     private var choice: ChatBubbleColor {
         viewState.bindings.bubbleChoice ?? viewState.baseTheme.bubble
     }

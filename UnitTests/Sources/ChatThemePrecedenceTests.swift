@@ -11,7 +11,7 @@ import Testing
 
 final class ChatThemePrecedenceTests {
     @Test
-    func sharedFixtures() throws {
+    func matchesSharedFixtures() throws {
         let url = try #require(Bundle(for: Self.self).url(forResource: "chat-theme-precedence-fixtures.json", withExtension: nil))
         let root = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let cases = try #require(root["cases"] as? [[String: Any]])
@@ -29,7 +29,7 @@ final class ChatThemePrecedenceTests {
     }
     
     @Test
-    func onlyAChatPhotoIsHidden() {
+    func onlyRoomPhotosAreHiddenByMediaSetting() {
         let photo = ChatTheme(wallpaper: .photo(.mock), bubble: .pink)
         let preset = ChatTheme(wallpaper: .preset(.night), bubble: .purple)
         let bubbleOnly = ChatTheme(wallpaper: .none, bubble: .yellow)

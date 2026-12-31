@@ -8,7 +8,6 @@
 import Foundation
 
 extension TimelineFixtures {
-    /// Covers every item that gets a legibility capsule over a background.
     static var chatBackgroundShowcase: [RoomTimelineItemProtocol] {
         let helena = TimelineItemSender(id: "@helena:gua.global", displayName: "Helena")
         let jacob = TimelineItemSender(id: "@jacob:gua.global", displayName: "Jacob", isDisplayNameAmbiguous: true)
