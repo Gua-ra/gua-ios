@@ -179,7 +179,7 @@ final class ChatArtworkManifestTests {
     
     /// CI builds the test host without the licensed assets. A restricted file in the bundle therefore comes from the repository.
     @Test
-    func testHostBundleContainsNoRestrictedFiles() throws {
+    func hostBundleContainsNoRestrictedFiles() throws {
         var names = Set<String>()
         var hashes = [String: String]()
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool == true {
