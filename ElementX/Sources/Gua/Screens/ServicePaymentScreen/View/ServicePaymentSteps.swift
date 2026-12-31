@@ -251,7 +251,6 @@ struct ServicePaymentQRCodeStep: View {
     let context: ServicePaymentScreenViewModel.Context
     let sheet: ServicePaymentSheet
     
-    /// Create the image in `body`, not in `onChange`. On iOS 27, ImageRenderer crashes when an image is added after the first layout.
     @State private var qrCodes = QRCodeImages()
     
     var body: some View {
