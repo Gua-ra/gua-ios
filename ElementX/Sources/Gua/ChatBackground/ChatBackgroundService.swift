@@ -13,18 +13,17 @@ import MatrixRustSDK
 protocol ChatBackgroundServiceProtocol: AnyObject {
     func themePublisher(roomID: String) -> CurrentValuePublisher<ChatTheme, Never>
     
-    /// Reads the server's state, which replaces the current value unless something newer arrived meanwhile.
+    /// A newer change applied while the request is in flight takes precedence over the response.
     func refresh(roomID: String) async
     
-    /// Applies only if newer than the current theme, so old events reached by scrolling back are ignored.
     func handleTimelineEvent(roomID: String, eventID: String, timestamp: UInt64, contentJSON: String)
     
-    /// A photo must be uploaded first.
+    /// A photo wallpaper must be uploaded first.
     func set(_ theme: ChatTheme, roomProxy: JoinedRoomProxyProtocol) async -> Result<Void, RoomProxyError>
     
     var defaultThemePublisher: CurrentValuePublisher<ChatTheme, Never> { get }
     
-    /// Shows the theme at once and restores the previous one if the write fails. A photo must be uploaded first.
+    /// Optimistic update, rolled back if the request fails. A photo wallpaper must be uploaded first.
     func setDefaultTheme(_ theme: ChatTheme) async -> Result<Void, ClientProxyError>
 }
 
@@ -36,7 +35,6 @@ extension StateEventType {
 final class ChatBackgroundService: ChatBackgroundServiceProtocol {
     private struct Slot {
         var stored: ChatBackgroundStoredValue?
-        /// Counts changes from this device and the timeline, so a server reply in flight meanwhile can tell it is stale.
         var localRevision = 0
         var pendingEventID: String?
         
@@ -85,7 +83,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
             return
         }
         
-        // The server's state wins whatever its timestamp, and reading it keeps the chat in the cache.
+        // Server state overrides the cache regardless of its timestamp, unless a newer change was applied while the request was in flight.
         update(roomID: roomID, savingUnchanged: true) { current in
             if current.localRevision != revisionAtStart, current.outlives(reply) {
                 return current
@@ -105,7 +103,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
                 return Slot(stored: candidate, localRevision: current.localRevision + 1)
             }
             let accepted = if candidate.eventID == stored.eventID {
-                // A copy of the same event can predate its redaction, so only its server timestamp is taken.
+                // A copy of the event can predate its redaction. Keep the stored content and update only the timestamp.
                 ChatBackgroundStoredValue(contentJSON: stored.contentJSON, eventID: stored.eventID, timestamp: candidate.timestamp)
             } else if candidate.timestamp > stored.timestamp {
                 candidate
@@ -123,7 +121,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
         switch await roomProxy.sendStateEvent(type: ChatBackground.eventType, stateKey: "", content: content) {
         case .success(let eventID):
             update(roomID: roomProxy.id) { current in
-                // Never the device clock: one running ahead would make the next real change look older.
+                // Do not use the device clock. If it runs ahead, subsequent changes are ignored as older.
                 let timestamp = (current.stored?.timestamp ?? 0) + 1
                 return Slot(stored: ChatBackgroundStoredValue(contentJSON: content, eventID: eventID, timestamp: timestamp),
                             localRevision: current.localRevision + 1,

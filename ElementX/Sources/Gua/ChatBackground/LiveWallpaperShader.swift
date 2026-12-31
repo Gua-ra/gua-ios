@@ -7,11 +7,11 @@
 
 import Metal
 
-/// Mirrors `GuaWallpaperUniforms` in the `.msl` files: 40 bytes at fragment buffer 0.
+/// Must match `GuaWallpaperUniforms` in the `.msl` files: 40 bytes at fragment buffer 0.
 nonisolated struct LiveWallpaperUniforms {
     var res: SIMD2<Float>
     var tilt: SIMD2<Float> = .zero
-    /// Zero means the shader's default spot near the newest outgoing bubble.
+    /// Pulse origin in pixels. Zero selects the shader's default origin.
     var origin: SIMD2<Float> = .zero
     var time: Float
     var dark: Float
@@ -25,19 +25,18 @@ nonisolated enum LiveWallpaperShader {
         case missingFunction(String)
     }
     
-    /// Not sRGB, so values are stored as the shader computes them, as in WebGL.
+    /// Must not be an sRGB format because the shaders output gamma-encoded values, as in WebGL.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm
     static let device = MTLCreateSystemDefaultDevice()
     static let commandQueue = device?.makeCommandQueue()
     
-    /// Metal compiles on its own threads, so awaiting this blocks no thread during the compile.
     @concurrent static func makePipeline(for artwork: ChatArtwork, device: MTLDevice) async throws -> MTLRenderPipelineState {
         guard let file = artwork.shaderFileName, let url = ChatArtworkLoader.url(for: file) else {
             throw Failure.missingSource(artwork.id)
         }
         
         let options = MTLCompileOptions()
-        // Fast math moves some pixels up to 13 levels away from the goldens.
+        // With fast math, some pixels differ from the reference images by up to 13 levels.
         options.mathMode = .safe
         options.mathFloatingPointFunctions = .precise
         let library = try await device.makeLibrary(source: String(contentsOf: url, encoding: .utf8), options: options)
@@ -70,7 +69,6 @@ nonisolated enum LiveWallpaperShader {
     }
 }
 
-/// Each artwork's pipeline, compiled once and kept for the app's lifetime.
 final class LiveWallpaperPipelines {
     static let shared = LiveWallpaperPipelines()
     

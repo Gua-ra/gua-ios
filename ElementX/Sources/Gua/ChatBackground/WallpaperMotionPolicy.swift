@@ -10,22 +10,18 @@ import Foundation
 nonisolated struct WallpaperMotionPolicy: Equatable {
     enum Motion {
         case animating
-        /// Holds the last frame and its time until it can animate again.
         case paused
-        /// Shows the still image.
         case still
     }
     
     var isOnScreen = true
     var isAppActive = true
-    /// A sheet, the message menu, a full-screen call or the app lock screen is over the chat, or the composer is up at the
-    /// top bar and leaves no chat to see.
+    /// Also true when the composer extends to the navigation bar and no part of the chat is visible.
     var isCovered = false
     var reducesMotion = false
     var isLowPowerModeEnabled = false
     var thermalState = ProcessInfo.ThermalState.nominal
     var hasSlowFrames = false
-    /// False without Metal or once the artwork's shader failed to compile.
     var isRendererAvailable = true
     
     var motion: Motion {
@@ -38,14 +34,13 @@ nonisolated struct WallpaperMotionPolicy: Equatable {
         return .animating
     }
     
-    /// Tilt needs no shader, so an artwork without a renderer still tilts.
+    /// Tilt does not require the shader renderer.
     var tiltMotion: Motion {
         var policy = self
         policy.isRendererAvailable = true
         return policy.motion
     }
     
-    /// Adds what only the UIKit view can see; either side can stop motion, but neither can clear the other's.
     func including(isInWindow: Bool, isSceneActive: Bool, isCovered: Bool) -> WallpaperMotionPolicy {
         var policy = self
         policy.isOnScreen = isOnScreen && isInWindow
@@ -55,13 +50,12 @@ nonisolated struct WallpaperMotionPolicy: Equatable {
     }
 }
 
-/// Judges GPU time, the wallpaper's own cost, so a stall elsewhere in the app delays frames without tripping it.
+/// Evaluates GPU time instead of frame intervals, which also include main thread stalls.
 nonisolated struct WallpaperFrameWatchdog {
     static let framesPerSecond = 30
     static let tolerance: TimeInterval = 0.004
     static let limit = 1.5 / Double(framesPerSecond) + tolerance
     static let window: TimeInterval = 2
-    /// With fewer frames than this in the window, one stray frame would decide the percentile.
     static let minimumFrames = 10
     
     private var frames: [(end: TimeInterval, duration: TimeInterval)] = []

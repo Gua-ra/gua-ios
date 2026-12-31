@@ -20,7 +20,7 @@ final class LiveWallpaperMotionFixtureTests {
     }
     
     @Test
-    func tiltFollowsTheFixtures() throws {
+    func tiltMatchesFixtures() throws {
         #expect(fixtures.tilt.maxAngleDegrees == WallpaperTiltTracker.maxAngleDegrees)
         #expect(fixtures.tilt.recentreSeconds == WallpaperTiltTracker.recentreSeconds)
         #expect(fixtures.tilt.smoothingSeconds == WallpaperTiltTracker.smoothingSeconds)
@@ -49,7 +49,7 @@ final class LiveWallpaperMotionFixtureTests {
     }
     
     @Test
-    func interfaceRotationFollowsTheFixtures() throws {
+    func interfaceRotationMatchesFixtures() throws {
         #expect(fixtures.interface.map(\.rotation) == [0, 90, 180, 270])
         
         for fixture in fixtures.interface {
@@ -60,7 +60,7 @@ final class LiveWallpaperMotionFixtureTests {
     }
     
     @Test
-    func stillRectFollowsTheFixtures() {
+    func stillRectMatchesFixtures() {
         #expect(CGSize(width: fixtures.still.width, height: fixtures.still.height) == ChatArtwork.pixelSize)
         #expect(fixtures.still.shiftShare == WallpaperStillLayout.shiftShare)
         #expect(!fixtures.still.cases.isEmpty)
@@ -77,7 +77,7 @@ final class LiveWallpaperMotionFixtureTests {
     }
     
     @Test
-    func pulseFollowsTheFixtures() {
+    func pulseMatchesFixtures() {
         #expect(fixtures.pulse.rise == LiveWallpaperPulse.rise)
         #expect(fixtures.pulse.decay == LiveWallpaperPulse.decay)
         #expect(fixtures.pulse.end == LiveWallpaperPulse.duration)
@@ -116,7 +116,7 @@ private struct MotionFixtures: Decodable {
         let expected: [[Double]]
     }
     
-    /// A gyroscope sample, or a stop.
+    /// A gyroscope sample with `t` and `rate`, or a `stop` event.
     struct TiltEvent: Decodable {
         let t: Double?
         let rate: [Double]?

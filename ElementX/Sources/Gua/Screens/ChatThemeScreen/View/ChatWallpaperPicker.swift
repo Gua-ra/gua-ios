@@ -81,7 +81,6 @@ struct ChatWallpaperPicker: View {
     }
 }
 
-/// Columns fit the longest preset name on one line, with at least three. Artwork names wrap instead.
 struct ChatWallpaperGrid: View {
     let wallpapers: [ChatBackground]
     let selected: ChatBackground

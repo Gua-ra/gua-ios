@@ -8,7 +8,6 @@
 import Combine
 import Foundation
 
-/// The theme of every chat without its own, private to the user and synced through global account data.
 @MainActor
 final class DefaultChatThemeSetting {
     static let accountDataType = "global.gua.chat_theme"
@@ -50,7 +49,7 @@ final class DefaultChatThemeSetting {
         fallbackTheme = cachedTheme
     }
     
-    /// Reads the store now and after syncs, as the SDK can't observe custom account data.
+    /// Re-reads the store after each sync because the SDK does not support observing custom account data.
     func start() {
         clientProxy.actionsPublisher
             .filter(\.isSyncUpdate)
@@ -64,7 +63,7 @@ final class DefaultChatThemeSetting {
     }
     
     func set(_ theme: ChatTheme) async -> Result<Void, ClientProxyError> {
-        // The stored form rounds a photo's dim and position, and the echo must match it.
+        // Encoding rounds the photo's dim and alignment. Apply the same rounding because `pendingTheme` is compared with the stored theme.
         let theme = ChatTheme(contentJSON: theme.contentJSON)
         if pendingTheme == nil {
             fallbackTheme = subject.value
@@ -106,7 +105,6 @@ final class DefaultChatThemeSetting {
     }
     
     private func write(_ theme: ChatTheme, request: Int) async -> Result<Void, ClientProxyError> {
-        // A newer choice is queued, so this one is never sent.
         guard request == latestRequest else { return .success(()) }
         
         let result = await clientProxy.setAccountData(type: Self.accountDataType, content: theme.contentJSON)
@@ -128,7 +126,7 @@ final class DefaultChatThemeSetting {
     }
     
     private func applyStoredTheme() async {
-        // Captured before the read: a sync landing meanwhile reruns it.
+        // Capture before suspending. A sync that completes during the read triggers another refresh.
         let canClear = hasSynced
         guard case .success(let content) = await clientProxy.accountData(type: Self.accountDataType) else { return }
         let storedTheme = content.map(ChatTheme.init(contentJSON:))
@@ -143,7 +141,7 @@ final class DefaultChatThemeSetting {
             fallbackTheme = storedTheme
             apply(storedTheme)
         } else if !hasConfirmedWrite, canClear {
-            // Before the first sync, nothing stored may only mean the account data has not arrived yet.
+            // Before the first sync, missing content can mean that account data has not been received yet.
             fallbackTheme = .stock
             apply(.stock)
         }
