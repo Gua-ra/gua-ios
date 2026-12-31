@@ -113,7 +113,7 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
             Task { await preparePhoto(load: load) }
         case .setPhotoDim(let dim):
             state.bindings.photoDraft?.dim = dim
-            // Dim only shows in dark mode.
+            // The dim is only applied in dark appearance.
             state.bindings.photoDraft?.previewColorScheme = .dark
         case .movePhoto(let alignX, let alignY):
             state.bindings.photoDraft?.alignX = alignX.clamped(to: 0...1)
@@ -147,7 +147,7 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
         powerLevels?.canOwnUser(sendStateEvent: .guaChatBackground) ?? false
     }
     
-    /// The chat side of `ChatTheme.effective`. An unknown join rule counts as public.
+    /// Must match `ChatTheme.effective`. Rooms with an unknown join rule are treated as public.
     private static func isPhotoHidden(_ visibility: TimelineMediaVisibility, roomInfo: RoomInfoProxyProtocol) -> Bool {
         visibility != .always && !(roomInfo.isPrivate ?? false)
     }
@@ -170,7 +170,6 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
             return
         }
         
-        // Only a chat's photo is uploaded; the default's stays on this device.
         if case .chat = mode, case .success(let maxUploadSize) = await clientProxy.maxMediaUploadSize, upload.data.count > maxUploadSize {
             state.bindings.alertInfo = .init(id: .photoTooLarge, title: UntranslatedL10n.guaChatBackgroundErrorTooLarge)
             return
@@ -240,7 +239,7 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
         state.bindings.isWallpaperPickerPresented = false
     }
     
-    /// Stored content can change while the decoded theme stays equal, so it is read before each choice.
+    /// Refreshes state derived from the stored content. The publisher emits only when the decoded theme changes.
     private func readStoredContent() {
         switch mode {
         case .chat(let roomProxy):
@@ -252,7 +251,7 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
         }
     }
     
-    /// A refusal in a chat can mean the permissions changed, so they are read again.
+    /// Refreshes the permissions because a power level change can cause the homeserver to reject the state event.
     private func handleFailure() async {
         state.bindings.alertInfo = .init(id: .failed, title: UntranslatedL10n.guaChatBackgroundErrorGeneric)
         if case .chat(let roomProxy) = mode {

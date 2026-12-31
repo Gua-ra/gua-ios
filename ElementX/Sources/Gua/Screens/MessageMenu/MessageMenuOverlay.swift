@@ -87,7 +87,7 @@ struct MessageMenuOverlay: View {
                 ZStack(alignment: .topLeading) {
                     bubble(width: source.width)
                         .frame(width: layout.bubbleFrame.width, height: layout.bubbleFrame.height, alignment: .top)
-                        // Leaves room in the clip for the white incoming bubble's shadow.
+                        // Extends the clip area to include the white incoming bubble's shadow.
                         .padding([.horizontal, .bottom], Self.bubbleShadowOutset)
                         .clipped()
                         .padding([.horizontal, .bottom], -Self.bubbleShadowOutset)

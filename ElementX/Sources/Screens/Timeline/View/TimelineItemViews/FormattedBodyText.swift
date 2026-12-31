@@ -10,7 +10,7 @@ import Compound
 import SwiftUI
 
 struct FormattedBodyText: View {
-    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble
     
     private let attributedString: AttributedString
     private let trailingReservedSize: CGSize
@@ -211,7 +211,7 @@ struct FormattedBodyText: View {
     /// - `.rendering`: The view has a greedy width that, in combination with the custom layout,
     /// will fill any available space, whilst remaining constrained by the bubble's calculated width.
     private struct CodeBlockView: View {
-        @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+        @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble
         
         let attributedString: AttributedString
         let mode: TimelineBubbleLayout.Size.BubbleWidthMode
@@ -226,7 +226,7 @@ struct FormattedBodyText: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { maxWidth = $0 }
             }
             .frame(maxWidth: mode == .layout ? maxWidth : nil)
-            .background(isInWhiteIncomingBubble ? Color.compound.bgSubtleSecondary : Color.compound._bgCodeBlock) // GUA FORK
+            .background(isInWhiteIncomingBubble ? Color.compound.bgSubtleSecondary : Color.compound._bgCodeBlock)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .scrollIndicatorsFlash(onAppear: true)
             .padding(.horizontal, 4)

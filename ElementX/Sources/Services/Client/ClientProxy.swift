@@ -520,7 +520,7 @@ class ClientProxy: ClientProxyProtocol {
     }
     
     private func restartServices() {
-        // GUA FORK: a sync error can arrive after a pause, which mustn't resume the client in the background.
+        // GUA FORK: a sync error received after the client is paused must not resume it in the background.
         guard restartTask == nil, identityResetGuard == nil, case .running = desiredServiceState else { return }
         
         restartTask = Task { [weak self] in
@@ -1202,10 +1202,9 @@ class ClientProxy: ClientProxyProtocol {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] reachability in
-                // GUA FORK: only brings an offline client online. Resuming a new or paused client is the app's call.
+                // GUA FORK: a reachability change must not resume a paused client or start one that was never resumed.
                 if reachability == .reachable, case .running = self?.desiredServiceState {
                     Task {
-                        // GUA FORK: checked again, as a pause can land before this runs.
                         guard case .running = self?.desiredServiceState else { return }
                         await self?.resumeServices()
                     }

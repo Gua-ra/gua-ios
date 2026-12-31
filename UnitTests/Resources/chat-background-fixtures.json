@@ -986,7 +986,7 @@
       }
     },
     {
-      "name": "unknown bubble reads as standard and keeps the wallpaper",
+      "name": "unknown bubble is decoded as standard and keeps the wallpaper",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -999,7 +999,7 @@
       }
     },
     {
-      "name": "bubble with an invalid id reads as standard",
+      "name": "bubble with an invalid id is decoded as standard",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1012,7 +1012,7 @@
       }
     },
     {
-      "name": "bubble as a number reads as standard and keeps the wallpaper",
+      "name": "bubble as a number is decoded as standard and keeps the wallpaper",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1025,7 +1025,7 @@
       }
     },
     {
-      "name": "bubble as an object reads as standard and keeps the photo",
+      "name": "bubble as an object is decoded as standard and keeps the photo",
       "content": {
         "v": 1,
         "kind": "photo",
@@ -1058,7 +1058,7 @@
       }
     },
     {
-      "name": "null bubble reads as standard",
+      "name": "null bubble is decoded as standard",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1071,7 +1071,7 @@
       }
     },
     {
-      "name": "bubble written as standard reads as standard",
+      "name": "an explicit standard bubble is decoded as standard",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1274,7 +1274,7 @@
       }
     },
     {
-      "name": "artwork without a fallback still reads",
+      "name": "artwork without a fallback is decoded",
       "content": {
         "v": 1,
         "kind": "art",
@@ -1370,7 +1370,7 @@
       }
     },
     {
-      "name": "a bad bubble_dark keeps the artwork",
+      "name": "an invalid bubble_dark preserves the artwork",
       "content": {
         "v": 1,
         "kind": "art",
@@ -1388,7 +1388,7 @@
       }
     },
     {
-      "name": "unknown bubble_dark reads as the same bubble",
+      "name": "unknown bubble_dark is decoded as the same bubble",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1403,7 +1403,7 @@
       }
     },
     {
-      "name": "bubble_dark as a number reads as the same bubble",
+      "name": "bubble_dark as a number is decoded as the same bubble",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1418,7 +1418,7 @@
       }
     },
     {
-      "name": "bubble_dark written as standard reads as the same bubble",
+      "name": "bubble_dark written as standard is decoded as the same bubble",
       "content": {
         "v": 1,
         "kind": "preset",
@@ -1433,7 +1433,7 @@
       }
     },
     {
-      "name": "bubble_dark equal to the bubble reads as one bubble",
+      "name": "bubble_dark equal to the bubble is decoded as one bubble",
       "content": {
         "v": 1,
         "kind": "preset",

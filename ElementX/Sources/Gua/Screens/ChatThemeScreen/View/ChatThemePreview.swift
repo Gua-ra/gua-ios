@@ -36,7 +36,7 @@ struct ChatThemePreview: View {
                     .background {
                         ChatBackgroundView(background: draft.shownTheme.wallpaper, mediaProvider: context.mediaProvider)
                             .environment(\.chatWallpaperSendPulse, sendPulse)
-                            // Presented above any call overlay, so the overlay never hides this preview.
+                            // Overrides the inherited value because this preview is presented above the call overlay.
                             .environment(\.isChatHiddenByOverlay, false)
                     }
                     .environment(\.colorScheme, previewColorScheme)

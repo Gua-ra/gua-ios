@@ -11,7 +11,7 @@ import Testing
 
 final class ChatThemeEditTests {
     @Test
-    func sharedEditFixtures() throws {
+    func matchesSharedEditFixtures() throws {
         let cases = try #require(Self.fixtures()["cases"] as? [[String: Any]])
         #expect(!cases.isEmpty)
         
@@ -35,7 +35,7 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func sharedIdentityFixtures() throws {
+    func matchesSharedIdentityFixtures() throws {
         let cases = try #require(Self.fixtures()["identity_cases"] as? [[String: Any]])
         #expect(!cases.isEmpty)
         
@@ -57,7 +57,7 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func tilesAndRemovalAreWrittenAsTheEncoderWritesThem() {
+    func themeAndRemovalEditsReplaceStoredContent() {
         let theme = ChatTheme(wallpaper: .art(.glassDrops), bubble: .purple, bubbleDark: .pink)
         let current = #"{"art":"future-artwork","bubble":"blue","fallback_preset":"night","kind":"art","motion":"slow","v":1}"#
         
@@ -66,7 +66,7 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func aPhotoIsWrittenAsTheEncoderWritesIt() {
+    func photoEditMatchesEncodedTheme() {
         let photo = ChatBackground.Photo.mock
         let expected = ChatTheme(wallpaper: .photo(photo), bubble: .teal).contentJSON
         
@@ -74,7 +74,7 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func aChatFollowingADefaultWithALocalPhotoTakesOnlyItsBubbles() {
+    func roomInheritsOnlyBubblesWhenDefaultPhotoIsLocal() {
         let defaultContent = #"{"bubble":"purple","kind":"preset","preset":"forest","v":1}"#
         let target = ChatThemeEditTarget.room(defaultContent: defaultContent, showsLocalDefaultPhoto: true)
         
@@ -83,14 +83,14 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func emptyDefaultContentCountsAsNoDefault() {
+    func emptyDefaultContentIsTreatedAsNoDefault() {
         let target = ChatThemeEditTarget.room(defaultContent: "{}", showsLocalDefaultPhoto: false)
         
         #expect(ChatThemeEdit.bubbles(ChatBubblePair(.green)).content(applyingTo: nil, target: target) == #"{"bubble":"green","kind":"none","v":1}"#)
     }
     
     @Test
-    func onlyContentThisBuildShowsAsStoredIsUnderstood() {
+    func recognisesSupportedContent() {
         #expect(ChatThemeContent.isUnderstood(nil))
         #expect(ChatThemeContent.isUnderstood("{}"))
         #expect(ChatThemeContent.isUnderstood(ChatTheme(wallpaper: .preset(.sky), bubble: .blue).contentJSON))
@@ -107,7 +107,7 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func onlyUploadedPhotosMayBeWritten() {
+    func acceptsOnlyUploadedPhotos() {
         #expect(ChatThemeContent.hasOnlyUploadedPhoto("{}"))
         #expect(ChatThemeContent.hasOnlyUploadedPhoto(ChatTheme(wallpaper: .preset(.sky)).contentJSON))
         #expect(ChatThemeContent.hasOnlyUploadedPhoto(ChatTheme(wallpaper: .photo(.mock)).contentJSON))
@@ -119,7 +119,7 @@ final class ChatThemeEditTests {
     }
     
     @Test
-    func theRawContentDecidesWhatAChatStartsFrom() {
+    func detectsOwnContentAndPhotosInRawJSON() {
         #expect(!ChatThemeContent.hasOwnContent(nil))
         #expect(!ChatThemeContent.hasOwnContent("{}"))
         #expect(!ChatThemeContent.hasOwnContent("{not json"))

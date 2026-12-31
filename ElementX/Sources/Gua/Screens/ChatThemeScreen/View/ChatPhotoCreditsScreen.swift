@@ -32,7 +32,7 @@ struct ChatPhotoCreditsScreen: View {
         }
     }
     
-    /// One link per row: buttons sharing a Form row all fire on a single tap.
+    /// Places each link in a separate row because a tap on a Form row triggers all buttons in it.
     private func section(artwork: ChatArtwork, credit: ChatArtwork.Credit) -> some View {
         Section {
             ListRow(kind: .custom {

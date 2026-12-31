@@ -26,7 +26,7 @@ struct ChatWallpaperPicker: View {
                     let photoPrivacyNote = viewState.photoPrivacyNote
                     ListRow(kind: .custom {
                         PhotosPicker(selection: $pickerItem, matching: .images, preferredItemEncoding: .current) {
-                            // SwiftUI's signature is nonisolated, but it only ever calls the label on the main actor.
+                            // SwiftUI declares the closure as nonisolated but calls it on the main actor.
                             MainActor.assumeIsolated {
                                 ListRowLabel.default(title: UntranslatedL10n.guaChatThemeChoosePhoto, description: photoPrivacyNote, icon: \.image)
                             }
@@ -85,7 +85,6 @@ struct ChatWallpaperPicker: View {
     }
 }
 
-/// Columns fit the longest preset name on one line, with at least three. Artwork names wrap instead.
 struct ChatWallpaperGrid: View {
     let wallpapers: [ChatBackground]
     let selected: ChatBackground

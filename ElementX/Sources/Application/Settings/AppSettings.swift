@@ -32,7 +32,7 @@ nonisolated enum AppBuildType {
         #endif
     }
     
-    /// GUA FORK: the same builds as `GuaDeployment.development`, which the extensions don't compile.
+    /// GUA FORK: must match `GuaDeployment.development`, which is not compiled into the extensions.
     static var isGuaDevelopment: Bool {
         #if GUA_DEVELOPMENT || DEBUG
         true
@@ -482,7 +482,8 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var linkNewDeviceEnabled: Bool
     
-    // GUA FORK: iOS kills an app suspended mid-write to the app group stores (0xdead10cc). SDK 26.10.30 and later stop a pause losing events.
+    // GUA FORK: iOS terminates an app that is suspended while writing to the app group stores (0xdead10cc).
+    // Pausing the client loses events in SDK versions earlier than 26.10.30.
     @UserPreference(key: "clientPausingAndResumingEnabledV2", defaultValue: true, volatile: true)
     var clientPausingAndResumingEnabled: Bool
     
@@ -498,7 +499,7 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var guaAccountGenesisEnabled: Bool
     
-    /// GUA FORK: off in production until released Android builds stop showing the raw event in group timelines.
+    /// GUA FORK: disabled in production because released Android versions display the raw event in group timelines.
     @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
     var guaChatBackgroundsEnabled: Bool
     

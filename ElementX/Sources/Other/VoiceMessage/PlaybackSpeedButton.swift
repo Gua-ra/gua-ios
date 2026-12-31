@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct PlaybackSpeedButton: View {
-    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble
     
     let speed: AudioPlaybackSpeed
     let onTap: () -> Void

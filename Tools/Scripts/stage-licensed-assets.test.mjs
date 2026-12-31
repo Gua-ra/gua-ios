@@ -27,7 +27,6 @@ function sha256(data) {
     return crypto.createHash('sha256').update(data).digest('hex');
 }
 
-// The script finds the manifest from its own location, so each test runs a copy inside a scratch repo.
 function makeRepo() {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-licensed-assets-'));
     const wallpapers = path.join(root, 'ElementX/Resources/Wallpapers');
@@ -87,7 +86,7 @@ test('fails when a file is missing from the store', () => {
     assert.deepEqual(stagedFiles(), []);
 });
 
-test('fails when a file does not match the manifest', () => {
+test('fails when a file hash does not match the manifest', () => {
     fs.writeFileSync(path.join(store, 'wallpapers/photo-licensed.webp'), 'another photo');
     const result = run(['--dir', store]);
     assert.equal(result.status, 1);
@@ -95,7 +94,7 @@ test('fails when a file does not match the manifest', () => {
     assert.deepEqual(stagedFiles(), []);
 });
 
-test('omits the restricted files without a store and clears an earlier staging', () => {
+test('removes previously staged files and succeeds when no store is configured', () => {
     assert.equal(run(['--dir', store]).status, 0);
     const result = run([]);
     assert.equal(result.status, 0, result.stderr);
@@ -103,20 +102,20 @@ test('omits the restricted files without a store and clears an earlier staging',
     assert.deepEqual(stagedFiles(), []);
 });
 
-test('fails without a store under --require', () => {
+test('fails without a store when --require is set', () => {
     const result = run(['--require']);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /no licensed asset store/);
     assert.deepEqual(stagedFiles(), []);
 });
 
-test('prefers --dir to GUA_LICENSED_ASSETS_DIR', () => {
+test('prefers --dir over GUA_LICENSED_ASSETS_DIR', () => {
     const result = run(['--dir', store], { GUA_LICENSED_ASSETS_DIR: path.join(root, 'missing') });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(stagedFiles(), ['photo-licensed.webp']);
 });
 
-test('rejects unknown arguments', () => {
+test('rejects unknown arguments and --dir without a value', () => {
     assert.equal(run(['--dir']).status, 2);
     assert.equal(run(['--dir', '--require']).status, 2);
     assert.equal(run(['--force']).status, 2);

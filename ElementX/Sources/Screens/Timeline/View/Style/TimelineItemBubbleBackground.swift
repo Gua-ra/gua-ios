@@ -42,7 +42,7 @@ private struct TimelineItemBubbleBackgroundModifier: ViewModifier {
             .padding(insets)
             .background(color)
             .cornerRadius(12, corners: roundedCorners)
-            // GUA FORK: an unclipped copy casts the shadow, which the corner clip would cut off.
+            // GUA FORK: a separate shape renders the shadow because `cornerRadius` would clip it.
             .background {
                 if hasShadow, let color {
                     RoundedCornerShape(radius: 12, corners: roundedCorners)

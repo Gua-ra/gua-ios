@@ -112,7 +112,7 @@ struct MediaFileRoomTimelineContent: View {
 /// The rounded icon badge used as the leading accessory of a file/audio row, either showing the
 /// file-type icon or a scanning spinner.
 struct FileTypeIconView: View {
-    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble
     
     let icon: KeyPath<CompoundIcons, Image>
     var isScanning = false
