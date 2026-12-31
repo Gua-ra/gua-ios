@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Every write starts from the stored content, so what this build cannot read is kept.
+/// Bubble edits preserve a stored wallpaper that this version does not support, and wallpaper edits preserve an unsupported bubble.
 nonisolated enum ChatThemeEdit: Hashable {
     case bubbles(ChatBubblePair)
     case wallpaper(ChatBackground)
@@ -19,7 +19,6 @@ nonisolated enum ChatThemeEdit: Hashable {
         return true
     }
     
-    /// Whether the result depends on what is stored.
     var isPartial: Bool {
         switch self {
         case .bubbles, .wallpaper: true
@@ -86,7 +85,6 @@ nonisolated enum ChatThemeContent {
         return canonicalJSON(content) ?? noWallpaperIdentity
     }
     
-    /// False when this build draws something other than what is stored, such as a fallback.
     static func isUnderstood(_ contentJSON: String?) -> Bool {
         guard let contentJSON else { return true }
         guard let content = object(contentJSON) else { return false }
@@ -103,7 +101,7 @@ nonisolated enum ChatThemeContent {
         }
     }
     
-    /// Compared as written, since unknown content can draw like its fallback.
+    /// Compares canonical JSON because unsupported content decodes to the same theme as its fallback.
     static func isSame(_ contentJSON: String?, as otherJSON: String) -> Bool {
         guard let content = object(contentJSON), let other = object(otherJSON) else { return false }
         return canonicalJSON(content) == canonicalJSON(other)
@@ -111,11 +109,9 @@ nonisolated enum ChatThemeContent {
     
     static func hasOnlyUploadedPhoto(_ contentJSON: String) -> Bool {
         guard let photo = object(contentJSON)?[photoKey] else { return true }
-        // JSON null arrives as NSNull and is refused like any non-object.
         return ((photo as? [String: Any])?["url"] as? String)?.hasPrefix("mxc://") == true
     }
     
-    /// True even for content this build shows as no theme.
     static func hasOwnContent(_ contentJSON: String?) -> Bool {
         ownContent(contentJSON) != nil
     }
@@ -148,7 +144,7 @@ nonisolated enum ChatThemeContent {
         case .room(let defaultContent, let showsLocalDefaultPhoto):
             guard let defaultContent = ownContent(defaultContent) else { return noWallpaper }
             
-            // The default's photo stays private, so a chat takes only its bubbles.
+            // The default photo is private to the user. Do not copy it into room state.
             guard hasPhoto(defaultContent) || showsLocalDefaultPhoto else {
                 return defaultContent
             }
@@ -175,13 +171,12 @@ nonisolated enum ChatThemeContent {
         return version.doubleValue == 1
     }
     
-    /// Like the encoder, no wallpaper and no bubbles is written as `{}`.
     fileprivate static func writtenJSON(_ content: [String: Any]) -> String {
         guard let json = canonicalJSON(content), json != removedForm else { return ChatBackground.removedContent }
         return json
     }
     
-    /// Room versions 6 and later refuse floats in events.
+    /// Converts integral floats to integers because room versions 6 and later reject floats in events.
     private static func normalized(_ value: Any) -> Any {
         switch value {
         case let object as [String: Any]:

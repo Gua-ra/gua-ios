@@ -57,7 +57,7 @@ class PinnedEventsTimelineFlowCoordinator: FlowCoordinatorProtocol {
         let timelineItemFactory = RoomTimelineItemFactory(userID: userID,
                                                           attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()),
                                                           stateEventStringBuilder: RoomStateEventStringBuilder(userID: userID),
-                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy)) // GUA FORK
+                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy))
         
         guard case let .success(timelineController) = await flowParameters.timelineControllerFactory.buildPinnedEventsTimelineController(roomProxy: roomProxy,
                                                                                                                                          timelineItemFactory: timelineItemFactory,

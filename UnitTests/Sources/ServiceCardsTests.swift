@@ -28,8 +28,6 @@ struct ServiceCardsTests {
         presenter.presentClosure = { .success(Self.returnURL(for: $0)) }
     }
     
-    // MARK: - Presentation
-    
     @Test
     func aCardWithoutRefNeverRefreshes() async throws {
         let cards = try makeCards(connected: true)
@@ -99,8 +97,6 @@ struct ServiceCardsTests {
                                                            isRefreshing: false, payAction: .paymentSheet))
     }
     
-    // MARK: - Freshness
-    
     @Test
     func onlyOldValuesAreReadOnAppear() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot(refreshAfter: 300))
@@ -143,7 +139,7 @@ struct ServiceCardsTests {
     func theForegroundRefreshesVisibleCards() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
         cards.cardAppeared(message())
-        // A reused cell appears in its new place before it disappears from the old one.
+        // A reused cell can appear in its new position before it disappears from the old one.
         cards.cardAppeared(message())
         cards.cardDisappeared(message())
         await settle()
@@ -287,8 +283,6 @@ struct ServiceCardsTests {
         pending.answerAll(.success(Self.snapshot()))
     }
     
-    // MARK: - Failures of the service
-    
     @Test
     func a401EndsTheConnection() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
@@ -316,7 +310,6 @@ struct ServiceCardsTests {
         #expect(cards.presentation(of: message()).content == message().card.content)
         #expect(try store.connections(forUserID: userID)[service]?.snapshots.keys.sorted() == ["drawing"])
         
-        // A failure after it says nothing new.
         api.cardRefServiceTokenClosure = { _, _, _ in .failure(.unavailable) }
         cards.refresh(message())
         await settle()
@@ -349,8 +342,6 @@ struct ServiceCardsTests {
         cards.refresh(message())
         try await eventually { cards.presentation(of: message()).status == .connected(asOf: Self.snapshot().asOf, hasFailed: false) }
     }
-    
-    // MARK: - Connecting
     
     @Test
     func connecting() async throws {
@@ -455,8 +446,6 @@ struct ServiceCardsTests {
         #expect(await cards.connect(to: message().source, presenter: presenter).error == .failed)
     }
     
-    // MARK: - Payment
-    
     @Test
     func aPaymentRequestGoesBeforeTheCard() async throws {
         let cardAnswers = Pending<Result<ServiceCardSnapshot, ServiceCardsError>>()
@@ -472,7 +461,6 @@ struct ServiceCardsTests {
         #expect(!cards.presentation(of: message()).isRefreshing)
         #expect(await cards.paymentCode(for: message(), option: "all", minor: 1) == .failure(.cancelled))
         
-        // The answer to the replaced request changes nothing.
         cardAnswers.answerAll(.success(Self.snapshot(pay: .portal)))
         cards.refresh(message())
         await settle()
@@ -542,8 +530,6 @@ struct ServiceCardsTests {
         #expect(store.connections.isEmpty)
     }
     
-    // MARK: - Deletion
-    
     @Test
     func signingOutDeletesEverythingAtOnce() async throws {
         let pending = Pending<Void>()
@@ -554,7 +540,6 @@ struct ServiceCardsTests {
         #expect(store.connections.isEmpty)
         #expect(cards.presentation(of: message()).status == .notConnected)
         
-        // The service hears about it afterwards.
         try await eventually { pending.count == 1 }
         #expect(api.disconnectServiceTokenReceivedArguments?.token == ServiceSecret("token"))
         pending.answerAll(())
@@ -613,7 +598,7 @@ struct ServiceCardsTests {
         try await eventually { store.connections[userID]?[service]?.sources == [message().source] }
         #expect(cards.presentation(of: message()).status == .connected(asOf: nil, hasFailed: false))
         
-        // Missing from the list, but not left.
+        // The room is missing from the list, but the user has not left it.
         rooms.send([])
         await settle()
         #expect(store.connections[userID]?[service] != nil)
@@ -643,13 +628,11 @@ struct ServiceCardsTests {
         #expect(try makeCards(approvedRoomIDs: ["!other:example.org"]).presentation(of: message()).status == .notConnected)
         #expect(store.connections.isEmpty)
         
-        // Also when the build has no approvals at all.
         try store.setConnections([service: connection], forUserID: userID)
         _ = try makeCards(approvedRoomIDs: [])
         #expect(store.connections.isEmpty)
     }
     
-    /// The expiry date comes from this device's clock, which can be wrong; only the service ends a connection.
     @Test
     func aConnectionOutlivesItsDateOnThisDevice() async throws {
         let cards = try makeCards(connected: true, saved: Self.snapshot())
@@ -691,9 +674,7 @@ struct ServiceCardsTests {
         #expect(store.connections.keys.sorted() == [other])
     }
     
-    // MARK: - Keychain
-    
-    /// A connection as earlier builds saved it. Updates must keep reading this format.
+    /// Storage format of earlier builds. App updates must keep reading it.
     private static let savedByAnEarlierBuild = #"{"https://craft.example.org":{"token":{"value":"saved-token"},"expiresAt":788918400,"#
         + #""sources":[{"senderID":"@craft:example.org","service":"https://craft.example.org","roomID":"!craft:example.org"}],"#
         + #""snapshots":{},"chosenTargetIDs":{}}}"#
@@ -733,8 +714,6 @@ struct ServiceCardsTests {
         
         #expect(try Self.keychainStore().store.connections(forUserID: userID)[service] == saved)
     }
-    
-    // MARK: - Storage
     
     @Test
     func aLockedDeviceDoesNotLoseTheConnection() async throws {
@@ -778,8 +757,6 @@ struct ServiceCardsTests {
         #expect(!"\(connection)".contains("\"token\""), "Printing a connection never shows its token.")
     }
     
-    // MARK: - Private
-    
     private enum StoreError: Error { case locked }
     
     private final class Clock {
@@ -798,7 +775,6 @@ struct ServiceCardsTests {
         var ids: Set<String> = []
     }
     
-    /// Requests that wait until the test answers them.
     private final class Pending<Value: Sendable> {
         private var continuations: [CheckedContinuation<Value, Never>] = []
         
@@ -844,7 +820,6 @@ struct ServiceCardsTests {
                           snapshots: snapshot.map { ["pottery": .init(snapshot: $0, receivedAt: clock.now)] } ?? [:])
     }
     
-    /// The real keychain, under a name of its own.
     private static func keychainStore() -> (store: ServiceCardsStore, keychain: Keychain) {
         let name = InfoPlistReader.main.baseBundleIdentifier + ".keychain.service-cards.tests"
         let group = InfoPlistReader.main.keychainAccessGroupIdentifier
@@ -878,7 +853,7 @@ struct ServiceCardsTests {
         return URL(string: "https://gua.global/connect/return?code=code&state=\(state)") ?? url
     }
     
-    /// Everything in these tests runs on the main actor, so yielding lets all started work reach its next wait.
+    /// Requires that all tested code runs on the main actor.
     private func settle() async {
         for _ in 0..<50 {
             await Task.yield()
@@ -912,7 +887,7 @@ private extension Result {
 }
 
 private extension ServiceCards {
-    /// A card sent before every answer, which therefore reports nothing new.
+    /// The timestamp is older than every response and does not indicate a change.
     func cardAppeared(_ message: ServiceCardMessage) {
         cardAppeared(message, sentAt: .distantPast)
     }

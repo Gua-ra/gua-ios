@@ -1086,8 +1086,6 @@ struct AttributedStringBuilderTests {
         _ = try #require(attributedString2.runs.first { $0.link != nil }?.link, "Couldn't find the link")
     }
     
-    // MARK: - GUA FORK: event links with text of their own
-    
     @Test(arguments: ["https://matrix.to/#/!room:example.org/$event?via=example.org",
                       "https://matrix.to/#/%23room:example.org/$event?via=example.org"] as [String])
     func eventPermalinkWithItsOwnTextStaysALink(permalink: String) throws {
@@ -1117,7 +1115,7 @@ struct AttributedStringBuilderTests {
     }
     
     @Test
-    func eventPermalinkShowingItsOwnURLIsAPill() throws {
+    func eventPermalinkWithItsURLAsTextIsAPill() throws {
         let roomIDPermalink = "https://matrix.to/#/!room:example.org/$event?via=example.org"
         let roomIDString = try #require(attributedStringBuilder.fromHTML("<a href=\"\(roomIDPermalink)\">\(roomIDPermalink)</a>"))
         #expect(roomIDString.suppressedAttachment != nil)
@@ -1135,7 +1133,7 @@ struct AttributedStringBuilderTests {
     func eventPermalinkFollowedByPunctuationIsAPill() throws {
         let string = "See https://matrix.to/#/!room:example.org/$event."
         
-        // The cache is keyed on the input alone, so the plain path needs a builder of its own.
+        // `fromHTML` and `fromPlain` share a cache keyed by the input string. A separate cache key avoids returning the HTML result.
         let plainBuilder = AttributedStringBuilder(cacheKey: "eventPermalinkFollowedByPunctuation", mentionBuilder: MentionBuilder())
         for attributedString in [attributedStringBuilder.fromHTML(string), plainBuilder.fromPlain(string)] {
             let pill = try #require(attributedString?.runs.first { $0.suppressedAttachment != nil })
@@ -1145,7 +1143,7 @@ struct AttributedStringBuilderTests {
     }
     
     @Test
-    func eventPermalinkShowingItsURLWithoutTheSchemeIsAPill() throws {
+    func eventPermalinkWithItsSchemelessURLAsTextIsAPill() throws {
         let permalink = "https://matrix.to/#/!room:example.org/$event"
         let attributedString = try #require(attributedStringBuilder.fromHTML("<a href=\"\(permalink)\">matrix.to/#/!room:example.org/$event</a>"))
         
@@ -1155,7 +1153,7 @@ struct AttributedStringBuilderTests {
     }
     
     @Test
-    func userPermalinkWithItsOwnTextIsStillAPill() throws {
+    func userPermalinkWithItsOwnTextIsAPill() throws {
         let permalink = "https://matrix.to/#/@alice:example.org"
         let attributedString = try #require(attributedStringBuilder.fromHTML("<a href=\"\(permalink)\">Alice</a>"))
         

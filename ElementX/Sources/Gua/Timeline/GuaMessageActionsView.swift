@@ -9,13 +9,12 @@ import Compound
 import SwiftUI
 
 struct GuaMessageActionButton: View {
-    /// Medium buttons pad 7pt above and below the label, so this keeps each touch target at 44pt.
+    /// Medium buttons add 7 pt above and below the label, for a touch target of 44 pt.
     private static let minimumLabelHeight: CGFloat = 30
     
     let label: String
     var icon: KeyPath<CompoundIcons, Image> = \.popOut
     let kind: CompoundButtonStyle.Kind
-    /// Off for a copy that only measures the natural width of the button.
     var fillsWidth = true
     let action: () -> Void
     
@@ -23,7 +22,7 @@ struct GuaMessageActionButton: View {
         Button(action: action) {
             Label(label, icon: icon)
                 .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Self.minimumLabelHeight)
-                // The grid of a bubble offers the height of a single line, which would cut off a label that needs two.
+                // The bubble's grid proposes the height of one line, which truncates a two-line label.
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.compound(kind, size: .medium))
@@ -53,15 +52,14 @@ struct GuaMessageActionsStack<MessageBody: View>: View {
     @ViewBuilder let messageBody: MessageBody
     
     var body: some View {
-        // A body that renders nothing adds no subview, so no spacing is left above the buttons.
         TimelineBubbleLayout(spacing: 8) {
             messageBody
             GuaMessageActionsView(actions: actions)
-                // The bubble is one accessibility element: the labels join its text and its named actions open them.
+                // The bubble is a single accessibility element, and its custom actions open the links.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(actions.map(\.label).joined(separator: ", "))
                 .timelineBubbleLayoutSize(.bubbleWidth(mode: .rendering))
-            // Widens the bubble only as far as the buttons' natural width.
+            // Hidden copy that sizes the bubble to the natural width of the buttons.
             GuaMessageActionsView(actions: actions, fillsWidth: false)
                 .timelineBubbleLayoutSize(.bubbleWidth(mode: .layout))
                 .hidden()

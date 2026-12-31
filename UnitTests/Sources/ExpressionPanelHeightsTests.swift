@@ -10,7 +10,7 @@ import Testing
 
 struct ExpressionPanelHeightsTests {
     @Test
-    func opensAtSixtyPercentUnlessTheKeyboardWasTaller() {
+    func openingHeightIsSixtyPercentUnlessKeyboardIsTaller() {
         #expect(ExpressionPanelHeights(screenHeight: 800, keyboardHeight: 336, bottomInset: 34).opening == 446)
         #expect(ExpressionPanelHeights(screenHeight: 800, keyboardHeight: nil, bottomInset: 0).opening == 480)
         #expect(ExpressionPanelHeights(screenHeight: 600, keyboardHeight: 400, bottomInset: 0).opening == 400)
@@ -18,7 +18,7 @@ struct ExpressionPanelHeightsTests {
     }
     
     @Test
-    func dragsSettleOnTheNearestHeightOrClose() {
+    func dragSettlesOnNearestHeightOrCloses() {
         let heights = ExpressionPanelHeights(screenHeight: 800, keyboardHeight: nil, bottomInset: 0)
         
         #expect(heights.presentation(afterDraggingTo: 480) == .compact)
@@ -29,7 +29,7 @@ struct ExpressionPanelHeightsTests {
     }
     
     @Test
-    func dragsOnlyCloseAPanelTheKeyboardReduced() {
+    func panelCompressedByKeyboardCanOnlyBeDraggedClosed() {
         let heights = ExpressionPanelHeights(screenHeight: 800, keyboardHeight: nil, bottomInset: 0)
         
         for presentation in [ExpressionPanelPresentation.compact, .expanded] {
@@ -40,7 +40,7 @@ struct ExpressionPanelHeightsTests {
     }
     
     @Test
-    func dragsChangeTheHeightWhileTheShortcutsBarOfAHardwareKeyboardShows() {
+    func panelRemainsResizableWithShortcutsBarVisible() {
         let heights = ExpressionPanelHeights(screenHeight: 834, keyboardHeight: nil, bottomInset: 20)
         
         #expect(heights.presentation(afterDragging: .expanded, from: 550, downBy: -50) == .expanded)
@@ -52,7 +52,7 @@ struct ExpressionPanelHeightsTests {
     
     @MainActor
     @Test(arguments: [ExpressionPanelPresentation.compact, .expanded], [ChatScreen.large, .small])
-    func panelGetsTheHeightBetweenTheMessageFieldAndTheKeyboard(presentation: ExpressionPanelPresentation, screen: ChatScreen) async throws {
+    func panelFillsSpaceBetweenComposerAndKeyboard(presentation: ExpressionPanelPresentation, screen: ChatScreen) async throws {
         let viewModel = ExpressionPanelPreviewFixtures.viewModel(tab: .stickers)
         viewModel.context.send(viewAction: .setPresentation(presentation))
         let fullHeight = screen.height * (presentation == .expanded ? ExpressionPanelHeights.expandedFraction : ExpressionPanelHeights.openingFraction)
@@ -92,7 +92,6 @@ private final class ChatFrames {
     var panel = CGRect.zero
 }
 
-/// The chat screen's layout around the panel.
 private struct ChatWithPanel: View {
     let context: ExpressionPanelViewModelType.Context
     let screen: ChatScreen

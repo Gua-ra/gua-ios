@@ -18,26 +18,26 @@ final class StickerGlyphTextTests {
     private var cancellables = Set<AnyCancellable>()
     
     @Test
-    func textWithoutGlyphsIsLeftAlone() {
+    func classifiesTextWithoutGlyphsAsNone() {
         #expect(StickerGlyphText.classify([]) == .none)
         #expect(StickerGlyphText.classify([.text("Olá")]) == .none)
         #expect(StickerGlyphText.segments(of: NSAttributedString(string: "Olá")) == [.text("Olá")])
     }
     
     @Test
-    func aLoneGlyphIsSentAtOnce() {
+    func classifiesSingleGlyphIgnoringSurroundingWhitespace() {
         #expect(StickerGlyphText.classify([.glyph(cat)]) == .single(cat))
         #expect(StickerGlyphText.classify([.text(" "), .glyph(cat), .text("\n")]) == .single(cat))
     }
     
     @Test
-    func glyphsAmongTextFollowTheTextInOrder() {
+    func classifiesMixedContentKeepingGlyphOrder() {
         #expect(StickerGlyphText.classify([.text("Bom "), .glyph(cat), .text("dia"), .glyph(dog)]) == .mixed(text: "Bom dia", glyphs: [cat, dog]))
         #expect(StickerGlyphText.classify([.glyph(cat), .glyph(dog)]) == .mixed(text: "", glyphs: [cat, dog]))
     }
     
     @Test
-    func pastedStickersLeaveTheComposerAsStickers() async throws {
+    func sendsPastedStickerAsSticker() async throws {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -51,7 +51,7 @@ final class StickerGlyphTextTests {
     }
     
     @Test
-    func aPastedStickerThatCannotBeReadIsReported() async throws {
+    func sendsNilDataForUnreadablePastedSticker() async throws {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -70,7 +70,7 @@ final class StickerGlyphTextTests {
     }
     
     @Test
-    func otherPastesKeepTheirBehaviour() {
+    func forwardsOtherPastedContentToPasteHandler() {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -81,12 +81,12 @@ final class StickerGlyphTextTests {
     }
     
     @Test(arguments: [EncryptionState.encrypted, .notEncrypted, .unknown])
-    func onlyAKnownStateCountsAsUnencrypted(state: EncryptionState) {
+    func isKnownToBeUnencryptedRequiresNotEncryptedState(state: EncryptionState) {
         #expect(RoomInfoProxy(roomInfo: roomInfo(encryptionState: state)).isKnownToBeUnencrypted == (state == .notEncrypted))
     }
     
     @Test(arguments: [EncryptionState.encrypted, .unknown])
-    func pastedStickersLeaveAsPicturesWhereMessagesCanBeEncrypted(state: EncryptionState) async throws {
+    func pastedStickerIsHandledAsImageUnlessRoomIsUnencrypted(state: EncryptionState) async throws {
         let viewModel = makeComposer(encryptionState: state)
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -100,7 +100,7 @@ final class StickerGlyphTextTests {
     }
     
     @Test
-    func theComposerFollowsTheChatWhenItBecomesEncrypted() async throws {
+    func disablesStickerGlyphsWhenRoomBecomesEncrypted() async throws {
         let roomInfoSubject = CurrentValueSubject<RoomInfoProxyProtocol, Never>(RoomInfoProxy(roomInfo: roomInfo(encryptionState: .notEncrypted)))
         let viewModel = makeComposer(roomInfoPublisher: roomInfoSubject.asCurrentValuePublisher())
         #expect(viewModel.context.viewState.supportsStickerGlyphs)
@@ -111,7 +111,7 @@ final class StickerGlyphTextTests {
     }
     
     @Test
-    func aTypedGlyphIsAStickerWhereMessagesAreUnencrypted() {
+    func sendsTypedGlyphsAsStickersInUnencryptedRoom() {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -129,9 +129,8 @@ final class StickerGlyphTextTests {
         #expect(!containsPaste(actions))
     }
     
-    /// The text field takes no glyph in an encrypted chat, but one can be left from before encryption was turned on.
     @Test(arguments: ["", "Hello "])
-    func aTypedGlyphLeavesAsAPictureOnceTheChatIsEncrypted(text: String) async throws {
+    func sendsTypedGlyphAsImageInEncryptedRoom(text: String) async throws {
         let viewModel = makeComposer(encryptionState: .encrypted)
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -149,9 +148,7 @@ final class StickerGlyphTextTests {
         #expect(storedURL.pathExtension == "png")
     }
     
-    // MARK: - Helpers
-    
-    /// A picture in the format of the system's own Genmoji, with the identifier "genmoji-test".
+    /// HEIC in the format of a system Genmoji, with the content identifier `genmoji-test`.
     private static let glyphContent = Data(base64Encoded: """
     AAAAKGZ0eXBoZWljAAAAAG1pZjFNaUhFTWlQcm1pYWZNaUhCaGVpYwAAAvdtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAA\
     AAAAAQAAAAx1cmwgAAAAAQAAAA5waXRtAAAAAAABAAAAdmlpbmYAAAAAAAQAAAAVaW5mZQIAAAAAAQAAaHZjMQAAAAAVaW5mZQIAAAEAAgAAaHZjMQAAAAAVaW5mZQIAAAEAAwAARXhp\

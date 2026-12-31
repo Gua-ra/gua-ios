@@ -356,7 +356,7 @@ final class MessageMenuTests {
     }
     
     @Test(arguments: LiftedMedia.allCases)
-    func theLiftedBubbleKeepsSomeoneElsesMediaHidden(media: LiftedMedia) async throws {
+    func liftedBubbleDoesNotLoadHiddenIncomingMedia(media: LiftedMedia) async throws {
         let item = try media.makeItem(isOutgoing: false)
         let hidden = try hostLiftedBubble(for: item, timelineMediaVisibility: .never)
         defer { hidden.window.isHidden = true }
@@ -364,12 +364,11 @@ final class MessageMenuTests {
         defer { shown.window.isHidden = true }
         
         try await waitUntil(shown.window) { shown.requestedURLs.contains(media.url) }
-        // The hidden copy was shown first, so by now it would have asked for its media if it ignored the setting.
         #expect(hidden.requestedURLs.isEmpty)
     }
     
     @Test
-    func theLiftedBubbleShowsYourOwnMediaButNotTheQuotedPhoto() async throws {
+    func liftedBubbleLoadsOutgoingMediaButNotQuotedPhotoWhenMediaIsHidden() async throws {
         let item = try LiftedMedia.photoReplyingToPhoto.makeItem(isOutgoing: true)
         let lifted = try hostLiftedBubble(for: item, timelineMediaVisibility: .never)
         defer { lifted.window.isHidden = true }
@@ -381,7 +380,6 @@ final class MessageMenuTests {
     private func hostLiftedBubble(for item: EventBasedTimelineItemProtocol, timelineMediaVisibility: TimelineMediaVisibility) throws -> LiftedBubble {
         let viewModel = TimelineViewModel.mock(timelineMediaVisibility: timelineMediaVisibility)
         let mediaProvider = try #require(viewModel.context.mediaProvider as? MediaProviderMock)
-        // With nothing in the cache, media shows only by being requested.
         mediaProvider.imageFromSourceSizeClosure = { _, _ in nil }
         let actions = try #require(makeActions(for: item))
         let overlay = MessageMenuOverlay(item: item,

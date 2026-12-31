@@ -8,13 +8,10 @@
 import Compound
 import SwiftUI
 
-/// The values a service attached to its message, or the current ones once this account is connected to it.
 struct ServiceCardView: View {
     let card: ServiceCard
     let presentation: ServiceCardPresentation
-    /// When the message was sent, which is how old its own values are.
     let sentAt: Date
-    /// Asks for current values: by connecting, or again after a failure.
     let refresh: () -> Void
     
     @Environment(\.serviceCardStrings) private var strings
@@ -28,7 +25,6 @@ struct ServiceCardView: View {
         presentation.status == .unavailable
     }
     
-    /// A card that replaces only a quote follows the message's own text, so it needs no heading of its own.
     private var isInsideMessage: Bool {
         card.replacement != .body
     }
@@ -78,8 +74,6 @@ struct ServiceCardView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
     
-    // MARK: - Box
-    
     private var box: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
@@ -102,14 +96,14 @@ struct ServiceCardView: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 11)
-            // The refresh row brings its own divider and room.
+            // The refresh button includes a divider and padding.
             .padding(.bottom, refreshTitle != nil ? 3 : content.rows.isEmpty ? 11 : 8)
             
             refreshButton
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .serviceCardBox()
-        // Read as title, status, amount and rows, although the status stands below the amount.
+        // VoiceOver order: title, status, amount, rows. The children set the sort priorities.
         .accessibilityElement(children: .contain)
     }
     
@@ -166,13 +160,11 @@ struct ServiceCardView: View {
         statusLine
         progressBar
         if content.note != nil {
-            // The progress bar has no room below it of its own.
+            // The progress bar has no bottom padding.
             note
                 .padding(.top, content.progress != nil ? 5 : 0)
         }
     }
-    
-    // MARK: - Status
     
     private func heading(_ text: String, icon: ServiceCardIcon?, tone: ServiceCardTone) -> some View {
         HStack(spacing: 10) {
@@ -210,7 +202,7 @@ struct ServiceCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, 5)
-            // The divider of the rows brings its own room.
+            // The row divider includes padding.
             .padding(.bottom, content.progress == nil && content.note == nil && !content.rows.isEmpty ? 0 : 2)
             .accessibilityElement(children: .combine)
             .accessibilitySortPriority(3)
@@ -253,7 +245,7 @@ struct ServiceCardView: View {
                 .padding(.top, 4)
                 .accessibilityElement()
                 .accessibilityLabel((Double(progress) / 100).formatted(.percent.locale(locale)))
-                // The text beside the status already says it.
+                // VoiceOver reads the same value from `progressText`.
                 .accessibilityHidden(content.progressText != nil)
         }
     }
@@ -268,8 +260,6 @@ struct ServiceCardView: View {
                 .serviceTextLine()
         }
     }
-    
-    // MARK: - Age
     
     @ViewBuilder
     private var ageLine: some View {
@@ -319,8 +309,6 @@ struct ServiceCardView: View {
         }
     }
     
-    // MARK: - Rows
-    
     private var rowDivider: some View {
         ServiceCardDivider()
             .padding(.top, 9)
@@ -358,8 +346,6 @@ struct ServiceCardView: View {
         .accessibilityElement(children: .combine)
         .accessibilitySortPriority(1)
     }
-    
-    // MARK: - Refreshing
     
     private var refreshTitle: String? {
         switch presentation.status {

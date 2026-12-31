@@ -89,8 +89,6 @@ struct AppRouteURLParserTests {
         #expect(route == .userProfile(userID: id))
     }
     
-    // MARK: - GUA FORK: event links open the event
-    
     @Test
     func matrixEventURL() throws {
         let url = try #require(URL(string: "https://matrix.to/#/!room:example.org/$event?via=example.org"))

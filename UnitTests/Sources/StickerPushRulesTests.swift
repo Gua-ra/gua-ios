@@ -27,7 +27,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func missingRulesAreAddedWithTheActionsOfMessages() async throws {
+    func addsMissingRulesWithDefaultMessageActions() async throws {
         pushRules.start()
         try await waitUntil { self.writtenRules.count == 2 }
         
@@ -39,7 +39,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func mentionsAndKeywordsOnlyIsSilent() async throws {
+    func mentionsAndKeywordsOnlyWritesRuleWithoutActions() async throws {
         groupMode = .mentionsAndKeywordsOnly
         
         pushRules.start()
@@ -49,7 +49,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func rulesThatAreStoredAlreadyAreNotWritten() async throws {
+    func doesNotRewriteStoredRules() async throws {
         groupMode = .mentionsAndKeywordsOnly
         notificationSettings.getRawPushRulesReturnValue = storedRules(oneToOneNotifies: true, groupNotifies: false)
         
@@ -62,7 +62,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func aStoredRuleThatDiffersIsReplaced() async throws {
+    func replacesOutdatedStoredRule() async throws {
         notificationSettings.getRawPushRulesReturnValue = storedRules(oneToOneNotifies: true, groupNotifies: false)
         
         pushRules.start()
@@ -73,7 +73,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func theRuleFollowsTheDefaultWhenItIsChanged() async throws {
+    func updatesRuleWhenDefaultModeChanges() async throws {
         notificationSettings.getRawPushRulesReturnValue = storedRules(oneToOneNotifies: true, groupNotifies: true)
         pushRules.start()
         try await waitUntil { self.notificationSettings.getRawPushRulesCallsCount == 1 }
@@ -87,8 +87,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func aDefaultChangedBackBeforeTheNextSyncIsWrittenAgain() async throws {
-        // What the last sync brought, whatever is written meanwhile.
+    func rewritesRuleWhenDefaultIsRevertedBeforeNextSync() async throws {
         notificationSettings.getRawPushRulesReturnValue = storedRules(oneToOneNotifies: true, groupNotifies: true)
         pushRules.start()
         
@@ -104,7 +103,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func eachRuleIsWrittenOnceEvenIfTheServerNeverReturnsIt() async throws {
+    func writesRuleOnceWhenServerDoesNotReturnIt() async throws {
         pushRules.start()
         try await waitUntil { self.writtenRules.count == 2 }
         
@@ -118,7 +117,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func afterSigningInTheRulesWaitForTheFirstSync() async throws {
+    func waitsForFirstSyncBeforeWritingRules() async throws {
         notificationSettings.getRawPushRulesReturnValue = nil
         pushRules.start()
         try await waitUntil { self.notificationSettings.getRawPushRulesCallsCount == 1 }
@@ -131,7 +130,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func aRuleThatFailsDoesNotHoldTheOtherBack() async throws {
+    func failedRuleWriteDoesNotBlockOtherRule() async throws {
         notificationSettings.setCustomPushRuleRuleIdRuleKindActionsConditionsClosure = { ruleID, _, _, _ in
             if ruleID == "global.gua.sticker_one_to_one" {
                 throw NotificationSettingsError.UnableToAddPushRule
@@ -144,7 +143,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func aRuleThatFailedIsWrittenWhenTheSettingsChangeNext() async throws {
+    func retriesFailedRuleOnNextSettingsChange() async throws {
         var failures = 0
         notificationSettings.setCustomPushRuleRuleIdRuleKindActionsConditionsClosure = { _, _, _, _ in
             guard failures < 2 else { return }
@@ -165,7 +164,7 @@ final class StickerPushRulesTests {
     }
     
     @Test
-    func nothingHappensUntilStickersAreTurnedOn() async throws {
+    func doesNotReadRulesUntilStickersAreEnabled() async throws {
         let appSettings = AppSettings.volatile()
         appSettings.guaStickersAndGifsEnabled = false
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
@@ -182,8 +181,6 @@ final class StickerPushRulesTests {
         withExtendedLifetime(stickersAndGifs) { }
     }
     
-    // MARK: - Helpers
-    
     private struct WrittenRule {
         let id: String
         let kind: RuleKind
@@ -197,7 +194,6 @@ final class StickerPushRulesTests {
         }
     }
     
-    /// The rules as a homeserver returns them, among one of its own.
     private func storedRules(oneToOneNotifies: Bool, groupNotifies: Bool) -> String {
         let sound = #"["notify",{"set_tweak":"sound","value":"default"}]"#
         return """

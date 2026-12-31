@@ -9,7 +9,7 @@
 import Foundation
 import Testing
 
-/// The stub's responses are shared, so the tests can't run in parallel.
+/// Serialized because `RoomStateHTTPStub` stores requests and responses in static properties.
 @Suite(.serialized)
 final class RoomStateClientTests {
     init() {
@@ -17,7 +17,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func requestsTheEventWithTheSessionToken() async throws {
+    func fetchesStateEventWithAccessToken() async throws {
         RoomStateHTTPStub.respond(status: 200, body: #"{"type":"global.gua.room.background","state_key":"","event_id":"$abc","origin_server_ts":1730000000123,"sender":"@a:gua.global","content":{"v":1,"kind":"preset","preset":"sky"}}"#)
         
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
@@ -39,13 +39,13 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func pathEscapesTheRoomIDAndEndsWithTheEmptyStateKey() throws {
+    func pathPercentEncodesRoomIDAndUsesEmptyStateKey() throws {
         #expect(try RoomStateClient.path(roomID: "!room:gua.global") == "/_matrix/client/v3/rooms/!room:gua.global/state/global.gua.room.background/")
         #expect(try RoomStateClient.path(roomID: "!Yx8_r-2Lq9/aB+c?d#e") == "/_matrix/client/v3/rooms/!Yx8_r-2Lq9%2FaB+c%3Fd%23e/state/global.gua.room.background/")
     }
     
     @Test
-    func v12RoomIDReachesTheServerUnchanged() async throws {
+    func sendsV12RoomIDUnmodified() async throws {
         RoomStateHTTPStub.respond(status: 404, body: #"{"errcode":"M_NOT_FOUND"}"#)
         
         _ = await makeClient().chatBackground(roomID: "!3sSfKD9cZ7hZvZ5-Z6Y0rVbH9c5dlK6vxA7WlAxp_ZY")
@@ -55,7 +55,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func bareContentHasNoEventAndTimestampZero() async {
+    func contentOnlyResponseHasNoEventIDAndZeroTimestamp() async {
         RoomStateHTTPStub.respond(status: 200, body: #"{"v":1,"kind":"preset","preset":"night"}"#)
         
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
@@ -70,7 +70,7 @@ final class RoomStateClientTests {
     }
     
     @Test(arguments: ["-1", "-9223372036854775808", "9007199254740992", "18446744073709551615", "1e30"])
-    func impossibleTimestampReadsAsZero(timestamp: String) async {
+    func invalidTimestampDefaultsToZero(timestamp: String) async {
         RoomStateHTTPStub.respond(status: 200, body: #"{"type":"global.gua.room.background","event_id":"$abc","origin_server_ts":\#(timestamp),"content":{"v":1,"kind":"preset","preset":"sky"}}"#)
         
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
@@ -84,7 +84,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func notFoundMeansNoBackground() async {
+    func matrixNotFoundErrorReturnsNotFound() async {
         RoomStateHTTPStub.respond(status: 404, body: #"{"errcode":"M_NOT_FOUND"}"#)
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
         guard case .notFound = result else {
@@ -94,7 +94,7 @@ final class RoomStateClientTests {
     }
     
     @Test(arguments: ["", "<html>", "{}", #"{"errcode":"M_UNRECOGNIZED"}"#])
-    func anyOther404Fails(body: String) async {
+    func status404WithoutMatrixNotFoundErrorReturnsServerError(body: String) async {
         RoomStateHTTPStub.respond(status: 404, body: body)
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
         guard case .failed(.server(status: 404)) = result else {
@@ -104,7 +104,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func unauthorizedNeverSignsOut() async {
+    func status401ReturnsUnauthorizedError() async {
         RoomStateHTTPStub.respond(status: 401, body: #"{"errcode":"M_UNKNOWN_TOKEN"}"#)
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
         guard case .failed(.unauthorized) = result else {
@@ -114,7 +114,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func serverErrorFails() async {
+    func status500ReturnsServerError() async {
         RoomStateHTTPStub.respond(status: 500, body: "")
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
         guard case .failed(.server(status: 500)) = result else {
@@ -124,7 +124,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func unreadableBodyFails() async {
+    func malformedBodyReturnsDecodingError() async {
         RoomStateHTTPStub.respond(status: 200, body: "<html>")
         let result = await makeClient().chatBackground(roomID: "!room:gua.global")
         guard case .failed(.decoding) = result else {
@@ -134,7 +134,7 @@ final class RoomStateClientTests {
     }
     
     @Test
-    func missingTokenSendsNothing() async {
+    func missingAccessTokenFailsWithoutSendingRequest() async {
         let client = RoomStateClient(session: RoomStateHTTPStub.makeSession(), homeserver: { "https://matrix.gua.global" }, accessToken: { nil })
         let result = await client.chatBackground(roomID: "!room:gua.global")
         guard case .failed(.missingAccessToken) = result else {

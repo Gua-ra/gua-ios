@@ -230,7 +230,7 @@ class TimelineInteractionHandler {
         case .downloadMedia:
             break // Handled inline in the media preview screen.
         case .saveSticker:
-            break // GUA FORK: handled in the timeline view model.
+            break // Handled by `TimelineViewModel`.
         case .translate:
             guard let messageTimelineItem = timelineItem as? EventBasedMessageTimelineItemProtocol else { return }
             actionsSubject.send(.showTranslation(text: messageTimelineItem.body))

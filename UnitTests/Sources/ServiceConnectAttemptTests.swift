@@ -35,7 +35,7 @@ struct ServiceConnectAttemptTests {
     @Test
     func everyAttemptHasItsOwnSecrets() throws {
         let other = ServiceConnectAttempt(service: attempt.service, startedAt: start)
-        // 32 bytes as base64url without padding.
+        // 32 bytes in base64url without padding.
         #expect(attempt.verifier.value.count == 43)
         #expect(try state().count == 43)
         #expect(attempt.verifier != other.verifier)
@@ -86,8 +86,6 @@ struct ServiceConnectAttemptTests {
         #expect(try result(query, after: 601) == .failure(.invalidReturn))
         #expect(try result(query, after: -1) == .failure(.invalidReturn))
     }
-    
-    // MARK: - Private
     
     private func state() throws -> String {
         try query("state", of: #require(attempt.url))

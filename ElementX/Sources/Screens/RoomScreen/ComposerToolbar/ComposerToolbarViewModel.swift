@@ -28,7 +28,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     private let attributedStringBuilder: AttributedStringBuilderProtocol
     private let areStickersEnabled: Bool
     
-    /// Where messages are encrypted, or may be, these leave as encrypted pictures instead.
+    /// Sticker uploads are unencrypted. If the room is encrypted or its encryption state is unknown, glyphs are sent as image attachments.
     private var sendsStickerGlyphs: Bool {
         areStickersEnabled && roomProxy.infoPublisher.value.isKnownToBeUnencrypted
     }
@@ -513,7 +513,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         }
     }
     
-    /// The chat can become encrypted while the text holds a glyph. It then leaves as a pasted picture does, with the text as its caption.
+    /// The room can become encrypted while the composer contains sticker glyphs, in which case they are sent as encrypted image attachments.
     private func handOverGlyphsAsPictures() -> Bool {
         guard areStickersEnabled, !sendsStickerGlyphs else { return false }
         

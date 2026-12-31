@@ -26,7 +26,7 @@ struct CameraPicker: UIViewControllerRepresentable {
     private let callback: (CameraPickerAction) -> Void
     
     init(userIndicatorController: UserIndicatorControllerProtocol,
-         strings: ServiceCardStrings = ServiceCardStrings(locale: nil), // GUA FORK
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil),
          callback: @escaping (CameraPickerAction) -> Void) {
         self.userIndicatorController = userIndicatorController
         self.strings = strings

@@ -30,11 +30,11 @@ protocol UserSessionManagerProtocol: AnyObject {
     
     // MARK: - Lifecycle
     
-    /// GUA FORK: lists the signed in accounts again, for when they couldn't be read on launch.
+    /// GUA FORK: loads the stored accounts. Call again after the first device unlock, because the keychain is unreadable until then.
     func loadAccounts()
     /// Restores every account that isn't live, or whose caches were cleared, most recently selected first and one after the other.
     /// Each session is `prepare`d (e.g. migrated), added, passed to `didAdd`, then resumed if the services are running.
-    /// An account whose data is missing is removed. One that fails for any other reason is moved last and can be restored again.
+    /// If an account fails to restore, it is removed only when its data is missing. Otherwise it moves to the end and can be retried.
     /// Without `multiAccountEnabled` only one account is ever live.
     func restoreSessions(prepare: @MainActor (UserSessionProtocol) async -> Void, didAdd: @MainActor (UserSessionProtocol) -> Void) async
     /// Clears an account's caches. Its session stays live until `restoreSessions` replaces it.

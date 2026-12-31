@@ -22,7 +22,7 @@ struct MediaUploadQualitySettingsScreen: View {
                     }
             }
             
-            AnimatedImageSettingsSection(playGifsAutomatically: $context.playGifsAutomatically) // GUA FORK
+            AnimatedImageSettingsSection(playGifsAutomatically: $context.playGifsAutomatically)
         }
         .compoundList()
         .navigationTitle(UntranslatedL10n.guaCommonMediaSettings)
@@ -43,6 +43,6 @@ struct MediaUploadQualitySettingsScreen_Previews: PreviewProvider, TestablePrevi
         ElementNavigationStack {
             MediaUploadQualitySettingsScreen(context: gifsPausedViewModel.context)
         }
-        .previewDisplayName("GIFs paused") // GUA FORK
+        .previewDisplayName("GIFs paused")
     }
 }

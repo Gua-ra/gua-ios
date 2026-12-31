@@ -14,7 +14,7 @@ final class StickerPackClientTests {
     }
     
     @Test
-    func readsEveryPackOfTheChatWhateverItsStateKey() async throws {
+    func returnsNonEmptyPacksForAllStateKeys() async throws {
         StickersHTTPStub.respond(path: "/_matrix/client/v3/rooms/!room:gua.global/state", body: """
         [{"type":"m.room.name","state_key":"","content":{"name":"Family"}},
          {"type":"m.room.image_pack","state_key":"","content":{"images":{"wave":{"url":"mxc://gua.global/cat"}}}},
@@ -36,7 +36,7 @@ final class StickerPackClientTests {
     }
     
     @Test
-    func withoutATokenNothingIsRequested() async {
+    func makesNoRequestWithoutAccessToken() async {
         let client = StickerPackClient(session: URLSession(configuration: StickersHTTPStub.sessionConfiguration()),
                                        homeserver: { "https://matrix.gua.global" },
                                        accessToken: { nil })

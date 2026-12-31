@@ -62,8 +62,7 @@ nonisolated struct SessionDirectories: Hashable, Codable {
         }
     }
     
-    /// GUA FORK: deletes the event cache alone. Everything in it can be fetched again, whereas the state store holds
-    /// unsent messages and the media store holds unsent uploads.
+    /// GUA FORK: deletes only the event cache, which can be fetched again. The state and media stores contain unsent messages and uploads.
     func deleteEventCache() throws {
         try deleteFiles(at: cacheDirectory, with: "matrix-sdk-event-cache")
     }

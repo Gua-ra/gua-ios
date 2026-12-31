@@ -66,7 +66,7 @@ nonisolated enum GuaDeployment {
         }
     }
     
-    /// Empty unless the build injects a list, so no service card is drawn by default.
+    /// Injected at build time. Empty by default, which disables service cards.
     var serviceCardApprovals: ServiceCardApprovedList {
         ServiceCardApprovedList(Secrets.serviceCardApprovals)
     }

@@ -67,7 +67,7 @@ struct ChatBackgroundScrim: View {
                 Color.black.opacity(colorSchemeContrast == .increased ? max(photoDim, 0.5) : photoDim)
             }
         } else if colorSchemeContrast == .increased {
-            // Increase Contrast swaps in darker light bubbles, which this keeps apart from the background.
+            // Increase Contrast darkens the light-mode bubbles, which then need a darker background.
             Color.black.opacity(0.06)
         }
     }
@@ -112,10 +112,9 @@ extension GraphicsContext {
     }
 }
 
-/// Aspect fill: a photo overflowing its frame by `o` on an axis is offset by `-o × align`, as on Android.
+/// Aspect-fill layout. An axis that overflows by `o` is offset by `-o × align`, matching Android.
 struct ChatBackgroundPhotoLayout: View {
     let image: UIImage
-    /// The real photo's size when `image` is a placeholder of another shape.
     var contentSize: CGSize?
     let alignX: Double
     let alignY: Double
@@ -176,7 +175,7 @@ private struct ChatBackgroundPhotoView: View {
             .task(id: LoadRequest(url: photo.url, maxPixelSize: maxPixelSize)) {
                 guard image == nil, maxPixelSize > 0 else { return }
                 let result = await ChatBackgroundPhotoLoader.loadImage(for: photo, maxPixelSize: maxPixelSize, mediaProvider: mediaProvider)
-                // Cancelled while waiting for the server, so the next load still needs the placeholder.
+                // A cancelled load is not a failure. The placeholder must stay visible.
                 guard result != nil || !Task.isCancelled else { return }
                 loadedImage = result
                 hasFailed = result == nil

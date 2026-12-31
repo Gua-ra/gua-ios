@@ -19,7 +19,7 @@ final class EncryptionResetFlowCoordinatorTests {
     }
     
     @Test
-    func keysThatArriveFromAnotherDeviceSettleAnEarlierResetThatFailed() async throws {
+    func recoveringKeysFromAnotherDeviceClearsPendingReset() async throws {
         IdentityResetPendingStore.markPending(for: userID)
         let recoveryState = CurrentValueSubject<SecureBackupRecoveryState, Never>(.incomplete)
         let secureBackup = SecureBackupControllerMock()

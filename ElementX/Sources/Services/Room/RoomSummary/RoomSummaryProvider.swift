@@ -43,8 +43,8 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
     
     /// Bridge from the SDK's synchronous callback into Swift Concurrency. Yielding is safe from any
     /// thread; a single long-lived `for await` consumer (set up in `init`) applies the updates on the
-    /// main actor in FIFO order, guaranteeing one in-flight update at a time. Rebuilds go through it too:
-    /// one that overlapped a diff would undo it, and the diffs that follow would then be out of range.
+    /// main actor in FIFO order, guaranteeing one in-flight update at a time.
+    /// GUA FORK: rebuilds use the same stream because a concurrent rebuild would overwrite diffs applied while it runs.
     private let roomsUpdatesContinuation: AsyncStream<RoomsUpdate>.Continuation
     
     /// Same bridging pattern as `roomsUpdatesContinuation`, for the room list loading state.

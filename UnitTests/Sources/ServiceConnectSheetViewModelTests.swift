@@ -87,7 +87,6 @@ struct ServiceConnectSheetViewModelTests {
         #expect(ServiceCardStrings(locale: ServiceLocale("fr"))(.connectTitleNamed, "Craft") == "Se connecter à Craft")
     }
     
-    /// Every text of a card, in every language the app ships, is translated and keeps its placeholder.
     @Test(arguments: ["en", "pt-BR", "es", "fr"])
     func everyTextHasATranslation(language: String) throws {
         let locale = try #require(ServiceLocale(language))
@@ -108,9 +107,6 @@ struct ServiceConnectSheetViewModelTests {
         }
     }
     
-    // MARK: - Private
-    
-    /// The only translations that are the English word itself.
     private static let sameAsEnglish: Set<[String]> = [["action_ok", "pt-BR"], ["action_ok", "es"], ["action_ok", "fr"], ["a11y_info", "fr"]]
     
     private final class Actions {

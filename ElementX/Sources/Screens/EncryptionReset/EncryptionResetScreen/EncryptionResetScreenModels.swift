@@ -26,8 +26,6 @@ struct EncryptionResetScreenViewState: BindableState {
     /// GUA FORK: true only when another device of this account holds the keys, so verifying
     /// with it can bring the messages here without a reset.
     var canRecoverFromOtherDevice = false
-    /// GUA FORK: true from the moment the reset is confirmed until it settles, so a second press
-    /// cannot start another one.
     var isResetting = false
     var bindings: EncryptionResetScreenViewStateBindings
 }

@@ -8,11 +8,11 @@
 import ImageIO
 import Metal
 
-/// Mirrors `GuaWallpaperUniforms` in the `.msl` files: 40 bytes at fragment buffer 0.
+/// Must match `GuaWallpaperUniforms` in the `.msl` files: 40 bytes at fragment buffer 0.
 nonisolated struct LiveWallpaperUniforms {
     var res: SIMD2<Float>
     var tilt: SIMD2<Float> = .zero
-    /// Zero means the shader's default spot near the newest outgoing bubble.
+    /// Pulse origin in pixels. Zero selects the shader's default origin.
     var origin: SIMD2<Float> = .zero
     var time: Float
     var dark: Float
@@ -28,7 +28,7 @@ nonisolated enum LiveWallpaperShader {
         case unreadablePlate(String)
     }
     
-    /// Not sRGB, so values are stored as the shader computes them, as in WebGL.
+    /// Must not be an sRGB format because the shaders output gamma-encoded values, as in WebGL.
     static let pixelFormat = MTLPixelFormat.bgra8Unorm
     static let device = MTLCreateSystemDefaultDevice()
     static let commandQueue = device?.makeCommandQueue()
@@ -43,11 +43,10 @@ nonisolated enum LiveWallpaperShader {
         return try await makePipeline(from: url, device: device)
     }
     
-    /// Metal compiles on its own threads, so awaiting this blocks no thread during the compile.
     @concurrent static func makePipeline(from url: URL, device: MTLDevice) async throws -> MTLRenderPipelineState {
         let name = url.lastPathComponent
         let options = MTLCompileOptions()
-        // Fast math moves some pixels up to 13 levels away from the goldens.
+        // With fast math, some pixels differ from the reference images by up to 13 levels.
         options.mathMode = .safe
         options.mathFloatingPointFunctions = .precise
         let library = try await device.makeLibrary(source: String(contentsOf: url, encoding: .utf8), options: options)
@@ -63,14 +62,13 @@ nonisolated enum LiveWallpaperShader {
         return try await device.makeRenderPipelineState(descriptor: descriptor)
     }
     
-    /// Never larger than asked, since a bigger picture shimmers in a small frame. Holds the stored values, top row first, as
-    /// the shaders expect. Not through `MTKTextureLoader`, which mixes up the channels of an image decoded to a size.
+    /// Downsamples to at most `maxPixelSize` because the texture has no mipmaps and aliases when minified.
+    /// Does not use MTKTextureLoader, which misinterprets the channel order of downsampled images.
     @concurrent static func makePlate(from url: URL, maxPixelSize: Int, device: MTLDevice) async throws -> sending MTLTexture {
-        // Another request can replace this one while it waits for a thread.
         try Task.checkCancellation()
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let image = ChatBackgroundImageProcessor.uprightImage(from: source, maxPixelSize: maxPixelSize),
-              // In the picture's own colour space, so nothing is converted.
+              // Matches the image's colour space to avoid colour conversion when drawing.
               let colorSpace = image.colorSpace,
               let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: colorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
@@ -108,13 +106,12 @@ nonisolated enum LiveWallpaperShader {
     }
 }
 
-/// Each artwork's pipeline, compiled once and kept for the app's lifetime. One compiles at a time.
 final class LiveWallpaperPipelines {
     static let shared = LiveWallpaperPipelines()
     
     private let conditions: LiveWallpaperConditions
     private let compile: (ChatArtwork) async throws -> MTLRenderPipelineState
-    /// Holds nil for an artwork that failed, which is never tried again.
+    /// A nil pipeline marks a failed compilation, which is not retried.
     private var finished: [ChatArtwork: MTLRenderPipelineState?] = [:]
     private var queue: [ChatArtwork] = []
     private var compiling: ChatArtwork?
@@ -126,7 +123,6 @@ final class LiveWallpaperPipelines {
         self.compile = compile
     }
     
-    /// A tile isn't urgent, so the chat and the theme preview go ahead of it.
     func pipeline(for artwork: ChatArtwork, isUrgent: Bool = true) async -> MTLRenderPipelineState? {
         if let pipeline = finished[artwork] {
             return pipeline

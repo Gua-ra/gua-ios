@@ -41,8 +41,7 @@ nonisolated struct GifProxyEndpoint: Hashable, Sendable {
         self.port = port
     }
     
-    /// `URLSessionConfiguration.connectionProxyDictionary`. The `kCFNetworkProxiesHTTPS*` constants are macOS only, so
-    /// their values are spelled out; iOS honours them.
+    /// The `kCFNetworkProxiesHTTPS*` constants are unavailable on iOS, but iOS honours their string values.
     var connectionProxyDictionary: [AnyHashable: Any] {
         ["HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": port]
     }

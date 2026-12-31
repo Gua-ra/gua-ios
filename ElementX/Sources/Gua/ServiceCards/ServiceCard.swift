@@ -7,13 +7,11 @@
 
 import Foundation
 
-/// A card a service attached to its message under `global.gua.card`, already checked against the format's rules.
-/// It has no buttons of its own: they are the ones kept by the `global.gua.actions` rules.
+/// Validated content of the `global.gua.card` field of a message. The buttons come from `global.gua.actions`.
 nonisolated struct ServiceCard: Hashable, Sendable {
-    /// The part of the message that the card stands for.
     enum Replacement: Hashable, Sendable {
         case body
-        /// Everything from the last quote on. The HTML before it stays on screen.
+        /// The last quote and everything after it. The HTML before it stays on screen.
         case quote(precedingHTML: String)
     }
     
@@ -22,34 +20,32 @@ nonisolated struct ServiceCard: Hashable, Sendable {
         let text: String
     }
     
-    /// The origin exactly as sent, which is what the approved list hashes.
+    /// Origin exactly as received. Approval hashes are computed from this string.
     let service: String
-    /// Names the current values of this card at the service. A card without it never refreshes.
+    /// Identifies the card in requests to the service. Nil for a card without current values.
     let ref: String?
     let replacement: Replacement
     let eyebrow: Eyebrow?
     let content: ServiceCardContent
-    /// The URL, exactly as sent, of the message's button that pays.
+    /// URL of the payment button, exactly as received. Matches the `rawURL` of one of the message's actions.
     let pay: String?
 }
 
-/// Who sent a card, for which service and in which room. Approvals and connections are bound to all three.
+/// An approval is for one sender and service, in one room or in every room. All approved sources of a service share its connection.
 nonisolated struct ServiceCardSource: Hashable, Codable, Sendable {
     let senderID: String
     let service: String
     let roomID: String
 }
 
-/// A card that passed the gate.
+/// A card accepted by `ServiceCardGate`.
 nonisolated struct ServiceCardMessage: Hashable, Sendable {
     let source: ServiceCardSource
     let card: ServiceCard
-    /// The language its approval names, or nil for the app language.
+    /// The approved service locale. Nil uses the app language.
     var locale: ServiceLocale?
-    /// The sender's name in the room, by which the sign-in sheet names the service.
     var senderDisplayName: String?
     
-    /// Asks the same service for another of its cards, such as one that has to be paid first.
     func with(ref: String) -> ServiceCardMessage {
         ServiceCardMessage(source: source,
                            card: ServiceCard(service: card.service,

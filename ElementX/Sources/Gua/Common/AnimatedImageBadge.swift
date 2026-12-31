@@ -24,7 +24,6 @@ struct AnimatedImageBadge: View {
     }
 }
 
-/// A hidden sticker shows only its cover, so the badge waits until the sticker is shown.
 struct StickerAnimatedImageBadge: View {
     let isAnimated: Bool
     

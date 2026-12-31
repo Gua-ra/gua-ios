@@ -20,8 +20,6 @@ struct ServiceCardsAPITests {
         StickersHTTPStub.reset()
     }
     
-    // MARK: - Requests
-    
     @Test
     func readsACard() async throws {
         respond(ServicePaymentFixtures.card)
@@ -105,8 +103,6 @@ struct ServiceCardsAPITests {
         #expect(await paymentCode(minor: 121_001) == .failure(.invalidAnswer))
     }
     
-    // MARK: - Statuses
-    
     @Test
     func aChangedAmount() async throws {
         respond(ServicePaymentFixtures.changed, path: cardPath + "/payment/code", status: 409)
@@ -122,7 +118,7 @@ struct ServiceCardsAPITests {
     func aBrokenConflict() async {
         respond(ServicePaymentFixtures.changed.setting("error", to: .string("other")), path: cardPath + "/payment/code", status: 409)
         #expect(await paymentCode() == .failure(.invalidAnswer))
-        // Only the code has a conflict of its own.
+        // Only the code endpoint supports a 409.
         respond(ServicePaymentFixtures.changed, status: 409)
         #expect(await card() == .failure(.invalidAnswer))
     }
@@ -130,7 +126,7 @@ struct ServiceCardsAPITests {
     @Test(arguments: [(400, ServiceCardsError.rejected(status: 400)), (401, .notConnected), (403, .rejected(status: 403)), (404, .notFound), (413, .rejected(status: 413)),
                       (500, .unavailable), (503, .unavailable), (302, .unavailable)])
     func statuses(status: Int, error: ServiceCardsError) async {
-        // A usable body never makes up for the status.
+        // The body is valid. The status takes precedence.
         respond(ServicePaymentFixtures.card, status: status)
         #expect(await card() == .failure(error))
     }
@@ -154,8 +150,6 @@ struct ServiceCardsAPITests {
         }
         #expect(request == nil)
     }
-    
-    // MARK: - Hostile answers
     
     @Test
     func anAnswerThatIsTooLarge() async {
@@ -224,8 +218,6 @@ struct ServiceCardsAPITests {
         #expect(!dumped.contains(token.value))
     }
     
-    // MARK: - Private
-    
     private func respond(_ value: JSONValue, path: String? = nil, status: Int = 200) {
         StickersHTTPStub.respond(path: path ?? cardPath, status: status, body: value.jsonString)
     }
@@ -238,7 +230,7 @@ struct ServiceCardsAPITests {
         await api.paymentCode(ref: "pottery", option: "all", minor: minor, service: service, token: token)
     }
     
-    /// URLSession hands the body to a URLProtocol as a stream.
+    /// URLSession passes the body to a URLProtocol as a stream.
     private func body(of request: URLRequest) -> JSONValue? {
         guard let stream = request.httpBodyStream else {
             return request.httpBody.flatMap { JSONValue(jsonString: String(data: $0, encoding: .utf8)) }

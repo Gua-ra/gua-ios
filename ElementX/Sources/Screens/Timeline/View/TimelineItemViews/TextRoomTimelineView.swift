@@ -27,7 +27,6 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
         TimelineStyler(timelineItem: timelineItem) {
             VStack(alignment: .leading, spacing: 8) {
                 if let serviceCard = timelineItem.content.serviceCard {
-                    // GUA FORK: a card stands for a part of the message, or for all of it.
                     ServiceCardStack(message: serviceCard, actions: timelineItem.content.actions, sentAt: timelineItem.timestamp) {
                         if timelineItem.content.hasBubbleBody, let text = timelineItem.content.bubbleFormattedBody {
                             FormattedBodyText(attributedString: text.limitingFonts(to: .serviceCardMaximum))
@@ -36,7 +35,7 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
                 } else if timelineItem.content.actions.isEmpty {
                     formattedBody(trailingReservedSize: timelineItem.trailingReservedSize)
                 } else {
-                    // GUA FORK: the send info sits under the buttons, so nothing is reserved for it in the text.
+                    // GUA FORK: the send info is below the buttons and needs no reserved space in the text.
                     GuaMessageActionsStack(actions: timelineItem.content.actions) {
                         if timelineItem.content.hasBubbleBody {
                             formattedBody(trailingReservedSize: .zero)

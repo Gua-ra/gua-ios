@@ -159,7 +159,7 @@ final class AppCoordinatorStateMachineTests {
     }
     
     @Test
-    func anUnavailableSessionKeepsTheAppLockAndCanBeRestoredAgain() {
+    func unavailableSessionKeepsAppLockAndCanBeRetried() {
         stateMachine.processEvent(.startWithExistingSession)
         stateMachine.processEvent(.failedOpeningSession)
         #expect(stateMachine.state == .sessionUnavailable)
@@ -174,7 +174,7 @@ final class AppCoordinatorStateMachineTests {
     }
     
     @Test
-    func signOutWhileTheSessionIsUnavailableRemovesTheAppLock() {
+    func signOutWhileSessionIsUnavailableRemovesAppLock() {
         stateMachine.processEvent(.startWithExistingSession)
         stateMachine.processEvent(.failedOpeningSession)
         
@@ -186,7 +186,7 @@ final class AppCoordinatorStateMachineTests {
     }
     
     @Test
-    func signOutWhileRestoringSessionThatCannotBeOpened() {
+    func signOutDuringRestoreIsReplayedAfterOpeningFails() {
         stateMachine.processEvent(.startWithExistingSession)
         stateMachine.processEvent(.signOut(isSoft: false))
         #expect(stateMachine.state == .restoringSession)
@@ -199,7 +199,7 @@ final class AppCoordinatorStateMachineTests {
     }
     
     @Test
-    func softSignOutWhileRestoringSessionThatCannotBeOpenedKeepsTheData() {
+    func softSignOutDuringRestoreKeepsStoredDataWhenOpeningFails() {
         stateMachine.processEvent(.startWithExistingSession)
         stateMachine.processEvent(.signOut(isSoft: true))
         #expect(stateMachine.state == .restoringSession)

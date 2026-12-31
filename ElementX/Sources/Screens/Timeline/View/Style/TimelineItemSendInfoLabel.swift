@@ -86,7 +86,7 @@ private struct TimelineItemSendInfoLabel: View {
         switch sendInfo.layoutType {
         case .overlay(capsuleStyle: true):
             content
-                .environment(\.timelineBubbleIsOutgoing, nil) // GUA FORK: the capsule is its own surface.
+                .environment(\.timelineBubbleIsOutgoing, nil) // GUA FORK: the capsule has its own background and does not need the bubble tones.
                 .padding(.horizontal, 4)
                 .padding(.vertical, 2)
                 .background(Color.compound.bgSubtleSecondary)
@@ -117,7 +117,7 @@ private struct TimelineItemSendInfoLabel: View {
             }
         }
         .font(.compound.bodyXS)
-        .bubbleSecondaryText(sendInfo.tone) // GUA FORK
+        .bubbleSecondaryText(sendInfo.tone)
     }
 }
 
@@ -142,7 +142,7 @@ private struct TimelineItemSendInfo {
     var status: Status?
     let layoutType: LayoutType
     
-    var tone: BubbleSecondaryText { // GUA FORK
+    var tone: BubbleSecondaryText {
         switch status {
         case .sendingFailed:
             .critical
@@ -183,7 +183,7 @@ private extension TimelineItemSendInfo {
         } else {
             switch timelineItem {
             case _ where timelineItem.endsWithGuaControls:
-                // GUA FORK: below URL buttons, as on polls, so it never covers the last one.
+                // GUA FORK: an overlay would cover the card or the URL buttons.
                 .vertical(spacing: 8)
             case is TextBasedRoomTimelineItem:
                 .overlay(capsuleStyle: false)

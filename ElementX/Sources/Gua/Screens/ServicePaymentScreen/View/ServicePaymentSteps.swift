@@ -23,7 +23,7 @@ struct ServicePaymentLoadingStep: View {
                 HStack(spacing: 8) {
                     ServicePaymentPlaceholder(width: labelWidth, height: 17)
                     Spacer()
-                    // The last option has no amount until the person types one.
+                    // The last row represents the option with a typed amount.
                     if labelWidth < 176 {
                         ServicePaymentPlaceholder(width: 86, height: 17)
                     }
@@ -53,7 +53,6 @@ struct ServicePaymentLoadingStep: View {
     }
 }
 
-/// What may be paid now. Nothing is preselected.
 struct ServicePaymentChooseStep: View {
     let context: ServicePaymentScreenViewModel.Context
     let sheet: ServicePaymentSheet
@@ -182,7 +181,7 @@ struct ServicePaymentAmountStep: View {
             Text(currencySymbol)
                 .font(.compound.bodyMDSemibold)
                 .foregroundStyle(ServiceCardColors.secondaryText)
-                // As high as the sign of the amount that follows this step.
+                // Matches the baseline offset of the currency sign in `ServiceAmountText`.
                 .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] + 5 }
                 .accessibilityHidden(true)
             TextField("", text: $context.amount)
@@ -207,7 +206,6 @@ struct ServicePaymentAmountStep: View {
     }
 }
 
-/// Asks what happened, and never states that something was paid.
 struct ServicePaymentReturnStep: View {
     let context: ServicePaymentScreenViewModel.Context
     let sheet: ServicePaymentSheet
@@ -220,7 +218,7 @@ struct ServicePaymentReturnStep: View {
         if isExpired {
             .expired
         } else {
-            // The service adds a note when it will check the receipt by hand.
+            // The service sends a note when the receipt will be checked manually.
             context.viewState.details?.note == nil ? .returnText : .returnTextManual
         }
     }
@@ -253,7 +251,7 @@ struct ServicePaymentQRCodeStep: View {
     let context: ServicePaymentScreenViewModel.Context
     let sheet: ServicePaymentSheet
     
-    /// Built in body, not set from onChange: a picture that appears after the first layout traps ImageRenderer on iOS 27.
+    /// Create the image in `body`, not in `onChange`. On iOS 27, ImageRenderer crashes when an image is added after the first layout.
     @State private var qrCodes = QRCodeImages()
     
     var body: some View {
@@ -291,7 +289,7 @@ struct ServicePaymentQRCodeStep: View {
         }
     }
     
-    /// Always black on white: other cameras may not read a dark code.
+    /// Black on white in both colour schemes. Some scanners cannot read inverted codes.
     private func image(_ qrCode: UIImage?) -> some View {
         ZStack {
             if let qrCode {
@@ -303,7 +301,7 @@ struct ServicePaymentQRCodeStep: View {
             }
         }
         .frame(width: 186, height: 186)
-        // With the margin of the picture, the four empty modules a reader needs around the code.
+        // Together with the margin in the image, provides the quiet zone of four modules that QR code readers require.
         .padding(11)
         .background(.white, in: .rect(cornerRadius: 6))
         .overlay {
@@ -313,7 +311,6 @@ struct ServicePaymentQRCodeStep: View {
     }
 }
 
-/// The picture of the last code drawn, made again only when the code changes.
 private final class QRCodeImages {
     private var code: ServiceSecret?
     private var image: UIImage?

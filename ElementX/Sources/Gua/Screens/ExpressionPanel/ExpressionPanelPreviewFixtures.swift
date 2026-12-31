@@ -20,7 +20,6 @@ enum StickerPreviewImages {
         context.cgContext.fillEllipse(in: CGRect(x: 220, y: 110, width: 160, height: 160))
     }
     
-    /// The sun in `photo` as its only subject.
     static let cutout = StickerCutout(image: photo, subjectMasks: [draw(size: CGSize(width: 600, height: 400)) { context in
         UIColor.black.setFill()
         context.fill(CGRect(x: 0, y: 0, width: 600, height: 400))
@@ -39,7 +38,7 @@ enum StickerPreviewImages {
         UIImage(cgImage: sticker(index)).pngData() ?? Data()
     }
     
-    /// A two-frame GIF that a media provider can return straight away, as LoadableImage takes a GIF from it only when the image keeps its GIF data.
+    /// Created by Kingfisher because `LoadableImage` only animates images that carry their original GIF data.
     static func animatedSticker(_ index: Int) -> UIImage? {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.gif.identifier as CFString, 2, nil) else { return nil }

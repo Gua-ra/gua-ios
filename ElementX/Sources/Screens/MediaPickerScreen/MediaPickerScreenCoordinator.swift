@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 struct MediaPickerScreenMode: Hashable {
     let source: MediaPickerScreenSource
     let selectionType: MediaPickerScreenSelectionType
-    /// GUA FORK: a receipt for a service's card is picked and previewed in that card's language.
+    /// GUA FORK: nil uses the app language.
     var language: ServiceLocale?
 }
 
@@ -130,7 +130,7 @@ class MediaPickerScreenCoordinator: CoordinatorProtocol {
     }
     
     private var strings: ServiceCardStrings {
-        ServiceCardStrings(locale: mode.language) // GUA FORK
+        ServiceCardStrings(locale: mode.language)
     }
     
     private func showError() {

@@ -52,7 +52,6 @@ private struct TimelineItemAccessibilityModifier: ViewModifier {
                     }
                     Text(timelineItem.localizedSendInfo)
                 })
-        // GUA FORK: a card's values and buttons stay separate, unless the message acts as a selection toggle.
         case let timelineItem as EventBasedTimelineItemProtocol where timelineItem.serviceCard != nil && !isSelecting:
             interactions(for: content
                 .accessibilityElement(children: .contain)
@@ -83,8 +82,7 @@ private struct TimelineItemAccessibilityModifier: ViewModifier {
                         action()
                     }
                     
-                    // GUA FORK: the bubble is a single element, so its URL buttons are offered as named actions; a card's are elements
-                    // of their own. SwiftUI offers these actions last to first, so the buttons are listed in reverse to be read as drawn.
+                    // GUA FORK: reversed because SwiftUI exposes the actions in reverse order. Service card buttons are separate accessibility elements.
                     ForEach((timelineItem.serviceCard == nil ? timelineItem.guaMessageActions : []).reversed(), id: \.rawURL) { messageAction in
                         Button(messageAction.label) {
                             openURL(messageAction.urlToOpen)

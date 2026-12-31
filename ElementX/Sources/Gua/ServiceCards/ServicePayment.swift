@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// What a person may pay for one card, as the service answers it now. Every amount is in minor units.
+/// Amounts are in minor units.
 nonisolated struct ServicePayment: Hashable, Sendable {
     enum State: String, Sendable {
         case open, paid, review
@@ -18,7 +18,6 @@ nonisolated struct ServicePayment: Hashable, Sendable {
         let text: String
     }
     
-    /// Something to do before paying, such as sending a receipt.
     struct Warning: Hashable, Sendable {
         let text: String
         let action: String
@@ -27,7 +26,6 @@ nonisolated struct ServicePayment: Hashable, Sendable {
     struct Option: Hashable, Identifiable, Sendable {
         enum Amount: Hashable, Sendable {
             case fixed(Int64)
-            /// The person types an amount within these limits.
             case typed(ClosedRange<Int64>)
         }
         
@@ -38,7 +36,6 @@ nonisolated struct ServicePayment: Hashable, Sendable {
         let amount: Amount
     }
     
-    /// The card that has to be paid first.
     struct CardToPayFirst: Hashable, Sendable {
         let ref: String
         let text: String
@@ -51,19 +48,19 @@ nonisolated struct ServicePayment: Hashable, Sendable {
     let detail: String?
     let notice: Notice?
     let warning: Warning?
-    /// In the order to show them. Empty unless the state is `open`.
+    /// In display order. Empty unless the state is `open`.
     let options: [Option]
     let payFirst: CardToPayFirst?
 }
 
-/// A payment code and the texts beside it, all from one answer, so they always belong together. Never saved.
+/// The code and its details come from the same response. Do not save them.
 nonisolated struct ServicePaymentCode: Hashable, Sendable {
     struct Payee: Hashable, Sendable {
         let name: String
         let bank: String
     }
     
-    /// What is open before and after this payment.
+    /// Open balance before and after this payment, in minor units.
     struct Balance: Hashable, Sendable {
         let open: Int64
         let after: Int64
@@ -73,16 +70,15 @@ nonisolated struct ServicePaymentCode: Hashable, Sendable {
     let minor: Int64
     let payee: Payee
     let reference: String
-    /// Nil unless this payment leaves a part open.
+    /// Nil when no balance remains open after this payment.
     let balance: Balance?
-    /// How long the code may stay on screen and in the pasteboard.
+    /// Time in seconds after which the code is removed from the screen and the pasteboard.
     let showFor: TimeInterval
     let note: String?
 }
 
 nonisolated enum ServicePaymentCodeAnswer: Hashable, Sendable {
     case code(ServicePaymentCode)
-    /// The amount or the option no longer matches. The payment holds the current options.
     case changed(message: String, payment: ServicePayment)
 }
 
@@ -97,7 +93,7 @@ nonisolated extension ServicePayment {
         options = state == .open ? try object.objects("options").map(Option.init) : []
         payFirst = try object.object("oldest_open").map(CardToPayFirst.init)
         
-        // An open payment without options has nothing to offer, and repeated ids could pay another option than the one tapped.
+        // Option IDs must be unique. With a duplicate, the code could be for an option that the user did not select.
         guard state != .open || !options.isEmpty, Set(options.map(\.id)).count == options.count else {
             throw ServiceCardFormatError(field: "options")
         }
@@ -135,7 +131,7 @@ nonisolated extension ServicePaymentCode {
     private static let maxShowFor: Int64 = 3600
     
     init(_ object: ServiceCardObject) throws {
-        // The one text the content rules do not cover, because it holds what they refuse.
+        // Do not apply the content rules, which reject payment codes.
         let code = try object.required(object.string("code"), "code")
         guard (1...Self.maxCodeLength).contains(code.utf8.count), !code.unicodeScalars.contains(where: \.isGuaControl) else {
             throw ServiceCardFormatError(field: "code")
@@ -157,7 +153,6 @@ nonisolated extension ServicePaymentCode {
 }
 
 private nonisolated extension ServicePaymentCode.Balance {
-    /// Nil when the answer has neither amount. Amounts that do not add up could tell the person a wrong balance.
     init?(_ object: ServiceCardObject, minor: Int64) throws {
         switch try (object.minor("open"), object.minor("after")) {
         case (nil, nil):
@@ -181,7 +176,7 @@ nonisolated extension ServicePaymentCodeAnswer {
 }
 
 private nonisolated extension ServiceCardObject {
-    /// An amount in minor units. Nothing payable is zero or less, and other clients read numbers as doubles.
+    /// Positive amount in minor units, below 2^53 because other clients parse JSON numbers as doubles.
     func minor(_ key: String) throws -> Int64? {
         try integer(key).map { minor in
             guard (1..<(1 << 53)).contains(minor) else {

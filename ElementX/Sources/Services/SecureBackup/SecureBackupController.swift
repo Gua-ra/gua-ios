@@ -391,9 +391,8 @@ class SecureBackupController: SecureBackupControllerProtocol {
     /// Nothing here deletes a key backup or touches the cross-signing identity, so it is safe to
     /// run without asking, and only its failure justifies showing a destructive warning.
     func repairWithoutReset() async -> EncryptionRepairOutcome {
-        // GUA FORK: a reset that was started but never uploaded leaves a freshly minted identity
-        // in the local store that the server has never seen. Every repair below would export it
-        // into new key storage and call the account healthy. Only finishing the reset can fix it.
+        // GUA FORK: after an interrupted reset the server does not have the local identity.
+        // The repairs below would export that identity into new key storage.
         if IdentityResetPendingStore.isPending(for: userID) {
             MXLog.info("GUA-KEYSTORE: an identity reset is still pending, refusing to repair around it.")
             return .resetRequired

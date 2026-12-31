@@ -46,7 +46,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func cachedBackgroundIsEmittedFirst() {
+    func publishesCachedThemeInitially() {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$cached", timestamp: 10)
         
         #expect(service.themePublisher(roomID: roomID).value == theme(.preset(.aurora)))
@@ -54,7 +54,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func serverStateReplacesTheCacheWhateverItsTimestamp() async {
+    func serverStateOverridesCacheRegardlessOfTimestamp() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$cached", timestamp: 500)
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(stored(.preset(.mint), eventID: "$server", timestamp: 100))
         
@@ -66,7 +66,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func notFoundMeansNoBackground() async {
+    func notFoundResponseClearsTheme() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$cached", timestamp: 10)
         roomStateClient.chatBackgroundRoomIDReturnValue = .notFound
         
@@ -76,7 +76,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func serverErrorsKeepTheCache() async {
+    func failedFetchKeepsCachedTheme() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$cached", timestamp: 10)
         
         for error in [ClientServerError.server(status: 500), .unauthorized, .transport(URLError(.notConnectedToInternet))] {
@@ -88,7 +88,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func failedReadIsTriedAgainAfterTheNextSyncUpdate() async throws {
+    func retriesFailedFetchAfterNextSync() async throws {
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
         await service.refresh(roomID: roomID)
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(stored(.preset(.mint), eventID: "$server", timestamp: 100))
@@ -100,7 +100,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func failedReadIsTriedAgainOnceTheServerIsReachable() async throws {
+    func retriesFailedFetchWhenServerBecomesReachable() async throws {
         reachability.send(.unreachable)
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.notConnectedToInternet)))
         await service.refresh(roomID: roomID)
@@ -116,7 +116,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func readThatKeepsFailingIsNotRepeatedForEveryUpdate() async throws {
+    func throttlesRetriesOfFailingFetch() async throws {
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.server(status: 500))
         await service.refresh(roomID: roomID)
         
@@ -132,11 +132,11 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func answeredReadIsNotRepeated() async throws {
+    func doesNotRetryAfterDefinitiveResponse() async throws {
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
         await service.refresh(roomID: roomID)
         
-        // The server refuses someone who has left the chat.
+        // The homeserver returns 403 after the user leaves the room.
         for result in [RoomStateReadResult.notFound, .failed(.server(status: 403))] {
             roomStateClient.chatBackgroundRoomIDReturnValue = result
             await service.refresh(roomID: roomID)
@@ -149,7 +149,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func readingTheServerKeepsAnUnchangedChatInTheCache() async {
+    func fetchSavesUnchangedThemeToCache() async {
         let value = stored(.preset(.sky), eventID: "$server", timestamp: 100)
         cache.values[roomID] = value
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(value)
@@ -180,7 +180,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func timelineRemovalClearsTheBackground() {
+    func timelineRemovalClearsTheme() {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 100)
         
         service.handleTimelineEvent(roomID: roomID, eventID: "$removed", timestamp: 200, contentJSON: "{}")
@@ -189,7 +189,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func sendAppliesALocalEchoStampedAfterTheCurrentValue() async throws {
+    func sendAppliesLocalEchoWithIncrementedTimestamp() async throws {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         
         let result = await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy)
@@ -205,7 +205,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func sendAfterTheLargestTimestampKeepsIt() async throws {
+    func localEchoTimestampDoesNotOverflow() async throws {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: UInt64.max)
         
         try await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy).get()
@@ -215,11 +215,11 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func localEchoIsReplacedByItsOwnTimelineEvent() async {
+    func timelineEventReplacesItsLocalEcho() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         _ = await service.set(.theme(theme(.preset(.night))), roomProxy: roomProxy)
         
-        // The server's timestamp can be lower than the local echo's, and the event must still win.
+        // The server timestamp can be lower than the local echo timestamp.
         service.handleTimelineEvent(roomID: roomID, eventID: "$sent", timestamp: 900, contentJSON: theme(.preset(.night)).contentJSON)
         #expect(cache.saved.last?.value.timestamp == 900)
         
@@ -228,7 +228,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func anOlderCopyOfAnEventDoesNotUndoItsRedaction() async {
+    func staleTimelineEventDoesNotRevertRedaction() async {
         cache.values[roomID] = stored(.preset(.sky), eventID: "$event", timestamp: 1000)
         let redacted = ChatBackgroundStoredValue(contentJSON: ChatBackground.removedContent, eventID: "$event", timestamp: 1000)
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(redacted)
@@ -242,7 +242,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func failedSendChangesNothing() async {
+    func failedSendKeepsCurrentTheme() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         roomProxy.sendStateEventTypeStateKeyContentReturnValue = .failure(.sdkError(RoomProxyMockError.generic))
         
@@ -267,7 +267,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func unconfirmedSendOutlivesAServerReplyReadBeforeIt() async {
+    func staleResponseDoesNotOverridePendingSend() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         let reply = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         let roomProxy: JoinedRoomProxyMock = roomProxy
@@ -282,7 +282,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func newerTimelineEventOutlivesAServerReplyReadBeforeIt() async {
+    func staleResponseDoesNotOverrideNewerTimelineEvent() async {
         let reply = stored(.preset(.aurora), eventID: "$older", timestamp: 1000)
         let newer = theme(.preset(.lavender)).contentJSON
         roomStateClient.chatBackgroundRoomIDClosure = { [service, roomID] _ in
@@ -296,7 +296,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func serverReplyWinsOverAnOlderTimelineEventSeenWhileReading() async {
+    func responseOverridesOlderTimelineEventReceivedDuringFetch() async {
         let reply = stored(.preset(.graphite), eventID: "$newer", timestamp: 2000)
         let older = theme(.preset(.lavender)).contentJSON
         roomStateClient.chatBackgroundRoomIDClosure = { [service, roomID] _ in
@@ -310,7 +310,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func cacheKeepsTheMostRecentlyUsedRoomsOnDisk() throws {
+    func diskCacheEvictsLeastRecentlyUsedRooms() throws {
         let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -333,7 +333,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func bubbleIsSentWithTheWallpaper() async {
+    func sendsWallpaperAndBubbleInOneEvent() async {
         let theme = ChatTheme(wallpaper: .preset(.dusk), bubble: .orange)
         
         _ = await service.set(.theme(theme), roomProxy: roomProxy)
@@ -343,7 +343,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func bubbleChangeKeepsAnArtworkThisBuildDoesNotKnow() async throws {
+    func bubbleChangePreservesUnknownArtwork() async throws {
         let stored = #"{"art":"future-artwork","bubble":"blue","fallback_preset":"night","kind":"art","v":1}"#
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(ChatBackgroundStoredValue(contentJSON: stored, eventID: "$current", timestamp: 1000))
         await service.refresh(roomID: roomID)
@@ -360,7 +360,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func wallpaperChoiceKeepsABubbleThisBuildDoesNotKnow() async throws {
+    func wallpaperChangePreservesUnknownBubble() async throws {
         let stored = #"{"bubble":"magenta","kind":"preset","preset":"aurora","v":1}"#
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(ChatBackgroundStoredValue(contentJSON: stored, eventID: "$current", timestamp: 1000))
         
@@ -371,7 +371,7 @@ final class ChatBackgroundServiceTests {
     
     @Test(arguments: zip([ChatThemeEdit.bubbles(ChatBubblePair(.green)), .wallpaper(.preset(.mint))],
                          [ChatTheme(wallpaper: .preset(.ocean), bubble: .green), ChatTheme(wallpaper: .preset(.mint), bubble: .teal)]))
-    func partialChangeStartsFromTheThemeOnTheServer(edit: ChatThemeEdit, expected: ChatTheme) async throws {
+    func partialChangeAppliesToFetchedTheme(edit: ChatThemeEdit, expected: ChatTheme) async throws {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$old", timestamp: 1000)
         let current = ChatTheme(wallpaper: .preset(.ocean), bubble: .teal)
         roomStateClient.chatBackgroundRoomIDReturnValue = .found(ChatBackgroundStoredValue(contentJSON: current.contentJSON, eventID: "$current", timestamp: 2000))
@@ -383,7 +383,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test(arguments: [ChatThemeEdit.bubbles(ChatBubblePair(.green)), .wallpaper(.preset(.mint))])
-    func partialChangeIsNotSentWhenTheServerCannotBeRead(edit: ChatThemeEdit) async {
+    func doesNotSendPartialChangeWhenFetchFails(edit: ChatThemeEdit) async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.timedOut)))
         
@@ -395,7 +395,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func partialChangeIsSentOnceTheExpiredAccessTokenIsRenewed() async throws {
+    func sendsPartialChangeAfterAccessTokenRefresh() async throws {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$old", timestamp: 1000)
         let renewedReply = RoomStateReadResult.found(stored(.preset(.ocean), eventID: "$current", timestamp: 2000))
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
@@ -414,7 +414,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func partialChangeIsNotSentWhenTheAccessTokenCannotBeRenewed() async {
+    func doesNotSendPartialChangeWhenAccessTokenRefreshFails() async {
         cache.values[roomID] = stored(.preset(.aurora), eventID: "$current", timestamp: 1000)
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.unauthorized)
         let capabilities = HomeserverCapabilitiesProxyMock()
@@ -430,7 +430,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test(arguments: [ChatThemeEdit.theme(ChatTheme(wallpaper: .preset(.night))), .remove])
-    func wholeThemeIsSentWithoutReadingTheServer(edit: ChatThemeEdit) async throws {
+    func sendsCompleteThemeWithoutFetching(edit: ChatThemeEdit) async throws {
         roomStateClient.chatBackgroundRoomIDReturnValue = .failed(.transport(URLError(.timedOut)))
         
         try await service.set(edit, roomProxy: roomProxy).get()
@@ -440,7 +440,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func photoThatIsNotUploadedIsNeverSent() async {
+    func doesNotSendPhotoThatIsNotUploaded() async {
         var photo = ChatBackground.Photo.mock
         photo.url = sessionDirectory.appending(path: "photo.jpg").absoluteString
         
@@ -452,7 +452,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func bubbleChangeInAChatFollowingTheDefaultLeavesOutTheLocalDefaultPhoto() async throws {
+    func bubbleChangeExcludesLocalDefaultPhoto() async throws {
         try await service.setDefaultTheme(.theme(ChatTheme(wallpaper: .preset(.forest), bubble: .purple))).get()
         try await service.setLocalDefaultPhoto(.init(data: Data(repeating: 1, count: 16), width: 3, height: 4, blurhash: nil), dim: 0, alignX: 0.5, alignY: 0.5).get()
         
@@ -462,7 +462,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func bubbleChangeInAChatFollowingTheDefaultStartsFromIt() async throws {
+    func bubbleChangeStartsFromInheritedDefaultTheme() async throws {
         try await service.setDefaultTheme(.theme(ChatTheme(wallpaper: .preset(.forest), bubble: .purple))).get()
         
         try await service.set(.bubbles(ChatBubblePair(.green)), roomProxy: roomProxy).get()
@@ -471,7 +471,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func contentThisBuildShowsAsNoThemeIsStillTheChatsOwn() async throws {
+    func unsupportedContentIsTreatedAsRoomTheme() async throws {
         #expect(!service.hasOwnTheme(roomID: roomID))
         
         service.handleTimelineEvent(roomID: roomID, eventID: "$hologram", timestamp: 1000, contentJSON: #"{"kind":"hologram","v":1}"#)
@@ -483,7 +483,7 @@ final class ChatBackgroundServiceTests {
     }
     
     @Test
-    func theDefaultCountsAsAPhotoWhileThisDeviceShowsItsOwn() async throws {
+    func defaultThemeIsPhotoWhenLocalPhotoIsSet() async throws {
         try await service.setDefaultTheme(.theme(ChatTheme(wallpaper: .preset(.forest), bubble: .purple))).get()
         #expect(!service.isDefaultThemePhoto)
         

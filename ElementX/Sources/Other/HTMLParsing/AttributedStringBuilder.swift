@@ -444,7 +444,7 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
                 case .eventOnRoomAlias(let alias, let eventID) where isBareLink(url, in: attributedString, range: range):
                     mentionBuilder.handleEventOnRoomAliasMention(for: attributedString, in: range, url: url, eventID: eventID, roomAlias: alias)
                 case .eventOnRoomId, .eventOnRoomAlias:
-                    // GUA FORK: an event link with text of its own, like a bot's "View message", stays a regular link.
+                    // GUA FORK: a pill would replace the link's custom text.
                     break
                 }
             }
@@ -458,9 +458,8 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
         }
     }
     
-    /// GUA FORK: whether the link shows its own URL, as a pasted permalink does, rather than text of its own.
     private func isBareLink(_ url: URL, in attributedString: NSAttributedString, range: NSRange) -> Bool {
-        // Detected links gain a scheme and lose trailing punctuation, and a room alias's # gets percent encoded.
+        // Link detection adds a scheme, strips trailing punctuation and percent-encodes the `#` of a room alias.
         func normalized(_ link: String) -> String {
             let sanitized = link.asSanitizedLink.lowercased()
             return sanitized.removingPercentEncoding ?? sanitized

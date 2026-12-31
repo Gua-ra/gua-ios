@@ -16,7 +16,7 @@ enum TimelineReplyViewPlacement {
 
 struct TimelineReplyView: View {
     @Environment(\.timelineContext) private var timelineContext
-    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble
     
     // periphery:ignore - might be useful to have
     let placement: TimelineReplyViewPlacement

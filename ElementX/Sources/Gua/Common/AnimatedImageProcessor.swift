@@ -8,8 +8,7 @@ import ImageIO
 import Kingfisher
 import SwiftUI
 
-/// Kingfisher's animated path for every format ImageIO can read, as its default processor only animates GIF and
-/// reads frame delays from the GIF dictionary alone.
+/// Supports animated WebP and APNG. Kingfisher's default processor animates only GIFs and reads frame delays only from GIF metadata.
 nonisolated struct AnimatedImageProcessor: ImageProcessor {
     let identifier = "global.gua.animated-image"
     
@@ -28,12 +27,12 @@ nonisolated struct AnimatedImageProcessor: ImageProcessor {
         }
     }
     
-    /// Kingfisher keeps these apart from a still picture of the same address, which `MediaProvider` caches under the plain URL.
+    /// `MediaProvider` caches a still image under the same URL. The processor identifier distinguishes the two entries.
     static func cachedImage(for url: URL) -> UIImage? {
         ImageCache.default.retrieveImageInMemoryCache(forKey: url.absoluteString, options: [.processor(AnimatedImageProcessor())])
     }
     
-    /// Caches the image in the place where Kingfisher keeps it after drawing it.
+    /// Must use the same key and processor identifier as Kingfisher's own caching.
     @concurrent
     static func cache(_ data: Data, for url: URL) async {
         let processor = AnimatedImageProcessor()
@@ -64,14 +63,13 @@ private nonisolated struct AnimatedImageFrameSource: ImageFrameSource {
         guard let maxSize, let longEdge = scaledLongEdge(at: index, fitting: maxSize) else {
             return CGImageSourceCreateImageAtIndex(imageSource, index, nil)
         }
-        // No transform, as a frame in its own size gets none either.
+        // Does not apply the orientation transform because full-size frames are returned without it.
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                         kCGImageSourceShouldCacheImmediately: true,
                                         kCGImageSourceThumbnailMaxPixelSize: longEdge]
         return CGImageSourceCreateThumbnailAtIndex(imageSource, index, options as CFDictionary)
     }
     
-    /// The long edge of the frame once it fits in `maxSize`, or nil when it already does.
     private func scaledLongEdge(at index: Int, fitting maxSize: CGSize) -> Int? {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? CGFloat,
@@ -96,7 +94,7 @@ private nonisolated struct AnimatedImageFrameSource: ImageFrameSource {
                   let delay = (dictionary[unclampedKey] ?? dictionary[clampedKey]) as? Double else {
                 continue
             }
-            // Browsers play delays under 11 ms at 100 ms, which is what the files' authors expect.
+            // Matches browsers, which use 100 ms for frame delays below 11 ms.
             return delay > 0.011 ? delay : Self.defaultFrameDuration
         }
         return Self.defaultFrameDuration

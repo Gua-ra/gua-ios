@@ -8,11 +8,8 @@
 import Combine
 import Foundation
 
-/// Where a card's buttons lead without the payment sheet.
 struct ServiceCardLinks: Hashable {
-    /// The button that pays.
     let pay: URL?
-    /// The first of the other buttons.
     let details: URL?
 }
 
@@ -22,11 +19,9 @@ enum TimelineViewServiceCardAction {
     case refresh(ServiceCardMessage)
     case connect(ServiceCardMessage, ServiceCardLinks)
     case pay(ServiceCardMessage, ServiceCardLinks)
-    /// Also when the person closed the sheet, which no view model hears about.
     case sheetDismissed
 }
 
-/// What a card presents over the timeline.
 enum ServiceCardSheet: Identifiable {
     case connect(ServiceConnectSheetViewModel)
     case payment(ServicePaymentScreenViewModel)
@@ -40,14 +35,12 @@ enum ServiceCardSheet: Identifiable {
 }
 
 enum ServiceCardInteractionHandlerAction {
-    /// Replaces the sheet that is shown, and closes it when nil.
+    /// Nil closes the current sheet.
     case present(ServiceCardSheet?)
     case openPortal(URL)
-    /// A receipt, which goes through the room's own pickers in the language of the card it pays.
     case attach(ComposerAttachmentType, language: ServiceLocale?)
 }
 
-/// Runs what a card starts: signing in at its service and the payment sheet.
 final class ServiceCardInteractionHandler {
     private let serviceCards: ServiceCards
     private let appLauncher: ServicePaymentAppLauncher
@@ -56,7 +49,7 @@ final class ServiceCardInteractionHandler {
     
     private var sheet: ServiceCardSheet?
     private var sheetCancellable: AnyCancellable?
-    /// Opened once the sheet is gone, because two sheets cannot change places at the same time.
+    /// Sent after the sheet is dismissed. The picker cannot be presented while the sheet is closing.
     private var pendingAttachment: (type: ComposerAttachmentType, language: ServiceLocale?)?
     
     private let actionsSubject: PassthroughSubject<ServiceCardInteractionHandlerAction, Never> = .init()
@@ -90,8 +83,6 @@ final class ServiceCardInteractionHandler {
             sheetDismissed()
         }
     }
-    
-    // MARK: - Private
     
     private func sheetDismissed() {
         stopPayment()
@@ -140,7 +131,6 @@ final class ServiceCardInteractionHandler {
         present(.connect(viewModel))
     }
     
-    /// Goes on to the payment only when the service offers it here, and the person still waits for it.
     private func connected(to message: ServiceCardMessage,
                            links: ServiceCardLinks,
                            purpose: ServiceConnectSheetViewState.Purpose,
@@ -185,9 +175,9 @@ final class ServiceCardInteractionHandler {
     }
     
     private func present(_ sheet: ServiceCardSheet?) {
-        // Kept when closing, until the sheet is gone.
+        // When closing, keep `self.sheet` until `sheetDismissed()`.
         if let sheet {
-            // Nobody hears about a sheet that another one replaced while it was closing.
+            // `sheetDismissed()` is not called for a sheet that is replaced while it is closing.
             stopPayment()
             pendingAttachment = nil
             self.sheet = sheet

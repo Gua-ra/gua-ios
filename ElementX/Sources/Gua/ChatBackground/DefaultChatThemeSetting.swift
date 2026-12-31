@@ -8,8 +8,7 @@
 import Combine
 import Foundation
 
-/// The theme of every chat without its own, private to the user and synced through global account data.
-/// A default photo is kept on this device only, never in account data.
+/// The default photo is stored only on this device. Do not write it to account data.
 @MainActor
 final class DefaultChatThemeSetting {
     static let accountDataType = "global.gua.chat_theme"
@@ -29,7 +28,6 @@ final class DefaultChatThemeSetting {
     private var writeTask: Task<Result<Void, ClientProxyError>, Never>?
     private var hasConfirmedWrite = false
     private var localPhoto: ChatBackgroundLocalPhoto?
-    /// Hidden while its replacing write is in flight, and deleted only once that write is stored.
     private var replacedLocalPhoto: ChatBackgroundLocalPhoto?
     
     private var isRefreshing = false
@@ -69,7 +67,7 @@ final class DefaultChatThemeSetting {
         subject = CurrentValueSubject(Self.theme(content: cachedContent, localPhoto: localPhoto, store: localPhotoStore))
     }
     
-    /// Reads the store now and after syncs, as the SDK can't observe custom account data.
+    /// Re-reads the store after each sync because the SDK does not support observing custom account data.
     func start() {
         clientProxy.actionsPublisher
             .filter(\.isSyncUpdate)
@@ -89,7 +87,6 @@ final class DefaultChatThemeSetting {
             return .failure(.invalidMedia)
         }
         
-        // Even a write that keeps the wallpaper identity replaces the photo.
         if !edit.keepsWallpaper, let localPhoto {
             replacedLocalPhoto = localPhoto
         }
@@ -102,7 +99,7 @@ final class DefaultChatThemeSetting {
         apply(newContent)
         
         let request = latestRequest
-        // A bubble write queued behind a replacing write replaces the photo too.
+        // Superseded writes are skipped without deleting the photo they replaced. This write must delete it instead.
         let replacedPhoto = replacedLocalPhoto
         let previousWrite = writeTask
         let task = Task { [weak self] () -> Result<Void, ClientProxyError> in
@@ -162,7 +159,6 @@ final class DefaultChatThemeSetting {
     }
     
     private func write(_ content: String, request: Int, replacing replacedPhoto: ChatBackgroundLocalPhoto?) async -> Result<Void, ClientProxyError> {
-        // A newer choice is queued, so this one is never sent.
         guard request == latestRequest else { return .success(()) }
         
         let result = await clientProxy.setAccountData(type: Self.accountDataType, content: content)
@@ -188,7 +184,7 @@ final class DefaultChatThemeSetting {
     }
     
     private func applyStoredTheme() async {
-        // Captured before the read: a sync landing meanwhile reruns it.
+        // Capture before suspending. A sync that completes during the read triggers another refresh.
         let canClear = hasSynced
         guard case .success(let storedContent) = await clientProxy.accountData(type: Self.accountDataType) else { return }
         
@@ -200,14 +196,14 @@ final class DefaultChatThemeSetting {
         }
         
         if let storedContent {
-            // Before the first sync the store can still hold an older default.
+            // Before the first sync the store can contain an outdated default.
             if canClear {
                 deleteLocalPhoto(unlessBasis: ChatThemeContent.identity(storedContent))
             }
             fallbackContent = storedContent
             apply(storedContent)
         } else if !hasConfirmedWrite, canClear {
-            // Before the first sync, nothing stored may only mean the account data has not arrived yet.
+            // Before the first sync, missing content can mean that account data has not been received yet.
             deleteLocalPhoto(unlessBasis: ChatThemeContent.noWallpaperIdentity)
             fallbackContent = nil
             apply(nil)
@@ -234,7 +230,6 @@ final class DefaultChatThemeSetting {
         deleteLocalPhoto(localPhoto)
     }
     
-    /// Leaves alone a photo saved since, which can be on disk before its save returns.
     private func deleteLocalPhoto(_ photo: ChatBackgroundLocalPhoto) {
         if replacedLocalPhoto == photo {
             replacedLocalPhoto = nil

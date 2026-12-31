@@ -20,7 +20,7 @@ class AppCoordinatorStateMachine {
         case softLogout
         /// Opening an existing session.
         case restoringSession
-        /// GUA FORK: no session could be opened, but the data is still on the device.
+        /// GUA FORK: every session failed to open. The stored data is intact.
         case sessionUnavailable
         
         /// User session started
@@ -40,7 +40,7 @@ class AppCoordinatorStateMachine {
         
         /// Restoring session failed.
         case failedRestoringSession
-        /// GUA FORK: restoring failed without losing the data, so it can be tried again.
+        /// GUA FORK: restoring failed and can be retried. The stored data is intact.
         case failedOpeningSession
         
         /// A session has been created.
@@ -93,10 +93,10 @@ class AppCoordinatorStateMachine {
                 // A sign out in progress keeps the options it started with.
                 return fromState
             case (.sessionUnavailable, .signOut(isSoft: true)):
-                // A soft sign out must never delete the data.
+                // The transition to signedOut deletes the stored data, which a soft sign out must keep.
                 return fromState
             case (.signedOut, .signOut), (.sessionUnavailable, .signOut):
-                // There is no session to tear down, so the coordinator handles the request in place.
+                // The coordinator handles the request in place because there is no session to tear down.
                 return .signedOut
             case (_, .signOut(let isSoft)):
                 return .signingOut(isSoft: isSoft)

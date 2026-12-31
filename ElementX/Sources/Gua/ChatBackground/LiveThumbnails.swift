@@ -10,12 +10,10 @@ import Metal
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Set only on the gallery's rows and the wallpaper picker's grid; elsewhere a small live artwork shows its still.
     @Entry var liveThumbnails: LiveThumbnails?
 }
 
 extension View {
-    /// Goes on the screen that holds the tiles, so the motion policy is read once for all of them.
     func drivesLiveThumbnails(_ thumbnails: LiveThumbnails) -> some View {
         modifier(LiveThumbnailsPolicyModifier(thumbnails: thumbnails))
     }
@@ -35,16 +33,13 @@ private struct LiveThumbnailsPolicyModifier: ViewModifier {
     }
 }
 
-/// Where a live tile is in its window.
+/// All rects are in window coordinates.
 nonisolated struct LiveThumbnailPlacement: Equatable {
     static let minimumVisibleShare = 0.5
-    /// Counts tiles, not artworks, and is more than a phone's screen holds.
     static let maximumAnimatedTiles = 16
     
     let frame: CGRect
-    /// What scroll views, bars and other clipping leave of `frame`.
     let visibleFrame: CGRect
-    /// The visible rect of the outermost scroll view.
     let viewport: CGRect
     
     private var isHalfVisible: Bool {
@@ -52,28 +47,25 @@ nonisolated struct LiveThumbnailPlacement: Equatable {
         return area > 0 && visibleFrame.width * visibleFrame.height >= area * Self.minimumVisibleShare
     }
     
-    /// The indices of the tiles that animate, nearest the middle of the viewport first, then in reading order.
     static func animatedIndices(of placements: [LiveThumbnailPlacement], isRightToLeft: Bool) -> [Int] {
         let ranks = placements.map { $0.rank(isRightToLeft: isRightToLeft) }
         let candidates = placements.indices.filter { placements[$0].isHalfVisible }
         return Array(candidates.sorted { ranks[$0].lexicographicallyPrecedes(ranks[$1]) }.prefix(maximumAnimatedTiles))
     }
     
-    /// Whole points, so rounding errors never part two tiles at the same distance.
+    /// Rounded to whole points because floating-point errors would otherwise determine the order of equidistant tiles.
     private func rank(isRightToLeft: Bool) -> [CGFloat] {
         let distance = hypot(frame.midX - viewport.midX, frame.midY - viewport.midY)
         return [distance.rounded(), frame.minY.rounded(), isRightToLeft ? -frame.midX : frame.midX]
     }
 }
 
-/// Animates one screen's live tiles. They share one display link and one command buffer, so a tick's cost is a single number.
 @Observable
 final class LiveThumbnails {
     static let framesPerSecond = 15
-    /// After a longer gap the link was suspended, and the tiles' clocks must not count it.
+    /// In seconds. A longer gap indicates that the display link was suspended and is excluded from the clocks.
     private static let longestTick: TimeInterval = 0.5
     
-    /// Still until the screen reports its own.
     var policy = WallpaperMotionPolicy(isRendererAvailable: false) {
         didSet {
             if policy != oldValue {
@@ -85,20 +77,16 @@ final class LiveThumbnails {
     let conditions: LiveWallpaperConditions
     @ObservationIgnored private let isEnabled: Bool
     @ObservationIgnored private var tiles: [LiveThumbnailUIView] = []
-    /// Paused by a tick that finds no tile to draw.
     @ObservationIgnored private(set) var link: CADisplayLink?
-    /// Runs while the link is paused only by what posts no notification: presentations, hidden windows and scrolling.
+    /// Polls for presentations, hidden windows and scrolling, which do not post notifications.
     @ObservationIgnored private var drawableTileCheck: Timer?
-    /// Kept from the scene's notifications, which also resume the link.
     @ObservationIgnored private var isSceneActive = false
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     @ObservationIgnored private var lastTick: TimeInterval?
     @ObservationIgnored private var lastPlacements: [LiveThumbnailPlacement] = []
     @ObservationIgnored private var isDrawing = false
     @ObservationIgnored private var watchdog = WallpaperFrameWatchdog(limit: WallpaperFrameWatchdog.thumbnailLimit)
-    /// Bumped on every pause, so ticks drawn before it never reach the watchdog.
     @ObservationIgnored private var watchdogRun = 0
-    /// What the tiles are laid out for. Another screen's tiles can lower the shared one.
     @ObservationIgnored private var quality: LiveThumbnailQuality
     
     private var hasDrawableTile: Bool {
@@ -111,7 +99,6 @@ final class LiveThumbnails {
         self.conditions = conditions
         quality = conditions.thumbnailQuality
         
-        // Locking the screen, the app switcher and Control Center all deactivate the scene.
         NotificationCenter.default.publisher(for: UIScene.didActivateNotification)
             .sink { [weak self] notification in
                 self?.sceneDidChange(notification.object, isActive: true)
@@ -124,7 +111,6 @@ final class LiveThumbnails {
             .store(in: &cancellables)
     }
     
-    /// Ignores what only pauses the tiles. One that isn't on screen gets its view too, which holds nothing until its turn.
     func canAnimate(_ artwork: ChatArtwork) -> Bool {
         isEnabled && artwork.isLive && policy.motion != .still && !conditions.unavailableArtworks.contains(artwork)
     }
@@ -146,7 +132,7 @@ final class LiveThumbnails {
     func remove(_ tile: LiveThumbnailUIView) {
         tiles.removeAll { $0 === tile }
         guard tiles.isEmpty else { return }
-        // The link keeps this object alive.
+        // The display link retains this object until it is invalidated.
         link?.invalidate()
         link = nil
         stopDrawableTileCheck()
@@ -172,7 +158,7 @@ final class LiveThumbnails {
         }
         
         let placements = tiles.map(\.placement)
-        // The run loop tracks while a finger scrolls anything, also a row without live tiles.
+        // The run loop is in tracking mode during any scroll, including scroll views without live tiles.
         let isScrolling = placements != lastPlacements || RunLoop.main.currentMode == .tracking
         lastPlacements = placements
         
@@ -185,7 +171,7 @@ final class LiveThumbnails {
             }
         }
         guard !indices.isEmpty else {
-            // Every tile's clock is held already, so the tick that resumes the link skips the gap pause and keeps the watchdog's frames.
+            // All clocks are already paused. Reset `lastTick` to skip the gap handling on the next tick, which would restart the watchdog.
             lastTick = nil
             pauseLink()
             return
@@ -199,7 +185,6 @@ final class LiveThumbnails {
     }
     
     func recordTick(gpuTime: TimeInterval, endingAt end: TimeInterval) {
-        // Frames drawn before a drop, also one that another screen's tiles caused, say nothing about the lower resolution.
         guard quality == conditions.thumbnailQuality else { return }
         if watchdog.recordFrame(duration: gpuTime, endingAt: end) {
             conditions.reportSlowThumbnails()
@@ -227,7 +212,6 @@ final class LiveThumbnails {
         resumeLink()
     }
     
-    /// The next tick pauses it again if no tile can draw.
     private func resumeLink() {
         stopDrawableTileCheck()
         link?.isPaused = false
@@ -236,7 +220,6 @@ final class LiveThumbnails {
     private func pauseLink() {
         guard let link else { return }
         link.isPaused = true
-        // The policy and the scene resume the link themselves.
         if motion(isCovered: false) == .animating {
             startDrawableTileCheck()
         }
@@ -255,7 +238,6 @@ final class LiveThumbnails {
                 }
             }
         }
-        // Also while a finger scrolls.
         RunLoop.main.add(timer, forMode: .common)
         drawableTileCheck = timer
     }
@@ -271,7 +253,7 @@ final class LiveThumbnails {
         watchdogRun += 1
     }
     
-    /// Skips the tick while the last one is still being drawn, so the main thread never waits for a drawable.
+    /// Skips the tick while a frame is in flight because `nextDrawable()` blocks the main thread when no drawable is available.
     private func draw(_ tiles: [LiveThumbnailUIView], at now: TimeInterval) {
         guard !isDrawing, let commandQueue = LiveWallpaperShader.commandQueue else { return }
         var commandBuffer: MTLCommandBuffer?

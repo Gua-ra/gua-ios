@@ -130,7 +130,7 @@ class TimelineTableViewController: UIViewController {
         }
     }
     
-    /// GUA FORK: hosted cells don't inherit the SwiftUI environment, so they get the theme from here.
+    /// GUA FORK: hosted cells do not inherit the SwiftUI environment.
     var chatTheme = ChatTheme.stock {
         didSet {
             tableView.backgroundColor = chatTheme.wallpaper.isNone ? .compound.bgCanvasDefault : .clear

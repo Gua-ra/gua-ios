@@ -9,8 +9,8 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Every text and every app of the payment sheet. The service sends them, so another payment
-/// method or bank needs no new version of the app. Read once per opening of the sheet and never saved.
+/// Provided by the service to support new payment methods and banks without an app update.
+/// Request it each time the sheet opens and do not save it.
 nonisolated struct ServicePaymentSheet: Hashable, Sendable {
     static let maxApps = 8
     static let maxTargets = 2
@@ -26,8 +26,7 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
         String(attributed(minor: minor).characters)
     }
     
-    /// The language of the card's approval wins over the sheet's own for amounts, dates and times, so that they match
-    /// the app's texts around them. A different one is only noted: a label must never keep anyone from paying.
+    /// The approved service locale takes precedence over the locale of the sheet. A mismatch must not block the payment.
     func formatting(in serviceLocale: ServiceLocale?) -> ServicePaymentSheet {
         guard let serviceLocale else { return self }
         if ServiceLocale(locale.identifier) != serviceLocale {
@@ -38,13 +37,12 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
         return sheet
     }
     
-    /// The time of `date` in the language of the sheet, on this device's clock.
     func formattedTime(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
     }
     
-    /// Reads a typed amount. The keyboard follows the device and the sheet its own locale, so a point and a comma mean the
-    /// same: the last one starts the decimals when few enough digits follow it, and every other one groups by thousands.
+    /// Parses a typed amount. Points and commas are equivalent, because the locales of the keyboard and the sheet can differ.
+    /// The last separator starts the decimals when at most `fractionDigits` digits follow it. The others separate thousands.
     func minor(from text: String) -> Int64? {
         let parts = text.split(omittingEmptySubsequences: false) { ".,".contains($0) }
         guard parts.joined().utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }), let first = parts.first, let last = parts.last else {
@@ -60,14 +58,14 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
         return Int64(groups.joined() + decimals + String(repeating: "0", count: fractionDigits - decimals.count))
     }
     
-    /// The currency sign carries a `numberSymbol`, wherever the locale puts it.
+    /// The currency sign has the `numberSymbol` attribute. Its position depends on the locale.
     func attributed(minor: Int64) -> AttributedString {
         (Decimal(minor) / pow(10, fractionDigits)).formatted(.currency(code: currency).locale(locale).attributed)
     }
 }
 
 nonisolated struct ServicePaymentTexts: Hashable, Sendable {
-    /// The names of the texts every service sends. A sheet that misses one is not shown.
+    /// JSON keys of the required texts. A sheet without one of them is rejected.
     enum Key: String, CaseIterable, Sendable {
         case title, choose
         case chooseLoading = "choose_loading"
@@ -119,18 +117,14 @@ nonisolated struct ServicePaymentTexts: Hashable, Sendable {
     }
     
     enum Placeholder: String, Sendable {
-        /// In `updated`.
         case time
-        /// In `amountHint` and `amountTooHigh`.
         case max
-        /// In `changed`.
         case amount
     }
     
     static let maxLength = 240
     
     private let texts: [Key: String]
-    /// Nil from a service that does not send it.
     let selectedOther: String?
     
     subscript(key: Key) -> String {
@@ -142,27 +136,23 @@ nonisolated struct ServicePaymentTexts: Hashable, Sendable {
     }
 }
 
-/// An app that can receive the copied code.
 nonisolated struct ServicePaymentApp: Hashable, Identifiable, Sendable {
-    /// Asked first when the name stands for two apps.
     struct Choice: Hashable, Sendable {
         let title: String
         let message: String
-        /// Changes an earlier choice.
         let switchLabel: String
     }
     
     let id: String
-    /// Also the accessibility label of the logo.
     let name: String
-    /// Nil when there is no usable logo. The name takes its place.
+    /// Nil when the logo is missing or invalid.
     let logo: ServicePaymentLogo?
     let darkLogo: ServicePaymentLogo?
     /// `0xRRGGBB`.
     let background: UInt32?
     let openFailedText: String
     let choice: Choice?
-    /// One, or two with a choice.
+    /// One target, or two when `choice` is set.
     let targets: [ServicePaymentTarget]
 }
 
@@ -170,7 +160,7 @@ nonisolated struct ServicePaymentTarget: Hashable, Identifiable, Sendable {
     let id: String
     let name: String
     let detail: String?
-    /// Universal links, in the order to try them. Empty when only the store page can be opened.
+    /// Universal links in order of preference. Empty when only the App Store page can be opened.
     let links: [URL]
     let storeURL: URL?
 }
@@ -182,7 +172,6 @@ nonisolated struct ServicePaymentLogo: Hashable, Sendable {
     
     private let data: Data
     
-    /// Nil for anything but a small PNG. Its dimensions are read when it is decoded.
     init?(base64: String) {
         guard base64.utf8.count <= Self.maxBytes * 4 / 3 + 4,
               let data = Data(base64Encoded: base64),
@@ -192,7 +181,7 @@ nonisolated struct ServicePaymentLogo: Hashable, Sendable {
         self.data = data
     }
     
-    /// The size comes from the header first, so a small file cannot unpack into a huge bitmap.
+    /// Checks the dimensions in the header before decoding. A small file can decompress to a very large bitmap.
     @concurrent func image() async -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetType(source) as String? == "public.png",
@@ -206,8 +195,7 @@ nonisolated struct ServicePaymentLogo: Hashable, Sendable {
 }
 
 nonisolated extension AttributedString {
-    /// Bold up to the end of the first sentence, when more follows it.
-    /// Not an initializer: another one from a `String` would make `map(AttributedString.init)` ambiguous.
+    /// Not an initializer: an additional `init` with a `String` would make `map(AttributedString.init)` ambiguous.
     static func boldingFirstSentence(of text: String) -> AttributedString {
         var result = AttributedString(text)
         var firstEnd: String.Index?
@@ -220,7 +208,7 @@ nonisolated extension AttributedString {
         return result
     }
     
-    /// - Parameter text: Without a breaking space inside an amount.
+    /// - Parameter text: Requires non-breaking spaces inside amounts.
     static func boldingAmounts(in text: String) -> AttributedString {
         var result = AttributedString(text)
         for word in text.split(separator: " ") where word.contains(where: \.isCurrencySymbol) && word.contains(where: \.isNumber) {
@@ -232,10 +220,8 @@ nonisolated extension AttributedString {
     }
 }
 
-// MARK: - Reading
-
-// The content rules of the cards do not cover this answer. It has limits of its own, and one broken one refuses it all:
-// the pay button then opens the portal.
+// The content rules of `ServiceCardText` do not apply to this response, which has separate limits. Any violation except an
+// invalid logo rejects the whole sheet, and the payment button then opens the portal.
 
 nonisolated extension ServicePaymentSheet {
     init(_ object: ServiceCardObject) throws {
@@ -277,7 +263,7 @@ nonisolated extension ServicePaymentSheet {
 private nonisolated extension ServicePaymentTexts {
     init(_ object: ServiceCardObject) throws {
         texts = try Dictionary(uniqueKeysWithValues: Key.allCases.map { try ($0, object.sheetText($0.rawValue)) })
-        // Unlike `optionalSheetText`, this refuses a blank one.
+        // Rejects blank text, which `optionalSheetText` treats as missing.
         selectedOther = try object.string("selected_other") == nil ? nil : object.sheetText("selected_other")
     }
 }
@@ -321,7 +307,6 @@ private nonisolated extension ServicePaymentTarget {
         }
     }
     
-    /// The URL grammar of the buttons already leaves no room for user info.
     private static func link(_ string: String) throws -> URL {
         guard GuaMessageActionParser.isAllowedURL(string), !string.contains(where: { "?#".contains($0) }), let url = URL(string: string) else {
             throw ServiceCardFormatError(field: "ios_links")
@@ -329,7 +314,7 @@ private nonisolated extension ServicePaymentTarget {
         return url
     }
     
-    /// Only the number comes from the service, never an address.
+    /// Accept only a numeric App Store ID from the service, not a URL.
     private static func storeURL(_ identifier: String) throws -> URL {
         guard (1...15).contains(identifier.utf8.count), identifier.utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }),
               let url = URL(string: "https://apps.apple.com/app/id\(identifier)") else {
@@ -339,14 +324,14 @@ private nonisolated extension ServicePaymentTarget {
     }
 }
 
-/// The colour of an app, as `0xRRGGBB`.
+/// RGB colour as `0xRRGGBB`.
 nonisolated extension UInt32 {
-    /// At the luminance where white and black text contrast equally.
+    /// White and black text have the same contrast at a luminance of 0.179.
     var isDarkBackground: Bool {
         relativeLuminance < 0.179
     }
     
-    /// The contrast ratio of two colours, from 1 to 21.
+    /// WCAG contrast ratio, from 1 to 21.
     func contrast(with other: UInt32) -> Double {
         let luminances = [relativeLuminance, other.relativeLuminance].sorted()
         return (luminances[1] + 0.05) / (luminances[0] + 0.05)
@@ -366,7 +351,6 @@ private nonisolated extension ServiceCardObject {
         try required(optionalSheetText(key), key)
     }
     
-    /// Blank text reads as missing.
     func optionalSheetText(_ key: String) throws -> String? {
         guard let text = try string(key), !text.trimmingGuaWhiteSpace().isEmpty else { return nil }
         guard text.unicodeScalars.count <= ServicePaymentTexts.maxLength else {

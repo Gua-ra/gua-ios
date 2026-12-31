@@ -8,7 +8,6 @@
 import Compound
 import SwiftUI
 
-/// The payment sheet of a service card. Everything it says about a payment comes from the service.
 struct ServicePaymentScreen: View {
     @Bindable var context: ServicePaymentScreenViewModel.Context
     
@@ -42,7 +41,7 @@ struct ServicePaymentScreen: View {
                     .frame(maxWidth: .infinity)
                     .readHeight($contentHeight)
             }
-            // Every step starts at its top.
+            // Resets the scroll position when the step changes.
             .id(viewState.step)
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
@@ -85,7 +84,7 @@ struct ServicePaymentScreen: View {
         }
         .onChange(of: viewState.announcement) { _, announcement in
             if let announcement, let language = viewState.locale?.language {
-                // An announcement is no text on screen, so it carries the card's language itself.
+                // Announcements do not inherit the language of the view.
                 UIAccessibility.post(notification: .announcement,
                                      argument: NSAttributedString(string: announcement, attributes: [.accessibilitySpeechLanguage: language]))
             } else if let announcement {
@@ -94,10 +93,9 @@ struct ServicePaymentScreen: View {
         }
     }
     
-    /// Keeps what is being paid, and to whom, beside the buttons of a long step.
     @ViewBuilder
     private var pinnedAmount: some View {
-        // The scroll view starts behind the navigation bar.
+        // The scroll view extends behind the navigation bar.
         if viewState.step == .pay, amountBottom < navigationBarHeight, let sheet = viewState.sheet, let details = viewState.details {
             VStack(alignment: .leading, spacing: 0) {
                 ViewThatFits(in: .horizontal) {
@@ -116,7 +114,7 @@ struct ServicePaymentScreen: View {
                     .padding(.horizontal, 20)
             }
             .background(.compound.bgCanvasDefault)
-            // The box above the steps already says it.
+            // VoiceOver reads the same values from the amount box.
             .accessibilityHidden(true)
         }
     }
@@ -148,7 +146,7 @@ struct ServicePaymentScreen: View {
         let title = viewState.sheet?.texts[.back] ?? strings[.back]
         return Button { context.send(viewAction: .back) } label: {
             if #available(iOS 26, *) {
-                // Coloured as ToolbarButton colours its icons: left to the tint, iOS 27 drew it white on white in light mode.
+                // Explicit colour, as in ToolbarButton. With the default tint, iOS 27 draws the icon white on white in light mode.
                 CompoundIcon(\.chevronLeft)
                     .foregroundStyle(.compound.iconPrimary)
                     .accessibilityLabel(title)
@@ -226,7 +224,6 @@ private struct ServicePaymentStep: View {
 }
 
 private extension ServicePaymentScreenViewState {
-    /// What changed on screen without the person moving there.
     var announcement: String? {
         guard step == .pay, let sheet else { return nil }
         return if let failedLaunch {
@@ -243,7 +240,6 @@ private extension ServicePaymentScreenViewState {
     }
 }
 
-/// The button that stays in sight below a long step.
 private struct ServicePaymentFooter: View {
     let context: ServicePaymentScreenViewModel.Context
     
@@ -266,7 +262,6 @@ private extension ServicePaymentScreenViewState {
     }
 }
 
-/// Asks once which of two apps with the same name the person uses.
 private struct ServicePaymentTargetSheet: View {
     @Environment(\.dismiss) private var dismiss
     
@@ -315,8 +310,6 @@ private struct ServicePaymentTargetSheet: View {
     }
 }
 
-// MARK: - Previews
-
 struct ServicePaymentScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         screen(.previewChoose())
@@ -349,7 +342,6 @@ struct ServicePaymentScreen_Previews: PreviewProvider, TestablePreview {
     }
 }
 
-/// The whole height of each step, which a sheet only shows by scrolling.
 struct ServicePaymentSteps_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         variants(of: "Choose", [.previewChoose(isWarning: true), .previewChoose(), .preview(.loading)])
@@ -438,7 +430,6 @@ private extension ServicePaymentScreenViewState {
         return state
     }
     
-    /// - Parameter typed: An amount typed for the option that takes one.
     static func previewPay(step: Step = .pay,
                            code: ServicePaymentCode? = .mock(),
                            copyState: CopyState = .notCopied,

@@ -10,7 +10,6 @@ import UniformTypeIdentifiers
 
 nonisolated struct StickerGlyph: Sendable {
     let imageContent: Data
-    /// The same glyph always has the same identifier, which keys the upload cache.
     let contentIdentifier: String
     let contentDescription: String
     
@@ -19,7 +18,6 @@ nonisolated struct StickerGlyph: Sendable {
         return description.isEmpty ? StickerMessageContent.defaultBody : description
     }
     
-    /// The glyph as an ordinary picture that can be pasted.
     var pictureProvider: NSItemProvider? {
         Self.largestImage(in: imageContent)
             .flatMap { UIImage(cgImage: $0).pngData() }

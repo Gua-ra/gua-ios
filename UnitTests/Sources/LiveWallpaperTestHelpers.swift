@@ -10,7 +10,6 @@ import Metal
 import SwiftUI
 import Testing
 
-/// Real windows for one test, emptied when it ends so that everything in them stops drawing.
 final class TestWindows {
     private var windows: [UIWindow] = []
     
@@ -22,7 +21,6 @@ final class TestWindows {
         }
     }
     
-    /// A style other than unspecified sets the window's own appearance, whatever the simulator's is.
     @discardableResult
     func show(_ controller: UIViewController, style: UIUserInterfaceStyle = .unspecified) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)

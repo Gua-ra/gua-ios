@@ -191,8 +191,7 @@ final class RoomSummaryProviderTests {
     }
     
     @Test
-    func roomAddedDuringARebuildIsKept() async throws {
-        // Given a provider with one room, whose summary stays unfinished while it is built again.
+    func roomAddedDuringRebuildIsKept() async throws {
         setup()
         try await loadRooms(count: 1)
         let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
@@ -202,8 +201,7 @@ final class RoomSummaryProviderTests {
             return .none
         }
         
-        // When another room arrives during the rebuild that a change of the notification settings starts.
-        // The first change is the one of the first sync, which starts none.
+        // The provider ignores the first settings change, which is caused by the initial sync.
         notificationSettings.callbacks.send(.settingsDidChange)
         notificationSettings.callbacks.send(.settingsDidChange)
         try await waitUntil { room.latestEventCallsCount == 2 }
@@ -214,7 +212,6 @@ final class RoomSummaryProviderTests {
         gateContinuation.finish()
         try await Task.sleep(for: .milliseconds(100))
         
-        // Then the rebuild shouldn't undo it.
         try await waitUntil { self.roomSummaryProvider.roomListPublisher.value.map(\.id) == ["!room0:matrix.org", "!room1:matrix.org"] }
     }
     
@@ -269,7 +266,7 @@ final class RoomSummaryProviderTests {
         let room = RoomSDKMock()
         room.idReturnValue = "!room\(index):matrix.org"
         room.latestEventReturnValue = LatestEventValue.none
-        // Only the rooms' identifiers matter, so placeholder summaries avoid mocking a whole RoomInfo.
+        // A failing `roomInfo` creates a placeholder summary, which is enough to compare room IDs.
         room.roomInfoThrowableError = TestError.missingRoomInfo
         return room
     }

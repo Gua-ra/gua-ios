@@ -14,12 +14,10 @@ struct ServiceCardParserTests {
     private let places = ServiceCardFixtures.content("places")
     private let confirmation = ServiceCardFixtures.content("confirmation")
     
-    // MARK: - Shared cases
-    
     @Test(arguments: ServiceCardFixtures.shared.cases)
     func sharedCase(fixture: ServiceCardFixtures.Case) {
         #expect((parse(fixture.content) != nil) == fixture.card)
-        // Refused cards come from the cache the second time.
+        // The second call returns the cached result.
         #expect((parse(fixture.content) != nil) == fixture.card)
     }
     
@@ -44,13 +42,11 @@ struct ServiceCardParserTests {
     
     @Test
     func anIdentifierWithoutALongNumber() {
-        // The shared case holds a long number too, which is refused on its own.
+        // The shared case also contains a long number, which is rejected by a different rule.
         #expect(!ServiceCardText.isAllowed("key a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6"))
         #expect(!ServiceCardText.isAllowed("KEY A1B2C3D4-E5F6-A7B8-C9D0-E1F2A3B4C5D6"))
         #expect(ServiceCardText.isAllowed("key a1b2c3d4-e5f6-a7b8-c9d0"))
     }
-    
-    // MARK: - Fields
     
     @Test
     func readsEveryField() throws {
@@ -110,7 +106,7 @@ struct ServiceCardParserTests {
     
     @Test
     func anAmountNeedsToAppearExactly() {
-        // The same text to a person and to Swift's ==, but other bytes.
+        // Combining and invisible characters change the bytes of the amounts.
         let content = places.setting("body", to: .string("All tickets: 4.350,00\u{0301} Adults: R$ 2.760,00 Children: R$ 1.590,0\u{200B}0"))
         #expect(parse(content) == nil)
     }
@@ -163,8 +159,6 @@ struct ServiceCardParserTests {
         #expect(outdated.progress == nil)
     }
     
-    // MARK: - Service and links
-    
     @Test(arguments: ["https://craft.example.org/", "https://craft.example.org?a", "https://craft.example.org#a", "https://a@craft.example.org",
                       "HTTPS://craft.example.org", "https://", "https://craft.example.org\\", "https://craft.example.org ", "craft.example.org", ""])
     func aServiceIsOnlyAnOrigin(service: String) {
@@ -204,8 +198,6 @@ struct ServiceCardParserTests {
         #expect(parse(confirmation.setting("formatted_body", to: .string(encoded))) != nil)
     }
     
-    // MARK: - Quote
-    
     @Test
     func theQuoteLeavesTheTextBeforeIt() throws {
         let card = try #require(parse(confirmation))
@@ -234,8 +226,6 @@ struct ServiceCardParserTests {
         #expect(parse(confirmation.setting("formatted_body", to: .string(quote + " <br> " + link))) != nil)
         #expect(parse(confirmation.setting("formatted_body", to: .string(quote + "<ul><li></li></ul>" + link))) == nil, "An empty list still draws its bullet.")
     }
-    
-    // MARK: - Hostile events
     
     @Test
     func anUnknownFieldMayNest() {
@@ -270,8 +260,6 @@ struct ServiceCardParserTests {
         let plain = JSONValue.object(["msgtype": .string("m.text"), "body": .string("Cancelled")])
         #expect(ServiceCardParser.parse(eventJSON: ServiceCardFixtures.editJSON(newContent: plain, fallback: places)) == nil)
     }
-    
-    // MARK: - Private
     
     private func parse(_ content: JSONValue) -> ServiceCard? {
         ServiceCardParser.parse(eventJSON: ServiceCardFixtures.eventJSON(content))

@@ -25,7 +25,7 @@ struct DocumentPicker: UIViewControllerRepresentable {
     init(selectionType: MediaPickerScreenSelectionType,
          contentTypes: [UTType],
          userIndicatorController: UserIndicatorControllerProtocol,
-         strings: ServiceCardStrings = ServiceCardStrings(locale: nil), // GUA FORK
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil),
          callback: @escaping (DocumentPickerAction) -> Void) {
         self.selectionType = selectionType
         self.contentTypes = contentTypes

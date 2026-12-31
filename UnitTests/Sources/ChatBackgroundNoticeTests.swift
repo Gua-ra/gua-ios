@@ -17,7 +17,7 @@ final class ChatBackgroundNoticeTests {
     private let otherUserID = "@bob:gua.global"
     
     @Test
-    func noticeStrings() {
+    func buildsChatThemeNoticeStrings() {
         let builder = RoomStateEventStringBuilder(userID: ownUserID)
         let you = TimelineItemSender(id: ownUserID, displayName: "Alice")
         let bob = TimelineItemSender(id: otherUserID, displayName: "Bob")
@@ -31,7 +31,7 @@ final class ChatBackgroundNoticeTests {
     }
     
     @Test
-    func theChatListNeverShowsTheNotice() {
+    func chatListOmitsNotice() {
         let builder = RoomStateEventStringBuilder(userID: ownUserID)
         #expect(builder.buildString(for: .custom(eventType: ChatBackground.eventType),
                                     sender: TimelineItemSender(id: otherUserID, displayName: "Bob"),
@@ -39,7 +39,7 @@ final class ChatBackgroundNoticeTests {
     }
     
     @Test
-    func noticeIsShownInGroupsAndInOneToOneChats() throws {
+    func showsNoticeInGroupsAndDirectChats() throws {
         for isDM in [false, true] {
             let item = try #require(buildItem(content: #"{"v":1,"kind":"preset","preset":"mint"}"#, isDM: isDM) as? StateRoomTimelineItem, "isDM: \(isDM)")
             #expect(item.body == UntranslatedL10n.guaChatThemeNoticeChanged("Bob"))
@@ -51,21 +51,21 @@ final class ChatBackgroundNoticeTests {
     }
     
     @Test
-    func emptyContentReadsAsRemoved() throws {
+    func emptyContentShowsRemovedNotice() throws {
         let item = try #require(buildItem(content: "{}", isDM: false) as? StateRoomTimelineItem)
         #expect(item.body == UntranslatedL10n.guaChatThemeNoticeRemoved("Bob"))
         #expect(item.chatBackgroundEvent?.isRemoval == true)
     }
     
     @Test
-    func unreadableContentReadsAsChanged() throws {
+    func unreadableContentShowsChangedNotice() throws {
         let item = try #require(buildItem(eventJSON: nil, isDM: false) as? StateRoomTimelineItem)
         #expect(item.body == UntranslatedL10n.guaChatThemeNoticeChanged("Bob"))
         #expect(item.chatBackgroundEvent?.contentJSON == nil)
     }
     
     @Test
-    func otherCustomStateIsStillHidden() {
+    func hidesOtherCustomStateEvents() {
         #expect(buildItem(eventType: "global.gua.something.else", content: "{}", isDM: false) == nil)
         #expect(buildItem(stateKey: "@bob:gua.global", content: #"{"v":1,"kind":"preset","preset":"mint"}"#, isDM: false) == nil)
     }

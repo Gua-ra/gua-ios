@@ -8,7 +8,6 @@
 @testable import ElementX
 import Foundation
 
-/// Answers of the service's payment addresses.
 nonisolated enum ServicePaymentFixtures {
     static let card: JSONValue = .object(["v": .int(1), "as_of": .int(1_800_000_000_000), "refresh_after": .int(300), "pay": .string("sheet"),
                                           "title": .string("Pottery class"), "caption": .string("Starts 15 March"),
@@ -51,6 +50,6 @@ nonisolated enum ServicePaymentFixtures {
     
     /// 1 by 1 pixel.
     static let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-    /// 1025 by 1 pixels, so one more than allowed.
+    /// 1025 by 1 pixels. The maximum is 1024.
     static let widePNG = "iVBORw0KGgoAAAANSUhEUgAABAEAAAABAQAAAACHt4qmAAAADElEQVR4nGNgGGgAAACCAAFf9ZslAAAAAElFTkSuQmCC"
 }

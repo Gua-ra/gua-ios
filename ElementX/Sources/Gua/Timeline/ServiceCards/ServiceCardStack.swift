@@ -8,9 +8,8 @@
 import Compound
 import SwiftUI
 
-/// A message with a service card: what the card leaves of the message, the card, and the message's own buttons.
 struct ServiceCardStack<MessageBody: View>: View {
-    /// Keeps rows readable on wide screens, where a label would stand far from its amount.
+    /// Limits the distance between a label and its amount on wide screens.
     private static var maxWidth: CGFloat {
         400
     }
@@ -24,7 +23,6 @@ struct ServiceCardStack<MessageBody: View>: View {
     @ViewBuilder let messageBody: MessageBody
     
     private var presentation: ServiceCardPresentation {
-        // Without a timeline there is nothing to ask, and every button still opens its address.
         context?.viewState.serviceCardPresentationProvider?(message) ?? ServiceCardPresentation(content: message.card.content,
                                                                                                 status: .fixed,
                                                                                                 isRefreshing: false,
@@ -91,12 +89,12 @@ struct ServiceCardStack<MessageBody: View>: View {
 }
 
 extension DynamicTypeSize {
-    /// Above this size a long amount no longer fits on its line.
+    /// Long amounts do not fit on one line at larger sizes.
     static let serviceCardMaximum = DynamicTypeSize.accessibility3
 }
 
 extension AttributedString {
-    /// The same text no larger than the card below it. Its fonts come from the setting of the phone, not from the view it is in.
+    /// These fonts follow the system text size and ignore the `dynamicTypeSize` of the view.
     func limitingFonts(to size: DynamicTypeSize) -> AttributedString {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
         let maximum = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
@@ -129,16 +127,13 @@ nonisolated extension RoomTimelineItemProtocol {
         (self as? TextRoomTimelineItem)?.content.serviceCard
     }
     
-    /// The bubble ends with a card or with buttons, which the send info must not cover.
+    /// The send info must not cover a card or buttons at the end of the bubble.
     var endsWithGuaControls: Bool {
         serviceCard != nil || !guaMessageActions.isEmpty
     }
 }
 
-// MARK: - Previews
-
 struct ServiceCardStack_Previews: PreviewProvider, TestablePreview {
-    /// Shows each card as if the service had answered for its ref.
     private static let viewModel: TimelineViewModel = {
         let viewModel = TimelineViewModel.mock(timelineKind: .live)
         viewModel.state.serviceCardPresentationProvider = { message in
@@ -156,7 +151,6 @@ struct ServiceCardStack_Previews: PreviewProvider, TestablePreview {
         variants(of: "Age", [.notConnected, .failedUpdate, .refreshing])
         variants(of: "Confirmation", [.confirmation, .confirmationPaid])
         
-        // The card's own texts come from the service; the ones around them follow its approval.
         bubbles([.notConnected, .failedUpdate, .refreshing, .partlyPaid], locale: ServiceLocale("pt-BR"))
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Portuguese")

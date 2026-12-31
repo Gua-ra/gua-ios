@@ -9,18 +9,15 @@ import CryptoKit
 import Foundation
 
 enum ServiceConnectError: Error, Equatable {
-    /// The person closed the page or refused the connection there.
     case cancelled
-    /// Another attempt is still open.
     case busy
-    /// The return address does not belong to this attempt, or came too late.
     case invalidReturn
     case failed
 }
 
-/// One sign-in at a service's own page, with PKCE. The verifier leaves the app only when the code is exchanged.
+/// PKCE: send the verifier only in the code exchange.
 struct ServiceConnectAttempt {
-    /// gua.global vouches for the app, so no other app can receive this address.
+    /// Associated domain of the app. Other apps cannot receive this callback URL.
     static let returnHost = "gua.global"
     static let returnPath = "/connect/return"
     
@@ -48,7 +45,6 @@ struct ServiceConnectAttempt {
         state = Self.randomSecret()
     }
     
-    /// The code in the address the page returned to, once that address proves to answer this attempt.
     func code(from returnURL: URL, at date: Date) -> Result<ServiceSecret, ServiceConnectError> {
         guard let components = URLComponents(url: returnURL, resolvingAgainstBaseURL: false),
               components.scheme == "https", components.host == Self.returnHost, components.path == Self.returnPath,
@@ -68,13 +64,12 @@ struct ServiceConnectAttempt {
         return .success(ServiceSecret(code))
     }
     
-    /// Nil for a repeated parameter too, because readers disagree on which one counts.
+    /// Nil for a missing or repeated parameter. Parsers disagree on which value of a repeated parameter to use.
     private static func onlyValue(_ name: String, in components: URLComponents) -> String? {
         let items = components.queryItems?.filter { $0.name == name } ?? []
         return items.count == 1 ? items[0].value : nil
     }
     
-    /// 32 bytes from the system's secure generator.
     private static func randomSecret() -> ServiceSecret {
         ServiceSecret(SymmetricKey(size: .bits256).withUnsafeBytes { encode($0) })
     }

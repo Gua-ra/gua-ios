@@ -8,21 +8,17 @@
 import Combine
 import Foundation
 
-/// How a card stands, for its line about the age of the values and its action below them.
 nonisolated enum ServiceCardStatus: Hashable, Sendable {
-    /// The card has no current values and never changes.
+    /// The card has no `ref` and cannot be refreshed.
     case fixed
-    /// The message's own values. The person can connect to see current ones.
     case notConnected
-    /// `asOf` is nil while only the message's own values are known.
+    /// `asOf` is nil while the card shows the values from the message.
     case connected(asOf: Date?, hasFailed: Bool)
-    /// The service no longer offers this card to this person.
+    /// The service returned 404 for this card.
     case unavailable
 }
 
-/// What a tap on the button that pays does. The other buttons always open their address.
 nonisolated enum ServiceCardPayAction: Hashable, Sendable {
-    /// The button is not shown.
     case hidden
     case connect
     case paymentSheet
@@ -36,7 +32,6 @@ nonisolated struct ServiceCardPresentation: Hashable, Sendable {
     let payAction: ServiceCardPayAction
 }
 
-/// The connections of one account to approved services, and the current values of their cards.
 @Observable
 final class ServiceCards {
     private struct CardID: Hashable {
@@ -55,15 +50,15 @@ final class ServiceCards {
     
     private struct Refresh {
         let id: UUID
-        /// How many cards of the service had been seen when it started.
+        /// Number of entries in `ServiceCards.seenCards` for the service when the request started.
         let seenCards: Int
         let task: Task<Void, Never>
     }
     
     private static let maxSnapshots = 24
-    /// When a failed first read may be repeated without the person asking.
+    /// Delay before a request is repeated automatically after a failure.
     private static let defaultRefreshAfter: TimeInterval = 60
-    /// A service's clock may run this far behind its homeserver's.
+    /// Tolerated lead of the service clock over the homeserver clock.
     private static let serviceClockMargin: TimeInterval = 30
     
     let approvals: ServiceCardApprovalsProtocol
@@ -74,7 +69,6 @@ final class ServiceCards {
     private let now: () -> Date
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
     
-    /// By the origin of the service.
     private var connections: [String: ServiceConnection] = [:]
     private var attempts: [CardID: Attempt] = [:]
     private var refreshes: [CardID: Refresh] = [:]
@@ -82,22 +76,18 @@ final class ServiceCards {
     @ObservationIgnored private var hasLoaded = false
     @ObservationIgnored private var hasSignedOut = false
     @ObservationIgnored private var isConnecting = false
-    /// How many views show each card. A reused cell can appear in its new place before it disappears from the old one.
+    /// A count, because a reused cell can appear in its new position before it disappears from the old one.
     @ObservationIgnored private var visibleCards: [CardID: Int] = [:]
     @ObservationIgnored private var paymentRequests: Set<CardID> = []
-    /// Cards to read as soon as their payment request ends.
     @ObservationIgnored private var waitingRefreshes: Set<CardID> = []
     @ObservationIgnored private var pausedUntil: [String: Date] = [:]
-    /// When the cards of each service were sent, on the homeserver's clock, in the order they were first seen.
+    /// Homeserver timestamps of the cards of each service, in the order in which they were first seen.
     @ObservationIgnored private var seenCards: [String: [Date]] = [:]
-    /// How many of its service's `seenCards` there were when the read that gave each saved answer started.
+    /// `Refresh.seenCards` of the request that returned the saved values of each card.
     @ObservationIgnored private var seenCardsAtRead: [CardID: Int] = [:]
     @ObservationIgnored private var roomsBeingChecked: Set<String> = []
     
-    /// - Parameters:
-    ///   - joinedRoomIDsPublisher: The joined rooms. It can lag, so a missing room is checked before anything is deleted.
-    ///   - hasLeftRoom: Asks whether the person is certainly no longer in a room.
-    ///   - foregroundPublisher: Fires when the app returns to the foreground.
+    /// - Parameter joinedRoomIDsPublisher: Can be out of date. Delete data of a missing room only when `hasLeftRoom` returns true.
     init(userID: String,
          approvals: ServiceCardApprovalsProtocol,
          api: ServiceCardsAPIProtocol,
@@ -123,8 +113,6 @@ final class ServiceCards {
             .sink { [weak self] in self?.returnedToForeground() }
             .store(in: &cancellables)
     }
-    
-    // MARK: - Cards
     
     func presentation(of message: ServiceCardMessage) -> ServiceCardPresentation {
         let card = message.card
@@ -153,7 +141,7 @@ final class ServiceCards {
                             payAction: payAction)
     }
     
-    /// - Parameter sentAt: When the homeserver received the card's event.
+    /// - Parameter sentAt: Homeserver timestamp of the event.
     func cardAppeared(_ message: ServiceCardMessage, sentAt: Date) {
         let cardID = cardID(of: message)
         if let cardID {
@@ -163,7 +151,7 @@ final class ServiceCards {
         loadIfNeeded()
         removeUnusableConnections()
         guard approvals.isApproved(message.source), let connection = validConnection(to: message.source.service) else { return }
-        // Before the ref check: a confirmation has no ref, yet it reports a change.
+        // Required before the `ref` check: a payment confirmation has no `ref` but indicates that other cards changed.
         sawCard(of: message.source.service, sentAt: sentAt)
         guard let cardID else { return }
         if !connection.sources.contains(message.source) {
@@ -177,21 +165,16 @@ final class ServiceCards {
         visibleCards[cardID] = count > 1 ? count - 1 : nil
     }
     
-    /// The person asked for current values.
     func refresh(_ message: ServiceCardMessage) {
         guard let cardID = cardID(of: message), approvals.isApproved(message.source) else { return }
         refresh(cardID, onlyIfOld: false)
     }
     
-    /// Waits for the read of this card that is running, if there is one.
     func waitForRefresh(of message: ServiceCardMessage) async {
         guard let cardID = cardID(of: message) else { return }
         await refreshes[cardID]?.task.value
     }
     
-    // MARK: - Connection
-    
-    /// Sends the person through the service's own sign-in, then reads the cards on screen.
     func connect(to source: ServiceCardSource, presenter: ServiceConnectPresenterProtocol) async -> Result<Void, ServiceConnectError> {
         guard !isConnecting else { return .failure(.busy) }
         isConnecting = true
@@ -231,7 +214,7 @@ final class ServiceCards {
         return .success(())
     }
     
-    /// Deletes everything at once. The service hears about it afterwards, which never delays the sign-out.
+    /// The disconnect requests run in the background and do not delay the sign-out.
     func signOut() {
         loadIfNeeded()
         hasSignedOut = true
@@ -246,20 +229,17 @@ final class ServiceCards {
         }
     }
     
-    // MARK: - Payment
-    
-    /// Read once per opening of the sheet, and kept by the sheet only.
     func paymentSheet(for message: ServiceCardMessage) async -> Result<ServicePaymentSheet, ServiceCardsError> {
         guard let service = cardID(of: message)?.service, let token = token(for: message) else { return .failure(.notConnected) }
         if let pause = remainingPause(of: service) {
             return .failure(.rateLimited(retryAfter: pause))
         }
         let result = await api.paymentSheet(service: service, token: token)
-        // This address names no card, so a 404 says nothing about one.
+        // The endpoint is not specific to a card. A 404 must not mark a card as unavailable.
         return checked(result, service: service, token: token, cardID: nil).map { $0.formatting(in: message.locale) }
     }
     
-    /// Also reads the card again, because it is older than this answer.
+    /// Also refreshes the card, whose values are older than the response.
     func payment(for message: ServiceCardMessage) async -> Result<ServicePayment, ServiceCardsError> {
         let result = await paymentRequest(for: message) { [api] cardID, token in
             await api.payment(ref: cardID.ref, service: cardID.service, token: token)
@@ -280,7 +260,6 @@ final class ServiceCards {
         refresh(message)
     }
     
-    /// The app that opened last in the payment sheet, to mark it the next time.
     func lastUsedAppID(for message: ServiceCardMessage) -> String? {
         connections[message.source.service]?.lastUsedAppID
     }
@@ -289,7 +268,6 @@ final class ServiceCards {
         update(message.source.service) { $0.lastUsedAppID = appID }
     }
     
-    /// By app ID, for the apps that have two targets.
     func chosenTargetIDs(for message: ServiceCardMessage) -> [String: String] {
         connections[message.source.service]?.chosenTargetIDs ?? [:]
     }
@@ -297,8 +275,6 @@ final class ServiceCards {
     func setChosenTargetID(_ targetID: String, appID: String, for message: ServiceCardMessage) {
         update(message.source.service) { $0.chosenTargetIDs[appID] = targetID }
     }
-    
-    // MARK: - Private
     
     private func cardID(of message: ServiceCardMessage) -> CardID? {
         message.card.ref.map { CardID(service: message.source.service, ref: $0) }
@@ -335,9 +311,7 @@ final class ServiceCards {
         }
     }
     
-    // MARK: Requests
-    
-    /// One request per card at a time: a running one answers for this call too, and a payment request goes first.
+    /// Only one request per card is active at a time, either a refresh or a payment request.
     private func refresh(_ cardID: CardID, onlyIfOld: Bool) {
         guard let connection = validConnection(to: cardID.service),
               refreshes[cardID] == nil,
@@ -361,7 +335,7 @@ final class ServiceCards {
         refreshes[cardID] = Refresh(id: id, seenCards: seenCards[cardID.service, default: []].count, task: task)
     }
     
-    /// A refresh that was replaced or whose connection ended changes nothing, however late its answer comes.
+    /// Ignores the response of a cancelled refresh.
     private func finishRefresh(of cardID: CardID, id: UUID, token: ServiceSecret, result: Result<ServiceCardSnapshot, ServiceCardsError>) {
         guard let refresh = refreshes[cardID], refresh.id == id else { return }
         refreshes[cardID] = nil
@@ -381,7 +355,7 @@ final class ServiceCards {
         }
     }
     
-    /// A card that is no longer offered stays that way until an answer says otherwise.
+    /// A card with a 404 stays unavailable until a request succeeds.
     private func failed(_ cardID: CardID) {
         let isUnavailable = attempts[cardID]?.outcome == .notFound
         attempts[cardID] = Attempt(outcome: isUnavailable ? .notFound : .failed, date: now())
@@ -407,7 +381,7 @@ final class ServiceCards {
         return result
     }
     
-    /// Applies what an answer says about the connection and the card. Nothing counts once the connection it used is gone.
+    /// Returns `notConnected` when the connection was removed or replaced during the request.
     private func checked<Value>(_ result: Result<Value, ServiceCardsError>,
                                 service: String,
                                 token: ServiceSecret,
@@ -440,7 +414,6 @@ final class ServiceCards {
         return remaining
     }
     
-    /// Reads the cards on screen again if this one may report a change that their answers miss.
     private func sawCard(of service: String, sentAt: Date) {
         guard !seenCards[service, default: []].contains(sentAt) else { return }
         seenCards[service, default: []].append(sentAt)
@@ -451,7 +424,6 @@ final class ServiceCards {
     
     private func isOld(_ cardID: CardID, connection: ServiceConnection) -> Bool {
         let saved = connection.snapshots[cardID.ref]
-        // Without an answer to go by, the last attempt decides when the next one may start.
         if let attempt = attempts[cardID], saved == nil || attempt.outcome == .failed {
             return !isWithin(Self.defaultRefreshAfter, since: attempt.date)
         }
@@ -459,14 +431,15 @@ final class ServiceCards {
         return missesNewerCard(cardID, snapshot: saved.snapshot) || !isWithin(saved.snapshot.refreshAfter, since: saved.receivedAt)
     }
     
-    /// Whether a card seen since the answer was asked for may report a change. Server times only, as a phone's clock can be off.
+    /// Whether a card seen after the request started can report a newer change. Compare server timestamps only, because the device
+    /// clock can be wrong.
     private func missesNewerCard(_ cardID: CardID, snapshot: ServiceCardSnapshot) -> Bool {
         seenCards[cardID.service, default: []]
             .dropFirst(seenCardsAtRead[cardID] ?? 0)
             .contains { sentAt in snapshot.asOf < sentAt.addingTimeInterval(Self.serviceClockMargin) }
     }
     
-    /// False for a date in the future, as after the clock was set back.
+    /// False for a date in the future, for example after the device clock was set back.
     private func isWithin(_ interval: TimeInterval, since date: Date) -> Bool {
         (0..<interval).contains(now().timeIntervalSince(date))
     }
@@ -476,13 +449,12 @@ final class ServiceCards {
         return validConnection(to: message.source.service)?.token
     }
     
-    // MARK: Connections
-    
-    /// Reading fails while the device is locked. Nothing is saved until it worked, so that no connection is overwritten.
+    /// Loading fails while the device is locked. Do not save before the first successful load, because that would overwrite the stored
+    /// connections.
     private func loadIfNeeded() {
         guard !hasLoaded, !hasSignedOut else { return }
         do {
-            // Without approvals nothing can be used, so there is nothing to read either.
+            // Stored connections are unusable without approvals.
             if approvals.isEmpty {
                 try store.removeConnections(forUserID: userID)
             } else {
@@ -496,8 +468,7 @@ final class ServiceCards {
         removeUnusableConnections()
     }
     
-    /// The expiry date is not checked: it is computed on this device's clock, which can be set ahead. The service's
-    /// own refusal ends a connection.
+    /// Do not check `expiresAt`, which is based on the device clock and can be wrong. A connection ends when the service returns 401.
     private func removeUnusableConnections() {
         removeSources { !approvals.isApproved($0) }
     }
@@ -520,7 +491,7 @@ final class ServiceCards {
         return connections[service]
     }
     
-    /// Leaves saving to the caller.
+    /// The caller must save the change.
     private func removeConnection(to service: String) {
         connections[service] = nil
         pausedUntil[service] = nil

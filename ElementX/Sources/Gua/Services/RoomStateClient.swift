@@ -8,7 +8,7 @@
 import Foundation
 
 enum RoomStateReadResult {
-    /// The timestamp is 0 when the server returned the content without the event or with an impossible time.
+    /// The timestamp is 0 when the server omits `origin_server_ts` or sends an invalid one.
     case found(ChatBackgroundStoredValue)
     case notFound
     case failed(ClientServerError)
@@ -19,9 +19,9 @@ protocol RoomStateClientProtocol {
     func chatBackground(roomID: String) async -> RoomStateReadResult
 }
 
-/// Reads a chat's background from the server, since the SDK can neither fetch nor reliably store this custom state.
+/// Calls the Client-Server API directly because the SDK cannot fetch this custom state event and does not store it reliably.
 final class RoomStateClient: RoomStateClientProtocol {
-    /// The largest integer Matrix allows in an event.
+    /// Largest integer allowed in Matrix canonical JSON.
     private static let maxTimestamp: UInt64 = (1 << 53) - 1
     
     private let session: URLSession
@@ -78,7 +78,6 @@ final class RoomStateClient: RoomStateClientProtocol {
         guard let content = json["content"] as? [String: Any], json["type"] is String else {
             return ChatBackground.sortedJSON(json).map { ChatBackgroundStoredValue(contentJSON: $0, eventID: nil, timestamp: 0) }
         }
-        // Another server can send a negative or oversized value, which the cast or the limit refuses.
         let timestamp = (json["origin_server_ts"] as? UInt64).flatMap { $0 <= maxTimestamp ? $0 : nil } ?? 0
         return ChatBackground.sortedJSON(content).map { ChatBackgroundStoredValue(contentJSON: $0, eventID: json["event_id"] as? String, timestamp: timestamp) }
     }

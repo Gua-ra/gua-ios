@@ -43,7 +43,7 @@ final class LiveLocationManager: NSObject, LiveLocationManagerProtocol, CLLocati
         
         // Configure CLLocationManager for continuous background tracking.
         self.locationManager.delegate = self
-        // Core Location crashes when this is turned on in an app without the location background mode, which production builds leave out.
+        // Core Location crashes when this is true without the `location` background mode, which production builds omit.
         let backgroundModes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
         self.locationManager.allowsBackgroundLocationUpdates = backgroundModes?.contains("location") ?? false
         self.locationManager.showsBackgroundLocationIndicator = true

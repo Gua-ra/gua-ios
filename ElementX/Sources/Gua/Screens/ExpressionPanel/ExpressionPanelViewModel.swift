@@ -24,12 +24,11 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private var composerMode: ComposerMode = .default
     private var isChatVisible = true
-    /// The composer that appeared last. When the size class changes, a new one appears before the old one is gone.
+    /// Identifies the visible composer. On a size class change, the new composer appears before the old one disappears.
     private var composerID: UUID?
-    /// What Try again sends. A sticker that fails while the alert is up joins the others, so that none is lost.
     private var failedSends: [() -> Void] = []
     
-    /// Read again before each upload, as the chat can become encrypted while a sticker waits for its turn or for Try again.
+    /// Check before every upload. Encryption can be enabled while a sticker is queued.
     private var canUploadGlyphs: Bool {
         roomProxy.infoPublisher.value.isKnownToBeUnencrypted
     }
@@ -293,7 +292,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private func loadPacks() async {
         guard case .success(let events) = await stickersAndGifs.packClient.packEvents(roomID: roomProxy.id) else {
-            // The next opening of the panel asks again.
             hasLoadedPacks = false
             return
         }
@@ -327,7 +325,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    /// Returns whether the sticker was sent.
     private func sendNow(_ image: StickerImage, inReplyTo reply: StickerReply?) async -> Bool {
         let result: Result<String, StickerSenderError> = switch await stickerRelation(replyingTo: reply) {
         case .success(let relation):
@@ -338,7 +335,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         guard case .success = result else { return false }
         
         stickersAndGifs.recentStickers.add(image.essentials)
-        // The person can have picked another message to reply to while the sticker was on its way.
         if let reply, composerMode.replyEventID == reply.eventID {
             actionsSubject.send(.didSendReply)
         }
@@ -347,12 +343,11 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
     
     private func showSendFailure(retry: (() -> Void)?) {
         guard isChatVisible else {
-            // An alert would only show when the chat is opened again, long after the sticker.
             userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: UntranslatedL10n.guaStickerSendError, icon: \.close))
             return
         }
         
-        // An alert can also go away without a button, together with its composer. What it offered isn't sent with a later sticker.
+        // The alert is dismissed without an action when its composer disappears. Discard its retries, which would otherwise run with the next alert.
         if state.bindings.alertInfo?.id != .stickerSendFailed {
             failedSends = []
         }
@@ -380,8 +375,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         actionsSubject.send(.didStartSendingSticker)
     }
     
-    /// Carries what a text sent from the same place carries. From the chat, a reply to an event of a thread joins that thread
-    /// as a fallback reply; in a thread view, a chosen reply is a real one. A thread root is not in its own thread.
+    /// Must match the relation of text messages sent from the same timeline. Replies to threaded events stay in the thread,
+    /// with `is_falling_back` set to true in the room timeline and false in the thread timeline.
     private func stickerRelation(replyingTo reply: StickerReply?) async -> Result<StickerRelation?, StickerSenderError> {
         guard let reply else {
             return .success(threadRootEventID.map { .thread(rootEventID: $0, latestEventID: latestEventID() ?? $0) })
@@ -394,8 +389,7 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    /// The timeline is asked first, as the SDK reads no thread from an `m.sticker` event.
-    /// A replied-to event that can't be loaded fails the send, as it does for a text reply.
+    /// The SDK does not return the thread root of `m.sticker` events. Prefer the loaded timeline item.
     private func threadRoot(of reply: StickerReply) async -> Result<String?, StickerSenderError> {
         switch reply.target {
         case .loaded(let threadRootEventID):
@@ -601,7 +595,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    /// Not an alert of the panel, which can be closed while the edit waits for a sync.
     private func showLibraryError(_ title: String) {
         userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: title, icon: \.close))
     }
@@ -621,14 +614,12 @@ private extension ExpressionPanelViewAction {
     }
 }
 
-/// The message a sticker answers, read when the sticker is inserted. Once it is uploaded, the composer can hold another reply
-/// and the timeline can have moved to its newest messages, which don't include this one.
+/// Captured when the sticker is inserted. The composer's reply and the loaded timeline can change during the upload.
 private struct StickerReply {
     let eventID: String
     let target: LoadedReplyTarget
 }
 
-/// What the open timeline knows of the event a sticker replies to.
 enum LoadedReplyTarget: Equatable {
     case notLoaded
     case loaded(threadRootEventID: String?)

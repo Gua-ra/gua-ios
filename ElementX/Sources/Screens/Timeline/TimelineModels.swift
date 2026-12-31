@@ -17,7 +17,6 @@ enum TimelineViewModelAction {
     case displayCameraPicker
     case displayMediaPicker
     case displayDocumentPicker
-    /// GUA FORK: the room's picker for a receipt, in the language of the card it pays.
     case displayReceiptPicker(source: MediaPickerScreenSource, language: ServiceLocale?)
     case displayLocationPicker
     case displayNewPollForm
@@ -134,9 +133,7 @@ struct TimelineViewState: BindableState {
     var canCurrentUserBan = false
     
     var hideTimelineMedia: Bool
-    /// GUA FORK: kept here because the menu and VoiceOver need to know as well as the image.
     var revealedStickerEventIDs: Set<String> = []
-    /// GUA FORK: the stickers in My stickers, nil while stickers are turned off.
     var savedStickerURLs: Set<String>?
     
     var isViewSourceEnabled: Bool
@@ -164,7 +161,7 @@ struct TimelineViewState: BindableState {
     /// A closure that returns the associated room name give its alias
     var roomNameForAliasResolver: (@MainActor (String) -> String?)?
     
-    /// GUA FORK: read while a card is drawn, so that new values draw it again.
+    /// GUA FORK: must be called while rendering the card. SwiftUI tracks the observed values and updates the card when they change.
     var serviceCardPresentationProvider: (@MainActor (ServiceCardMessage) -> ServiceCardPresentation)?
     
     var emojiProvider: EmojiProviderProtocol

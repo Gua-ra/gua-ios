@@ -28,7 +28,7 @@ struct PhotoLibraryPicker: UIViewControllerRepresentable {
     
     init(selectionType: MediaPickerScreenSelectionType,
          userIndicatorController: UserIndicatorControllerProtocol,
-         strings: ServiceCardStrings = ServiceCardStrings(locale: nil), // GUA FORK
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil),
          callback: @escaping (PhotoLibraryPickerAction) -> Void) {
         self.selectionType = selectionType
         self.userIndicatorController = userIndicatorController

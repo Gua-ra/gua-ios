@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// A token, a sign-in code, a verifier or a payment code. Printing it, or anything that holds it, shows nothing.
+/// The value is redacted in descriptions, logs and mirrors.
 nonisolated struct ServiceSecret: Hashable, Codable, Sendable {
     let value: String
     
@@ -41,7 +41,7 @@ nonisolated extension ServiceCardObject {
 }
 
 nonisolated extension ServiceSecret {
-    /// Visible ASCII only, so it can travel in a header.
+    /// Visible ASCII only, because the token is sent in an HTTP header.
     static func isToken(_ value: String) -> Bool {
         (1...512).contains(value.utf8.count) && value.utf8.allSatisfy { (0x21...0x7E).contains($0) }
     }

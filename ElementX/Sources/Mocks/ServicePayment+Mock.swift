@@ -8,7 +8,7 @@
 import Foundation
 
 extension ServicePaymentSheet {
-    /// A sheet as a service sends it, with neutral names and without logos.
+    /// Parsed from JSON in the format of the service response, without logos.
     static let mock: ServicePaymentSheet = {
         let json = """
         {

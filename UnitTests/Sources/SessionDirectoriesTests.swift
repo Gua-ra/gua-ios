@@ -97,7 +97,6 @@ struct SessionDirectoriesTests {
     
     @Test
     func deleteEventCache() throws {
-        // Given a set of session directories with some databases.
         let directory = URL.temporaryDirectory.appending(component: UUID().uuidString)
         let sessionDirectories = SessionDirectories(dataDirectory: directory.appending(component: "Data"),
                                                     cacheDirectory: directory.appending(component: "Caches"))
@@ -108,10 +107,8 @@ struct SessionDirectoriesTests {
         let mediaStorePath = sessionDirectories.cacheDirectory.appending(component: "matrix-sdk-media.sqlite3").path(percentEncoded: false)
         fileManager.createFile(atPath: mediaStorePath, contents: nil)
         
-        // When deleting the event cache.
         try sessionDirectories.deleteEventCache()
         
-        // Then everything else should remain.
         #expect(try fileManager.numberOfItems(at: sessionDirectories.dataDirectory) == 6)
         #expect(try fileManager.numberOfItems(at: sessionDirectories.cacheDirectory) == 1)
         #expect(fileManager.fileExists(atPath: mediaStorePath))

@@ -47,8 +47,6 @@ struct ServicePaymentScreenViewModelTests {
                                     foregroundPublisher: Empty().eraseToAnyPublisher())
     }
     
-    // MARK: - Reading
-    
     @Test
     func opensAtTheChoice() async throws {
         let viewModel = makeViewModel()
@@ -144,8 +142,6 @@ struct ServicePaymentScreenViewModelTests {
         #expect(actions.received == [.dismiss], "The portal must not open after the sheet was closed.")
     }
     
-    // MARK: - Choosing
-    
     @Test
     func aFixedAmountGoesStraightToItsCode() async throws {
         let codes = Pending<Result<ServicePaymentCodeAnswer, ServiceCardsError>>()
@@ -230,7 +226,7 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.balanceRows == expectedRows)
     }
     
-    // The mock options are main actor statics, which test arguments cannot read, so the arguments name them.
+    // Test arguments cannot use the mock options, which are isolated to the main actor.
     @Test(arguments: [(false, "", false), (true, "1.590,00", false), (true, "1.589,99", true)])
     func onlyATypedAmountBelowItsMaximumWaitsForABalance(typed: Bool, text: String, isWaiting: Bool) async throws {
         let option: ServicePayment.Option = typed ? .mockTyped : .mockChildTickets
@@ -365,7 +361,7 @@ struct ServicePaymentScreenViewModelTests {
         try await expectNoEffect(ofLate: .failure(.unavailable))
     }
     
-    // A code for another amount than the requested one is an invalid answer.
+    // `invalidAnswer` includes a code for an amount other than the requested one.
     @Test(arguments: [ServiceCardsError.unavailable, .invalidAnswer])
     func aFailedCodeIsRequestedAgain(error: ServiceCardsError) async throws {
         api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in .failure(error) }
@@ -382,8 +378,6 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.step == .pay)
         #expect(api.paymentRefServiceTokenCallsCount == 1)
     }
-    
-    // MARK: - Another amount
     
     @Test
     func aConflictAfterACopyWarnsUntilTheNewCodeIsCopied() async throws {
@@ -571,8 +565,6 @@ struct ServicePaymentScreenViewModelTests {
         #expect(pasteboard.clearCallsCount == clears + 1)
     }
     
-    // MARK: - Copying
-    
     @Test
     func theCopyExpiresWithTheCode() async throws {
         let viewModel = try await makeViewModelAtCode()
@@ -626,8 +618,6 @@ struct ServicePaymentScreenViewModelTests {
         try await eventually { viewModel.state.code != nil }
         #expect(viewModel.state.amountNotice == .selectedOther, "The first copy worked.")
     }
-    
-    // MARK: - Opening an app
     
     @Test
     func anAppBeforeTheCopyOpensNothing() async throws {
@@ -762,8 +752,6 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.copyState == .notCopied)
     }
     
-    // MARK: - Leaving and coming back
-    
     @Test(arguments: [(60.0, ServicePaymentScreenViewState.Step.pay), (61, .returned), (900, .expired)])
     func comingBack(after seconds: TimeInterval, step: ServicePaymentScreenViewState.Step) async throws {
         let viewModel = try await makeViewModelCopied()
@@ -848,8 +836,6 @@ struct ServicePaymentScreenViewModelTests {
         #expect(!"\(viewModel.state)".contains("EXAMPLE-0000"))
     }
     
-    // MARK: - Private
-    
     private final class Clock {
         private(set) var now = Date(timeIntervalSince1970: 1_800_000_000)
         
@@ -867,7 +853,6 @@ struct ServicePaymentScreenViewModelTests {
         var cancellables: Set<AnyCancellable> = []
     }
     
-    /// Requests that wait until the test answers them.
     private final class Pending<Value: Sendable> {
         private var continuations: [CheckedContinuation<Value, Never>] = []
         
@@ -918,7 +903,7 @@ struct ServicePaymentScreenViewModelTests {
         return viewModel
     }
     
-    /// Its request clears the pasteboard once, for a code of an earlier sheet.
+    /// The code request clears the pasteboard once, to remove a code of an earlier sheet.
     private func makeViewModelAtCode() async throws -> ServicePaymentScreenViewModel {
         let viewModel = try await makeViewModelAtChoice()
         viewModel.context.send(viewAction: .select(.mockChildTickets))
@@ -926,7 +911,7 @@ struct ServicePaymentScreenViewModelTests {
         return viewModel
     }
     
-    /// With the pause after the copy already over.
+    /// Advances the clock past the pause that follows a copy.
     private func makeViewModelCopied() async throws -> ServicePaymentScreenViewModel {
         let viewModel = try await makeViewModelAtCode()
         viewModel.context.send(viewAction: .copyCode)
@@ -934,7 +919,6 @@ struct ServicePaymentScreenViewModelTests {
         return viewModel
     }
     
-    /// Leaves the view model at the choice. Later requests get their code again.
     private func meetConflict(_ viewModel: ServicePaymentScreenViewModel, payment: ServicePayment = .mock()) async throws {
         api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in .success(.changed(message: "The price changed", payment: payment)) }
         viewModel.context.send(viewAction: .select(.mockChildTickets))
@@ -942,7 +926,6 @@ struct ServicePaymentScreenViewModelTests {
         api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor))) }
     }
     
-    /// After going back, after another choice and after the sheet closed.
     private func expectNoEffect(ofLate answer: Result<ServicePaymentCodeAnswer, ServiceCardsError>, sourceLocation: SourceLocation = #_sourceLocation) async throws {
         let codes = Pending<Result<ServicePaymentCodeAnswer, ServiceCardsError>>()
         api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, _, _, _ in await codes.wait() }
@@ -984,7 +967,7 @@ struct ServicePaymentScreenViewModelTests {
         notificationCenter.post(name: UIApplication.willEnterForegroundNotification, object: nil)
     }
     
-    /// Everything in these tests runs on the main actor, so yielding lets all started work reach its next wait.
+    /// Requires that all tested code runs on the main actor.
     private func settle() async {
         for _ in 0..<50 {
             await Task.yield()

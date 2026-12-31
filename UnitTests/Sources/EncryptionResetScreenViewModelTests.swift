@@ -50,10 +50,8 @@ final class EncryptionResetScreenViewModelTests {
         IdentityResetPendingStore.clear(for: Self.userID)
     }
     
-    // MARK: - confirmation
-    
     @Test
-    func theResetAsksForConfirmationFirst() async throws {
+    func resetRequiresConfirmation() async throws {
         viewModel.context.send(viewAction: .reset)
         try await Task.sleep(for: .milliseconds(200))
         
@@ -66,7 +64,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func dismissingTheConfirmationResetsNothing() async throws {
+    func cancellingConfirmationDoesNotReset() async throws {
         viewModel.context.send(viewAction: .reset)
         viewModel.context.alertInfo?.secondaryButton?.action?()
         viewModel.context.alertInfo = nil
@@ -76,10 +74,8 @@ final class EncryptionResetScreenViewModelTests {
         assertNothingWasReset()
     }
     
-    // MARK: - no approval, nothing reset
-    
     @Test
-    func anApprovalPageClosedByHandResetsNothing() async throws {
+    func dismissingApprovalPageDoesNotReset() async throws {
         makeViewModel(approved: false)
         let completion = try await confirmAndWaitForTheApprovalPage()
         assertNothingWasReset()
@@ -88,11 +84,11 @@ final class EncryptionResetScreenViewModelTests {
         try await Task.sleep(for: .milliseconds(200))
         
         assertNothingWasReset()
-        #expect(!viewModel.context.viewState.isResetting, "the user can try again")
+        #expect(!viewModel.context.viewState.isResetting, "the reset can be retried")
     }
     
     @Test
-    func anUnreadableApprovalAddressResetsNothing() async throws {
+    func doesNotResetWhenApprovalURLRequestFails() async throws {
         clientProxy.identityResetApprovalURLReturnValue = .failure(.sdkError(NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)))
         
         try confirm()
@@ -103,7 +99,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func closingTheScreenWhileTheApprovalPageIsOpenResetsNothing() async throws {
+    func stoppingScreenWhileApprovalPageIsOpenDoesNotReset() async throws {
         makeViewModel(approved: false)
         let completion = try await confirmAndWaitForTheApprovalPage()
         
@@ -115,7 +111,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func closingTheScreenWhileTheApprovalIsRequestedResetsNothing() async throws {
+    func stoppingScreenWhileApprovalRequestIsInFlightDoesNotReset() async throws {
         let signal = TestSignal()
         makeViewModel { _, _ in
             await signal.wait()
@@ -132,7 +128,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aSecondPressWhileTheApprovalPageIsOpenStartsNothing() async throws {
+    func ignoresResetActionWhileApprovalPageIsOpen() async throws {
         makeViewModel(approved: false)
         _ = try await confirmAndWaitForTheApprovalPage()
         viewModel.context.alertInfo = nil
@@ -145,10 +141,8 @@ final class EncryptionResetScreenViewModelTests {
         assertNothingWasReset()
     }
     
-    // MARK: - approved
-    
     @Test
-    func theResetRunsAfterTheApprovalUnderTheGuardAndIsMarkedPending() async throws {
+    func resetRunsUnderGuardAfterApprovalAndIsMarkedPending() async throws {
         var order: [String] = []
         makeViewModel { _, _ in
             order.append("approval")
@@ -172,11 +166,11 @@ final class EncryptionResetScreenViewModelTests {
         try await confirmAndWaitForTheLanding()
         
         #expect(order == ["approval", "acquire", "runReset", "resetIdentity"])
-        #expect(resetGuard.releaseIfIdleCallsCount == 0, "a guard that ran the reset releases itself")
+        #expect(resetGuard.releaseIfIdleCallsCount == 0, "the guard releases itself after running a reset")
     }
     
     @Test
-    func theApprovalPageHandingBackStartsTheReset() async throws {
+    func returningFromApprovalPageStartsReset() async throws {
         makeViewModel(approved: false)
         let completion = try await confirmAndWaitForTheApprovalPage()
         
@@ -194,7 +188,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func anApprovalTheServerHasNotSeenYetIsPolled() async throws {
+    func completesOAuthHandleWhenServerStillRequiresApproval() async throws {
         clientProxy.resetIdentityReturnValue = .success(handle)
         
         try await confirmAndWaitForTheLanding()
@@ -204,7 +198,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aFailedResetStaysPendingAndCanBeRetried() async throws {
+    func failedResetStaysPendingAndCanBeRetried() async throws {
         clientProxy.resetIdentityReturnValue = .failure(.sdkError(NSError(domain: "test", code: 1)))
         try confirm()
         try await Task.sleep(for: .milliseconds(300))
@@ -218,9 +212,9 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aResetThatFailsRightAfterTheBackupIsDeletedStaysPending() async throws {
+    func resetFailingAfterBackupDeletionStaysPending() async throws {
         clientProxy.resetIdentityReturnValue = .failure(.sdkError(NSError(domain: "test", code: 1)))
-        // The SDK only updates this once secret storage is off, which comes after the deletion.
+        // The SDK deletes the backup before it disables secret storage and updates the recovery state.
         secureBackup.sdkRecoveryStateReturnValue = .incomplete
         try confirm()
         try await Task.sleep(for: .milliseconds(300))
@@ -229,10 +223,8 @@ final class EncryptionResetScreenViewModelTests {
         #expect(IdentityResetPendingStore.isPending(for: Self.userID))
     }
     
-    // MARK: - the approval from the app's own session
-    
     @Test
-    func onlyTheAnswerOfTheApprovalEndpointCounts() async {
+    func approveFromAppAcceptsOnlyStatus204() async {
         defer { OwnDevicesHTTPStub.reset() }
         for (status, isApproved) in [(204, true), (200, false), (404, false)] {
             OwnDevicesHTTPStub.respond { _ in (status, "") }
@@ -245,10 +237,8 @@ final class EncryptionResetScreenViewModelTests {
         #expect(OwnDevicesHTTPStub.requests.first?.authorization == "Bearer access-token")
     }
     
-    // MARK: - the UI ceiling
-    
     @Test
-    func theCeilingReportsButDoesNotReleaseAndTheLandingIsReportedOnce() async throws {
+    func resetTimeoutKeepsGuardAndReportsCompletionOnce() async throws {
         let signal = TestSignal()
         clientProxy.resetIdentityClosure = {
             await signal.wait()
@@ -265,13 +255,13 @@ final class EncryptionResetScreenViewModelTests {
         try await Task.sleep(for: .milliseconds(500))
         
         #expect(resetGuard.runResetCallsCount == 1)
-        #expect(resetGuard.releaseIfIdleCallsCount == 0, "the ceiling must not touch the guard")
-        #expect(!viewModel.context.viewState.isResetting, "the button comes back while the upload continues")
+        #expect(resetGuard.releaseIfIdleCallsCount == 0, "the timeout must not release the guard")
+        #expect(!viewModel.context.viewState.isResetting, "the reset button is enabled again after the timeout")
         #expect(finishedCount == 0)
         
         try confirm()
         try await Task.sleep(for: .milliseconds(100))
-        #expect(clientProxy.identityResetApprovalURLCallsCount == 1, "a press during a running reset joins it")
+        #expect(clientProxy.identityResetApprovalURLCallsCount == 1, "a second reset action joins the running reset")
         #expect(clientProxy.resetIdentityCallsCount == 1)
         
         signal.fire()
@@ -282,7 +272,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aFailureAfterTheCeilingIsNotALanding() async throws {
+    func resetFailureAfterTimeoutDoesNotReportCompletion() async throws {
         let signal = TestSignal()
         clientProxy.resetIdentityClosure = {
             await signal.wait()
@@ -305,7 +295,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func anApprovalJoinsAResetAnEarlierScreenLeftRunning() async throws {
+    func approvalJoinsResetAlreadyInFlight() async throws {
         let signal = TestSignal()
         resetGuard.inFlightReset = Task {
             await signal.wait()
@@ -328,7 +318,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aReopenedScreenJoinsTheRunningResetWithoutASecondApproval() async throws {
+    func reopenedScreenJoinsRunningResetWithoutNewApproval() async throws {
         let signal = TestSignal()
         clientProxy.runningIdentityReset = Task {
             await signal.wait()
@@ -354,7 +344,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aReopenedScreenIsDoneWhenTheRunningResetLands() async throws {
+    func reopenedScreenFinishesWhenRunningResetSucceeds() async throws {
         let signal = TestSignal()
         clientProxy.runningIdentityReset = Task {
             await signal.wait()
@@ -375,7 +365,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aReopenedScreenCanStartAgainWhenTheRunningResetFails() async throws {
+    func reopenedScreenCanRestartAfterRunningResetFails() async throws {
         clientProxy.runningIdentityReset = Task { .failure(NSError(domain: "test", code: 1)) }
         makeViewModel(approved: true)
         try await Task.sleep(for: .milliseconds(100))
@@ -385,7 +375,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func teardownOnlyAsksTheGuardToReleaseIfIdle() async throws {
+    func stoppingScreenReleasesGuardOnlyIfIdle() async throws {
         let signal = TestSignal()
         clientProxy.resetIdentityClosure = {
             await signal.wait()
@@ -401,10 +391,8 @@ final class EncryptionResetScreenViewModelTests {
         signal.fire()
     }
     
-    // MARK: - servers without an approval page
-    
     @Test
-    func aServerWithoutAnApprovalPageAsksForThePassword() async throws {
+    func requestsPasswordWhenServerHasNoApprovalPage() async throws {
         clientProxy.identityResetApprovalURLReturnValue = .success(nil)
         handle.authTypeReturnValue = .uiaa(info: UiaaCrossSigningResetInfo(session: "session_token"))
         clientProxy.resetIdentityReturnValue = .success(handle)
@@ -424,7 +412,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aFailedPasswordResetReleasesTheGuard() async throws {
+    func failedPasswordResetReleasesGuard() async throws {
         clientProxy.identityResetApprovalURLReturnValue = .success(nil)
         clientProxy.resetIdentityReturnValue = .failure(.sdkError(NSError(domain: "test", code: 1)))
         
@@ -434,8 +422,6 @@ final class EncryptionResetScreenViewModelTests {
         #expect(resetGuard.releaseIfIdleCallsCount == 1)
         #expect(!viewModel.context.viewState.isResetting)
     }
-    
-    // MARK: - helpers
     
     private static let approvalURL: URL = "https://account.example.org/?action=org.matrix.cross_signing_reset"
     
@@ -482,7 +468,6 @@ final class EncryptionResetScreenViewModelTests {
         return try #require(completion)
     }
     
-    /// `resetIdentity()` is the call that deletes the key backup and secret storage.
     private func assertNothingWasReset(sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(clientProxy.resetIdentityCallsCount == 0, sourceLocation: sourceLocation)
         #expect(clientProxy.acquireIdentityResetGuardCallsCount == 0, sourceLocation: sourceLocation)

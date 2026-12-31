@@ -10,16 +10,14 @@ import UIKit
 
 typealias ServicePaymentScreenViewModelType = StateStoreViewModelV2<ServicePaymentScreenViewState, ServicePaymentScreenViewAction>
 
-/// Never says that something was paid: it only knows what the person copied and opened here.
+/// Do not report a payment as completed. The app can only detect that a code was copied and an app was opened.
 final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
-    /// The second half of a double tap on the copy button must not open an app.
+    /// Prevents a double tap on the copy button from opening an app.
     private static let copyPause: TimeInterval = 1
-    /// After more than this the person had time to pay.
     private static let longAbsence: TimeInterval = 60
     
     private struct CopiedAmount {
         let minor: Int64
-        /// The service changed the amounts since.
         var isOutdated = false
         
         func notice(for newMinor: Int64) -> ServicePaymentScreenViewState.AmountNotice? {
@@ -28,9 +26,8 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         }
     }
     
-    /// The card the sheet was opened from.
     private let openedMessage: ServiceCardMessage
-    /// What is paid now: the card above, or another one the person went on to.
+    /// Differs from `openedMessage` after `payFirstCard()`.
     private var message: ServiceCardMessage
     private let serviceCards: ServiceCards
     private let appLauncher: ServicePaymentAppLauncher
@@ -40,7 +37,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     private var requestTask: Task<Void, Never>?
     private var expiryTask: Task<Void, Never>?
     private var codeExpiresAt: Date?
-    /// By the button, or possibly by hand.
+    /// Also set after a failed copy once the code was shown as text, because the user can copy it manually.
     private var lastCopy: CopiedAmount?
     private var copiedAt: Date?
     private var leftAt: Date?
@@ -126,13 +123,13 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         case .back:
             goBack()
         case .close:
-            // Its answer must not open a page over the room that the person returns to.
+            // A late response could open the portal after the sheet closes.
             requestTask?.cancel()
             actionsSubject.send(.dismiss)
         }
     }
     
-    /// Called once the sheet is gone. The copied code stays in the pasteboard, because the person may be on the way to pay.
+    /// Call after the sheet is dismissed. Keeps the copied code in the pasteboard for the payment app.
     func stop() {
         guard !isStopped else { return }
         isStopped = true
@@ -144,8 +141,6 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
             serviceCards.paymentSheetClosed(for: message)
         }
     }
-    
-    // MARK: - Reading
     
     private func load() {
         state.step = .loading
@@ -166,7 +161,6 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     private func payFirstCard() {
         guard state.step == .choose, let payFirst = state.payment?.payFirst else { return }
         message = message.with(ref: payFirst.ref)
-        // Both name the payment that was left.
         state.cardTitle = nil
         state.payment = nil
         load()
@@ -181,7 +175,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         }
     }
     
-    /// The service takes one payment request per card at a time, so the one before has to end first.
+    /// `ServiceCards` rejects a second payment request for a card while the first one is running.
     private func startRequest(_ request: @escaping () async -> Void) {
         let previousTask = requestTask
         previousTask?.cancel()
@@ -192,14 +186,13 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         }
     }
     
-    /// - Returns: Whether there are texts to go on with.
     private func received(_ result: Result<ServicePaymentSheet, ServiceCardsError>) -> Bool {
         switch result {
         case .success(let sheet):
             state.sheet = sheet
             return true
         case .failure(.notFound), .failure(.rejected), .failure(.invalidAnswer):
-            // Asking again would give the same answer, and the service's own page still works.
+            // Retrying is not expected to help.
             actionsSubject.send(.openPortal(.payment))
         case .failure(let error):
             failed(error)
@@ -233,7 +226,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
     private func failed(_ error: ServiceCardsError) {
         switch error {
         case .notConnected, .notFound:
-            // The card already shows why, and what to do.
+            // The timeline card shows the error and the next step.
             actionsSubject.send(.dismiss)
         case .rateLimited, .rejected, .unavailable, .invalidAnswer, .cancelled:
             state.step = .unavailable
@@ -245,8 +238,6 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         state.readAt = now()
         state.step = payment.state == .open ? .choose : .settled
     }
-    
-    // MARK: - Code
     
     private func select(_ option: ServicePayment.Option) {
         guard state.step == .choose else { return }
@@ -282,7 +273,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         
         codeExpiresAt = now().addingTimeInterval(code.showFor)
         expiryTask = Task { [weak self] in
-            // This clock also runs while the app is suspended, so the code is gone when the person is back.
+            // The continuous clock also advances while the app is suspended.
             try? await Task.sleep(for: .seconds(code.showFor), clock: .continuous)
             guard !Task.isCancelled else { return }
             self?.expire()
@@ -338,8 +329,6 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         state.bindings.appToChoose = nil
     }
     
-    // MARK: - Apps
-    
     private func openApp(_ app: ServicePaymentApp) {
         guard canOpenApps() else { return }
         if let target = state.chosenTarget(of: app) {
@@ -371,7 +360,7 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
             isOpeningApp = false
             guard !isStopped else { return }
             
-            // The person may have gone back and chosen another payment meanwhile.
+            // The user may have selected another payment while the app was opening.
             let isStillPaying = state.step == .pay && state.code == code
             switch outcome {
             case .openedApp:
@@ -402,8 +391,6 @@ final class ServicePaymentScreenViewModel: ServicePaymentScreenViewModelType {
         state.lastUsedAppID = app.id
         serviceCards.setLastUsedAppID(app.id, for: message)
     }
-    
-    // MARK: - Leaving and coming back
     
     private func returnedToForeground() {
         let absence = leftAt.map { now().timeIntervalSince($0) } ?? 0

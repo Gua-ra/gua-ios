@@ -86,8 +86,6 @@ struct ServiceCardTimelineItemTests {
         #expect(ServiceCards.mock(approvals: ServiceCardApprovedList(ServiceCardFixtures.shared.approval.entry)).gate(for: unencryptedRoom)?.isRoomEncrypted == false)
     }
     
-    // MARK: - Private
-    
     private func gate(isRoomEncrypted: Bool = true) -> ServiceCardGate {
         let approval = ServiceCardFixtures.shared.approval
         return ServiceCardGate(approvals: ServiceCardApprovedList(approval.entry), ownUserID: "@me:example.org", roomID: approval.room, isRoomEncrypted: isRoomEncrypted)

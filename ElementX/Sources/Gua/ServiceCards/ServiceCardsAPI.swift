@@ -8,21 +8,16 @@
 import Foundation
 
 nonisolated enum ServiceCardsError: Error, Equatable {
-    /// There is no connection, or the service ended it.
     case notConnected
     case notFound
     case rateLimited(retryAfter: TimeInterval)
     case rejected(status: Int)
-    /// No answer: the network, a redirect or a server error.
     case unavailable
-    /// The answer breaks the format, so asking again would not help.
     case invalidAnswer
     case cancelled
 }
 
-/// What the service holds for one card now.
 nonisolated struct ServiceCardSnapshot: Hashable, Codable, Sendable {
-    /// What the message's pay button does for this person.
     enum PayMode: String, Codable, Sendable {
         case sheet, portal
         case hidden = "none"
@@ -49,7 +44,7 @@ nonisolated protocol ServiceCardsAPIProtocol: Sendable {
     func paymentCode(ref: String, option: String, minor: Int64, service: String, token: ServiceSecret) async -> Result<ServicePaymentCodeAnswer, ServiceCardsError>
 }
 
-/// The service's API. Only the kind of a failure is logged: never an address, a token, a body or an amount.
+/// Do not log URLs, tokens, bodies or amounts.
 final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
     private struct ConnectBody: Encodable {
         let code: String
@@ -118,7 +113,6 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
                         return try ServicePaymentCodeAnswer(changed: object)
                     }
                     let code = try ServicePaymentCode(object)
-                    // The person chose this amount, so a code for another one is no answer to it.
                     guard code.minor == minor else {
                         throw ServiceCardFormatError(field: "minor")
                     }
@@ -126,8 +120,6 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
                 }
             }
     }
-    
-    // MARK: - Private
     
     private struct Answer {
         let status: Int
@@ -140,7 +132,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
                         token: ServiceSecret?,
                         body: (any Encodable & Sendable)? = nil,
                         maxBytes: Int = ServiceCardsAPI.maxAnswerBytes) async -> Result<Answer, ServiceCardsError> {
-        // A ref made of dots would climb out of its path when the address is normalised.
+        // A `ref` such as `..` would change the path when the URL is normalised.
         guard let url = URL(string: service + Self.basePath + path), url.scheme == "https", url.standardized.path() == url.path() else {
             return .failure(.unavailable)
         }
@@ -163,7 +155,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
                 bytes.task.cancel()
                 return .failure(.invalidAnswer)
             }
-            // Before the size, because a refusal counts whatever comes with it: a 401 deletes the saved values.
+            // Check the status before the size. A 401 must delete the connection even when the body is too large.
             if let error = Self.error(for: response) {
                 bytes.task.cancel()
                 MXLog.error("The service refused a request: \(response.statusCode)")
@@ -194,7 +186,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
         }
     }
     
-    /// A 409 has a body of its own, so it is read like a success.
+    /// Nil for 409, whose body contains the updated payment.
     private static func error(for response: HTTPURLResponse) -> ServiceCardsError? {
         switch response.statusCode {
         case 200..<300, 409:
@@ -223,7 +215,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
     }
 }
 
-/// Refuses every redirect, so a token never follows one to another address.
+/// Rejects redirects, which could send the token to another host.
 final nonisolated class ServiceCardsSessionDelegate: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession,
                     task: URLSessionTask,

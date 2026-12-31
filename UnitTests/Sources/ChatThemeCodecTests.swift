@@ -12,12 +12,12 @@ import Testing
 
 final class ChatThemeCodecTests {
     @Test
-    func sharedFixtures() throws {
+    func matchesSharedCodecFixtures() throws {
         let url = try #require(Bundle(for: Self.self).url(forResource: "chat-background-fixtures.json", withExtension: nil))
         let text = try String(contentsOf: url, encoding: .utf8)
         let root = try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
         let cases = try #require(root["cases"] as? [[String: Any]])
-        // The raw text keeps numbers such as 1.0 exactly as written, which reserialising would not.
+        // Extracts the raw JSON because reserialising can change the number format.
         let contents = rawValues(forKey: "content", in: text)
         
         #expect(!cases.isEmpty)
@@ -40,7 +40,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func unreadableContentIsNoTheme() {
+    func unreadableContentDecodesAsStockTheme() {
         #expect(ChatTheme(contentJSON: nil) == .stock)
         #expect(ChatTheme(contentJSON: "") == .stock)
         #expect(ChatTheme(contentJSON: "{not json") == .stock)
@@ -48,31 +48,31 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func presetIsWrittenInTheSharedFormat() {
+    func encodesPresetInSharedFormat() {
         #expect(ChatTheme(wallpaper: .preset(.aurora)).contentJSON == #"{"kind":"preset","preset":"aurora","v":1}"#)
         #expect(ChatTheme(wallpaper: .preset(.aurora), bubble: .green).contentJSON == #"{"bubble":"green","kind":"preset","preset":"aurora","v":1}"#)
     }
     
     @Test
-    func bubbleWithoutAWallpaperIsWrittenAsKindNone() {
+    func encodesBubbleWithoutWallpaperAsKindNone() {
         #expect(ChatTheme(wallpaper: .none, bubble: .blue).contentJSON == #"{"bubble":"blue","kind":"none","v":1}"#)
     }
     
     @Test
-    func noThemeIsWrittenAsEmptyContent() {
+    func encodesStockThemeAsEmptyContent() {
         #expect(ChatTheme.stock.contentJSON == "{}")
         #expect(ChatTheme(wallpaper: .none, bubble: .standard).contentJSON == "{}")
     }
     
     @Test
-    func standardIsNeverWritten() {
+    func omitsStandardBubble() {
         for wallpaper in [ChatBackground.preset(.ocean), .photo(.mock)] {
             #expect(!ChatTheme(wallpaper: wallpaper).contentJSON.contains("bubble"))
         }
     }
     
     @Test
-    func photoIsWrittenRoundedAndReadsBack() throws {
+    func photoRoundTripsWithRoundedValues() throws {
         let photo = ChatBackground.Photo(url: "mxc://gua.global/AbCdEf",
                                          mimetype: "image/jpeg",
                                          width: 1536,
@@ -94,7 +94,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func photoIsWrittenInTheSharedFormat() {
+    func encodesPhotoInSharedFormat() {
         let photo = ChatBackground.Photo(url: "mxc://gua.global/AbCdEf",
                                          mimetype: "image/jpeg",
                                          width: 1536,
@@ -105,7 +105,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func photoWithoutBlurhashOmitsIt() throws {
+    func omitsMissingBlurhash() throws {
         var photo = ChatBackground.Photo.mock
         photo.blurhash = nil
         let written = try #require(jsonObject(ChatTheme(wallpaper: .photo(photo)).contentJSON)["photo"] as? [String: Any])
@@ -135,7 +135,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func artworkIsWrittenWithItsFallback() throws {
+    func encodesArtworkWithFallbackPreset() throws {
         for artwork in ChatArtwork.allCases {
             let written = try jsonObject(ChatTheme(wallpaper: .art(artwork)).contentJSON)
             #expect(written as NSDictionary == ["art": artwork.id, "fallback_preset": artwork.fallbackPreset.id, "kind": "art", "v": 1] as NSDictionary)
@@ -143,7 +143,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func bubblePairKeepsADarkBubbleOnlyWhenItDiffers() {
+    func bubblePairKeepsDarkBubbleOnlyForDistinctCustomColours() {
         #expect(ChatBubblePair(.purple, dark: .pink).bubbleDark == .pink)
         #expect(ChatBubblePair(.purple, dark: .purple).bubbleDark == nil)
         #expect(ChatBubblePair(.purple, dark: .standard).bubbleDark == nil)
@@ -153,7 +153,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func bubblePairShowsAndNamesOneBubblePerAppearance() {
+    func bubblePairResolvesBubbleForAppearance() {
         let pair = ChatArtwork.glassDrops.bubbles
         #expect(pair.shown(in: .light) == .purple)
         #expect(pair.shown(in: .dark) == .pink)
@@ -163,7 +163,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func artworksFallBackToPresetsEveryClientKnowsAndAvoidReservedIDs() {
+    func artworksUseOriginalPresetFallbacksAndAvoidReservedIDs() {
         let originalPresets: Set<ChatBackgroundPreset> = [.aurora, .mint, .sky, .sand, .blush, .lavender, .graphite, .sunset, .ocean, .night]
         #expect(ChatArtwork.allCases.allSatisfy { originalPresets.contains($0.fallbackPreset) })
         
@@ -172,7 +172,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func photoCreditsMatchTheSpec() {
+    func photoCreditsMatchSpec() {
         #expect(ChatArtwork.Licence.cc0.name == "CC0 1.0")
         #expect(ChatArtwork.Licence.cc0.deedURL?.absoluteString == "https://creativecommons.org/publicdomain/zero/1.0/")
         #expect(ChatArtwork.Licence.ccBy4.name == "CC BY 4.0")
@@ -197,7 +197,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func theLicenceNoticeReadsTheSameTermsInEveryLanguage() throws {
+    func licenceNoticeIsLocalised() throws {
         defer { Bundle.overrideLocalizations = nil }
         let wolf = try #require(ChatArtwork.photoManedWolfSmiling.credit)
         let notice = try #require(wolf.notice)
@@ -239,7 +239,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func aCreditWordedByItsLicenceShowsAsIsInEveryLanguage() throws {
+    func licenceMandatedCreditIsNotLocalised() throws {
         defer { Bundle.overrideLocalizations = nil }
         let wolf = try #require(ChatArtwork.photoManedWolfSmiling.credit)
         let lake = try #require(ChatArtwork.photoPeytoLake.credit)
@@ -257,9 +257,8 @@ final class ChatThemeCodecTests {
         }
     }
     
-    /// The preview's Light and Dark only change the preview, so nothing a chat or the default stores may carry one.
     @Test
-    func neitherTheSharedThemeNorTheSavedDefaultHoldsAnAppearance() throws {
+    func storedThemeContentOmitsAppearance() throws {
         let photo = ChatBackground.Photo(url: "mxc://gua.global/AbCdEf", mimetype: "image/jpeg", width: 1536, height: 2048, size: 412_337,
                                          blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH", dim: 0.6, alignX: 0.2, alignY: 0.8)
         let themes = [ChatTheme(wallpaper: .none, bubble: .blue),
@@ -296,7 +295,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func photosGetTheScrimOfAUsersPhotoAtItsDefaultDim() {
+    func photoArtworksUseDefaultPhotoDim() {
         #expect(ChatBackground.Photo.defaultDim == 0.35)
         for artwork in ChatArtwork.allCases {
             #expect(artwork.photoDim == (artwork.isPhoto ? ChatBackground.Photo.defaultDim : nil), "\(artwork.id)")
@@ -304,14 +303,14 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func presetIDsMatchTheSpec() {
+    func presetIDsMatchSpec() {
         #expect(ChatBackgroundPreset.allCases.map(\.id) == ["aurora", "mint", "sky", "sand", "blush", "lavender", "graphite", "sunset", "ocean", "night", "dawn", "forest", "dusk", "citrus"])
         #expect(ChatBackgroundPreset.solids == [.mint, .sky, .sand, .blush, .lavender, .graphite])
         #expect(ChatBackgroundPreset.gradients == [.aurora, .sunset, .ocean, .night, .dawn, .forest, .dusk, .citrus])
     }
     
     @Test
-    func newPresetColoursMatchTheSpec() {
+    func dawnForestDuskAndCitrusColoursMatchSpec() {
         #expect(stops(ChatBackgroundPreset.dawn.fill(for: .light)) == LinearStops(start: .top, colors: [0xF6D9BF, 0xC9DDF0]))
         #expect(stops(ChatBackgroundPreset.dawn.fill(for: .dark)) == LinearStops(start: .top, colors: [0x1E140C, 0x0B1626]))
         #expect(stops(ChatBackgroundPreset.forest.fill(for: .light)) == LinearStops(start: .topLeading, colors: [0xB9D8B0, 0x9CC7B4]))
@@ -323,7 +322,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func bubblePaletteMatchesTheSpec() {
+    func bubblePaletteMatchesSpec() {
         #expect(ChatBubbleColor.allCases.map(\.id) == ["standard", "green", "teal", "blue", "purple", "pink", "orange", "yellow", "graphite"])
         #expect(ChatBubbleColor.standard.hex == nil)
         let palette = ChatBubbleColor.allCases.compactMap { $0.hex.map { [$0.light, $0.dark] } }
@@ -338,7 +337,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func galleryMatchesTheSpec() throws {
+    func galleryMatchesSpec() throws {
         let sections = ChatThemeGallerySection.all.map { section in
             section.themes.map { theme in
                 let bubbles = [theme.bubble.id, theme.bubbleDark?.id].compactMap(\.self).joined(separator: "/")
@@ -356,7 +355,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func wallpaperPickerMatchesTheSpec() throws {
+    func wallpaperPickerMatchesSpec() throws {
         #expect(ChatWallpaperGallerySection.all.map(\.id) == [.live, .nature, .photos, .patterns, .minimal, .gradients])
         #expect(try ChatWallpaperGallerySection.all.map { $0.wallpapers.map(Self.id) } == [Self.manifestIDs(in: "live"),
                                                                                            Self.manifestIDs(in: "nature"),
@@ -367,7 +366,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func timelineEventReadsContentFromTheEventJSON() {
+    func timelineEventExtractsContentFromEventJSON() {
         let changed = ChatBackgroundTimelineEvent(eventID: "$1",
                                                   timestamp: 5,
                                                   eventJSON: #"{"type":"global.gua.room.background","state_key":"","content":{"v":1,"kind":"preset","preset":"sky"}}"#)
@@ -391,7 +390,7 @@ final class ChatThemeCodecTests {
         if let array = object as? [Any] {
             return array.reduce(into: Set<String>()) { $0.formUnion(keys(in: $1)) }
         }
-        // The cache stores a theme's content as JSON text inside its own JSON.
+        // The cache stores the content as a JSON-encoded string.
         if let text = object as? String, let nested = try? JSONSerialization.jsonObject(with: Data(text.utf8)), nested is [String: Any] {
             return keys(in: nested)
         }
@@ -412,7 +411,6 @@ final class ChatThemeCodecTests {
         try manifestEntries(in: section).map { try #require($0["id"] as? String) }
     }
     
-    /// Without the restricted artworks, which tests never have.
     private static func manifestEntries(in section: String) throws -> [[String: Any]] {
         let entries = try ChatArtworkManifestTests.artworkEntries().filter { $0["section"] as? String == section && $0["restricted"] as? Bool != true }
         #expect(!entries.isEmpty, "\(section)")

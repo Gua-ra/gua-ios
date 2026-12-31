@@ -11,8 +11,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// With the phone and the app in English, every text and label from a card approved in Portuguese to the preview of its receipt is
-/// Portuguese. What the service sends is Portuguese too, as a service approved in Portuguese sends it.
+/// The device and the app are in English. The texts from the service are in Portuguese.
 @MainActor
 struct ServiceCardLanguageTests {
     private let portuguese = ServiceLocale("pt-BR")
@@ -59,7 +58,6 @@ struct ServiceCardLanguageTests {
         report.recordEnglish()
     }
     
-    /// A receipt reaches its preview with the language of its card, as the card's sheet starts it.
     @Test
     func theReceiptIsDrawnInTheLanguageOfTheCard() async throws {
         let preview = receiptPreview(maxUploadSize: nil)
@@ -68,7 +66,6 @@ struct ServiceCardLanguageTests {
         
         var report = try DrawnLanguageReport()
         try await report.add("receipt preview", settledTexts(in: window))
-        // The screen opens the warning from its info button, inside its own environment.
         preview.context.isPresentingMediaCaptionWarning = true
         try await report.add("receipt preview, caption warning", settledTexts(in: window, isPresenting: true))
         report.recordEnglish()
@@ -87,7 +84,7 @@ struct ServiceCardLanguageTests {
         report.recordEnglish()
     }
     
-    /// The receipt menu only lists its sources once opened, and toasts come and go, so their texts are taken as the card's language gives them.
+    /// Checks the strings directly, because the items of the receipt menu and the toasts are not visible in the rendered screens.
     @Test
     func theTextsShownLaterAreInTheLanguageOfTheCard() throws {
         let strings = ServiceCardStrings(locale: portuguese)
@@ -97,8 +94,6 @@ struct ServiceCardLanguageTests {
         })
         report.recordEnglish()
     }
-    
-    // MARK: - The card in the timeline
     
     private struct CardCase {
         let name: String
@@ -124,7 +119,7 @@ struct ServiceCardLanguageTests {
         let presentations = Dictionary(uniqueKeysWithValues: cases.enumerated().map { index, card in
             ("case-\(index)", ServiceCardPresentation(content: card.content, status: card.status, isRefreshing: false, payAction: card.payAction))
         })
-        // Every card here has its own presentation; the fallback only satisfies the type.
+        // Required by the non-optional return type. Every case has a presentation.
         let fallback = ServiceCardPresentation(content: toPay, status: .fixed, isRefreshing: false, payAction: .hidden)
         viewModel.state.serviceCardPresentationProvider = { message in message.card.ref.flatMap { presentations[$0] } ?? fallback }
         return cases.enumerated().map { index, card in
@@ -145,7 +140,7 @@ struct ServiceCardLanguageTests {
             .environment(\.timelineContext, refreshing.context)
     }
     
-    /// The card as the bubble draws it. The bubble's time, sender name and message menu follow the phone's language, like the rest of the chat.
+    /// The card without its bubble. The timestamp, sender name and message menu of the bubble use the app language.
     private func cardStack(_ item: TextRoomTimelineItem) -> some View {
         item.content.serviceCard.map { message in
             ServiceCardStack(message: message, actions: item.content.actions, sentAt: item.timestamp) {
@@ -220,8 +215,6 @@ struct ServiceCardLanguageTests {
         ServiceCardContent.Row(label: label, text: text, detail: detail, tone: .neutral, isSeparated: false)
     }
     
-    // MARK: - The sign-in sheet
-    
     private func sheetCases() -> [(String, AnyView)] {
         let states: [(String, ServiceConnectSheetViewState)] = [
             ("pay", .init(purpose: .pay, host: "craft.example.org", locale: portuguese)),
@@ -235,9 +228,6 @@ struct ServiceCardLanguageTests {
         }
     }
     
-    // MARK: - The payment sheet
-    
-    /// A step that shows a code, and what else differs from the plain one.
     private struct CodeCase {
         let name: String
         let step: ServicePaymentScreenViewState.Step
@@ -343,7 +333,6 @@ struct ServiceCardLanguageTests {
     private static let everything = ServicePayment.Option(id: "all", label: "Todos os ingressos", detail: "Adultos e crianças", note: nil, amount: .fixed(435_000))
     private static let typed = ServicePayment.Option(id: "other", label: "Outro valor", detail: "Você escolhe quanto pagar agora", note: nil, amount: .typed(1...159_000))
     
-    /// A sheet as a service approved in Portuguese sends it.
     private func portugueseSheet() throws -> ServicePaymentSheet {
         let json = """
         {
@@ -397,8 +386,6 @@ struct ServiceCardLanguageTests {
         return try ServicePaymentSheet(ServiceCardObject(data: Data(json.utf8)))
     }
     
-    // MARK: - The receipt
-    
     private func receiptPreview(maxUploadSize: UInt?) -> MediaUploadPreviewScreenViewModel {
         let clientProxy = ClientProxyMock(.init())
         if let maxUploadSize {
@@ -417,12 +404,10 @@ struct ServiceCardLanguageTests {
                                                  strings: ServiceCardStrings(locale: portuguese))
     }
     
-    // MARK: - Drawing
-    
     private func host(_ view: some View) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
-        // Tall enough that nothing of a sheet waits for a scroll.
+        // Tall enough to show a whole sheet without scrolling.
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 3000)
         window.rootViewController = UIHostingController(rootView: view)
         window.makeKeyAndVisible()
@@ -440,7 +425,6 @@ struct ServiceCardLanguageTests {
         report.recordEnglish()
     }
     
-    /// The texts once two reads in a row agree. While `isPresenting`, only once the sheet, popover or alert has finished appearing.
     private func settledTexts(in window: UIWindow, isPresenting: Bool = false) async throws -> [String] {
         var previous: [String]?
         var isPresented = false
@@ -458,7 +442,6 @@ struct ServiceCardLanguageTests {
         return previous ?? []
     }
     
-    /// The labels, values, hints and action names of everything on screen.
     private func drawnTexts(in window: UIWindow) -> [String] {
         window.accessibilityObjects.flatMap { object in
             var texts = [object.accessibilityLabel, object.accessibilityValue, object.accessibilityHint].compactMap(\.self)
@@ -477,27 +460,25 @@ struct ServiceCardLanguageTests {
 
 private final class TestBundleMarker { }
 
-/// Finds what was left in English on a screen that should be in another language, by the app's own string tables. A text the app has in
-/// English and differently or not at all in the language, an English month or weekday, a 12-hour time or an amount written the English way is English.
 private struct AppLanguageCheck {
     private let englishTexts: Set<String>
     private let englishTemplates: [(text: String, regex: NSRegularExpression)]
     private let englishPhrases: [String]
     
     private static let format = regex(#"%(\d+\$)?[-#+0]*\d*(\.\d+)?(ll|l|h|q|z|t|j)?[@dDiuUxXoOfFeEgGcCsSaAp]|%%"#)
-    // Jan, Mar, Jun, Jul and Nov are left out, as Portuguese abbreviates those months the same way.
+    // Excludes Jan, Mar, Jun, Jul and Nov, which are also Portuguese abbreviations.
     private static let englishDate = regex(#"\b(January|February|March|April|May|June|July|August|September|October|November|December|"# +
         #"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Feb|Apr|Aug|Sept?|Oct|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|\d[\s\u00A0\u202F]?[AP]M\b"#)
-    // A comma between thousands, or a point before cents, as in 1,234.50.
+    // Comma before thousands or point before cents, as in 1,234.50.
     private static let englishAmount = regex(#"\d,\d{3}(?!\d)|\d\.\d{2}(?![\d.])"#)
     
     init(language: String) throws {
         let english = Self.tables(for: "en")
         let translated = Self.tables(for: language)
         try #require(!english.isEmpty && !translated.isEmpty, "No string tables in the app bundle")
-        // A text that is also one of the translations is correct in the language too, such as a name or a borrowed word.
+        // English texts that are equal to a translation are valid, for example names and loanwords.
         let translatedValues = Set(translated.values.joined())
-        // A key the language lacks falls back to English.
+        // Keys without a translation fall back to English.
         let englishOnly = Set(english.flatMap { key, values in
             values.filter { value in translated[key].map { !$0.contains(value) } ?? true }
         }).filter { !translatedValues.contains($0) && Self.letterCount(in: $0) >= 2 }
@@ -508,7 +489,6 @@ private struct AppLanguageCheck {
         englishPhrases = texts.filter { $0.split(separator: " ").count >= 3 }
     }
     
-    /// Why `text` is English, or nil when it is not.
     func englishIn(_ text: String) -> String? {
         let parts = [text] + text.split(separator: "\n").map(String.init).filter { $0 != text }
         if let part = parts.first(where: englishTexts.contains) {
@@ -532,7 +512,7 @@ private struct AppLanguageCheck {
         return nil
     }
     
-    /// Every text of the string tables of `language` by key, the variants of plurals included. InfoPlist only holds the system's prompts.
+    /// Excludes InfoPlist, which contains only system prompts.
     private static func tables(for language: String) -> [String: Set<String>] {
         var tables: [String: Set<String>] = [:]
         for type in ["strings", "stringsdict"] {
@@ -593,7 +573,6 @@ private struct AppLanguageCheck {
     }
 }
 
-/// What a test drew in each of its cases, recording one issue at the end with every English text in every case.
 private struct DrawnLanguageReport {
     private let check: AppLanguageCheck
     private var findings: [String] = []

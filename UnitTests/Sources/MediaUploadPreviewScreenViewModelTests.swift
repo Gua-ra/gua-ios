@@ -209,8 +209,8 @@ final class MediaUploadPreviewScreenViewModelTests {
     }
     
     @Test
-    func aReceiptIsPreviewedInTheLanguageOfItsCard() async throws {
-        // A receipt for a card approved in Portuguese, while the app is in English.
+    func maxUploadSizeAlertUsesServiceLocale() async throws {
+        // The app language is English.
         setUpViewModel(urls: [imageURL], expectedCaption: nil, maxUploadSizeResult: .success(100), language: ServiceLocale("pt-BR"))
         let deferredAlert = deferFulfillment(context.observe(\.viewState.bindings.alertInfo)) { $0 != nil }
         context.send(viewAction: .send)

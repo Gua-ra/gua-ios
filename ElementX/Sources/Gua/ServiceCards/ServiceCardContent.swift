@@ -7,11 +7,10 @@
 
 import Foundation
 
-/// What a card shows: the same fields in a message and in an answer of the service.
+/// Messages and service responses use the same fields.
 nonisolated struct ServiceCardContent: Hashable, Codable, Sendable {
     struct Value: Hashable, Codable, Sendable {
         let label: String
-        /// Drawn small before the amount, such as a currency sign.
         let prefix: String?
         let text: String
         let detail: String?
@@ -28,7 +27,7 @@ nonisolated struct ServiceCardContent: Hashable, Codable, Sendable {
         let text: String
         let detail: String?
         let tone: ServiceCardTone
-        /// Drawn apart from the rows above it.
+        /// Draws a divider above the row.
         let isSeparated: Bool
     }
     
@@ -38,18 +37,17 @@ nonisolated struct ServiceCardContent: Hashable, Codable, Sendable {
     let caption: String?
     let value: Value?
     let status: Status?
-    /// 0 to 99.
+    /// Percentage from 0 to 99.
     let progress: Int?
     let progressText: String?
     let rows: [Row]
     let note: String?
     
-    /// Every amount, each of which a message has to repeat in its plain text.
+    /// Amounts that the plain text body of the message must contain.
     var amounts: [String] {
         (value.map { [$0.text] } ?? []) + rows.map(\.text)
     }
     
-    /// The amounts as they were, once nobody can ask about them any more, and nothing that may have changed since.
     var outdated: Self {
         Self(title: title,
              caption: nil,
@@ -110,7 +108,7 @@ private nonisolated extension ServiceCardContent.Status {
 }
 
 private nonisolated extension ServiceCardContent.Row {
-    /// What the amount is for stands after a dot in the label, and the rows below say so again.
+    /// The rows below the value repeat the label text after the " · " separator.
     init(_ value: ServiceCardContent.Value) {
         label = value.label.components(separatedBy: " · ")[0]
         text = [value.prefix, value.text].compactMap(\.self).joined(separator: "\u{00A0}")
@@ -129,12 +127,10 @@ private nonisolated extension ServiceCardContent.Row {
 }
 
 nonisolated extension ServiceCardObject {
-    /// A tone this version does not know is neutral.
     func tone(_ key: String) throws -> ServiceCardTone {
         try optionalText(key).flatMap(ServiceCardTone.init) ?? .neutral
     }
     
-    /// An icon this version does not know is left out.
     func icon(_ key: String) throws -> ServiceCardIcon? {
         try optionalText(key).flatMap(ServiceCardIcon.init)
     }

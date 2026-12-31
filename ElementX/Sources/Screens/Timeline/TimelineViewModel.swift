@@ -34,7 +34,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
     private let emojiProvider: EmojiProviderProtocol
     
     private let timelineInteractionHandler: TimelineInteractionHandler
-    /// GUA FORK: created with the first card, because most rooms have none.
+    /// GUA FORK: created lazily because most rooms have no service cards.
     private var serviceCardInteractionHandler: ServiceCardInteractionHandler?
     
     private let composerFocusedSubject = PassthroughSubject<Bool, Never>()
@@ -1328,7 +1328,6 @@ extension TimelineViewModel {
             .weakAssign(to: \.state.defaultChatTheme, on: self)
             .store(in: &cancellables)
         
-        // GUA FORK: an unknown join rule counts as public, as for the live media setting.
         state.isPrivateRoom = roomProxy.infoPublisher.value.isPrivate ?? false
         roomProxy.infoPublisher
             .map { $0.isPrivate ?? false }
@@ -1402,13 +1401,12 @@ private enum SlashCommand: String, CaseIterable {
 }
 
 extension TimelineViewModel {
-    /// GUA FORK: stickers open their own sheet instead of the media viewer.
     private func presentStickerSheet(for itemID: TimelineItemIdentifier) -> Bool {
         guard let item = timelineController.timelineItems.firstUsingStableID(itemID) as? StickerRoomTimelineItem else {
             return false
         }
         
-        // The Show button sends the same action, and VoiceOver can activate the sticker without touching that button.
+        // VoiceOver can activate a hidden sticker directly, without the Show button.
         guard !state.isStickerHidden(item) else {
             if let eventID = item.id.eventID {
                 state.revealedStickerEventIDs.insert(eventID)
@@ -1472,7 +1470,7 @@ extension TimelineViewModel {
         }
     }
     
-    /// GUA FORK: the pickers belong to the room and thread screens, and the other timelines ignore them.
+    /// GUA FORK: only the room and thread screens present the media pickers.
     private var canSendReceipt: Bool {
         switch timelineController.timelineKind {
         case .live, .detached, .thread: state.canCurrentUserSendMessage
@@ -1483,9 +1481,9 @@ extension TimelineViewModel {
     private func handleServiceCardAction(_ action: TimelineViewServiceCardAction) {
         if state.bindings.serviceCardSheet != nil {
             switch action {
-            // Also reported between two sheets, when there is still one to show.
+            // Also sent when one sheet replaces another, in which case the new sheet remains presented.
             case .sheetDismissed: return
-            // The second half of a double tap.
+            // Ignores the second tap of a double tap.
             case .connect, .pay: return
             case .appeared, .disappeared, .refresh: break
             }
@@ -1520,7 +1518,6 @@ extension TimelineViewModel {
             .store(in: &cancellables)
     }
     
-    /// GUA FORK: a receipt goes through the room's own pickers and preview, in the language of the card it pays.
     private func attachReceipt(_ attachment: ComposerAttachmentType, language: ServiceLocale?) {
         let source: MediaPickerScreenSource
         switch attachment {

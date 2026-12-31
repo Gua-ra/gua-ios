@@ -133,7 +133,7 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
                 case .displayDocumentPicker:
                     actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: .documents(), selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled)),
                                                                   caption: composerViewModel.context.plainComposerText))
-                case .displayReceiptPicker(let source, let language): presentReceiptPicker(source: source, language: language) // GUA FORK
+                case .displayReceiptPicker(let source, let language): presentReceiptPicker(source: source, language: language)
                 case .displayMediaPreview(let mediaPreviewViewModel):
                     roomViewModel.displayMediaPreview(mediaPreviewViewModel)
                 case .displayLocationPicker:
@@ -253,7 +253,6 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
         roomViewModel.stop()
     }
     
-    /// GUA FORK: a receipt for a card is picked and previewed in the language of that card.
     private func presentReceiptPicker(source: MediaPickerScreenSource, language: ServiceLocale?) {
         actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: source, selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled), language: language),
                                                       caption: composerViewModel.context.plainComposerText))

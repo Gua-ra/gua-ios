@@ -95,7 +95,6 @@ struct StickerRoomTimelineView_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("Held animated sticker dark")
     }
     
-    /// With the Play GIFs setting off, an animated sticker over a wallpaper shows its first frame and the GIF badge.
     private static func heldAnimatedSticker(over preset: ChatBackgroundPreset) -> some View {
         StickerRoomTimelineView(timelineItem: makeTimelineItem(body: "Animated sticker", imageInfo: animatedImageInfo))
             .padding(.vertical, 8)

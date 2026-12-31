@@ -8,14 +8,13 @@
 import Compound
 import SwiftUI
 
-/// The colours of the box and of what stands in it. Around the box only the lines beside the title use one of them.
 enum ServiceCardColors {
     static let box = dynamic(light: 0xE8F0F8, dark: 0x1B2833)
     static let boxBorder = dynamic(light: 0xA6ADB7, dark: 0x4F6273)
     static let divider = dynamic(light: 0xC9D3DE, dark: 0x3B4F61)
     static let secondaryText = dynamic(light: 0x4C5158, dark: 0xA3AAB4)
     static let track = dynamic(light: 0xFFFFFF, dark: 0x15222E)
-    /// At least 3 to 1 against the box and against a sheet.
+    /// Contrast of at least 3:1 with the box and with the background of a sheet.
     static let outline = dynamic(light: 0x818A95, dark: 0x808994)
     static let attention = dynamic(light: 0xA81414, dark: 0xFF8A8A)
     static let attentionBackground = dynamic(light: 0xFDECEC, dark: 0x2C1A1A)
@@ -23,9 +22,7 @@ enum ServiceCardColors {
     static let progressBackground = dynamic(light: 0xFFF2C1, dark: 0x2B2413)
     static let positive = dynamic(light: 0x005C45, dark: 0x1FC090)
     static let positiveBackground = dynamic(light: 0xF1FBF6, dark: 0x12302A)
-    /// The number of a step that is not the current one, on the colour of the box.
     static let boxNumber = dynamic(light: 0x0B5490, dark: 0x7FC4FF)
-    /// On the background of an app's button, which is light or dark in either theme.
     static let appDetail = dynamic(light: 0x33373D, dark: 0xFFFFFF)
     static let error = dynamic(light: 0xD51928, dark: 0xFF877C)
     static let positiveIcon = dynamic(light: 0x007A61, dark: 0x129A78)
@@ -50,7 +47,6 @@ enum ServiceTextTracking {
     static let headingMD = -0.22
 }
 
-/// An amount with its currency sign small and raised.
 struct ServiceAmountText: View {
     @Environment(\.redactionReasons) private var redactionReasons
     @ScaledMetric(relativeTo: .largeTitle) private var symbolSize = 15.3
@@ -68,7 +64,7 @@ struct ServiceAmountText: View {
         self.init(amount)
     }
     
-    /// - Parameter amount: The currency sign carries a `numberSymbol`.
+    /// - Parameter amount: The currency sign must have the `numberSymbol` attribute.
     init(_ amount: AttributedString) {
         self.amount = amount
     }
@@ -78,7 +74,7 @@ struct ServiceAmountText: View {
             .font(.compound.headingXLBold)
             .monospacedDigit()
             .foregroundStyle(.compound.textPrimary)
-            // An amount in two lines, or without its end, would read as another one.
+            // Do not wrap or truncate: a partial amount reads as a different amount.
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .fixedSize(horizontal: false, vertical: true)
@@ -98,7 +94,6 @@ struct ServiceAmountText: View {
     }
 }
 
-/// The small capitals above an amount.
 struct ServiceAmountLabel: View {
     @ScaledMetric(relativeTo: .footnote) private var kerning = 0.65
     
@@ -112,15 +107,13 @@ struct ServiceAmountLabel: View {
             .foregroundStyle(ServiceCardColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
             .serviceTextLine()
-            // Capitals could be spelled out letter by letter.
+            // VoiceOver can spell out upper-case text letter by letter.
             .accessibilityLabel(text)
     }
 }
 
-/// The label on the left and the text on the right, or below it when both do not fit in one line.
 struct ServiceCardRowLayout<Label: View, Value: View>: View {
     var alignment = VerticalAlignment.firstTextBaseline
-    /// Where the value stands when it needs a line of its own.
     var wrappedAlignment = Alignment.trailing
     @ViewBuilder let label: Label
     @ViewBuilder let value: Value
@@ -150,7 +143,6 @@ struct ServiceCardDivider: View {
     }
 }
 
-/// A coloured box for something to know or to do first.
 struct ServiceNoticeBox<Accessory: View>: View {
     enum Style {
         case neutral, warning
@@ -182,7 +174,7 @@ struct ServiceNoticeBox<Accessory: View>: View {
                         .serviceTextLine()
                     if accessoryPlacement == .belowText {
                         accessory
-                            // The touch target of a link already ends below its text.
+                            // Compensates for the touch target of a link, which extends below the text.
                             .padding(.bottom, -8)
                     }
                 }
@@ -228,7 +220,6 @@ struct ServiceErrorLine: View {
     }
 }
 
-/// A link in a line of its own, with a touch target of the usual height.
 struct ServiceLinkButton: View {
     let title: String
     let icon: KeyPath<CompoundIcons, Image>
@@ -250,12 +241,11 @@ struct ServiceLinkButton: View {
 }
 
 extension View {
-    /// Leaves as much space around a text as there is between the lines inside one, which a text leaves out at its ends.
+    /// Adds the line spacing that `Text` omits above the first line and below the last line.
     func serviceTextLine() -> some View {
         padding(.vertical, 1)
     }
     
-    /// The outline of a secondary button in a sheet, stronger than the one of the buttons in a message.
     func serviceOutlinedButton(size: CompoundButtonStyle.Size = .large) -> some View {
         buttonStyle(.compound(.secondary, size: size))
             .overlay {
@@ -265,7 +255,6 @@ extension View {
             }
     }
     
-    /// The box that holds an amount and what belongs to it.
     func serviceCardBox() -> some View {
         background(ServiceCardColors.box, in: .rect(cornerRadius: 10))
             .overlay {
@@ -276,13 +265,11 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// The app's own texts around a service's cards, in the language their approval names.
     @Entry var serviceCardStrings = ServiceCardStrings(locale: nil)
 }
 
 extension View {
-    /// Shows the app's own texts, dates, times and numbers around a service's cards in the language their approval names,
-    /// which VoiceOver then speaks them in. A sheet does not inherit it, so its content sets it again.
+    /// Sheets do not inherit this environment. Apply this modifier to the content of each sheet.
     func serviceLocale(_ locale: ServiceLocale?) -> some View {
         environment(\.serviceCardStrings, ServiceCardStrings(locale: locale))
             .transformEnvironment(\.locale) { value in

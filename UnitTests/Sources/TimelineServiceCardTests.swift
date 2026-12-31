@@ -83,8 +83,6 @@ struct TimelineServiceCardTests {
         #expect(try paymentSheet(of: viewModel) === sheet)
     }
     
-    // MARK: - Private
-    
     private nonisolated static let content = ServiceCardContent(title: "Pottery class", caption: nil, value: nil, status: nil, progress: nil, progressText: nil, rows: [], note: nil)
     
     private func paymentSheet(of viewModel: TimelineViewModel) throws -> ServicePaymentScreenViewModel {
@@ -106,7 +104,7 @@ struct TimelineServiceCardTests {
         let approvals = ServiceCardApprovedList(ServiceCardApprovedList.hash(senderID: source.senderID, service: source.service, roomID: source.roomID))
         let serviceCards = ServiceCards.mock(approvals: approvals, connections: isConnected ? [source.service: connection] : [:])
         
-        // The question to connect needs a window to show the service's page over.
+        // The sign-in presenter requires a window.
         let windowManager = WindowManagerMock()
         windowManager.mainWindow = UIWindow()
         let appMediator = AppMediatorMock(.init())

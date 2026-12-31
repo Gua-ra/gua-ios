@@ -17,7 +17,6 @@ enum GifSenderError: Error {
 
 // sourcery: AutoMockable
 protocol GifSenderProtocol {
-    /// Sends the provider's file as is through the send queue, so it gets a local echo, retry and encrypted media.
     func send(_ item: GifItem, caption: String?, inReplyToEventID: String?) async -> Result<Void, GifSenderError>
 }
 
@@ -83,7 +82,7 @@ final class GifSender: GifSenderProtocol {
             .mapError(GifSenderError.sendFailed)
     }
     
-    /// Without a caption the file name is the message body, so it is the title without an extension.
+    /// Matrix uses the file name as the message body when there is no caption.
     static func filename(for body: String) -> String {
         let name = body.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters)).joined(separator: " ")
         let trimmed = String(name.trimmingCharacters(in: .whitespaces).prefix(100))

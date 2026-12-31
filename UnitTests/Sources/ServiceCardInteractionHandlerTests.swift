@@ -51,8 +51,6 @@ struct ServiceCardInteractionHandlerTests {
         handler.process(.appeared(message, sentAt: .now))
     }
     
-    // MARK: - Connecting
-    
     @Test
     func payingWithoutAConnectionAsksFirst() throws {
         handler.process(.pay(message, links))
@@ -118,8 +116,6 @@ struct ServiceCardInteractionHandlerTests {
         try #require(received.connectSheet).context.send(viewAction: .openPortal)
         #expect(received.openedURLs.last == "https://craft.example.org/pottery")
     }
-    
-    // MARK: - Paying
     
     @Test
     func theLiveAnswerDecidesWhatPayingDoes() async throws {
@@ -209,8 +205,6 @@ struct ServiceCardInteractionHandlerTests {
         #expect(received.openedURLs == ["https://craft.example.org/pay"])
     }
     
-    // MARK: - Private
-    
     private final class Received {
         private(set) var connectSheet: ServiceConnectSheetViewModel?
         private(set) var paymentSheet: ServicePaymentScreenViewModel?
@@ -246,7 +240,6 @@ struct ServiceCardInteractionHandlerTests {
         }
     }
     
-    /// Requests that wait until the test answers them.
     private final class Pending<Value: Sendable> {
         private var continuations: [CheckedContinuation<Value, Never>] = []
         
@@ -281,7 +274,7 @@ struct ServiceCardInteractionHandlerTests {
         await serviceCards.waitForRefresh(of: message)
     }
     
-    /// Everything in these tests runs on the main actor, so yielding lets all started work reach its next wait.
+    /// Requires that all tested code runs on the main actor.
     private func settle() async {
         for _ in 0..<50 {
             await Task.yield()

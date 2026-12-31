@@ -12,13 +12,10 @@ import MatrixRustSDKMocks
 import SwiftUI
 import Testing
 
-/// The shared fixtures under `UnitTests/Resources` are the cross-client contract for `global.gua.actions`
-/// and stay byte-identical to the copies in the other Gua clients.
+/// The shared fixtures are the cross-client contract for `global.gua.actions` and must be byte-identical in all Gua clients.
 struct GuaMessageActionTests {
     nonisolated static let fixtures = loadFixtures()
-    /// Passes every rule but rule 1, so the markup around it alone decides.
     nonisolated static let link = "<a href=\"https://craft.example.org/s\">View programme</a>"
-    /// Rule 1 lets these nest in any order.
     nonisolated static let wrapperNames = ["div", "blockquote", "span", "b", "i", "em", "strong", "u", "s", "code", "del", "sub", "sup"]
     
     @Test
@@ -121,7 +118,6 @@ struct GuaMessageActionTests {
     @Test
     func factoryHidesNothingWhenTheRenderedBodyLacksTheLink() throws {
         let fixture = try #require(Self.fixtures.cases.first { $0.name == "trailing link becomes the button" })
-        // The bubble renders the SDK's sanitised copy of the body, while the actions come from the raw event.
         let renderedHTML = "<strong>Autumn programme</strong><br>Total: <strong>$10.00</strong>"
         let (proxy, _) = try makeItem(msgType: .text(content: .init(body: "x", formatted: .init(format: .html, body: renderedHTML))),
                                       latestJSON: eventJSON(content: fixture.content))
@@ -411,7 +407,6 @@ struct GuaMessageActionTests {
         try parse(content: fixtureContent(html: html, actions: [("View programme", "https://craft.example.org/s")])).actions.map(\.rawURL)
     }
     
-    /// The scalar written as is, as a decimal and as a hex reference, each in the text and inside an href.
     private func noncharacterBodies(_ value: UInt32) throws -> [String] {
         let scalar = try #require(Unicode.Scalar(value))
         let spellings = [String(scalar), "&#\(value);", "&#x\(String(value, radix: 16, uppercase: true));"]
@@ -420,7 +415,6 @@ struct GuaMessageActionTests {
         }
     }
     
-    /// Opens `count` elements with no name more than twice.
     private nonisolated static func wrappers(_ count: Int) -> [String] {
         Array((wrapperNames + wrapperNames).prefix(count))
     }
@@ -450,7 +444,7 @@ struct GuaMessageActionTests {
         return try #require(String(data: data, encoding: .utf8))
     }
     
-    /// Event JSON as written by hand, so a test can put `\ufeff` itself into the text.
+    /// Built by hand to keep `\ufeff` escapes in the JSON.
     private func serverEventJSON(key: String = GuaMessageActionParser.contentKey, label: String = "View programme",
                                  url: String = "https://craft.example.org/s", elementsBefore: String = "", fields: String = "") -> String {
         #"{"type":"m.room.message",\#(fields)"content":{"msgtype":"m.text","body":"x","format":"org.matrix.custom.html","#
@@ -459,7 +453,7 @@ struct GuaMessageActionTests {
     }
 }
 
-/// Typed apart from `@Test(arguments:)`, where lists this long that join strings take the compiler past its type-checking time limit.
+/// Declared with explicit types: inline in `@Test(arguments:)` these lists exceed the compiler's type-checking limit.
 extension GuaMessageActionTests {
     nonisolated static let strictFormBodies: [String] = ["Text<br>" + link,
                                                          "Text<br><a href='https://craft.example.org/s'>View programme</a>",
@@ -581,7 +575,7 @@ extension GuaMessageActionTests {
         }
     }
     
-    /// Any JSON value. Fixtures go through this rather than JSONSerialization, which drops a leading U+FEFF from every string and key.
+    /// JSONSerialization strips a leading U+FEFF from strings and keys.
     nonisolated enum JSONValue: Codable, Sendable, ExpressibleByStringLiteral {
         case string(String)
         case number(Double)
@@ -650,7 +644,6 @@ extension GuaMessageActionTests {
             name
         }
         
-        /// Fails on anything the shared format does not allow, so a malformed case is reported instead of skipped.
         init(entry: JSONValue) throws {
             guard let entry = entry.object,
                   let name = entry["name"]?.string,
@@ -703,7 +696,6 @@ extension GuaMessageActionTests {
     }
 }
 
-/// VoiceOver reaches a bubble's URL buttons as named actions, which must keep the order they are drawn in.
 struct GuaMessageActionAccessibilityTests {
     private let labels = ["Open the plan", "See the map", "Vote on the date"]
     private let windows = TestWindows()
@@ -722,7 +714,6 @@ struct GuaMessageActionAccessibilityTests {
         #expect(names == labels + [L10n.commonMessageActions])
     }
     
-    /// Only a link that ends the text gives way to its button. The ones before it stay in the text.
     @Test
     func theBubbleReadsTheLastLinkOnlyAsItsButtonAndEachNamedActionOpensItsLink() async throws {
         let item = try textItem()
@@ -771,7 +762,6 @@ struct GuaMessageActionAccessibilityTests {
                                     content: content.addingGuaMessageActions(latestJSON: json))
     }
     
-    /// The element that offers the message actions, as UIKit hands it to VoiceOver. SwiftUI adds it some time after the first layout.
     private func messageElement(in window: UIWindow) async throws -> NSObject {
         var element: NSObject?
         for _ in 0..<100 where element == nil {

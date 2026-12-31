@@ -10,15 +10,14 @@ import UniformTypeIdentifiers
 
 // sourcery: AutoMockable
 protocol ServicePaymentPasteboardProtocol {
-    /// Keeps the code on this device only, and no longer than `expirationDate`.
-    /// - Returns: Whether the system accepted the copy.
+    /// The code must stay on this device and expire at `expirationDate`.
     func copy(_ code: ServiceSecret, expirationDate: Date) -> Bool
-    /// Removes the copied code, unless something else was copied since.
+    /// Removes the code if it is still the content of the pasteboard.
     func clear()
 }
 
 struct ServicePaymentPasteboard: ServicePaymentPasteboardProtocol {
-    /// Put on the item itself, so that a code copied before the app was closed is still recognised.
+    /// Marks the pasteboard item as a payment code, to recognise it after an app restart.
     private static let codeType = "global.gua.payment-code"
     
     private let pasteboard: UIPasteboard
@@ -32,7 +31,7 @@ struct ServicePaymentPasteboard: ServicePaymentPasteboardProtocol {
         pasteboard.setItems([[UTType.utf8PlainText.identifier: code.value, Self.codeType: Data([1])]],
                             options: [.localOnly: true, .expirationDate: expirationDate])
         
-        // The system reports no failure, so this is the only way to notice one.
+        // `setItems` does not report failures.
         return pasteboard.changeCount != previousChangeCount && pasteboard.hasStrings
     }
     

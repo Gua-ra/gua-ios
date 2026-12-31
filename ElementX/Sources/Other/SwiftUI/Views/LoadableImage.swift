@@ -105,7 +105,7 @@ struct LoadableImage<TransformerView: View, PlaceholderView: View>: View {
 
 private struct LoadableImageContent<TransformerView: View, PlaceholderView: View>: View, ImageDataProvider {
     @Environment(\.shouldAutomaticallyLoadImages) private var loadAutomatically
-    @Environment(\.onManualImageLoad) private var onManualLoad // GUA FORK
+    @Environment(\.onManualImageLoad) private var onManualLoad
     @Environment(\.playsAnimatedImages) private var playAnimatedImages
     
     private let mediaSource: MediaSourceProxy
@@ -146,7 +146,7 @@ private struct LoadableImageContent<TransformerView: View, PlaceholderView: View
                 transformer(AnyView(Image(uiImage: image).resizable()))
             case (.gifData(let data), true):
                 if playAnimatedImages {
-                    // Kingfisher's disk cache saves a WebP as a one-frame PNG, so a bubble redrawn from it would stop moving.
+                    // GUA FORK: Kingfisher's disk cache stores an animated WebP as a single-frame PNG.
                     transformer(AnyView(KFAnimatedImage(source: .provider(self))
                             .setProcessor(AnimatedImageProcessor())
                             .cacheMemoryOnly()
@@ -284,7 +284,7 @@ private class ContentLoader: ObservableObject {
     private var imageLoadingCancellable: AnyCancellable?
     
     @Published private var cachedContent: Content?
-    /// GUA FORK: kept once found, as the memory cache can drop the image while the view is still on screen.
+    /// GUA FORK: retained because the memory cache can evict the image while the view is visible.
     private var animatedContent: Content?
     
     var content: Content? {
@@ -297,7 +297,7 @@ private class ContentLoader: ObservableObject {
                let data = image.kf.data(format: .GIF) {
                 return .gifData(data)
             }
-            // GUA FORK: a file with a single frame is cached without its data.
+            // GUA FORK: `AnimatedImageProcessor` attaches the original data only to images with multiple frames.
             if animatedContent == nil, let image = AnimatedImageProcessor.cachedImage(for: mediaSource.url) {
                 animatedContent = image.kf.data(format: .GIF).map(Content.gifData) ?? .image(image)
             }
@@ -316,12 +316,12 @@ private class ContentLoader: ObservableObject {
         self.mediaProvider = mediaProvider
     }
     
-    /// GUA FORK: takes the current source. A message that was just sent gets a new one, and the file at the old one is gone.
+    /// GUA FORK: takes the current media source because a local echo's source is replaced after sending and its file is deleted.
     func load(_ mediaSource: MediaSourceProxy) async {
         self.mediaSource = mediaSource
         if isGIF {
             if case let .success(data) = await mediaProvider?.loadImageDataFromSource(mediaSource) {
-                // GUA FORK: Kingfisher caches what it draws, which leaves out a GIF that is held still.
+                // GUA FORK: Kingfisher caches only the images it renders, which excludes a paused GIF.
                 await AnimatedImageProcessor.cache(data, for: mediaSource.url)
                 cachedContent = .gifData(data)
             }
@@ -351,7 +351,6 @@ private class ContentLoader: ObservableObject {
 extension EnvironmentValues {
     /// Whether or not images should be loaded inside `LoadableImage` without a user interaction.
     @Entry var shouldAutomaticallyLoadImages = true
-    /// GUA FORK: called when the user taps Show on an image that isn't loaded automatically.
     @Entry var onManualImageLoad: (@MainActor () -> Void)?
 }
 

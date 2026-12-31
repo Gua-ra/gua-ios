@@ -8,11 +8,9 @@
 import Compound
 import SwiftUI
 
-/// The title of the card and the question or heading of a step.
 struct ServicePaymentHeading: View {
     let reference: String?
     var title: String?
-    /// For a reference that says what the code pays.
     var isReferenceBold = false
     var spacing = 1.0
     
@@ -38,21 +36,20 @@ struct ServicePaymentHeading: View {
     }
 }
 
-/// The amount and who receives it, exactly as the code says.
 struct ServicePaymentAmountBox: View {
     let sheet: ServicePaymentSheet
     let label: String
-    /// Nil while the code is requested.
+    /// Nil until the code response arrives.
     let details: ServicePaymentScreenViewState.Details?
     let balanceRows: ServicePaymentScreenViewState.BalanceRows?
-    /// Where the amount to pay ends, in the scroll view.
+    /// Bottom edge of the amount, in scroll view coordinates.
     var amountBottom = Binding.constant(CGFloat.infinity)
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let balanceRows {
                 balanceRow(sheet.texts[.balanceLabel], minor: balanceRows.balance?.open, widestMinor: balanceRows.widestMinor)
-                // A row has room of its own around its text, and the label below the line has none.
+                // The row above has vertical padding. The label below has none.
                 ServiceCardDivider()
                     .padding(.top, 5)
                     .padding(.bottom, 9)
@@ -84,7 +81,7 @@ struct ServicePaymentAmountBox: View {
             
             row(sheet.texts[.payeeLabel]) {
                 VStack(alignment: .trailing, spacing: 0) {
-                    // Keeps the height the names will have.
+                    // The blank text reserves the height of the line.
                     Text(details?.payee.name ?? " ")
                         .font(.compound.bodyMDSemibold)
                         .foregroundStyle(.compound.textPrimary)
@@ -106,7 +103,7 @@ struct ServicePaymentAmountBox: View {
         .padding(.top, balanceRows == nil ? 13 : 9)
         .padding(.bottom, 8)
         .serviceCardBox()
-        // The copy button says that the code is on its way.
+        // While loading, VoiceOver reads the state from the copy button.
         .accessibilityHidden(details == nil)
     }
     
@@ -119,7 +116,7 @@ struct ServicePaymentAmountBox: View {
     private func balanceRow(_ label: String, minor: Int64?, widestMinor: Int64?) -> some View {
         row(label) {
             if let widestMinor {
-                // Over the largest amount it can be, so the row keeps its size, and the way it wraps, when the answer comes.
+                // Reserves the width of the largest amount to avoid a layout shift when the response arrives.
                 rowAmount(widestMinor)
                     .hidden()
                     .overlay(alignment: .trailing) {
@@ -140,7 +137,7 @@ struct ServicePaymentAmountBox: View {
             .font(.compound.bodyMDSemibold)
             .monospacedDigit()
             .foregroundStyle(.compound.textPrimary)
-            // As with the amount to pay, never in two lines or without its end.
+            // Do not wrap or truncate: a partial amount reads as a different amount.
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .fixedSize(horizontal: false, vertical: true)
@@ -162,9 +159,7 @@ struct ServicePaymentAmountBox: View {
     }
 }
 
-/// Stands where a text will be, once the service has answered.
 struct ServicePaymentPlaceholder: View {
-    /// Nil takes the whole width it is given.
     var width: Double?
     let height: Double
     var color: Color = .compound.bgSubtlePrimary
@@ -176,7 +171,7 @@ struct ServicePaymentPlaceholder: View {
     }
 }
 
-/// The primary button of the app, with a title that stays readable while the button is off.
+/// Replaces the disabled state of the Compound primary button to keep the title readable.
 struct ServicePrimaryButtonStyle: PrimitiveButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     
@@ -202,7 +197,6 @@ struct ServicePrimaryButtonStyle: PrimitiveButtonStyle {
     }
 }
 
-/// A row that leads on, with an amount when it already has one.
 struct ServicePaymentRowButton: View {
     let label: String
     let detail: String?
@@ -251,7 +245,7 @@ struct ServicePaymentRowButton: View {
                 
                 CompoundIcon(\.chevronRight, size: .custom(22), relativeTo: .compound.bodyLG)
                     .foregroundStyle(.compound.iconSecondary)
-                    // The room is for the text.
+                    // Fixed size, to leave more width for the text at large text sizes.
                     .dynamicTypeSize(.large)
             }
             .padding(.leading, 15)
@@ -268,7 +262,6 @@ struct ServicePaymentRowButton: View {
     }
 }
 
-/// Offers the room's own attachment sources, so a receipt is sent like any other file.
 struct ServicePaymentReceiptButton: View {
     let context: ServicePaymentScreenViewModel.Context
     let title: String
@@ -301,14 +294,13 @@ struct ServicePaymentReceiptButton: View {
         } label: {
             Label(title, icon: \.attachment, iconSize: .custom(22), relativeTo: .title)
                 .frame(maxWidth: size == .large ? nil : .infinity, minHeight: size == .large ? nil : 30)
-                // The full width of a notice is still narrow for a long title.
+                // Inside a notice, the negative padding gives a long title more width.
                 .padding(.horizontal, size == .large ? 0 : -8)
         }
         .menuStyle(.button)
     }
 }
 
-/// The code as text, for a person who has to copy it by hand.
 struct ServicePaymentCodeText: View {
     let code: ServiceSecret
     let hint: String
@@ -338,7 +330,6 @@ struct ServicePaymentCodeText: View {
 }
 
 struct ServicePaymentCodeToggle: View {
-    /// A row of the sheet, or a link below a message.
     var isRow = false
     let isCodeShown: Bool
     let texts: ServicePaymentTexts
@@ -363,7 +354,6 @@ struct ServicePaymentCodeToggle: View {
     }
 }
 
-/// The line above a row that belongs to nothing before it.
 struct ServicePaymentRowRule: View {
     var body: some View {
         Color.compound.borderInteractiveSecondary
@@ -372,7 +362,6 @@ struct ServicePaymentRowRule: View {
     }
 }
 
-/// Why there is nothing to do in the sheet now.
 struct ServicePaymentMessage: View {
     let icon: KeyPath<CompoundIcons, Image>
     let title: String
@@ -410,7 +399,7 @@ struct ServicePaymentMessage: View {
     }
 }
 
-/// A text whose lines are about equally long, so that no single word is left for the last one.
+/// Avoids a single word on the last line.
 struct ServiceBalancedText: View {
     let text: String
     

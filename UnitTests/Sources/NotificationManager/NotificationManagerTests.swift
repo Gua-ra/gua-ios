@@ -253,8 +253,7 @@ final class NotificationManagerTests {
     }
     
     @Test
-    func resettingRemovesTheNotificationsOfEveryAccount() async throws {
-        // Given notifications of accounts that have no service, as their sessions never opened.
+    func resettingRemovesDeliveredNotificationsOfAllAccounts() async throws {
         notificationCenter.deliveredNotificationsReturnValue = try [notification("alice", roomID: "!room:example.com", receiverID: "@alice:example.com"),
                                                                     notification("bob", roomID: "!room:example.com", receiverID: "@bob:example.com"),
                                                                     notification("legacy", roomID: "!room:example.com", receiverID: nil)]

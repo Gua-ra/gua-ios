@@ -9,7 +9,7 @@ import UIKit
 
 // sourcery: AutoMockable
 protocol ServiceURLOpenerProtocol {
-    /// - Returns: Whether something opened. With `universalLinksOnly`, a link that no installed app claims opens nothing.
+    /// With `universalLinksOnly`, returns false when no installed app handles the link.
     func open(_ url: URL, universalLinksOnly: Bool) async -> Bool
 }
 
@@ -19,12 +19,11 @@ struct ServiceURLOpener: ServiceURLOpenerProtocol {
     }
 }
 
-/// Opens the apps a payment sheet lists. The addresses are used exactly as listed, so none of them carries the code,
-/// the amount or a name.
+/// Do not add the code, the amount or a name to the URLs.
 struct ServicePaymentAppLauncher {
     enum Outcome {
         case openedApp
-        /// The store page of an app without links, where the person opens the app.
+        /// App Store page of an app without universal links. The user opens the app from there.
         case openedStore
         case failed
     }
@@ -43,7 +42,7 @@ struct ServicePaymentAppLauncher {
         return .failed
     }
     
-    /// After a failed launch, only call this for the person's own tap on the store button.
+    /// After a failed launch, call this only when the user taps the store button.
     func openStore(of target: ServicePaymentTarget) async -> Bool {
         guard let storeURL = target.storeURL else {
             return false

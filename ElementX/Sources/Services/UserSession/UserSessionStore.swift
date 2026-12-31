@@ -56,12 +56,13 @@ class UserSessionStore: UserSessionStoreProtocol {
         MXLog.warning("Resetting the UserSessionStore. All accounts will be affected.")
         try? FileManager.default.removeItem(at: .sessionsBaseDirectory)
         try? FileManager.default.removeItem(at: .sessionCachesBaseDirectory)
-        // GUA FORK: recovery keys are kept, the next sign in recovers the messages with them. Reading one moves an old copy away from the tokens.
+        // GUA FORK: recovery keys must survive a reset. Reading a key migrates any legacy copy out of the restoration token keychain,
+        // which is erased below.
         for userID in userIDs {
             _ = keychainController.recoveryKey(forUsername: userID)
         }
         keychainController.removeAllRestorationTokens()
-        // GUA FORK: the keychain outlives the app, and with it the connections of every account.
+        // GUA FORK: service connections are stored in the keychain, which persists after the app is deleted.
         try? serviceCardsStore.removeAll()
     }
     
@@ -80,14 +81,14 @@ class UserSessionStore: UserSessionStoreProtocol {
                                                              userSettings: userSettings,
                                                              sessionDirectories: credentials.restorationToken.sessionDirectories))
         case .failure(.failedOpeningSession):
-            // GUA FORK: a failure to open the data doesn't mean that it's lost, so it stays for the next attempt.
+            // GUA FORK: keep the credentials and data. A later attempt can still open the session.
             return .failure(.failedOpeningSession)
         case .failure(let error):
             MXLog.error("Failed restoring login with error: \(error)")
             
-            // The data is gone, reset the token and restart
+            // Reached only when the crypto database is missing.
             keychainController.removeRestorationTokenForUsername(credentials.userID)
-            try? serviceCardsStore.removeConnections(forUserID: credentials.userID) // GUA FORK
+            try? serviceCardsStore.removeConnections(forUserID: credentials.userID)
             do {
                 try credentials.restorationToken.sessionDirectories.delete()
             } catch {
@@ -130,7 +131,7 @@ class UserSessionStore: UserSessionStoreProtocol {
         // it survives logout and gets replayed against whatever secret storage comes next.
         keychainController.removeRecoveryKey(forUsername: userID)
         appSettings.setHasBootstrappedKeyStorage(false, forUserID: userID)
-        userSession.serviceCards.signOut() // GUA FORK
+        userSession.serviceCards.signOut()
         
         if let credentials {
             try? credentials.restorationToken.sessionDirectories.delete()
@@ -377,7 +378,7 @@ class UserSessionStore: UserSessionStoreProtocol {
         
         let roomStateClient = RoomStateClient(homeserver: { clientProxy.homeserver }, accessToken: { clientProxy.accessToken })
         let chatBackgroundCache = ChatBackgroundCache(directory: sessionDirectories.cacheDirectory)
-        // GUA FORK: the default photo lives with the session's data, so a cache purge keeps it and sign-out deletes it.
+        // GUA FORK: store the default wallpaper photo in the data directory because the system can purge caches.
         let defaultChatThemeSetting = DefaultChatThemeSetting(clientProxy: clientProxy,
                                                               cache: chatBackgroundCache,
                                                               localPhotoStore: ChatBackgroundLocalPhotoStore(sessionDataDirectory: sessionDirectories.dataDirectory))
@@ -427,8 +428,8 @@ class UserSessionStore: UserSessionStoreProtocol {
         }
     }
     
-    /// GUA FORK: the notification extension opens the same databases. When both upgrade them at once the slower one fails,
-    /// which another attempt fixes, except in the event cache: that can be left unusable, so the last attempt starts without it.
+    /// GUA FORK: opening can fail while the notification extension migrates the same databases, which can also corrupt the event cache.
+    /// Retries twice and deletes the event cache before the last attempt.
     private func openClient(credentials: KeychainCredentials) async throws -> ClientProtocol {
         var remainingRetries = 2
         

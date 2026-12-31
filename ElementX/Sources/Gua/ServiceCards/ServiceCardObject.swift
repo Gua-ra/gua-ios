@@ -7,14 +7,14 @@
 
 import Foundation
 
-/// Names the field that broke the format, never what it held, so it can be logged.
+/// This error is logged. Include only the name of the invalid field, not its value.
 nonisolated struct ServiceCardFormatError: Error, Equatable {
     let field: String
 }
 
-/// Reads a JSON object from a service. A field of another type than asked for throws, a null one reads as missing.
+/// A field of the wrong type throws. Null is treated as missing.
 nonisolated struct ServiceCardObject {
-    /// Decoding is recursive and timeline items are built on small stacks, so deeper JSON is refused before it is decoded.
+    /// Prevents a stack overflow: decoding is recursive and timeline items are built on threads with small stacks.
     private static let maxDepth = 32
     
     private let fields: [String: JSONValue]
@@ -62,7 +62,6 @@ nonisolated struct ServiceCardObject {
         return true
     }
     
-    /// Text to show, with the content rules applied and no line break inside an amount. Blank text reads as missing.
     func optionalText(_ key: String, max: Int = ServiceCardText.MaxLength.other) throws -> String? {
         guard let text = try string(key), !text.trimmingGuaWhiteSpace().isEmpty else {
             return nil
@@ -77,7 +76,7 @@ nonisolated struct ServiceCardObject {
         try required(optionalText(key, max: max), key)
     }
     
-    /// A string without the content rules, which the caller has to check.
+    /// Unchecked string. The caller must validate it.
     func string(_ key: String) throws -> String? {
         try value(key) { $0.stringValue }
     }
@@ -95,7 +94,6 @@ nonisolated struct ServiceCardObject {
         return try ServiceCardObject(value, field: key)
     }
     
-    /// A missing list reads as empty.
     func objects(_ key: String) throws -> [ServiceCardObject] {
         try (value(key) { $0.arrayValue } ?? []).map { try ServiceCardObject($0, field: key) }
     }

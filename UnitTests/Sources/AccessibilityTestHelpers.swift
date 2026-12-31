@@ -8,7 +8,7 @@
 import Testing
 import UIKit
 
-/// A new simulator has accessibility off, and SwiftUI then gives a window no accessibility elements.
+/// SwiftUI does not create accessibility elements while accessibility is disabled, which is the default on a new simulator.
 func turnOnAccessibility() throws {
     let library = try #require(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW))
     let setAccessibilityEnabled = try #require(dlsym(library, "_AXSSetAccessibilityEnabled"))
@@ -16,8 +16,6 @@ func turnOnAccessibility() throws {
 }
 
 extension UIWindow {
-    /// The window and every object in it that VoiceOver can reach, alerts included, each once.
-    /// A hidden or transparent view, or one VoiceOver is told to skip, is left out with everything in it.
     var accessibilityObjects: [NSObject] {
         var objects: [NSObject] = []
         var queue: [NSObject] = [self]

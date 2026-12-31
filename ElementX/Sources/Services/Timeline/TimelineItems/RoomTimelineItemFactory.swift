@@ -16,7 +16,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
     
     /// The Matrix ID of the current user.
     private let userID: String
-    /// GUA FORK: nil where messages are only previewed, so no card is looked for there.
+    /// GUA FORK: nil disables service cards, for example in search results and media timelines.
     private let serviceCardGate: ServiceCardGate?
     
     init(userID: String,
@@ -57,7 +57,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .failedToParseState(let eventType, _, let error):
             return buildUnsupportedTimelineItem(eventItemProxy, eventType, error, isOutgoing)
         case .state(let stateKey, let content):
-            // GUA FORK: a chat theme change is visible chat content, so 1:1 chats show it too.
+            // GUA FORK: must precede the DM check below, which drops all state events.
             if case .custom(let eventType) = content, eventType == ChatBackground.eventType {
                 return stateKey.isEmpty ? buildChatBackgroundTimelineItem(for: eventItemProxy, isOutgoing: isOutgoing) : nil
             }
@@ -221,7 +221,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                              canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                              shouldBoost: eventItemProxy.shouldBoost,
                              sender: eventItemProxy.sender,
-                             // GUA FORK: only timeline items get buttons, reply and thread previews keep the plain link.
+                             // GUA FORK: only timeline items have buttons. Reply and thread previews keep the plain link.
                              content: buildTextTimelineItemContent(textMessageContent)
                                  .addingGuaMessageActions(latestJSON: eventItemProxy.latestJSON)
                                  .addingServiceCard(serviceCardGate?.message(of: eventItemProxy, authenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)),
@@ -373,7 +373,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                isEditable: eventItemProxy.isEditable,
                                canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                                sender: eventItemProxy.sender,
-                               // GUA FORK: only timeline items get buttons, reply and thread previews keep the plain link.
+                               // GUA FORK: only timeline items have buttons. Reply and thread previews keep the plain link.
                                content: buildNoticeTimelineItemContent(noticeMessageContent).addingGuaMessageActions(latestJSON: eventItemProxy.latestJSON),
                                properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                  isThreaded: messageLikeContent.threadRoot != nil,
@@ -497,7 +497,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                           _ info: MatrixRustSDK.ImageInfo,
                                           _ mediaSource: MediaSource,
                                           _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
-        // GUA FORK: a zero size would draw the sticker too small to see or tap, so it counts as no size.
+        // GUA FORK: a zero width or height is treated as a missing size. Otherwise the sticker would be invisible.
         let hasSize = (info.width ?? 0) > 0 && (info.height ?? 0) > 0
         let imageInfo = ImageInfoProxy(source: mediaSource,
                                        width: hasSize ? info.width : nil,
@@ -790,7 +790,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         let htmlBody = messageContent.formatted?.format == .html ? messageContent.formatted?.body : nil
         let formattedBody = (htmlBody != nil ? attributedStringBuilder.fromHTML(htmlBody) : attributedStringBuilder.fromPlain(messageContent.body))
         
-        // GUA FORK: upstream drops the HTML string here, which notices need for URL buttons as text messages do.
+        // GUA FORK: keep the HTML string, which URL buttons require. Upstream omits it for notices.
         return .init(body: messageContent.body, formattedBody: formattedBody, formattedBodyHTMLString: htmlBody)
     }
     

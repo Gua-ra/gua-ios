@@ -5,9 +5,7 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-// Runs check-licensed-tree.mjs from a copy inside a throwaway git repository.
-//
-//   node --test Tools/Scripts/check-licensed-tree.test.mjs
+// Run with: node --test Tools/Scripts/check-licensed-tree.test.mjs
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -56,14 +54,14 @@ function check(root) {
 }
 
 describe('check-licensed-tree.mjs', () => {
-    it('passes a tree that tracks no licensed file, whatever the ignored staging folders hold', () => {
+    it('passes when licensed files exist only in ignored staging directories', () => {
         const r = repo();
         const run = check(r.root);
         assert.equal(run.status, 0, run.stderr);
         assert.match(run.stdout, /5 tracked files hold none of the 1 restricted file/);
     });
 
-    it("fails on a tracked file with a restricted file's name, in any folder and any case", () => {
+    it("fails when a tracked file has the name of a restricted file, regardless of directory or case", () => {
         for (const rel of ['docs/locked.webp', 'ElementX/Resources/Assets.xcassets/LOCKED.WEBP']) {
             const r = repo();
             r.write(rel, 'other bytes');
@@ -74,7 +72,7 @@ describe('check-licensed-tree.mjs', () => {
         }
     });
 
-    it("fails on a tracked file with a restricted file's bytes under another name", () => {
+    it("fails when a tracked file has the content of a restricted file under another name", () => {
         const r = repo();
         r.write('art/renamed.png', LOCKED);
         r.git('add', 'art/renamed.png');
@@ -83,7 +81,7 @@ describe('check-licensed-tree.mjs', () => {
         assert.match(run.stderr, /art\/renamed\.png has the bytes of locked \(locked\.webp\)/);
     });
 
-    it("fails on a Git LFS pointer to a restricted file's bytes", () => {
+    it("fails when a tracked Git LFS pointer references the content of a restricted file", () => {
         const r = repo();
         r.write('PreviewTests/Sources/__Snapshots__/pointer.png', `version https://git-lfs.github.com/spec/v1\noid sha256:${LOCKED_SHA}\nsize ${LOCKED.length}\n`);
         r.git('add', 'PreviewTests/Sources/__Snapshots__/pointer.png');
@@ -92,7 +90,7 @@ describe('check-licensed-tree.mjs', () => {
         assert.match(run.stderr, /pointer\.png has the bytes of locked/);
     });
 
-    it('fails on anything tracked in a staging folder', () => {
+    it('fails when a file in a staging directory is tracked', () => {
         for (const rel of [`${WALLPAPERS}/Licensed/other.webp`, '.licensed-store/README.md']) {
             const r = repo();
             r.write(rel, 'anything');
@@ -103,7 +101,7 @@ describe('check-licensed-tree.mjs', () => {
         }
     });
 
-    it('cannot check without the manifest', () => {
+    it('exits with status 2 when the manifest is missing', () => {
         const r = repo();
         fs.rmSync(path.join(r.root, WALLPAPERS, 'manifest.json'));
         const run = check(r.root);

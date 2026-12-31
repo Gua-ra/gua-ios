@@ -215,7 +215,7 @@ final class UserSessionManager: UserSessionManagerProtocol {
     
     // MARK: - Private
     
-    /// Restores an account's session. When that fails the account stays listed, unless the store deleted its data.
+    /// On failure, removes the account only if the store deleted its data.
     private func restoreUserSession(userID: String) async -> UserSessionProtocol? {
         switch await userSessionStore.restoreUserSession(userID: userID) {
         case .success(let userSession):
@@ -228,7 +228,7 @@ final class UserSessionManager: UserSessionManagerProtocol {
             case .failedRestoringLogin:
                 break
             default:
-                // GUA FORK: listed last, so that another account can become the active one.
+                // GUA FORK: move the account to the end of the list, which makes the next account active.
                 accounts.updateValue(nil, forKey: userID)
             }
             notificationManager.remove(userID: userID)

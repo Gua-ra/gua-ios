@@ -25,13 +25,13 @@ struct ServiceConnectSheetViewState: BindableState {
     }
     
     let purpose: Purpose
-    /// Shown as sent, so an address that only looks like another one stays recognisable.
+    /// Shown exactly as received. Decoding punycode would hide lookalike domains.
     let host: String
-    /// The sender's name in the room, when it can name the service in the title.
+    /// Display name of the sender in the room. Nil when it is not safe to show in the title.
     var serviceName: String?
-    /// Whether the card offers a payment, which the message then mentions.
+    /// Whether the card has a payment button, regardless of `purpose`.
     var canPay = false
-    /// The language of the card's approval, or nil for the app language.
+    /// Nil uses the app language.
     var locale: ServiceLocale?
     var isConnecting = false
     var hasFailed = false

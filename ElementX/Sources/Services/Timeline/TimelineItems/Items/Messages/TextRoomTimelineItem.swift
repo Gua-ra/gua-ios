@@ -33,7 +33,7 @@ nonisolated struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
     }
     
     var links: [URL] {
-        // GUA FORK: a link that a button replaces gets no preview either.
+        // GUA FORK: excludes the link that a button replaces.
         guard let attributedString = content.bubbleFormattedBody else {
             return []
         }
@@ -51,7 +51,7 @@ nonisolated struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
                 return nil
             }
             
-            // GUA FORK: an event link with text of its own is no pill, so only parsing its URL shows it is a permalink.
+            // GUA FORK: an event permalink with custom link text has no pill attributes. Parse the URL to detect it.
             guard let link = run.link, parseMatrixEntityFrom(uri: link.absoluteString) == nil else {
                 return nil
             }

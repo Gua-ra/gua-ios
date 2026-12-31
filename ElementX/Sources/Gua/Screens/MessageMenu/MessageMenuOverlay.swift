@@ -87,7 +87,7 @@ struct MessageMenuOverlay: View {
                 ZStack(alignment: .topLeading) {
                     bubble(width: source.width)
                         .frame(width: layout.bubbleFrame.width, height: layout.bubbleFrame.height, alignment: .top)
-                        // Leaves room in the clip for the white incoming bubble's shadow.
+                        // Extends the clip area to include the white incoming bubble's shadow.
                         .padding([.horizontal, .bottom], Self.bubbleShadowOutset)
                         .clipped()
                         .padding([.horizontal, .bottom], -Self.bubbleShadowOutset)
@@ -150,7 +150,7 @@ struct MessageMenuOverlay: View {
     private func bubble(width: CGFloat) -> some View {
         RoomTimelineItemView(viewState: RoomTimelineItemViewState(item: item, groupStyle: groupStyle))
             .environment(\.isMessageMenuPreview, true)
-            // The timeline sets this per cell, so the lifted copy needs it too or hidden media loads.
+            // The timeline sets this value per cell. Without it, this copy of the bubble would load hidden media.
             .environment(\.shouldAutomaticallyLoadImages, !context.viewState.hideTimelineMedia)
             .environment(\.layoutDirection, layoutDirection)
             .frame(width: width)

@@ -14,9 +14,8 @@ final class AnimatedImageAutoplayTests {
     private let gifFile = ExpressionPanelPreviewFixtures.gifItems[0].preview?.animated
     private let gifProvider = ExpressionPanelPreviewFixtures.gifPreviewViewModel().context.viewState.gifProvider
     
-    // The system's Auto-Play Animated Images stays the same while these run, so one of the two cases differs from it.
     @Test(arguments: [true, false])
-    func firstFrameFollowsTheSetting(isOn: Bool) throws {
+    func firstFrameRespectsAutoplaySetting(isOn: Bool) throws {
         let appSettings = AppSettings.volatile()
         appSettings.guaPlayGifsAutomatically = isOn
         let probe = AutoplayProbe()
@@ -29,7 +28,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func withoutAppSettingsGIFsKeepPlaying() throws {
+    func animatesImagesWithoutAppSettings() throws {
         let probe = AutoplayProbe()
         
         let window = try host(probe.playsAnimatedImages(following: nil))
@@ -40,7 +39,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func changingTheSettingReachesShownViews() async throws {
+    func settingChangeUpdatesVisibleViews() async throws {
         let appSettings = AppSettings.volatile()
         let probe = AutoplayProbe()
         let window = try host(probe.playsAnimatedImages(following: appSettings))
@@ -54,7 +53,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [true, false])
-    func gridTileFollowsTheSetting(isOn: Bool) async throws {
+    func gridTileRespectsAutoplaySetting(isOn: Bool) async throws {
         let file = try #require(gifFile)
         let window = try host(GifImage(file: file, provider: gifProvider)
             .environment(\.playsAnimatedImages, isOn))
@@ -65,7 +64,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func previewSheetPlaysWithTheSettingOff() async throws {
+    func previewSheetAnimatesWhenAutoplayIsDisabled() async throws {
         let viewModel = ExpressionPanelPreviewFixtures.gifPreviewViewModel()
         let window = try host(GifPreviewSheet(context: viewModel.context)
             .environment(\.playsAnimatedImages, false))
@@ -76,7 +75,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func timelineGifFollowsTheSetting() async throws {
+    func timelineGifRespectsAutoplaySetting() async throws {
         let still = AutoplayProbe.Recorder()
         let stillWindow = try host(timelineGif(named: "still", rendered: still)
             .environment(\.playsAnimatedImages, false))
@@ -87,12 +86,11 @@ final class AnimatedImageAutoplayTests {
         
         _ = try await animatedImageView(in: playingWindow)
         try await waitUntil(stillWindow) { !still.values.isEmpty }
-        // The still GIF started loading first, so by now it would be animating if the setting were ignored.
         #expect(animatedImageViews(in: stillWindow).isEmpty)
     }
     
     @Test
-    func aGifThatWasJustSentLoadsFromItsNewAddress() async throws {
+    func loadsSentGifFromRemoteURLAfterLocalEcho() async throws {
         let echo = try MediaSourceProxy(url: #require(URL(string: "mxc://send-queue.localhost/1")), mimeType: "image/webp")
         let sent = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/sent")), mimeType: "image/webp")
         let data = StickerPreviewImages.pngData(0)
@@ -111,7 +109,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [true, false])
-    func gifBadgeShowsOnlyWhenTheSettingIsOff(isOn: Bool) {
+    func showsGifBadgeOnlyWhenAutoplayIsDisabled(isOn: Bool) {
         let controller = UIHostingController(rootView: AnimatedImageBadge().environment(\.playsAnimatedImages, isOn))
         
         let size = controller.sizeThatFits(in: CGSize(width: 200, height: 200))
@@ -120,7 +118,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [("image/webp", true, true), ("image/gif", false, true), ("image/png", false, false)])
-    func aStickerIsAnimatedWhenTheSettingWouldHoldIt(mimeType: String, isAnimatedFlag: Bool, isAnimated: Bool) throws {
+    func stickerIsAnimatedForGifMIMETypeOrAnimatedFlag(mimeType: String, isAnimatedFlag: Bool, isAnimated: Bool) throws {
         let source = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/sticker")), mimeType: mimeType)
         let sticker = StickerRoomTimelineItem(id: .randomEvent, body: "Cat", timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
                                               sender: .init(id: "@bob:gua.test"),
@@ -130,7 +128,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [(true, false, true, true), (true, true, true, false), (true, false, false, false), (false, false, true, false)])
-    func aTimelineStickerShowsTheGifBadgeWhileTheSettingHoldsItAndItIsShown(isAnimated: Bool, playsAnimatedImages: Bool, isShown: Bool, showsBadge: Bool) {
+    func showsStickerBadgeOnlyWhenVisibleAnimationIsPaused(isAnimated: Bool, playsAnimatedImages: Bool, isShown: Bool, showsBadge: Bool) {
         let badge = StickerAnimatedImageBadge(isAnimated: isAnimated)
             .environment(\.playsAnimatedImages, playsAnimatedImages)
             .environment(\.shouldAutomaticallyLoadImages, isShown)
@@ -141,7 +139,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func theGifBadgeTextIsLightInDarkMode() throws {
+    func gifBadgeTextIsLightInDarkMode() throws {
         let renderer = ImageRenderer(content: AnimatedImageBadge()
             .environment(\.playsAnimatedImages, false)
             .background(.black)
@@ -152,9 +150,9 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [true, false])
-    func aGifDrawnAgainComesStraightFromTheMemoryCache(isPlaying: Bool) async throws {
+    func rerenderedGifLoadsFromMemoryCache(isPlaying: Bool) async throws {
         let gif = try RedrawnGif(StickerPreviewImages.animatedSticker(0)?.kf.gifRepresentation())
-        // Another view can have cached the same address as a still picture.
+        // A still image can be cached under the same key.
         try await ImageCache.default.store(UIImage(cgImage: StickerPreviewImages.sticker(0)), forKey: gif.url.absoluteString, toDisk: false)
         let firstWindow = try host(gif.environment(\.playsAnimatedImages, isPlaying))
         defer { firstWindow.isHidden = true }
@@ -173,7 +171,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func aGifWithASingleFrameAlsoComesFromTheMemoryCache() async throws {
+    func singleFrameGifLoadsFromMemoryCache() async throws {
         let gif = try RedrawnGif(StickerPreviewImages.pngData(0))
         await AnimatedImageProcessor.cache(StickerPreviewImages.pngData(0), for: gif.url)
         
@@ -186,7 +184,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func aGifOnScreenStaysWhenTheMemoryCacheDropsIt() async throws {
+    func visibleGifSurvivesMemoryCacheEviction() async throws {
         let gif = try RedrawnGif(Self.animatedWebP)
         try await AnimatedImageProcessor.cache(#require(Self.animatedWebP), for: gif.url)
         let window = try host(gif)
@@ -205,12 +203,11 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func framesAreDecodedNoLargerThanTheyAreDrawn() throws {
+    func downsamplesFramesToDisplaySizeWithoutUpscaling() throws {
         let frames = try frameSource(of: #require(Self.animatedWebP))
         
         let scaled = try #require(frames.frame(at: 1, maxSize: CGSize(width: 16, height: 16)))
         #expect(CGSize(width: scaled.width, height: scaled.height) == CGSize(width: 16, height: 8))
-        // The second frame is transparent on the left and has its picture on the right.
         #expect(try alpha(of: scaled, x: 2, y: 4) == 0)
         #expect(try alpha(of: scaled, x: 12, y: 4) == 255)
         #expect(abs(frames.duration(at: 0) - 0.2) < 0.001)
@@ -222,7 +219,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func aTallGifStaysTallWhenItsFramesAreScaledDown() throws {
+    func downsamplingPreservesPortraitAspectRatio() throws {
         let url = try #require(Bundle(for: Self.self).url(forResource: "test_animated_image.gif", withExtension: nil))
         let frames = try frameSource(of: Data(contentsOf: url))
         
@@ -232,9 +229,7 @@ final class AnimatedImageAutoplayTests {
         #expect(frames.frame(at: 2)?.height == 472)
     }
     
-    // MARK: - Helpers
-    
-    /// Two 64 x 32 frames, a red diamond on the left for 200 ms and a blue one on the right for 50 ms, on a transparent background.
+    /// 64 x 32 px, two frames on a transparent background: a red diamond on the left for 200 ms, a blue one on the right for 50 ms.
     private static let animatedWebP = Data(base64Encoded: "UklGRgwBAABXRUJQVlA4WAoAAAASAAAAPwAAHwAAQU5JTQYAAAD/////AABBTk1GbAAAAAEAAAEAABsAABsAAMgAAANWUDhMVAAAAC8bwAYQDxDzH/MfDEaR" +
         "bEeZrBwjASngDKQhJRJyZB8bEf0PAFagAyPAmeCd4G/gzO7C4UZXhoZT06vTr+3V6dQ0NHTlcGN3AWf4G7wTnAlGgA6sAEFOTUZsAAAAEQAAAQAAGwAAGwAA" +
         "MgAAAFZQOExUAAAALxvABhAPEDH/8x8MRpFsR5msHCMBKeAMpCElEnJkHxsR/Q8AVqADI8CZ4J3gb+DM7sLhRleGhlPTq9Ov7dXp1DQ0dOVwY3cBZ/gbvBOc" +
@@ -325,7 +320,6 @@ private final class SentImageModel {
     }
 }
 
-/// A picture of the timeline, which stays the same view when its message gets a new address.
 private struct SentImage: View {
     let model: SentImageModel
     let mediaProvider: MediaProviderProtocol
@@ -354,7 +348,6 @@ private struct AutoplayProbe: View {
     }
 }
 
-/// A GIF of the timeline that is loaded through the app's own media provider.
 private struct RedrawnGif: View {
     let url: URL
     let mediaLoader = MediaLoaderMock()

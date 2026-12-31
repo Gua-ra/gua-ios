@@ -7,20 +7,17 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Whether GIFs and animated stickers play by themselves, which the GIF autoplay switch in Media settings decides
-    /// instead of the system's Auto-Play Animated Images. A GIF the user opens sets it to `true`.
     @Entry var playsAnimatedImages = true
 }
 
 extension AppCoordinatorProtocol {
-    /// Only the app's own coordinator has settings for secondary windows to follow, so the test coordinators keep GIFs playing.
     var guaAppSettings: AppSettings? {
         nil
     }
 }
 
 extension View {
-    /// Each window group applies this at its root, as SwiftUI shares no environment between windows.
+    /// Apply at the root of each window group. SwiftUI does not share environment values between windows.
     @ViewBuilder
     func playsAnimatedImages(following appSettings: AppSettings?) -> some View {
         if let appSettings {
@@ -38,7 +35,7 @@ private struct AnimatedImageAutoplayModifier: ViewModifier {
     
     init(appSettings: AppSettings) {
         self.appSettings = appSettings
-        // The publisher only delivers after the first frame, which would animate a GIF the setting stills.
+        // The publisher emits only after the first frame, which would otherwise animate regardless of the setting.
         _playsAnimatedImages = State(initialValue: appSettings.guaPlayGifsAutomatically)
     }
     

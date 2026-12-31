@@ -544,7 +544,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
                 
                 presentMediaUploadPreviewScreen(for: mediaURLs,
                                                 caption: caption,
-                                                language: (context.userInfo as? EventUserInfo)?.receiptLanguage, // GUA FORK
+                                                language: (context.userInfo as? EventUserInfo)?.receiptLanguage,
                                                 timelineController: timelineController,
                                                 animated: animated)
                 
@@ -665,7 +665,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
         let timelineItemFactory = RoomTimelineItemFactory(userID: userID,
                                                           attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()),
                                                           stateEventStringBuilder: RoomStateEventStringBuilder(userID: userID, isDirectOneToOneRoom: roomProxy.infoPublisher.value.isDM),
-                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy)) // GUA FORK
+                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy))
         let timelineController = flowParameters.timelineControllerFactory.buildTimelineController(roomProxy: roomProxy,
                                                                                                   initialFocussedEventID: presentationAction?.focusedEvent?.eventID,
                                                                                                   timelineItemFactory: timelineItemFactory,
@@ -780,7 +780,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
         let timelineItemFactory = RoomTimelineItemFactory(userID: userSession.clientProxy.userID,
                                                           attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()),
                                                           stateEventStringBuilder: RoomStateEventStringBuilder(userID: userSession.clientProxy.userID, isDirectOneToOneRoom: roomProxy.infoPublisher.value.isDM),
-                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy)) // GUA FORK
+                                                          serviceCardGate: userSession.serviceCards.gate(for: roomProxy))
         
         guard case let .success(timelineController) = await flowParameters.timelineControllerFactory.buildThreadTimelineController(threadRootEventID: threadRootEventID,
                                                                                                                                    initialFocussedEventID: focusEventID,
@@ -1109,7 +1109,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
                 navigationStackCoordinator.setSheetCoordinator(nil)
             case .selectedMediaAtURLs(let urls):
                 stateMachine.tryEvent(.presentMediaUploadPreview(mediaURLs: urls, caption: caption),
-                                      userInfo: EventUserInfo(animated: animated, timelineController: timelineController, receiptLanguage: mode.language)) // GUA FORK
+                                      userInfo: EventUserInfo(animated: animated, timelineController: timelineController, receiptLanguage: mode.language))
             }
         }
         
@@ -1124,7 +1124,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
     
     private func presentMediaUploadPreviewScreen(for mediaURLs: [URL],
                                                  caption: NSAttributedString?,
-                                                 language: ServiceLocale? = nil, // GUA FORK
+                                                 language: ServiceLocale? = nil,
                                                  timelineController: TimelineControllerProtocol,
                                                  animated: Bool) {
         let stackCoordinator = NavigationStackCoordinator()
@@ -1144,7 +1144,7 @@ class RoomFlowCoordinator: FlowCoordinatorProtocol {
                                                                        timelineController: timelineController,
                                                                        clientProxy: userSession.clientProxy,
                                                                        userIndicatorController: flowParameters.userIndicatorController,
-                                                                       language: language) // GUA FORK
+                                                                       language: language)
         
         let mediaUploadPreviewScreenCoordinator = MediaUploadPreviewScreenCoordinator(parameters: parameters)
         

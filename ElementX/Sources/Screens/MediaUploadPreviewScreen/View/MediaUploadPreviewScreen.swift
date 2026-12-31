@@ -18,7 +18,7 @@ import UniformTypeIdentifiers
 struct MediaUploadPreviewScreen: View {
     @Bindable var context: MediaUploadPreviewScreenViewModel.Context
     
-    @Environment(\.serviceCardStrings) private var strings // GUA FORK
+    @Environment(\.serviceCardStrings) private var strings
     
     @State private var captionWarningFrame: CGRect = .zero
     @State private var currentIndex = 0
@@ -219,7 +219,7 @@ struct MediaUploadPreviewScreen: View {
 private struct PreviewView: UIViewControllerRepresentable {
     let mediaURLs: [URL]
     let title: String?
-    let strings: ServiceCardStrings // GUA FORK
+    let strings: ServiceCardStrings
     let mediaEditVersion: Int
     @Binding var currentIndex: Int
     

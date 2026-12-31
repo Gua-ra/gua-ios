@@ -10,9 +10,9 @@ import Foundation
 enum ClientServerError: Error {
     case invalidURL
     case missingAccessToken
-    /// The SDK refreshes the token on its own, so a 401 only skips this attempt and never signs out.
+    /// Do not sign out on this error: the SDK refreshes an expired token.
     case unauthorized
-    /// The homeserver's own answer. A 404 from a proxy in front of it is a `server` error.
+    /// The server returned `M_NOT_FOUND`. A 404 without that code can come from a proxy.
     case notFound
     case server(status: Int)
     case transport(Error)

@@ -11,8 +11,6 @@ import Testing
 import UIKit
 
 struct ServicePaymentTests {
-    // MARK: - Payment
-    
     @Test
     func readsEveryField() throws {
         let payment = try payment(ServicePaymentFixtures.payment)
@@ -64,8 +62,6 @@ struct ServicePaymentTests {
             #expect(throws: ServiceCardFormatError.self, "\(value)") { try payment(value) }
         }
     }
-    
-    // MARK: - Code
     
     @Test
     func readsACode() throws {
@@ -123,8 +119,6 @@ struct ServicePaymentTests {
         }
     }
     
-    // MARK: - Sheet
-    
     @Test
     func readsASheet() throws {
         let sheet = try sheet(ServicePaymentFixtures.sheet)
@@ -156,7 +150,6 @@ struct ServicePaymentTests {
         #expect(sheet.formatted(minor: 1500) == "¥1,500")
     }
     
-    /// A sheet in another language is never refused: the card's approval decides how amounts and times read.
     @Test
     func theCardsLanguageFormatsTheSheet() throws {
         let english = try sheet(ServicePaymentFixtures.sheet.setting("locale", to: .string("en-US")))
@@ -169,7 +162,6 @@ struct ServicePaymentTests {
         #expect(english.formatting(in: nil).formatted(minor: 121_000) == "R$1,210.00")
     }
     
-    /// The keyboard follows the device, so both separators have to work in a sheet of any locale.
     @Test(arguments: [("1590,00", Int64?.some(159_000)), ("1590.0", 159_000), ("1.590,00", 159_000), ("1,590.00", 159_000), ("1.590", 159_000), ("1.234.567", 123_456_700),
                       ("5,", 500), (",50", 50), ("007", 700), ("1.2345", nil), ("1234.567", nil), ("1..50", nil), (".123", nil), ("-5", nil), ("5 0", nil), ("\u{0665}", nil),
                       ("99999999999999999999", nil)])
@@ -318,8 +310,6 @@ struct ServicePaymentTests {
         #expect(throws: ServiceCardFormatError.self) { try sheet(target: target.setting("ios_links", to: .array(links))) }
     }
     
-    // MARK: - Logo
-    
     @Test
     func aLogo() async throws {
         let image = try #require(await ServicePaymentLogo(base64: ServicePaymentFixtures.png)?.image())
@@ -346,8 +336,6 @@ struct ServicePaymentTests {
         let truncated = try #require(ServicePaymentLogo(base64: data.prefix(12).base64EncodedString()))
         #expect(await truncated.image() == nil)
     }
-    
-    // MARK: - Opening an app
     
     @Test
     func opensLinksInOrder() async throws {
@@ -379,8 +367,6 @@ struct ServicePaymentTests {
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.universalLinksOnly == false)
     }
     
-    // MARK: - Pasteboard
-    
     @Test
     func aCodeCopiedBeforeTheAppWasClosedIsRemovedToo() {
         let system = UIPasteboard.withUniqueName()
@@ -403,8 +389,6 @@ struct ServicePaymentTests {
         pasteboard.clear()
         #expect(system.string == "Something else")
     }
-    
-    // MARK: - Private
     
     @discardableResult
     private func payment(_ value: JSONValue) throws -> ServicePayment {

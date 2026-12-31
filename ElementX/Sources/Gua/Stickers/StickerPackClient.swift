@@ -17,8 +17,8 @@ protocol StickerPackClientProtocol {
     func packEvents(roomID: String) async -> Result<[StickerPackStateEvent], ClientServerError>
 }
 
-/// Reads a chat's pack state events from the server, since the SDK only stores the state types the sync asks for
-/// and has no way to list a type's state keys.
+/// Fetches the room state directly from the homeserver. The SDK only stores the state types requested by the sync
+/// and cannot enumerate the state keys of a type.
 final class StickerPackClient: StickerPackClientProtocol {
     private let session: URLSession
     private let homeserver: () -> String

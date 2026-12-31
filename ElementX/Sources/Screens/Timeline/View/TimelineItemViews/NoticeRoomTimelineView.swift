@@ -17,7 +17,7 @@ struct NoticeRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
             if timelineItem.content.actions.isEmpty {
                 label(trailingReservedSize: timelineItem.trailingReservedSize)
             } else {
-                // GUA FORK: the send info sits under the buttons, so nothing is reserved for it in the text.
+                // GUA FORK: the send info is below the buttons and needs no reserved space in the text.
                 GuaMessageActionsStack(actions: timelineItem.content.actions) {
                     if timelineItem.content.hasBubbleBody {
                         label(trailingReservedSize: .zero)

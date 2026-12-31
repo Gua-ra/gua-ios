@@ -10,15 +10,11 @@ import Foundation
 import LRUCache
 import SwiftSoup
 
-/// A URL button that bots and integrations attach to a message under `global.gua.actions`.
-/// Its URL is always linked from the formatted body too, so clients without buttons lose nothing.
 nonisolated struct GuaMessageAction: Hashable, Sendable {
     let label: String
-    /// Exactly as sent, which is what the body's hrefs and the other clients compare against.
     let rawURL: String
     let url: URL
     
-    /// A label that reads as a different link gets the same phishing confirmation as a tapped link.
     var urlToOpen: URL {
         guard PhishingDetector.isPhishingAttempt(displayString: label, internalURL: url) else {
             return url
@@ -31,8 +27,7 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
         return components.url ?? url
     }
     
-    /// Removes this action's link text from the end of a rendered body, with the whitespace before it.
-    /// Adjacent links to the same URL render as one run, so only the end that reads as the label goes; a run that does not, such as a pill, stays.
+    /// Adjacent links to the same URL render as one run. Only the end that matches the label is removed.
     func removingTrailingLink(from attributedString: AttributedString) -> AttributedString? {
         let characters = attributedString.characters
         let links = attributedString.runs[\.link].compactMap { link, range in link.map { (url: $0, range: range) } }
@@ -57,8 +52,7 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
         link.absoluteString == url.absoluteString || link.confirmationParameters?.internalURL.absoluteString == url.absoluteString
     }
     
-    /// Where the label starts at the end of the link's run, reading each run of White_Space in either as one space,
-    /// because rendering can turn a CR or a `<br>` inside the link into a different line break or a space.
+    /// Compares whitespace runs as one space: rendering turns a CR or `<br>` in the link into other whitespace.
     private func labelStart(in characters: AttributedString.CharacterView, linkRange: Range<AttributedString.Index>) -> AttributedString.Index? {
         let space: Unicode.Scalar = " "
         let reversedLabel = Array(label.unicodeScalars.split(whereSeparator: \.isGuaWhiteSpace).joined(separator: [space]).reversed())
@@ -69,7 +63,6 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
             index = characters.index(before: index)
             let character = characters[index]
             if character.isGuaWhiteSpace {
-                // White_Space after the label's last character is trimmed, as the label is.
                 isAfterWhiteSpace = matched > 0
                 continue
             }
@@ -90,16 +83,15 @@ nonisolated struct GuaMessageAction: Hashable, Sendable {
     }
 }
 
-/// Reads and validates `global.gua.actions` as the shared spec describes. Anything invalid is dropped silently.
+/// Parser for the `global.gua.actions` spec shared by all Gua clients. The rule numbers below refer to that spec.
 nonisolated enum GuaMessageActionParser {
     struct Result: Equatable, Sendable {
         var actions: [GuaMessageAction] = []
-        /// The kept action whose link ends the formatted body. The button replaces that link on screen.
+        /// The action whose link is the last element of the formatted body.
         var fallback: GuaMessageAction?
     }
     
-    /// The parts of an event's content that the rules read, each nil when missing or of another JSON type.
-    /// The fields left out are never decoded, so however deep they nest they cost no recursion here.
+    /// Decodes only the required fields, because decoding arbitrary JSON recurses with its depth.
     struct Content: Decodable {
         var message: Message
         var isReplacement: Bool
@@ -150,7 +142,7 @@ nonisolated enum GuaMessageActionParser {
             case type, label, url
         }
         
-        /// Never throws, so an element of any JSON type is dropped on its own rather than with the whole array.
+        /// Non-throwing: a throwing element would discard the whole array.
         init(from decoder: any Decoder) {
             let container = try? decoder.container(keyedBy: CodingKeys.self)
             type = try? container?.decode(String.self, forKey: .type)
@@ -171,7 +163,6 @@ nonisolated enum GuaMessageActionParser {
         }
     }
     
-    /// Rule 1's elements other than `<br>`, each in the only spelling it allows.
     private enum MarkupElement: String {
         case a, b, blockquote, code, del, div, em, h1, h2, h3, h4, h5, h6, i, li, ol, p, s, span, strong, sub, sup, u, ul
         
@@ -204,14 +195,13 @@ nonisolated enum GuaMessageActionParser {
     private static let maxOpenElementsWithOneName = 3
     private static let lineBreakTags = ["<br>", "<br/>", "<br />"].map { Array($0.utf8) }
     private static let hrefPrefix = Array("href=".utf8)
-    /// What may follow an `&`, besides a numeric reference.
     private static let allowedNamedReferences = ["amp;", "lt;", "gt;", "quot;", "apos;", "nbsp;"].map { Array($0.utf8) }
     private static let allowedControls: Set<Unicode.Scalar> = ["\t", "\n", "\u{0C}", "\r"]
     private static let labelLengths = 1...40
     private static let maxURLLength = 2048
     private static let maxPort = 65535
     private static let urlCharacters = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~:/?@!$&'()*+,;=".utf8)
-    /// Every timeline diff rebuilds every item, so this holds as many entries as the attributed string cache; a digest key keeps no event JSON alive.
+    /// Same limit as the attributed string cache: a timeline diff rebuilds every item. Digest keys avoid retaining event JSON.
     private static let cache = LRUCache<SHA256.Digest, Result>(countLimit: 1000)
     
     static func parse(eventJSON: String) -> Result {
@@ -224,7 +214,7 @@ nonisolated enum GuaMessageActionParser {
             return cached
         }
         
-        // JSONSerialization would drop a leading U+FEFF from every string and key; JSONDecoder keeps them as JSON.parse does.
+        // JSONSerialization strips a leading U+FEFF from strings and keys. JSONDecoder and JSON.parse do not.
         let content = (try? JSONDecoder().decode(Event.self, from: Data(eventJSON.utf8)))?.content
         let result = content.map(parse(content:)) ?? Result()
         cache.setValue(result, forKey: key)
@@ -269,23 +259,20 @@ nonisolated enum GuaMessageActionParser {
         return Result(actions: actions, fallback: fallback)
     }
     
-    /// The tree of a formatted body, or nil when it does not pass rule 1.
     static func strictDocument(_ formattedBody: String) -> Element? {
         passesRawChecks(formattedBody) ? document(formattedBody) : nil
     }
     
-    /// Every parser builds rule 1's markup as written, so this document parse gives the tree of the spec's fragment parse.
+    /// For markup that passes rule 1, a document parse and the spec's fragment parse build the same tree.
     private static func document(_ formattedBody: String) -> Element? {
         try? SwiftSoup.parse("<body>" + preprocessed(formattedBody)).body()
     }
     
-    /// An edit is displayed from `m.new_content`, so its actions come from there too, and a relation repeated inside it is ignored.
     private static func displayedContent(of content: Content) -> Message? {
         content.isReplacement ? content.newContent : content.message
     }
     
-    /// Rule 1 on the raw string, before any parse: one pass reads each tag in its exact form and tracks the open elements,
-    /// so the tree every HTML parser builds is the one the tags describe.
+    /// Checks rule 1 on the raw string, because HTML parsers repair invalid markup.
     private static func passesRawChecks(_ html: String) -> Bool {
         guard html.unicodeScalars.count <= maxFormattedBodyLength,
               !html.unicodeScalars.contains(where: { ($0.isGuaControl && !allowedControls.contains($0)) || $0.isGuaNoncharacter }) else {
@@ -297,7 +284,7 @@ nonisolated enum GuaMessageActionParser {
         var startTags = 0
         var index = 0
         while index < bytes.count {
-            // Some renderers drop everything directly in a list but its items.
+            // Some renderers drop list children other than `<li>`.
             let isInList = openElements.last?.isList == true
             switch bytes[index] {
             case UInt8(ascii: "&"):
@@ -334,7 +321,6 @@ nonisolated enum GuaMessageActionParser {
         return openElements.isEmpty
     }
     
-    /// Reads the tag that the `<` at `start` begins, written exactly in one of rule 1's forms, up to just past its `>`.
     private static func readTag(in bytes: [UInt8], at start: Int) -> (kind: MarkupTag, end: Int)? {
         if let lineBreak = lineBreakTags.first(where: { bytes[start...].starts(with: $0) }) {
             return (.lineBreak, start + lineBreak.count)
@@ -342,7 +328,7 @@ nonisolated enum GuaMessageActionParser {
         
         let isEndTag = bytes.dropFirst(start + 1).first == UInt8(ascii: "/")
         let nameStart = start + (isEndTag ? 2 : 1)
-        // Only a to z and 0 to 9 are read as the name, so upper case or a look-alike such as U+212A never matches.
+        // Matches ASCII bytes only, because lowercasing maps U+212A to `k`.
         let nameEnd = bytes[nameStart...].firstIndex { !isLowercaseLetter($0) && !isDigit($0) } ?? bytes.endIndex
         guard let name = String(bytes: bytes[nameStart..<nameEnd], encoding: .ascii), let element = MarkupElement(rawValue: name) else {
             return nil
@@ -361,8 +347,6 @@ nonisolated enum GuaMessageActionParser {
         return (isEndTag ? .end(element) : .start(element), end + 1)
     }
     
-    /// Reads the TAB, LF, FF, CR or space characters at `start`, then `href=` and a quoted value, up to just past the closing quote.
-    /// The value has no `<`, `>` or quote of its own kind, and its references follow the same rule as the text's.
     private static func hrefEnd(in bytes: [UInt8], at start: Int) -> Int? {
         let nameStart = bytes[start...].firstIndex { !isASCIIWhitespace($0) } ?? bytes.endIndex
         let quoteIndex = nameStart + hrefPrefix.count
@@ -388,8 +372,6 @@ nonisolated enum GuaMessageActionParser {
         return index < bytes.count ? index + 1 : nil
     }
     
-    /// Reads the reference that the `&` at `start` begins, up to just past its `;`: one of the six named ones,
-    /// or a numeric one naming a Unicode scalar value that is not a control character or a noncharacter.
     private static func referenceEnd(in bytes: [UInt8], at start: Int) -> Int? {
         let rest = bytes[(start + 1)...]
         if let name = allowedNamedReferences.first(where: { rest.starts(with: $0) }) {
@@ -411,21 +393,19 @@ nonisolated enum GuaMessageActionParser {
         return digits.endIndex + 1
     }
     
-    /// Rule 1's nesting, which leaves out every place where HTML parsers close, move or rebuild elements on their own.
+    /// Rejects nesting that HTML parsers repair by closing, moving or rebuilding elements.
     private static func canOpen(_ element: MarkupElement, inside openElements: [MarkupElement]) -> Bool {
         guard openElements.count < maxOpenElements,
               openElements.count(where: { $0 == element }) < maxOpenElementsWithOneName,
               element != .a || !openElements.contains(.a),
               !element.isHeading || !openElements.contains(where: \.isHeading),
               element.isAllowedInParagraph || !openElements.contains(.p),
-              // An `li` opens directly inside a list, and nothing else does.
               (element == .li) == (openElements.last?.isList == true) else {
             return false
         }
         return true
     }
     
-    /// Rules 3 to 5. Rule 6 needs the parsed body, so it is checked afterwards.
     private static func candidate(from entry: Entry) -> GuaMessageAction? {
         guard entry.type == "open_url",
               let label = entry.label?.trimmingGuaWhiteSpace(),
@@ -438,7 +418,7 @@ nonisolated enum GuaMessageActionParser {
         return GuaMessageAction(label: label, rawURL: rawURL, url: url)
     }
     
-    /// Spec rule 5, checked on the raw string because URL parsers disagree on what they accept.
+    /// Checks rule 5 on the raw string, because URL parsers accept different input.
     static func isAllowedURL(_ string: String) -> Bool {
         let bytes = Array(string.utf8)
         let scheme = Array("https://".utf8)
@@ -517,7 +497,6 @@ nonisolated enum GuaMessageActionParser {
         return String(scalars)
     }
     
-    /// The `<a>` that ends the body once trailing White_Space text and `<br>` are skipped, looking inside trailing `<p>`, `<div>` and `<span>`.
     private static func trailingLink(in body: Element) -> Element? {
         var element = body
         while let last = element.getChildNodes().last(where: { !isTrailingFiller($0) }) as? Element {
@@ -540,7 +519,7 @@ nonisolated enum GuaMessageActionParser {
         return (node as? Element)?.tagNameNormal() == "br"
     }
     
-    /// The DOM `textContent` the other clients compare with the label, gathered without recursion.
+    /// Must equal the DOM `textContent`, which the other clients compare with the label.
     static func textContent(of element: Element) -> String {
         var text = ""
         var stack: [Node] = [element]
@@ -583,17 +562,15 @@ nonisolated protocol GuaMessageActionsContent {
 }
 
 nonisolated extension GuaMessageActionsContent {
-    /// The body as the bubble shows it. Copy, selection and reply previews read `formattedBody` instead.
     var bubbleFormattedBody: AttributedString? {
         formattedBodyWithoutFallback ?? formattedBody
     }
     
-    /// False when the fallback link was the whole body, which leaves only the buttons.
     var hasBubbleBody: Bool {
         formattedBodyWithoutFallback?.characters.isEmpty != true
     }
     
-    /// `formattedBodyHTMLString` is the SDK's sanitised copy, not the raw body the spec reads, so only its presence gates reading the JSON.
+    /// `formattedBodyHTMLString` is sanitised by the SDK. The spec applies to the raw body in the event JSON.
     func addingGuaMessageActions(latestJSON: @autoclosure () -> String?) -> Self {
         guard formattedBodyHTMLString != nil, let json = latestJSON() else {
             return self
@@ -628,7 +605,7 @@ nonisolated extension RoomTimelineItemProtocol {
 }
 
 nonisolated extension String {
-    /// Swift's `==` also matches canonically equivalent strings, but the spec compares exactly.
+    /// Swift's `==` also matches canonically equivalent strings. The spec compares code points.
     func isIdentical(to other: String) -> Bool {
         unicodeScalars.elementsEqual(other.unicodeScalars)
     }
@@ -654,12 +631,12 @@ nonisolated extension Unicode.Scalar {
         value <= 0x1F || (0x7F...0x9F).contains(value)
     }
     
-    /// U+FDD0 to U+FDEF and the last two code points of every plane. jsoup reads a literal U+FFFF as the end of its input.
+    /// U+FDD0 to U+FDEF and the last two code points of every plane. jsoup treats a literal U+FFFF as the end of input.
     var isGuaNoncharacter: Bool {
         (0xFDD0...0xFDEF).contains(value) || value & 0xFFFE == 0xFFFE
     }
     
-    /// Unicode White_Space, spelled out because the spec trims with exactly this set; `.whitespacesAndNewlines` adds U+200B.
+    /// Unicode White_Space, the set that the spec trims. `.whitespacesAndNewlines` also contains U+200B.
     var isGuaWhiteSpace: Bool {
         switch value {
         case 0x09...0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000: true

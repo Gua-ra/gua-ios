@@ -8,18 +8,17 @@
 import Compound
 import SwiftUI
 
-/// Two separate taps: copy the code, then open an app to paste it in.
 struct ServicePaymentPayStep: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
-    // The numbers grow like a title, which grows less than the text beside them.
+    // Scaled like a title, which grows less than body text.
     @ScaledMetric(relativeTo: .title) private var numberCircleSize = 26.0
     @ScaledMetric(relativeTo: .title) private var numberSize = 15.0
     @ScaledMetric(relativeTo: .body) private var titleMiddle = 6.0
     
     let context: ServicePaymentScreenViewModel.Context
     let sheet: ServicePaymentSheet
-    /// The hints come before the apps here, or nobody would scroll to them.
+    /// Places the hints above the apps, where they are visible without scrolling.
     let isSmallScreen: Bool
     @Binding var amountBottom: CGFloat
     
@@ -55,8 +54,6 @@ struct ServicePaymentPayStep: View {
             otherDeviceRow
         }
     }
-    
-    // MARK: - Copying
     
     private var copySection: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -165,8 +162,6 @@ struct ServicePaymentPayStep: View {
         }
     }
     
-    // MARK: - Opening an app
-    
     private var openSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             stepTitle(2, texts[.stepOpen], isCurrent: viewState.hasCodeToPaste)
@@ -249,8 +244,6 @@ struct ServicePaymentPayStep: View {
         }
     }
     
-    // MARK: - Another device
-    
     private var otherDeviceRow: some View {
         Button { context.send(viewAction: .payWithOtherDevice) } label: {
             HStack(spacing: 10) {
@@ -280,8 +273,6 @@ struct ServicePaymentPayStep: View {
         .disabled(viewState.code == nil)
     }
     
-    // MARK: - Texts
-    
     private func stepTitle(_ number: Int, _ title: String, isCurrent: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(number.formatted(.number.locale(locale)))
@@ -289,7 +280,7 @@ struct ServicePaymentPayStep: View {
                 .foregroundStyle(isCurrent ? .compound.textOnSolidPrimary : ServiceCardColors.boxNumber)
                 .frame(width: numberCircleSize, height: numberCircleSize)
                 .background(isCurrent ? .compound.bgActionPrimaryRest : ServiceCardColors.box, in: .circle)
-                // Beside the first line of the title, at the middle of its capitals.
+                // Aligns the circle with the capital letters of the first line.
                 .alignmentGuide(.firstTextBaseline) { [titleMiddle] in $0[VerticalAlignment.center] + titleMiddle }
             ServiceBalancedText(title)
                 .font(.compound.bodyLGSemibold)
@@ -301,14 +292,13 @@ struct ServicePaymentPayStep: View {
     }
 }
 
-/// An app by its logo, or by its name when there is no usable logo.
 private struct ServicePaymentAppButton: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
     
     let app: ServicePaymentApp
-    /// Nil until the person chose between two.
+    /// Nil until the user chooses between two apps with the same name.
     let target: ServicePaymentTarget?
     let texts: ServicePaymentTexts
     let isLastOpened: Bool
@@ -320,7 +310,7 @@ private struct ServicePaymentAppButton: View {
         colorScheme == .dark ? app.darkLogo ?? app.logo : app.logo
     }
     
-    /// The logo in use was made for a light background.
+    /// Whether the current logo is designed for a light background.
     private var hasLightLogo: Bool {
         logo != nil && logo == app.logo
     }
@@ -335,7 +325,6 @@ private struct ServicePaymentAppButton: View {
         }
     }
     
-    /// The scheme that keeps the texts readable on the background.
     private var contentColorScheme: ColorScheme {
         if let background = app.background {
             background.isDarkBackground ? .dark : .light
@@ -344,7 +333,7 @@ private struct ServicePaymentAppButton: View {
         }
     }
     
-    /// A background that already stands out from the sheet has no outline.
+    /// `0x101317` and `0xFFFFFF` must match the dark and light values of `bgCanvasDefault`, the background of the sheet.
     private var needsOutline: Bool {
         guard let color = app.background ?? (hasLightLogo ? 0xFFFFFF : nil) else { return true }
         return color.contrast(with: colorScheme == .dark ? 0x101317 : 0xFFFFFF) < 3
@@ -366,7 +355,7 @@ private struct ServicePaymentAppButton: View {
             VStack(spacing: 4) {
                 if isLastOpened {
                     lastOpenedTag
-                        // The tag keeps the colours of the sheet on an app of any colour.
+                        // Uses the colour scheme of the sheet. The other texts use `contentColorScheme`.
                         .environment(\.colorScheme, colorScheme)
                 }
                 name
@@ -414,7 +403,8 @@ private struct ServicePaymentAppButton: View {
         }
     }
     
-    /// A long name is limited in height too, or it would look larger than a square symbol. The largest text has a button per line.
+    /// Wide logos have a lower height limit to match the visual size of square logos. Accessibility text sizes use one column,
+    /// which leaves space for larger logos.
     private var maxLogoSize: CGSize {
         let isWide = logoImage.map { $0.width > $0.height * 2 } ?? false
         let scale = dynamicTypeSize.isAccessibilitySize ? 1.4 : 1

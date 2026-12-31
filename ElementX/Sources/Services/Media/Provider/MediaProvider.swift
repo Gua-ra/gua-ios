@@ -133,11 +133,11 @@ nonisolated struct MediaProvider: MediaProviderProtocol {
             fatalError("This method shouldn't be invoked without a homeserver reachability publisher set.")
         }
         
-        // Listens before loading, so a reconnection while the download is failing isn't missed.
+        // Subscribe before the first attempt to avoid missing a reconnection that occurs during the download.
         let (reconnections, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let cancellable = homeserverReachabilityPublisher
             .dropFirst()
-            // Repeated values count: an app opened offline already reports `.reachable`.
+            // Do not add `removeDuplicates()`. The initial value is `.reachable` even when offline, and a reconnection can repeat it.
             .filter { $0 == .reachable }
             .throttle(for: .seconds(5), scheduler: DispatchQueue.main, latest: true)
             .sink { _ in continuation.yield() }

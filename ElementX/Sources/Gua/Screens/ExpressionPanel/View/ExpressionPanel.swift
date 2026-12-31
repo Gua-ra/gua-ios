@@ -10,12 +10,12 @@ import SwiftUI
 
 struct ExpressionPanel: View {
     @Bindable var context: ExpressionPanelViewModelType.Context
-    /// Previews have no window to measure.
+    /// Overrides the window height in previews and tests.
     var screenHeight: CGFloat?
     
     @State private var dragTranslation: CGFloat = 0
     @State private var shownHeight: CGFloat = 0
-    /// Stays true until the keyboard is off the screen, so the panel grows back with the space the keyboard leaves.
+    /// Cleared on `keyboardDidHide`, not `keyboardWillHide`, to keep the panel compressible during the dismissal animation.
     @State private var isKeyboardOpen = false
     @State private var pickedPhoto: PhotosPickerItem?
     
@@ -25,7 +25,7 @@ struct ExpressionPanel: View {
             header
             content
         }
-        // At a fixed height the panel and the keyboard of its search field would push the message field under the title bar.
+        // Compressible while the keyboard is open. A fixed height would push the composer under the navigation bar.
         .frame(minHeight: isKeyboardOpen ? nil : panelHeight, idealHeight: panelHeight, maxHeight: panelHeight, alignment: .top)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -51,7 +51,7 @@ struct ExpressionPanel: View {
                 context.send(viewAction: .pickedPhoto(data))
             }
         }
-        // The composer inherits the media previews setting, which is for other people's media, not your library or a search you opened.
+        // The media visibility setting applies to timeline media received from other users, not to the panel.
         .environment(\.shouldAutomaticallyLoadImages, true)
     }
     
@@ -62,7 +62,6 @@ struct ExpressionPanel: View {
                                       bottomInset: window?.safeAreaInsets.bottom ?? 0)
     }
     
-    /// Animated, because the expanded panel's own height is more than the closed keyboard leaves it.
     private func setKeyboardOpen(_ isOpen: Bool) {
         withElementAnimation { isKeyboardOpen = isOpen }
     }
@@ -86,7 +85,7 @@ struct ExpressionPanel: View {
             .frame(width: 36, height: 5)
             .frame(maxWidth: .infinity, minHeight: 20)
             .contentShape(.rect)
-            // The grabber moves with the panel, so in its own space the translation would lack the distance the panel has already followed.
+            // The grabber moves during the drag, which would distort a translation measured in its local coordinate space.
             .gesture(DragGesture(coordinateSpace: .global)
                 .onChanged { dragTranslation = $0.translation.height }
                 .onEnded { value in
@@ -189,6 +188,6 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("GIF unavailable")
     }
     
-    /// The preview device's height, so the panel renders at its opening height.
+    /// Must match the preview device's height in points.
     private static let screenHeight: CGFloat = 667
 }

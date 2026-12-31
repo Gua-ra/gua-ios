@@ -8,7 +8,7 @@ import Compound
 import Kingfisher
 import SwiftUI
 
-/// A provider's animated image, fetched through the provider so it takes the proxy and never the app's media pipeline.
+/// Must load through `GifProvider`. Other image loaders bypass the configured proxy.
 struct GifImage: View {
     @Environment(\.playsAnimatedImages) private var playAnimatedImages
     @Environment(\.gifPreviewImages) private var previewImages
@@ -29,7 +29,7 @@ struct GifImage: View {
                         view.autoPlayAnimatedImage = playAnimatedImages
                     }
                     .placeholder { Color.compound.bgSubtleSecondary }
-                    // `configure` only runs when the view is made, so a change to the setting needs a new view.
+                    // `configure` only runs when the view is created. Recreate the view when the setting changes.
                     .id(playAnimatedImages)
             }
         }
@@ -38,7 +38,7 @@ struct GifImage: View {
 }
 
 extension EnvironmentValues {
-    /// Previews draw these at once, since Kingfisher only starts loading after a view appears and snapshots don't wait.
+    /// Rendered synchronously in previews because snapshots are taken before Kingfisher finishes loading.
     @Entry var gifPreviewImages: [URL: UIImage] = [:]
 }
 

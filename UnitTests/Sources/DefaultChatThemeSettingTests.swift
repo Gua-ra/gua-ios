@@ -37,7 +37,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func cachedThemeIsShownBeforeTheStoreIsRead() {
+    func publishesCachedThemeBeforeReadingStore() {
         cache.defaultTheme = aurora.contentJSON
         
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
@@ -47,7 +47,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func storedThemeIsReadAndCached() async {
+    func publishesAndCachesStoredTheme() async {
         clientProxy.accountDataTypeReturnValue = .success(ocean.contentJSON)
         
         await setting.refresh()
@@ -58,7 +58,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func emptyContentClearsTheDefault() async {
+    func emptyContentClearsDefaultTheme() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         clientProxy.accountDataTypeReturnValue = .success("{}")
@@ -70,7 +70,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func nothingStoredOnlyClearsTheCachedThemeAfterASync() async {
+    func missingAccountDataClearsCachedThemeOnlyAfterSync() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         clientProxy.accountDataTypeReturnValue = .success(nil)
@@ -83,7 +83,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func readFailureKeepsTheTheme() async {
+    func failedReadKeepsCurrentTheme() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         clientProxy.accountDataTypeReturnValue = .failure(.forbiddenAccess)
@@ -95,7 +95,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func writeShowsTheThemeBeforeTheServerAnswers() async throws {
+    func appliesThemeOptimistically() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -113,7 +113,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func clearingWritesEmptyContentNeverADeletion() async throws {
+    func removingDefaultThemeWritesEmptyContent() async throws {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         
@@ -124,7 +124,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func failedWritePutsThePreviousThemeBack() async {
+    func failedWriteRestoresPreviousTheme() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         clientProxy.setAccountDataTypeContentReturnValue = .failure(.forbiddenAccess)
@@ -137,7 +137,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func staleReadsDoNotUndoAWriteUntilItsEchoArrives() async {
+    func ignoresStaleReadsUntilWriteIsEchoed() async {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
@@ -164,7 +164,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func echoOfARoundedPhotoIsRecognised() async {
+    func recognisesEchoOfRoundedPhoto() async {
         var photo = ChatBackground.Photo.mock
         photo.alignX = 0.123456
         photo.dim = 0.15000000000000002
@@ -182,7 +182,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func newerThemeFromAnotherDeviceWinsOnceTheEchoTimesOut() async {
+    func appliesRemoteThemeAfterEchoTimeout() async {
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore, echoTimeout: 0)
         
         _ = await setting.set(.theme(ocean))
@@ -193,7 +193,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func confirmedWriteIsKeptWhileTheStoreHasNothingYet() async {
+    func keepsConfirmedWriteWhileStoreIsEmpty() async {
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore, echoTimeout: 0)
         clientProxy.accountDataTypeReturnValue = .success(nil)
         
@@ -204,7 +204,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func overlappingWritesEndOnTheLastChoice() async {
+    func lastOverlappingWriteWins() async {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -225,7 +225,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func storeIsReadAtStartThenAtMostOncePerSyncInterval() async throws {
+    func readsStoreAtStartAndThrottlesReadsAfterSync() async throws {
         let syncUpdates = PassthroughSubject<ClientProxyAction, Never>()
         clientProxy.actionsPublisher = syncUpdates.eraseToAnyPublisher()
         cache.defaultTheme = aurora.contentJSON
@@ -247,7 +247,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func rawContentIsCachedAsStored() async {
+    func cachesRawContentUnchanged() async {
         clientProxy.accountDataTypeReturnValue = .success(unknownArtwork)
         
         await setting.refresh(afterSync: true)
@@ -257,7 +257,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func bubbleChangeKeepsAnArtworkThisBuildDoesNotKnow() async throws {
+    func bubbleChangePreservesUnknownArtwork() async throws {
         clientProxy.accountDataTypeReturnValue = .success(unknownArtwork)
         await setting.refresh(afterSync: true)
         
@@ -267,7 +267,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func cachedRawContentIsTheBaseOfAWriteBeforeTheStoreIsRead() async throws {
+    func appliesEditToCachedContentBeforeReadingStore() async throws {
         cache.defaultTheme = unknownArtwork
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         
@@ -277,7 +277,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func photoThatIsNotUploadedIsNeverWritten() async {
+    func rejectsPhotoThatIsNotUploaded() async {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         var photo = ChatBackground.Photo.mock
@@ -292,7 +292,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func localPhotoIsShownWithoutAnUploadOrAWrite() async throws {
+    func localPhotoIsShownWithoutUploadOrAccountDataWrite() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         
@@ -318,7 +318,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func newLocalPhotoReplacesTheFileOfTheOldOne() async throws {
+    func newLocalPhotoReplacesPreviousFile() async throws {
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
         let firstURL = try #require(setting.themePublisher.value.wallpaper.photo.flatMap { URL(string: $0.url) })
         
@@ -331,7 +331,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func bubbleChangeKeepsTheLocalPhoto() async throws {
+    func bubbleChangePreservesLocalPhoto() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -351,7 +351,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func anotherDefaultFromAnotherDeviceDeletesTheLocalPhoto() async throws {
+    func remoteThemeChangeDeletesLocalPhoto() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -366,7 +366,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func defaultRemovedOnAnotherDeviceDeletesTheLocalPhoto() async throws {
+    func remoteThemeRemovalDeletesLocalPhoto() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -379,7 +379,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func readBeforeTheFirstSyncKeepsTheLocalPhoto() async throws {
+    func readBeforeFirstSyncKeepsLocalPhoto() async throws {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -395,7 +395,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func choosingAPresetDeletesTheLocalPhotoAndWritesAccountData() async throws {
+    func selectingPresetDeletesLocalPhotoAndWritesAccountData() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -409,7 +409,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func choosingTheSameWallpaperAsTheAccountDataStillDeletesTheLocalPhoto() async throws {
+    func selectingCurrentAccountDataWallpaperDeletesLocalPhoto() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -421,7 +421,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func localPhotoIsKeptHiddenUntilTheWriteReplacingItIsStored() async throws {
+    func hidesReplacedLocalPhotoDuringWriteAndDeletesItAfterSuccess() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -443,7 +443,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func failedWriteKeepsTheLocalPhoto() async throws {
+    func failedWriteKeepsLocalPhoto() async throws {
         clientProxy.accountDataTypeReturnValue = .success(aurora.contentJSON)
         await setting.refresh(afterSync: true)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -463,7 +463,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func staleReadThatDrawsLikeThePendingWriteIsNotItsEcho() async throws {
+    func staleContentWithSameDecodedThemeIsNotTreatedAsEcho() async throws {
         let unknownArtworkOverNight = #"{"art":"future-artwork","fallback_preset":"night","kind":"art","v":1}"#
         let night = #"{"kind":"preset","preset":"night","v":1}"#
         clientProxy.accountDataTypeReturnValue = .success(unknownArtworkOverNight)
@@ -483,7 +483,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func outdatedLocalPhotoIsDeletedWithoutAPhotoSavedSince() async throws {
+    func deletingOutdatedLocalPhotoKeepsNewerPhoto() async throws {
         cache.defaultTheme = aurora.contentJSON
         setting = DefaultChatThemeSetting(clientProxy: clientProxy, cache: cache, localPhotoStore: localPhotoStore)
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
@@ -505,7 +505,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func uploadedDefaultPhotoStillShowsAndIsUntouched() async {
+    func showsPreviouslyUploadedDefaultPhotoWithoutModifyingIt() async {
         let uploaded = ChatTheme(wallpaper: .photo(.mock), bubble: .teal)
         clientProxy.accountDataTypeReturnValue = .success(uploaded.contentJSON)
         
@@ -519,7 +519,7 @@ final class DefaultChatThemeSettingTests {
     }
     
     @Test
-    func signOutDeletesTheLocalPhoto() async throws {
+    func signOutDeletesLocalPhoto() async throws {
         try await setting.setLocalPhoto(photoUpload, dim: 0, alignX: 0.5, alignY: 0.5).get()
         let cacheDirectory = URL.temporaryDirectory.appending(path: UUID().uuidString)
         

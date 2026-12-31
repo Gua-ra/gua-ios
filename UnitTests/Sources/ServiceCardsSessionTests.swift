@@ -11,7 +11,6 @@ import Foundation
 import MatrixRustSDK
 import Testing
 
-/// Where an account ends, the connections of its services end too.
 struct ServiceCardsSessionTests {
     private struct AllApproved: ServiceCardApprovalsProtocol {
         let isEmpty = false

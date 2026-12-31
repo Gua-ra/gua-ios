@@ -26,7 +26,7 @@ nonisolated protocol MediaProviderProtocol: Sendable {
     func loadThumbnailForSource(source: MediaSourceProxy, size: CGSize) async -> Result<Data, MediaProviderError>
     
     func loadFileFromSource(_ source: MediaSourceProxy, filename: String?) async -> Result<MediaFileHandleProxy, MediaProviderError>
-    /// After a failure, waits until the homeserver is reachable to try again. Fails only when the task is cancelled.
+    /// Fails only when the task is cancelled.
     func loadFileRetryingOnReconnection(_ source: MediaSourceProxy, filename: String?) async -> Result<MediaFileHandleProxy, MediaProviderError>
 }
 

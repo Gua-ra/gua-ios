@@ -8,7 +8,6 @@
 import Compound
 import SwiftUI
 
-/// Asks before the service's own sign-in opens, and names the address it opens at.
 struct ServiceConnectSheet: View {
     let context: ServiceConnectSheetViewModel.Context
     
@@ -70,9 +69,9 @@ struct ServiceConnectSheet: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             CompoundIcon(\.lockSolid, size: .xSmall, relativeTo: .compound.bodyMD)
                 .accessibilityHidden(true)
-                // Beside the first line of the address, at the middle of its capitals.
+                // Aligns the icon with the capital letters of the first line.
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + hostMiddle }
-            // A break after a dot, so that no line ends with a hyphen that is not in the address.
+            // Allows line breaks after dots. Automatic hyphenation adds a hyphen that is not part of the host.
             Text(context.viewState.host.replacingOccurrences(of: ".", with: ".\u{200B}"))
                 .font(.compound.bodyMD)
                 .serviceTextLine()
@@ -108,8 +107,6 @@ struct ServiceConnectSheet: View {
     }
 }
 
-// MARK: - Previews
-
 struct ServiceConnectSheet_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         sheet(.init(purpose: .pay, host: "craft.example.org"))
@@ -131,7 +128,7 @@ struct ServiceConnectSheet_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("Named in Portuguese")
     }
     
-    /// Outside a sheet the presentation background is not drawn.
+    /// `presentationBackground` has no effect outside a sheet.
     private static func sheet(_ state: ServiceConnectSheetViewState) -> some View {
         ServiceConnectSheet(context: ServiceConnectSheetViewModelType(initialViewState: state).context)
             .background(.compound.bgCanvasDefault)

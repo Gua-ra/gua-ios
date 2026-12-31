@@ -9,7 +9,7 @@
 import Foundation
 import Testing
 
-/// The shared cases under `UnitTests/Resources` are the contract for `global.gua.card`, and stay the same in every Gua client.
+/// Shared test cases for `global.gua.card` in `UnitTests/Resources`. The files must be identical in all Gua clients.
 nonisolated struct ServiceCardFixtures: Decodable {
     struct Case: Decodable, CustomTestStringConvertible {
         let name: String
@@ -55,7 +55,6 @@ nonisolated struct ServiceCardFixtures: Decodable {
         JSONValue.object(["type": .string("m.room.message"), "event_id": .string("$event"), "content": content]).jsonString
     }
     
-    /// The replacement of an earlier message, whose fallback content differs from the new one.
     static func editJSON(newContent: JSONValue, fallback: JSONValue) -> String {
         var content = fallback.objectValue ?? [:]
         content["m.new_content"] = newContent
@@ -76,7 +75,7 @@ nonisolated struct ServiceCardFixtures: Decodable {
 }
 
 nonisolated extension JSONValue {
-    /// A copy with one field changed at a path, or removed for a nil value.
+    /// Removes the field when `value` is nil.
     func setting(_ path: String..., to value: JSONValue?) -> JSONValue {
         setting(path[...], to: value)
     }

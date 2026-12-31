@@ -8,7 +8,6 @@
 import Foundation
 import KeychainAccess
 
-/// This device's connection to one service, and everything kept because of it.
 nonisolated struct ServiceConnection: Hashable, Codable, Sendable {
     struct SavedSnapshot: Hashable, Codable, Sendable {
         let snapshot: ServiceCardSnapshot
@@ -17,17 +16,15 @@ nonisolated struct ServiceConnection: Hashable, Codable, Sendable {
     
     let token: ServiceSecret
     let expiresAt: Date
-    /// Where the cards of this service were seen. Without any of them left, the connection ends.
+    /// The connection is deleted when the set becomes empty.
     var sources: Set<ServiceCardSource>
-    /// By card ref.
     var snapshots: [String: SavedSnapshot] = [:]
     var lastUsedAppID: String?
-    /// The target chosen for each payment app that has two, by app.
     var chosenTargetIDs: [String: String] = [:]
 }
 
 nonisolated extension ServiceConnection {
-    /// What an update must never lose, read when the rest of a saved connection no longer can be.
+    /// Fields that must stay readable across app updates. Used when the full connection cannot be decoded.
     struct Kept: Decodable {
         let token: ServiceSecret
         let expiresAt: Date
@@ -45,7 +42,6 @@ nonisolated extension ServiceConnection {
     }
 }
 
-/// Protected storage for the connections of each account, by the origin of the service.
 protocol ServiceCardsStoreProtocol {
     func connections(forUserID userID: String) throws -> [String: ServiceConnection]
     func setConnections(_ connections: [String: ServiceConnection], forUserID userID: String) throws
@@ -53,7 +49,7 @@ protocol ServiceCardsStoreProtocol {
     func removeAll() throws
 }
 
-/// The keychain, on this device only and never synchronised. It holds a token and amounts, so it needs the device unlocked.
+/// The items contain tokens and amounts. Keep them on this device, unsynchronised and readable only while it is unlocked.
 final class ServiceCardsStore: ServiceCardsStoreProtocol {
     private let keychain: Keychain
     
@@ -71,11 +67,11 @@ final class ServiceCardsStore: ServiceCardsStoreProtocol {
         do {
             return try JSONDecoder().decode([String: ServiceConnection].self, from: data)
         } catch {
-            // Written by another version. The saved values are only a copy, so they go and the connections stay.
+            // The data can come from another app version.
             if let kept = try? JSONDecoder().decode([String: ServiceConnection.Kept].self, from: data) {
                 MXLog.error("The saved service card values are unreadable, keeping only the connections.")
                 let connections = kept.mapValues(ServiceConnection.init)
-                // The token is in hand, so a failed write only means the values are read the same way next time.
+                // A failed write is not an error for the caller. The next read repeats the recovery.
                 do {
                     try setConnections(connections, forUserID: userID)
                 } catch {
@@ -83,7 +79,7 @@ final class ServiceCardsStore: ServiceCardsStoreProtocol {
                 }
                 return connections
             }
-            // Connecting again is the only way to repair it.
+            // Unrecoverable. The user must connect again.
             MXLog.error("The saved service connections are unreadable, removing them.")
             try keychain.remove(userID)
             return [:]

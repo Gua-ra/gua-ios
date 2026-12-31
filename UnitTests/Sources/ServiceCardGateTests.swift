@@ -97,17 +97,12 @@ struct ServiceCardGateTests {
         #expect(reads == 0)
     }
     
-    // MARK: - Private
-    
-    // MARK: - Language
-    
     @Test(arguments: [("pt-BR", "pt-BR"), ("en", "en"), ("es", "es"), ("fr", "fr")])
     func anApprovalNamesTheLanguageOfItsCards(suffix: String, language: String) throws {
         let approved = try #require(message(gate(list: "\(approval.entry):\(suffix)")))
         #expect(approved.locale?.language == language)
     }
     
-    /// A connection is never lost because of the language: the card is still approved, in the app language.
     @Test(arguments: ["de", "pt", "pt-PT", "", "pt-BR:fr", "x"])
     func anUnshippedLanguageStillApproves(suffix: String) throws {
         let approved = try #require(message(gate(list: "\(approval.entry):\(suffix)")))

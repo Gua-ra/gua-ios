@@ -7,7 +7,6 @@
 
 import Foundation
 
-/// The plain text a service may show, in a message or in an answer: no address, payment key, long number or character nobody sees.
 nonisolated enum ServiceCardText {
     /// Lengths in Unicode scalar values.
     enum MaxLength {
@@ -21,7 +20,7 @@ nonisolated enum ServiceCardText {
     private static let maxDigits = 10
     private static let uuidLength = 36
     private static let uuidHyphens: Set = [8, 13, 18, 23]
-    /// Letters and marks that draw nothing, although Unicode does not call them format characters.
+    /// Invisible letters and marks that are not in the Unicode category for format characters.
     private static let blankScalars: Set<Unicode.Scalar> = ["\u{034F}", "\u{115F}", "\u{1160}", "\u{3164}", "\u{FFA0}"]
     
     static func isAllowed(_ text: String) -> Bool {
@@ -32,7 +31,7 @@ nonisolated enum ServiceCardText {
             && !["://", "@", paymentKeyMarker].contains { folded.containsExactly($0) }
     }
     
-    /// Only a letter ends a number: spaces, punctuation, symbols and marks can all separate its digits.
+    /// Counts digits across spaces, punctuation, symbols and marks. Only a letter resets the count.
     private static func hasLongNumber(_ text: String) -> Bool {
         var digits = 0
         for scalar in text.unicodeScalars {
@@ -75,19 +74,17 @@ nonisolated enum ServiceCardText {
 }
 
 nonisolated extension String {
-    /// Compares bytes, because `contains` also matches canonically equivalent text and stops at grapheme boundaries.
+    /// Compares bytes. `contains` matches canonically equivalent text and only at grapheme boundaries.
     func containsExactly(_ other: String) -> Bool {
         utf8.firstRange(of: other.utf8) != nil
     }
 }
 
 nonisolated extension String {
-    /// The same text with a space that does not break between a currency sign and its number, so no amount ends in two lines.
     var keepingAmountsTogether: String {
         keepingTogether(at: Array(self).offsetsOfSpacesInAmounts)
     }
     
-    /// The same text without a line that ends in a word of one or two letters, such as an article.
     var keepingShortWordsWithTheNext: String {
         keepingTogether(at: Array(self).offsetsOfSpacesAfterShortWords)
     }
@@ -120,8 +117,6 @@ nonisolated extension AttributedString {
     }
 }
 
-/// The app's own texts around a service's cards. Each is the existing translation of its key, in the language the
-/// card's approval names, or in the app language without one.
 nonisolated struct ServiceCardStrings: Sendable {
     enum Key: String, CaseIterable, Sendable {
         case valuesFrom = "gua_service_card_values_from"
@@ -149,7 +144,6 @@ nonisolated struct ServiceCardStrings: Sendable {
         case attachmentFiles = "screen_room_attachment_source_files"
         case attachmentGallery = "screen_room_attachment_source_gallery"
         case attachmentCamera = "screen_room_attachment_source_camera"
-        // The room's pickers and upload preview, which a receipt for a card passes through.
         case cameraUnavailable = "error_camera_unavailable"
         case pickerFailed = "screen_media_picker_error_failed_selection"
         case uploadItemCount = "screen_media_upload_preview_item_count"
@@ -170,12 +164,10 @@ nonisolated struct ServiceCardStrings: Sendable {
         case uploadTooLargeTitle = "screen_media_upload_preview_error_too_large_title"
         case uploadTooLargeMessage = "screen_media_upload_preview_error_too_large_message"
         
-        /// Whether its text takes two numbers rather than one text.
         var takesTwoNumbers: Bool {
             self == .uploadItemCount
         }
         
-        /// Gua's keys are in its own table, the others are Element's.
         var table: String {
             rawValue.hasPrefix("gua_") ? "Untranslated" : "Localizable"
         }
@@ -192,7 +184,6 @@ nonisolated struct ServiceCardStrings: Sendable {
         }
     }
     
-    /// A text with one placeholder.
     func callAsFunction(_ key: Key, _ argument: String) -> String {
         switch (key.table, locale) {
         case ("Untranslated", let locale?): UntranslatedL10n.tr(key.table, key.rawValue, languages: [locale.language], argument)
@@ -202,7 +193,6 @@ nonisolated struct ServiceCardStrings: Sendable {
         }
     }
     
-    /// A text with two numbers.
     func callAsFunction(_ key: Key, _ first: Int, _ second: Int) -> String {
         switch (key.table, locale) {
         case ("Untranslated", let locale?): UntranslatedL10n.tr(key.table, key.rawValue, languages: [locale.language], first, second)
@@ -214,13 +204,12 @@ nonisolated struct ServiceCardStrings: Sendable {
 }
 
 nonisolated extension Date {
-    /// The day inside a sentence, with its year when that is not the one of `now`.
     func formattedServiceCardDay(now: Date = .now, locale: Locale = .autoupdatingCurrent) -> String {
         let isThisYear = Calendar.current.isDate(self, equalTo: now, toGranularity: .year)
         let style = Date.FormatStyle.dateTime.day().month(.wide).locale(locale)
         let text = formatted(isThisYear ? style : style.year())
         guard Calendar.current.component(.day, from: self) == 1 else { return text }
-        // In these languages the first day of a month is an ordinal, which their formats leave out.
+        // Portuguese and French use an ordinal for the first day of a month, which `FormatStyle` omits.
         return switch locale.language.languageCode?.identifier {
         case "pt": text.replacing("1", with: "1º", maxReplacements: 1)
         case "fr": text.replacing("1", with: "1er", maxReplacements: 1)
@@ -228,7 +217,6 @@ nonisolated extension Date {
         }
     }
     
-    /// The time inside a sentence, on this device's clock.
     func formattedServiceCardTime(locale: Locale = .autoupdatingCurrent) -> String {
         formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
     }

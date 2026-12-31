@@ -71,26 +71,23 @@ struct UserSessionStoreTests {
     }
     
     @Test
-    func restoreKeepsTheAccountWhenTheKeychainCannotBeRead() async throws {
-        // Given valid session data but a keychain that reads as empty, e.g. before the first unlock after a restart.
+    func restoreKeepsAccountWhenKeychainIsUnreadable() async throws {
+        // The keychain returns no accounts before the first unlock after a reboot.
         let sessionDirectories = try makeValidSessionDirectories()
         defer { try? sessionDirectories.delete() }
         let credentials = makeCredentials(sessionDirectories: sessionDirectories)
         keychainController.restorationTokensReturnValue = []
         
-        // When restoring the session.
         guard case .failure(.unknownAccount) = await store.restoreUserSession(userID: credentials.userID) else {
             Issue.record("Restoration should fail without the credentials.")
             return
         }
         
-        // Then nothing should have been deleted.
         #expect(!keychainController.removeRestorationTokenForUsernameCalled)
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockCryptoStorePath))
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockStateStorePath))
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockEventCachePath))
         
-        // And the session should open once the keychain can be read.
         keychainController.restorationTokensReturnValue = [credentials]
         guard case .success = await store.restoreUserSession(userID: credentials.userID) else {
             Issue.record("Restoration should succeed.")
@@ -99,8 +96,7 @@ struct UserSessionStoreTests {
     }
     
     @Test
-    func restoreKeepsTheAccountWhenClientCreationFails() async throws {
-        // Given valid session data but a client factory that always fails.
+    func restoreKeepsAccountWhenClientCreationFails() async throws {
         let sessionDirectories = try makeValidSessionDirectories()
         defer { try? sessionDirectories.delete() }
         let credentials = makeCredentials(sessionDirectories: sessionDirectories)
@@ -113,7 +109,6 @@ struct UserSessionStoreTests {
             return
         }
         
-        // Then the credentials and the data should be kept, except for the event cache which the last attempt goes without.
         #expect(clientFactory.makeAppClientCredentialsClientSessionDelegateAppSettingsAppHooksCallsCount == 3)
         #expect(!keychainController.removeRestorationTokenForUsernameCalled)
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockCryptoStorePath))
@@ -122,8 +117,7 @@ struct UserSessionStoreTests {
     }
     
     @Test
-    func restoreSucceedsOnTheSecondAttempt() async throws {
-        // Given a client factory that only fails the first time, e.g. while the NSE upgrades the same databases.
+    func restoreSucceedsOnSecondAttempt() async throws {
         let sessionDirectories = try makeValidSessionDirectories()
         defer { try? sessionDirectories.delete() }
         let credentials = makeCredentials(sessionDirectories: sessionDirectories)
@@ -133,21 +127,18 @@ struct UserSessionStoreTests {
             return ClientSDKMock(.init(userID: credentials.userID))
         }
         
-        // When restoring the session.
         guard case .success = await store.restoreUserSession(userID: credentials.userID) else {
             Issue.record("Restoration should succeed.")
             return
         }
         
-        // Then nothing should have been deleted.
         #expect(clientFactory.makeAppClientCredentialsClientSessionDelegateAppSettingsAppHooksCallsCount == 2)
         #expect(!keychainController.removeRestorationTokenForUsernameCalled)
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockEventCachePath))
     }
     
     @Test
-    func restoreSucceedsWithoutAnUnusableEventCache() async throws {
-        // Given a client factory that fails for as long as the event cache exists.
+    func restoreSucceedsAfterDeletingUnusableEventCache() async throws {
         let sessionDirectories = try makeValidSessionDirectories()
         defer { try? sessionDirectories.delete() }
         let credentials = makeCredentials(sessionDirectories: sessionDirectories)
@@ -157,13 +148,11 @@ struct UserSessionStoreTests {
             return ClientSDKMock(.init(userID: credentials.userID))
         }
         
-        // When restoring the session.
         guard case .success = await store.restoreUserSession(userID: credentials.userID) else {
             Issue.record("Restoration should succeed.")
             return
         }
         
-        // Then only the event cache should have been deleted.
         #expect(!keychainController.removeRestorationTokenForUsernameCalled)
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockCryptoStorePath))
         #expect(FileManager.default.fileExists(atPath: sessionDirectories.mockStateStorePath))
@@ -246,8 +235,7 @@ struct UserSessionStoreTests {
     }
     
     @Test
-    func resetKeepsTheRecoveryKeys() {
-        // Given two accounts whose recovery keys are stored with the tokens until they're read.
+    func resetPreservesRecoveryKeys() {
         keychainController.restorationTokensReturnValue = [makeCredentials(sessionDirectories: .init(), userID: "@alice:matrix.org"),
                                                            makeCredentials(sessionDirectories: .init(), userID: "@bob:matrix.org")]
         var readUserIDsWhenRemovingTokens: [String]?
@@ -255,10 +243,8 @@ struct UserSessionStoreTests {
             readUserIDsWhenRemovingTokens = keychainController.recoveryKeyForUsernameReceivedInvocations
         }
         
-        // When resetting the store.
         store.reset()
         
-        // Then the keys should be read before the tokens are removed, and never deleted.
         #expect(readUserIDsWhenRemovingTokens == ["@alice:matrix.org", "@bob:matrix.org"])
         #expect(!keychainController.removeRecoveryKeyForUsernameCalled)
     }
@@ -283,7 +269,7 @@ struct UserSessionStoreTests {
     }
     
     private func makeValidSessionDirectories() throws -> SessionDirectories {
-        // Outside of the shared container, which other tests delete by resetting a store.
+        // Uses a temporary directory because other tests delete the shared session directories with `reset()`.
         let directory = URL.temporaryDirectory.appending(component: UUID().uuidString)
         let sessionDirectories = SessionDirectories(dataDirectory: directory.appending(component: "Data"),
                                                     cacheDirectory: directory.appending(component: "Caches"))

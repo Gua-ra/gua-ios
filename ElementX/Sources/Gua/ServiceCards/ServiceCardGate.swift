@@ -8,14 +8,12 @@
 import CryptoKit
 import Foundation
 
-/// Decides which cards may be drawn. Today the list comes with the build; a signed remote list can take its place.
 nonisolated protocol ServiceCardApprovalsProtocol: Sendable {
-    /// Without any approval the feature is off, and no message is searched for cards.
     var isEmpty: Bool { get }
     
     func isApproved(_ source: ServiceCardSource) -> Bool
     
-    /// The language the approval names for the cards of `source`, or nil for the app language.
+    /// Nil uses the app language.
     func locale(for source: ServiceCardSource) -> ServiceLocale?
 }
 
@@ -25,23 +23,22 @@ nonisolated extension ServiceCardApprovalsProtocol {
     }
 }
 
-/// A language the app ships, in which everything around a service's cards is shown whatever the app language: the
-/// app's own texts, dates, times and amounts, and what VoiceOver speaks.
+/// The locale of a service card can differ from the app language.
 nonisolated struct ServiceLocale: Hashable, Sendable {
-    /// The name of its `.lproj` folder, which is also its language tag.
+    /// Language tag, identical to the name of the `.lproj` folder.
     let language: String
     
     var locale: Locale {
         Locale(identifier: language)
     }
     
-    /// Nil for a language the app does not ship, so that the app's own texts never mix two languages.
+    /// Nil for a language that the app does not ship, to avoid mixing two languages.
     init?(_ tag: String) {
         let parts = tag.split { $0 == "-" || $0 == "_" }.map { $0.lowercased() }
         switch parts.first {
         case "en", "es", "fr":
             language = parts[0]
-        // The app ships Brazilian Portuguese only.
+        // Brazilian Portuguese is the only shipped variant.
         case "pt" where parts.dropFirst().first == "br":
             language = "pt-BR"
         default:
@@ -50,20 +47,19 @@ nonisolated struct ServiceLocale: Hashable, Sendable {
     }
 }
 
-/// SHA-256 hashes of a sender, a service and a room, so the list names none of them.
 nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
-    /// Stands for every room.
+    /// Replaces the room ID in a hash that approves every room.
     static let anyRoom = "*"
     
-    /// The language each approval names, if any.
+    /// Approved service locale by hash. Nil when the approval sets no supported locale.
     private let entries: [String: ServiceLocale?]
     
     var isEmpty: Bool {
         entries.isEmpty
     }
     
-    /// - Parameter list: Lower-case hex hashes separated by commas, each optionally followed by ":" and a language. An
-    ///   unshipped language still approves, in the app language, so no connection is lost to it. Anything else approves nothing.
+    /// - Parameter list: Comma-separated hashes in lower-case hex, each with an optional `:language` suffix.
+    ///   A hash with an unshipped language is a valid approval and uses the app language. Other invalid entries are ignored.
     init(_ list: String?) {
         var entries: [String: ServiceLocale?] = [:]
         for entry in (list ?? "").split(separator: ",") {
@@ -71,7 +67,7 @@ nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
             let hash = String(parts[0])
             guard Self.isHash(hash) else { continue }
             let locale = parts.count > 1 ? ServiceLocale(String(parts[1])) : nil
-            // A repeated hash keeps the first language it names.
+            // For a repeated hash, keep the first valid language.
             entries[hash] = .some((entries[hash] ?? nil) ?? locale)
         }
         self.entries = entries
@@ -81,7 +77,7 @@ nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
         matchingHashes(of: source).contains(where: entries.keys.contains)
     }
     
-    /// The entry of the room wins over the one of every room.
+    /// The locale approved for the room takes precedence over the locale approved for every room.
     func locale(for source: ServiceCardSource) -> ServiceLocale? {
         matchingHashes(of: source).lazy.compactMap { entries[$0] ?? nil }.first
     }
@@ -101,14 +97,13 @@ nonisolated struct ServiceCardApprovedList: ServiceCardApprovalsProtocol {
     }
 }
 
-/// Finds the card of a message of one room, when the message may show one.
 nonisolated struct ServiceCardGate: Sendable {
     let approvals: ServiceCardApprovalsProtocol
     let ownUserID: String
     let roomID: String
     let isRoomEncrypted: Bool
     
-    /// - Parameter eventJSON: The latest edit of the message, or the message itself. Nil for a local echo.
+    /// - Parameter eventJSON: Latest edit, or the original event. Nil for a local echo.
     func message(senderID: String,
                  senderDisplayName: String? = nil,
                  isOutgoing: Bool,
@@ -125,10 +120,10 @@ nonisolated struct ServiceCardGate: Sendable {
         return ServiceCardMessage(source: source, card: card, locale: approvals.locale(for: source), senderDisplayName: senderDisplayName)
     }
     
-    /// `isAlarming` is no substitute: it accepts devices that the sender never signed.
+    /// Do not use `isAlarming` here. It is false for devices that the sender did not sign.
     private static func isAccepted(_ authenticity: EncryptionAuthenticity?) -> Bool {
         switch authenticity {
-        // Restored keys leave old messages without a guarantee, and a card only displays text.
+        // `notGuaranteed` includes old messages decrypted with restored keys. Accepted because a card only displays text.
         case nil, .unverifiedIdentity, .notGuaranteed: true
         case .unsignedDevice, .unknownDevice, .verificationViolation, .mismatchedSender, .sentInClear: false
         }

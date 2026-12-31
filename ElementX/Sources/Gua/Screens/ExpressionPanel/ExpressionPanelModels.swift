@@ -18,9 +18,9 @@ enum ExpressionPanelPresentation: Equatable {
 }
 
 enum ExpressionPanelViewModelAction {
-    /// A send from the panel used the composer's reply. The composer's text stays as typed.
+    /// The composer must exit reply mode and keep its text.
     case didSendReply
-    /// The chat moves down when a sticker is inserted, not when it arrives: by then the person can be reading older messages.
+    /// Scrolls the timeline to the newest message. Emitted when the send starts because the user may have scrolled away before it completes.
     case didStartSendingSticker
 }
 
@@ -38,7 +38,6 @@ enum ExpressionPanelViewAction {
     case deleteSticker(shortcode: String)
     case saveSticker(StickerImage)
     case createSticker
-    /// Without data when the photo can't be loaded, such as one that is only in iCloud while there is no connection.
     case pickedPhoto(Data?)
     
     case selectGifSource(GifPanelSource)
@@ -139,7 +138,6 @@ struct ExpressionPanelViewState: BindableState {
         }
     }
     
-    /// The keyboard leaves little room for what a search finds, so Create sticker makes way. Spaces alone are not a search.
     var showsCreateSticker: Bool {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }

@@ -23,7 +23,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
     private var requestHandle: SendAttachmentJoinHandleProtocol?
     private let clientProxy: ClientProxyProtocol
     private let galleryEnabled: Bool
-    private let strings: ServiceCardStrings // GUA FORK
+    private let strings: ServiceCardStrings
     
     private var actionsSubject: PassthroughSubject<MediaUploadPreviewScreenViewModelAction, Never> = .init()
     
@@ -40,7 +40,7 @@ class MediaUploadPreviewScreenViewModel: MediaUploadPreviewScreenViewModelType, 
          timelineController: TimelineControllerProtocol,
          clientProxy: ClientProxyProtocol,
          userIndicatorController: UserIndicatorControllerProtocol,
-         strings: ServiceCardStrings = ServiceCardStrings(locale: nil)) { // GUA FORK
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil)) {
         self.mediaURLs = mediaURLs
         self.strings = strings
         self.mediaUploadingPreprocessor = mediaUploadingPreprocessor

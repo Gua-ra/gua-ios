@@ -1,73 +1,8 @@
 name: TestFlight
 
-# One-tap TestFlight release.
-#
-# Archives, signs, and uploads the Gua iOS app to TestFlight.
-#
-# Signing is entirely manual, because cloud signing is refused for this App Store
-# Connect key. -allowProvisioningUpdates fails with "Cloud signing permission error"
-# for BOTH certificate and profile creation, so it is never used:
-#   - the distribution CERTIFICATE comes from a .p12 secret, imported into a keychain
-#     created for the run, since minting one needs Admin on the account
-#   - the PROFILES for all three signed targets are fetched (and created if absent) with
-#     sigh, through the ordinary provisioning API, which this key IS allowed to use
-# One .p12 to manage, no .mobileprovision files in the repo, no Match repo.
-#
-# Release paths, in order of how often they are used:
-#   - label a PR `release-qa` -> archives that PR's branch and uploads it to the Gua QA
-#                               app, so a change can be handed to testers before it is
-#                               merged. Pushing more commits rebuilds it automatically.
-#   - merge develop to main  -> stages the PROD upload, which waits for an approver on
-#                               the `production` environment. Merging never publishes
-#                               on its own. An approved prod build is also sent to the
-#                               external testers group and submitted for Beta App Review.
-#   - workflow_dispatch      -> the same two paths by hand, for either app.
-#
-# An unlabelled PR does nothing here on purpose: an archive costs ~25 minutes of a
-# metered macOS runner, which is far too expensive to spend on every push.
-#
-# BRANCH MODEL, inherited from upstream element-x-ios and unchanged here: `develop` is
-# the integration branch that every pull request merges into, and `main` is the release
-# branch. Upstream still works this way; their default branch is develop and the tip of
-# their main reads "Prepare next release".
-#
-# Both of the things that select prod agree on main, and they are independent, so a
-# release cannot be staged from anywhere else even if one of them is widened by mistake:
-#   - the push trigger below is `branches: [main]`
-#   - the `production` environment carries a deployment branch policy of `main` only
-#
-# An earlier version of this comment said prod shipped from a merge to develop, and
-# warned that the environment would reject it. That was never what the file did. If you
-# do want prod to ship from develop, both of the above have to change together, and
-# `main` then has no purpose. Do NOT "fix" a rejection by dropping the environment: the
-# environment IS the approval gate.
-#
-# Required repo secrets (Settings -> Secrets and variables -> Actions):
-#   ASC_ISSUER_ID   App Store Connect API issuer id (UUID)
-#   ASC_KEY_ID      App Store Connect API key id
-#   ASC_PRIVATE_KEY Contents of the AuthKey_<KEY_ID>.p8 file (full PEM, multi-line)
-#   ASC_APP_ID_DEV  The QA app record's numeric Apple ID (only for environment=dev).
-#   ASC_APP_ID      The app's numeric Apple ID (so the upload targets the right
-#                   app record on multi-app accounts)
-#   GUA_DEV_RESOLVER_BASE_URL, GUA_DEV_IDENTITY_SERVICE_BASE_URL,
-#   GUA_DEV_ACCOUNT_PROVIDER
-#                   The dev backend endpoints baked into a QA build. Required for
-#                   every `release-qa` run; the build fails loudly without them.
-# Optional, passed to QA builds only:
-#   KLIPY_API_KEY   The GIF provider key, an organisation secret. The variable
-#                   GIF_PROXY_HOST (host[:port]) routes GIF requests through the proxy.
-# Optional, for each environment:
-#   SERVICE_CARD_APPROVALS
-#                   Hashes of the senders, services and rooms whose service cards are
-#                   drawn, separated by commas. Without it no card is drawn. A hash may
-#                   end in :en, :pt-BR, :es or :fr, the language of the texts around
-#                   its cards, which is otherwise the app's.
-# And in both the dev and production environments:
-#   GUA_LICENSED_ASSETS_APP_KEY
-#                   Private key of the GitHub App that can only read
-#                   Gua-ra/gua-licensed-assets, with its id in the variable
-#                   GUA_LICENSED_ASSETS_APP_ID. Every build fails without them.
-# See docs/TESTFLIGHT.md for setup details.
+# Setup and secrets: docs/TESTFLIGHT.md.
+# App Store Connect rejects cloud signing (-allowProvisioningUpdates) with this API key.
+# Do not remove the `production` environment. It enforces manual approval of production uploads.
 
 on:
   push:
@@ -371,7 +306,7 @@ jobs:
           fi
 
       - name: Leave the location background mode out of the prod archive
-        # Location sharing is hidden without a map key, and App Review refuses a background mode that no feature uses.
+        # App Review rejects a background mode without a visible feature. Location sharing is hidden without a map key.
         if: needs.gate.outputs.target != 'dev'
         run: |
           set -euo pipefail
@@ -382,8 +317,6 @@ jobs:
           fi
 
       - name: Inject the GIF provider config
-        # QA builds only. Production builds get neither value, so GIF search stays unavailable there even if
-        # the developer setting is switched on. Without KLIPY_API_KEY the GIF tab reports that GIFs are unavailable.
         env:
           KLIPY_API_KEY: ${{ needs.gate.outputs.target == 'dev' && secrets.KLIPY_API_KEY || '' }}
           GIF_PROXY_HOST: ${{ needs.gate.outputs.target == 'dev' && vars.GIF_PROXY_HOST || '' }}
@@ -406,17 +339,16 @@ jobs:
           fi
 
       - name: Inject the approved service cards
-        # Hashes only. Without the secret the list stays empty and no card is drawn.
         env:
           SERVICE_CARD_APPROVALS: ${{ secrets.SERVICE_CARD_APPROVALS }}
         run: |
           set -euo pipefail
-          # The error never shows the list. The first check also keeps quotes and line breaks out of the Swift literal.
+          # Do not print the value. The character check also prevents code injection into the Swift string literal.
           error="SERVICE_CARD_APPROVALS must hold lower-case hex hashes separated by commas, each optionally followed by :en, :pt-BR, :es or :fr."
           case "$SERVICE_CARD_APPROVALS" in
             *[!0-9a-zA-Z:,-]*) echo "::error::$error"; exit 1 ;;
           esac
-          # Without -q grep reads to the end, so a closed pipe cannot hide a bad entry from pipefail.
+          # Do not use grep -q. It exits at the first match, and pipefail would report the resulting SIGPIPE as "no match".
           if printf '%s\n' "$SERVICE_CARD_APPROVALS" | tr ',' '\n' | grep -vxE '([0-9a-f]{64}(:(en|pt-BR|es|fr))?)?' >/dev/null; then
             echo "::error::$error"
             exit 1
@@ -442,8 +374,6 @@ jobs:
         if: needs.gate.outputs.target != 'dev'
         run: xcodegen generate
 
-      # Artwork licensed for the official apps only comes from a private store. --require fails the build
-      # rather than ship it without that artwork.
       - name: Get a read-only token for the licensed asset store
         id: licensed-store-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -856,11 +786,8 @@ jobs:
             });
 
       - name: Upload the debug symbols
-        # Prod archives only. A QA archive embeds the injected dev backend URLs as plain
-        # string literals in the binary, and on a PUBLIC repo anyone can download a run's
-        # artifacts — which would republish the exact hostnames GUA_DEV_* exists to keep out
-        # of the repo. For a QA build the run log is the debugging surface instead.
-        # Only the dSYMs, never the app: it holds the licensed artwork staged above.
+        # Production only: a QA archive contains the dev backend URLs, and artifacts of a public repository are public.
+        # Do not upload the app. It contains licensed artwork.
         if: always() && needs.gate.outputs.target != 'dev'
         uses: actions/upload-artifact@v4
         with:
