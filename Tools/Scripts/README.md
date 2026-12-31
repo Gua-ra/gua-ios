@@ -27,18 +27,28 @@ Tools/Scripts/check_translations.py --base origin/develop
 Lines in [translations_baseline.txt](translations_baseline.txt) are accepted without a translation. Add to it only in upstream sync PRs; a line that is no longer needed fails the check. A source line that really needs a literal can end with `// l10n-ignore`.
 
 ## Licensed artwork
-Artwork licensed to Gua for its official apps only is restricted: its name, credit and `manifest.json` entry stay public, with `"restricted": true` in `ElementX/Resources/Wallpapers/manifest.json` and `isRestricted` in `ChatArtwork`, but its file lives in the private repository `Gua-ra/gua-licensed-assets`, laid out as `wallpapers/<file>` with the exact bytes the manifest's `sha256` pins.
+Some artworks are licensed only for Gua's official apps. Their files are stored in the private repository `Gua-ra/gua-licensed-assets`. They are marked with `"restricted": true` in `manifest.json` and with `isRestricted` in `ChatArtwork`. Their names and credits are public.
 
-The TestFlight workflow checks that repository out to `.licensed-store` with a token from a GitHub App that can only read it, and runs [stage-licensed-assets.mjs](stage-licensed-assets.mjs) with `--require`, which copies each restricted file into the git-ignored `ElementX/Resources/Wallpapers/Licensed/` after checking its sha256. That folder ships inside `Wallpapers/` of the app. The workflow uploads only the archive's dSYMs, never the app.
+- The TestFlight workflow runs [stage-licensed-assets.mjs](stage-licensed-assets.mjs), which verifies the SHA-256 checksums and copies the files to `ElementX/Resources/Wallpapers/Licensed/`. Git ignores this folder.
+- Builds without the restricted files omit these artworks from the gallery and render their `fallback_preset` in chats that use them.
+- CI fails if a restricted file is committed ([check-licensed-tree.mjs](check-licensed-tree.mjs)) or bundled in the unit test host (`ChatArtworkManifestTests`).
 
-Ordinary CI checks that this holds. [check-licensed-tree.mjs](check-licensed-tree.mjs) fails if a tracked file has the name or the bytes of a restricted file, Git LFS pointers included, or sits in `.licensed-store/` or `ElementX/Resources/Wallpapers/Licensed/`. `ChatArtworkManifestTests` fails if the app the unit tests run in holds a restricted file.
-
-A build without the store, such as a fork, a local build or a test run, needs nothing: the artwork is left out of the gallery and the photo credits, and a chat themed with it shows its fallback preset under that preset's name. Tests and previews never show a restricted artwork, even in a build that holds it. To build with the store locally, run the stage script before building, then run it again without a store and do a clean build to take the file out:
+To include the files in a local build:
 
 ```
-GUA_LICENSED_ASSETS_DIR=<store> node Tools/Scripts/stage-licensed-assets.mjs [--require]
-node Tools/Scripts/check-licensed-tree.mjs
+GUA_LICENSED_ASSETS_DIR=<store> node Tools/Scripts/stage-licensed-assets.mjs
+```
+
+To remove them, run the script without `GUA_LICENSED_ASSETS_DIR` and do a clean build.
+
+To add a restricted artwork:
+
+1. Follow `tools/wallpapers/README.md` in gua-android. The bake script updates `manifest.json` in this repository.
+2. Add a case to `ChatArtwork` and return `true` for it in `isRestricted`.
+3. Add the case and the file name to the expected restricted artworks in `ChatArtworkManifestTests`.
+
+To run the tests:
+
+```
 node --test Tools/Scripts/stage-licensed-assets.test.mjs Tools/Scripts/check-licensed-tree.test.mjs
 ```
-
-A new restricted artwork needs its entry with `"restricted": true` in gua-android's `tools/wallpapers/photos.json`, a bake with `--licensed`, its file committed to the private store, the new `manifest.json` copied here, and its `ChatArtwork` case listed in `isRestricted`.

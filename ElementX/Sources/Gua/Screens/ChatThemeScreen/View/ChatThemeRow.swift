@@ -16,7 +16,7 @@ struct ChatThemeRow: View {
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        // Members who cannot change the theme still open it to see a photo's credit.
+        // Remains enabled for members without permission because the chat theme screen displays the photo credit.
         ListRow(label: .default(title: UntranslatedL10n.guaChatThemeTitle,
                                 description: canChange ? nil : UntranslatedL10n.guaChatBackgroundRowNoPermission,
                                 icon: CompoundIcon(customImage: Asset.Images.theme.swiftUIImage)),
@@ -43,7 +43,6 @@ extension ChatBackground {
             UntranslatedL10n.guaChatThemeNoWallpaper
         case .preset(let preset):
             preset.name
-        // Names what the chat shows: a build without the artwork draws its fallback preset.
         case .art(let artwork) where !artwork.isAvailable:
             artwork.fallbackPreset.name
         case .art(let artwork):

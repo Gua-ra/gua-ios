@@ -8,21 +8,19 @@
 import Combine
 import SwiftUI
 
-/// The device-wide inputs to `WallpaperMotionPolicy`.
 @Observable
 final class LiveWallpaperConditions {
     static let shared = LiveWallpaperConditions()
     
     private(set) var isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
     private(set) var thermalState = ProcessInfo.processInfo.thermalState
-    /// Latched by any frame watchdog: every live wallpaper then stays still until the app restarts.
     private(set) var hasSlowFrames = false
     private(set) var unavailableArtworks: Set<ChatArtwork> = []
     
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     
     init() {
-        // Both notifications arrive on whichever thread changed the state.
+        // Both notifications can be posted on a background thread.
         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in

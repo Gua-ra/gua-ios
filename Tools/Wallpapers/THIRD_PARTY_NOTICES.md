@@ -2,11 +2,11 @@
 
 ## Photo wallpapers
 
-The photo wallpapers, `ElementX/Resources/Wallpapers/photo-*.webp` in gua-ios and `libraries/matrixui/src/main/assets/wallpapers/photo-*.webp` in gua-android, are not under the AGPL. Each keeps its own licence, listed below. The legal code is in `licenses/CC0-1.0.txt` and `licenses/CC-BY-4.0.txt`, and the terms of Smiling Maned Wolf in `licenses/LicenseRef-Gabriel-Bonfa-Photo.txt`.
+The photo wallpapers, `ElementX/Resources/Wallpapers/photo-*.webp` in gua-ios and `libraries/matrixui/src/main/assets/wallpapers/photo-*.webp` in gua-android, are not covered by the AGPL. Their individual licenses are listed below. The full license texts are in `licenses/CC0-1.0.txt` and `licenses/CC-BY-4.0.txt`.
 
-Every photo was cropped to the 1290:2796 phone shape, resized to 1290x2796 where needed and re-encoded as WebP. Its colours were converted to sRGB and its metadata removed, and an XMP packet names the author, licence and source. `tools/wallpapers/bake.mjs` in gua-android bakes them from its `photos.json`, which records each original's URL, sha256 and crop.
+Every photo was cropped to a 1290:2796 aspect ratio, resized to 1290x2796 where needed, converted to sRGB and re-encoded as WebP. The original metadata was removed, and an XMP packet in each file records the author, license and source. `tools/wallpapers/bake.mjs` in gua-android generates the files from `photos.json`, which records the SHA-256 checksum and crop of each original, and its URL if it is public.
 
-| File | Name | Author | Licence | Source | Changes |
+| File | Name | Author | License | Source | Changes |
 |---|---|---|---|---|---|
 | `photo-lencois-lagoon.webp` | Lençóis Lagoon | Gerda Arendt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg) | Cropped to 1384x3000 at 700,0 and resized |
 | `photo-lencois-dunes.webp` | Lençóis Dusk | Gerda Arendt | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sand_dunes_before_sunset%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg) | Cropped to 1384x3000 at 0,0 and resized |
@@ -29,6 +29,6 @@ Every photo was cropped to the 1290:2796 phone shape, resized to 1290x2796 where
 | `photo-quebec-ice.webp` | Cedar Ice | Wilfredo Rodriguez (Wilfredor) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg) | Cropped to 2823x6118 at 542,0 and resized |
 | `photo-quebec-leaves.webp` | Maple Leaves | Wilfredo Rodriguez (Wilfredor) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg) | Cropped to 1845x4000 at 2077,0 and resized |
 
-Smiling Maned Wolf is separately licensed, is not covered by the AGPL, and may only be redistributed with appropriate authorization. Its terms are in `licenses/LicenseRef-Gabriel-Bonfa-Photo.txt`. Gua's official builds add it from a private store (see `Tools/Scripts/README.md`), and other builds show a plain wallpaper in its place.
+Smiling Maned Wolf is separately licensed, is not covered by the AGPL, and may only be redistributed with appropriate authorization. Its terms are in `licenses/LicenseRef-Gabriel-Bonfa-Photo.txt`. Gua's official builds add it from a private store (see `Tools/Scripts/README.md`). Other builds do not include it and render its fallback preset instead.
 
-Unsplash released photos under CC0 until 4 June 2017 and has used its own licence since 5 June 2017. Peyto Lake, Lone Canoe and Jasper Aurora were published on Unsplash before that change, and Wikimedia Commons hosts them under CC0.
+Unsplash released photos under CC0 until 4 June 2017 and has used its own license since 5 June 2017. Peyto Lake, Lone Canoe and Jasper Aurora were published on Unsplash before that change, and Wikimedia Commons hosts them under CC0.

@@ -6,15 +6,13 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-// Copies the files of the artworks Wallpapers/manifest.json marks "restricted" from the private licensed asset
-// store into Wallpapers/Licensed, which ships with the app. Each file must match the manifest's sha256. Without
-// a store it stages nothing, and the app shows those artworks' fallbacks.
+// Copies the files marked "restricted" in Wallpapers/manifest.json from the private asset store
+// into Wallpapers/Licensed after verifying their SHA-256 hashes. Copies nothing if no store is configured.
 //
 //   node Tools/Scripts/stage-licensed-assets.mjs [--require] [--dir <store>]
 //
-// --dir overrides GUA_LICENSED_ASSETS_DIR. --require fails when there is no store, as official builds must.
-// Exit codes: 0 staged or skipped, 1 store missing or wrong, 2 bad arguments. Nothing outside Wallpapers/Licensed
-// is written.
+// --dir overrides GUA_LICENSED_ASSETS_DIR. --require fails if no store is configured and is mandatory for official builds.
+// Exit codes: 0 staged or skipped, 1 store missing or invalid, 2 invalid arguments.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,7 +59,7 @@ function main() {
         return 0;
     }
 
-    // Every file is checked before any is copied, so a failure never leaves a partial set behind.
+    // Verify every file before copying any of them. A failure must not leave a partially staged set.
     const sources = [];
     for (const [file, expected] of files) {
         const source = path.join(store, 'wallpapers', file);

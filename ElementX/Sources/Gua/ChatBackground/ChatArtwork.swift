@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Case order is the gallery order and must match `Wallpapers/manifest.json`. Raw values go on the wire and never change.
+/// Case order defines the gallery order and must match `Wallpapers/manifest.json`.
+/// Raw values are wire IDs and must remain stable.
 nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case glassDrops = "glass-drops"
     case glassDropsBlue = "glass-drops-blue"
@@ -69,26 +70,25 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case minimal
     }
     
-    /// Shown wherever the photo appears: Brazilian copyright law requires the author's name even under CC0.
+    /// Brazilian copyright law requires attribution to the author, even for CC0 works.
     struct Credit: Hashable {
         let author: String
         let licence: Licence
         let sourceURL: URL?
-        /// Worded by the licence, so it shows as is in every language in place of the translated "Photo: author".
+        /// Credit line required by the licence. Do not translate it.
         var text: String?
         
         var label: String {
             text ?? UntranslatedL10n.guaChatThemePhotoCredit(author)
         }
         
-        /// After a credit worded by the licence, only the licence name is translated.
         var labelWithLicence: String {
             guard let text else { return UntranslatedL10n.guaChatThemePhotoCreditLicence(author, licence.name) }
             return "\(text) · \(licence.name)"
         }
     }
     
-    /// Raw values are the manifest's licence names. Licence names are displayed untranslated.
+    /// Raw values are the licence names in `Wallpapers/manifest.json`.
     enum Licence: String {
         case cc0 = "CC0 1.0"
         case ccBy4 = "CC BY 4.0"
@@ -111,11 +111,10 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     }
     
     static let folder = "Wallpapers"
-    /// Where official builds stage restricted artworks; other builds have no such folder.
     static let licensedFolder = "Wallpapers/Licensed"
     static let pixelSize = CGSize(width: 1290, height: 2796)
     
-    /// Tests and previews never see restricted artworks, so they look the same with or without the licensed store.
+    /// Excludes restricted artworks in tests and previews because their output must not depend on the licensed assets.
     static let available: [ChatArtwork] = availableArtworks { file in
         !ProcessInfo.isRunningTests && !ProcessInfo.isXcodePreview && ChatArtworkLoader.url(for: file) != nil
     }
@@ -132,7 +131,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         rawValue
     }
     
-    /// Separately licensed for Gua's official apps; only official builds add its file, from a private store.
+    /// Licensed for Gua's official apps only. The file comes from a private asset store.
     var isRestricted: Bool {
         switch self {
         case .photoManedWolfSmiling: true
@@ -164,7 +163,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         section == .photos
     }
     
-    /// Photos have no dark variant, so dark appearance dims them like a user's own photo.
+    /// Photos have no dark variant and are dimmed in dark mode.
     var photoDim: Double? {
         isPhoto ? ChatBackground.Photo.defaultDim : nil
     }
@@ -280,7 +279,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// The point of the image kept on screen when it is cropped.
+    /// Point that stays visible when the image is cropped.
     var anchor: UnitPoint {
         switch self {
         case .glassDrops: UnitPoint(x: 0.5, y: 0.08)
@@ -321,7 +320,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Written beside the artwork for clients that don't know it, so it never changes once shipped.
+    /// Sent with the artwork ID as the fallback for clients that do not support the artwork. Must not change after release.
     var fallbackPreset: ChatBackgroundPreset {
         switch self {
         case .glassDrops: .blush
@@ -342,7 +341,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// The shader time the still was rendered at, so a live artwork's first frame matches its still.
+    /// Shader time at which the still image was rendered, in seconds. The first live frame must match the still.
     var stillTime: Double? {
         switch self {
         case .glassDrops, .silk, .seaSparks: 0
