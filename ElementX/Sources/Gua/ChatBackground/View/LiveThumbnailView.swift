@@ -8,7 +8,6 @@
 import Metal
 import SwiftUI
 
-/// The live frame over a tile's still.
 struct LiveThumbnailView: UIViewRepresentable {
     let artwork: ChatArtwork
     let isDark: Bool
@@ -23,7 +22,6 @@ struct LiveThumbnailView: UIViewRepresentable {
     }
 }
 
-/// Holds nothing to draw with until `LiveThumbnails` starts it, and drops it all again when stopped.
 final class LiveThumbnailUIView: UIView {
     var isDark = false {
         didSet {
@@ -39,7 +37,6 @@ final class LiveThumbnailUIView: UIView {
     var clock: LiveWallpaperClock
     private var startTask: Task<Void, Never>?
     private var pipeline: MTLRenderPipelineState?
-    /// The appearance the tile started in, which all its frames are drawn in.
     private var drawsDark = false
     private(set) var surface: UIView?
     
@@ -55,7 +52,8 @@ final class LiveThumbnailUIView: UIView {
         !isStopped && !isReady
     }
     
-    /// Only hides the frame until the next tick, since the system pictures a backgrounded app in both appearances.
+    /// The system takes snapshots of backgrounded apps in both appearances.
+    /// The frame is hidden immediately but not discarded until the next tick.
     var isInOtherAppearance: Bool {
         !isStopped && drawsDark != isDark
     }
@@ -64,7 +62,7 @@ final class LiveThumbnailUIView: UIView {
         window?.windowScene?.activationState == .foregroundActive
     }
     
-    /// Tiles always lay out left to right, so their own direction says nothing about the gallery's.
+    /// Tiles force a left-to-right layout. Use the window for the gallery's layout direction.
     var isInRightToLeftWindow: Bool {
         window?.effectiveUserInterfaceLayoutDirection == .rightToLeft
     }
@@ -75,7 +73,7 @@ final class LiveThumbnailUIView: UIView {
         var visibleFrame = frame.intersection(viewport)
         for ancestor in sequence(first: self as UIView, next: \.superview) {
             if ancestor.isHidden {
-                // Lists keep the cells they will reuse, hidden where they last were.
+                // Lists keep reusable cells hidden at their last position.
                 visibleFrame = .null
             } else if ancestor is UIScrollView {
                 viewport = ancestor.convert(ancestor.bounds.inset(by: ancestor.safeAreaInsets), to: nil)
@@ -132,7 +130,6 @@ final class LiveThumbnailUIView: UIView {
     }
     
     func start() {
-        // The resolution may have dropped while the tile was in no window.
         updateLayout()
         guard let layout else { return }
         drawsDark = isDark
@@ -158,7 +155,7 @@ final class LiveThumbnailUIView: UIView {
         clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0, framesPerSecond: LiveThumbnails.framesPerSecond)
     }
     
-    /// Returns the surface and its opacity, for the caller to show once the frame is complete. Asks for the command buffer only once it has a drawable.
+    /// Callers must show the returned surface only after the command buffer completes. The buffer is not created when no drawable is available.
     func drawFrame(at now: TimeInterval, into commandBuffer: () -> MTLCommandBuffer?) -> (surface: UIView, opacity: CGFloat)? {
         guard let pipeline, let layout, let surface,
               let drawable = (surface.layer as? CAMetalLayer)?.nextDrawable(),
@@ -169,7 +166,6 @@ final class LiveThumbnailUIView: UIView {
         
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = drawable.texture
-        // Every pixel that can be seen is drawn, so there is nothing to load or clear.
         pass.colorAttachments[0].loadAction = .dontCare
         pass.colorAttachments[0].storeAction = .store
         LiveWallpaperShader.encode(pipeline,
@@ -187,7 +183,6 @@ final class LiveThumbnailUIView: UIView {
         surface.frame = layout.rect
         (surface.layer as? CAMetalLayer)?.drawableSize = layout.drawableSize
         if self.surface == nil {
-            // Hidden until the first frame is ready, so the still shows meanwhile.
             surface.alpha = 0
             addSubview(surface)
             self.surface = surface

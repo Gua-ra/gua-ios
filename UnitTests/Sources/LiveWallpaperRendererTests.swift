@@ -11,14 +11,14 @@ import ImageIO
 import Metal
 import Testing
 
-@Suite(.enabled(if: LiveWallpaperShader.device != nil, "The simulator has no Metal device, so the live wallpapers can't be drawn."))
+@Suite(.enabled(if: LiveWallpaperShader.device != nil, "Rendering live wallpapers requires a Metal device."))
 final class LiveWallpaperRendererTests {
-    /// A fifth of the stills' size, which keeps their shape.
+    /// One fifth of the still images' size, with the same aspect ratio.
     private static let width = 258
     private static let height = 559
     
     @Test
-    func uniformsMatchTheShaders() {
+    func uniformsMatchShaderLayout() {
         #expect(MemoryLayout<LiveWallpaperUniforms>.stride == 40)
         #expect(MemoryLayout<LiveWallpaperUniforms>.offset(of: \.res) == 0)
         #expect(MemoryLayout<LiveWallpaperUniforms>.offset(of: \.tilt) == 8)
@@ -29,7 +29,7 @@ final class LiveWallpaperRendererTests {
     }
     
     @Test(arguments: ChatArtwork.allCases.filter(\.isLive))
-    func liveArtworkRendersItsStillThenMoves(_ artwork: ChatArtwork) async throws {
+    func liveArtworkMatchesStillThenAnimates(_ artwork: ChatArtwork) async throws {
         let stillTime = try #require(artwork.stillTime.map(Float.init))
         let pipeline = try #require(await LiveWallpaperPipelines.shared.pipeline(for: artwork))
         
@@ -37,14 +37,14 @@ final class LiveWallpaperRendererTests {
             let appearance = dark ? "dark" : "light"
             let plate = try await plate(of: artwork, dark: dark)
             let still = try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0)
-            #expect(try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0) == still, "\(artwork.id) \(appearance) draws the same frame twice")
+            #expect(try render(pipeline, plate: plate, time: stillTime, dark: dark, pulse: 0) == still, "\(artwork.id) \(appearance) renders identical inputs differently")
             
             let difference = try meanDifference(still, stillImage(of: artwork, dark: dark))
             #expect(difference < 3, "\(artwork.id) \(appearance) differs from its still by \(difference) levels")
-            #expect(try difference < meanDifference(still, stillImage(of: artwork, dark: !dark)), "\(artwork.id) \(appearance) draws the other appearance")
+            #expect(try difference < meanDifference(still, stillImage(of: artwork, dark: !dark)), "\(artwork.id) \(appearance) is closer to the still of the opposite appearance")
             
             let later = try render(pipeline, plate: plate, time: stillTime + 1, dark: dark, pulse: 0)
-            #expect(changedShare(still, later) > 0.01, "\(artwork.id) \(appearance) doesn't move within a second")
+            #expect(changedShare(still, later) > 0.01, "\(artwork.id) \(appearance) does not animate within one second")
         }
     }
     
@@ -56,7 +56,7 @@ final class LiveWallpaperRendererTests {
     }
     
     @Test
-    func aPlateIsDecodedAtTheAskedSizeAndNeverLarger() async throws {
+    func downsamplesPlateWithoutUpscaling() async throws {
         for (maxPixelSize, size) in [(100, (46, 100)), (2796, (215, 466))] {
             let plate = try await makeTestPlate("plate-test-light.webp", maxPixelSize: maxPixelSize)
             #expect((plate.width, plate.height) == size)
@@ -64,10 +64,10 @@ final class LiveWallpaperRendererTests {
         }
     }
     
-    /// The test shader draws its plate as it is, so the frame must hold the picture's own quarters and levels.
+    /// The test shader outputs the plate unmodified.
     @Test(arguments: [("plate-test-light.webp", [[200, 40, 40], [40, 180, 60], [50, 70, 210], [128, 128, 128]]),
                       ("plate-test-dark.webp", [[60, 20, 90], [20, 80, 100], [96, 64, 16], [32, 32, 32]])])
-    func aPlateReachesTheShaderUprightWithItsStoredLevels(file: String, quarters: [[Int]]) async throws {
+    func shaderSamplesPlateUprightWithOriginalLevels(file: String, quarters: [[Int]]) async throws {
         let plate = try await makeTestPlate(file, maxPixelSize: Self.height)
         let frame = try await render(makePlateTestPipeline(), plate: plate, time: 0, dark: false, pulse: 0)
         
@@ -85,7 +85,7 @@ final class LiveWallpaperRendererTests {
         return try await LiveWallpaperShader.makePlate(from: url, maxPixelSize: Self.height, device: #require(LiveWallpaperShader.device))
     }
     
-    /// Read back through a buffer, which the simulator needs.
+    /// Reads the render target back through a shared buffer, as the simulator requires.
     private func render(_ pipeline: MTLRenderPipelineState,
                         plate: MTLTexture? = nil,
                         time: Float,
@@ -120,7 +120,6 @@ final class LiveWallpaperRendererTests {
         commandBuffer.waitUntilCompleted()
         #expect(commandBuffer.error == nil)
         
-        // BGRA to RGBA, so frames compare with images directly.
         let bgra = UnsafeBufferPointer(start: buffer.contents().assumingMemoryBound(to: UInt8.self), count: bytesPerRow * height)
         var rgba = [UInt8](repeating: 255, count: bytesPerRow * height)
         for pixel in stride(from: 0, to: rgba.count, by: 4) {
@@ -148,7 +147,7 @@ final class LiveWallpaperRendererTests {
         return pixels
     }
     
-    /// The share of pixels with a colour channel more than 2 levels apart, which dithering alone never reaches.
+    /// Ignores channel differences of up to 2 levels, which dithering can cause.
     private func changedShare(_ first: [UInt8], _ second: [UInt8]) -> Double {
         var changed = 0
         for pixel in stride(from: 0, to: min(first.count, second.count), by: 4) where (0..<3).contains(where: { abs(Int(first[pixel + $0]) - Int(second[pixel + $0])) > 2 }) {

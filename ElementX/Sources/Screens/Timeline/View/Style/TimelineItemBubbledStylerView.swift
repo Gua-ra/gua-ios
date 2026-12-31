@@ -16,8 +16,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     @Environment(\.isMessageMenuPreview) private var isMessageMenuPreview
     @Environment(\.chatBackgroundActive) private var isChatBackgroundActive
     @Environment(\.chatBubbleColor) private var chatBubbleColor
-    @Environment(\.shouldAutomaticallyLoadImages) private var loadsMediaAutomatically // GUA FORK
-    @Environment(\.colorScheme) private var colorScheme // GUA FORK
+    @Environment(\.shouldAutomaticallyLoadImages) private var loadsMediaAutomatically
+    @Environment(\.colorScheme) private var colorScheme
     
     @State private var bubbleFrameReader = WindowFrameReader()
     
@@ -33,7 +33,7 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
         contentScanningFailure != nil
     }
     
-    // GUA FORK: a sticker, or media without a caption, reply or thread, draws no bubble to turn white.
+    // GUA FORK: `bubbleBackgroundColor` is nil for an item without a bubble.
     private var isWhiteIncomingBubble: Bool {
         !timelineItem.isOutgoing && !hasContentScanningFailure && ChatIncomingBubble.isWhite(isOnWallpaper: isChatBackgroundActive, colorScheme: colorScheme)
             && timelineItem.bubbleBackgroundColor(outgoing: .clear, incoming: .clear) != nil
@@ -162,7 +162,7 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     @ViewBuilder
     private var header: some View {
         if shouldShowSenderDetails {
-            // GUA FORK: a capsule taller than the avatar grows upwards, so the avatar keeps its 8 pt overlap with the bubble.
+            // GUA FORK: bottom alignment preserves the avatar's 8 pt overlap with the bubble when the name capsule is taller.
             HStack(alignment: isChatBackgroundActive ? .bottom : .top, spacing: 4) {
                 TimelineSenderAvatarView(timelineItem: timelineItem)
                 
@@ -184,10 +184,9 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                     }
                 }
                 .lineLimit(1)
-                // GUA FORK: the capsule has its own vertical padding.
                 .scaledPadding(.top, isChatBackgroundActive ? 0 : 3)
                 .legibilityCapsule()
-                // GUA FORK: the bubble tucks 8 pt under the header, and 3 more keep it clear of the capsule.
+                // GUA FORK: 8 pt bubble overlap plus 3 pt spacing.
                 .padding(.bottom, isChatBackgroundActive ? 11 : 0)
             }
             // sender info are read inside the `TimelineAccessibilityModifier`
@@ -324,7 +323,6 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
         TimelineBubbleLayout(spacing: 8) {
             if !context.viewState.timelineKind.isThread, timelineItem.properties.isThreaded {
                 ThreadDecorator()
-                    // A sticker has no bubble, so over a chat background the label needs its own.
                     .legibilityCapsule(isEnabled: timelineItem is StickerRoomTimelineItem)
                     .padding(.leading, 4)
                     .timelineBubbleLayoutSize(.natural)
@@ -349,12 +347,11 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
             }
             
             content()
-                // GUA FORK: your own media and a revealed sticker always load; the reply above still follows the media previews setting.
                 .environment(\.shouldAutomaticallyLoadImages, loadsMediaAutomatically || timelineItem.isOutgoing || context.viewState.isStickerRevealed(timelineItem))
                 .timelineBubbleLayoutSize(.natural)
                 .cornerRadius(timelineItem.contentCornerRadius)
         }
-        .environment(\.isInWhiteIncomingBubble, isWhiteIncomingBubble) // GUA FORK
+        .environment(\.isInWhiteIncomingBubble, isWhiteIncomingBubble)
     }
     
     private func toggleSelection() {
@@ -587,7 +584,6 @@ struct TimelineItemBubbledStylerView_Previews: PreviewProvider, TestablePreview 
             .previewDisplayName("Hidden media")
     }
     
-    /// With media previews off, only the image you sent loads.
     static var hiddenMedia: some View {
         VStack(spacing: 0) {
             ImageRoomTimelineView(timelineItem: ImageRoomTimelineItem(id: .randomEvent,
@@ -779,7 +775,7 @@ struct TimelineItemBubbledStylerView_Previews: PreviewProvider, TestablePreview 
     }
     
     static var senderNameOverBackground: some View {
-        // A redacted message, because the body of a text message ignores the text size of a preview.
+        // Uses a redacted message because the text message body ignores the preview's Dynamic Type size.
         RoomTimelineItemView(viewState: .init(item: RedactedRoomTimelineItem(id: .randomEvent,
                                                                              body: L10n.commonMessageRemoved,
                                                                              timestamp: .mock,

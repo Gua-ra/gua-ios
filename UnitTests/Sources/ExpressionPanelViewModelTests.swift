@@ -58,7 +58,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func firstOpenShowsStickersAndTheLastTabIsRemembered() {
+    func defaultsToStickersAndRestoresLastTab() {
         makeViewModel()
         #expect(viewModel.state.tab == .stickers)
         
@@ -69,7 +69,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func sectionsAreRecentFavouritesMineThenChatPacks() async throws {
+    func sectionsAreOrderedRecentFavouritesMineThenPacks() async throws {
         var library = StickerLibrary(contentJSON: nil)
         try library.add(sticker("mine"), now: 1)
         try Data(library.contentJSON.utf8).write(to: directory.appending(path: "cache/account-data-global.gua.stickers.json"))
@@ -90,7 +90,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func stickerSearchMatchesBodiesAndShortcodesWithoutCaseOrAccents() {
+    func searchMatchesBodyAndShortcodeIgnoringCaseAndDiacritics() {
         #expect(ExpressionPanelViewModel.matches("ELEFANTE", image: StickerImage(url: "mxc://a/b", body: "Elefante dançando", info: nil), shortcode: nil))
         #expect(ExpressionPanelViewModel.matches("dancando", image: StickerImage(url: "mxc://a/b", body: "Elefante dançando", info: nil), shortcode: nil))
         #expect(ExpressionPanelViewModel.matches("wav", image: StickerImage(url: "mxc://a/b", body: nil, info: nil), shortcode: "wave"))
@@ -98,7 +98,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func searchFiltersEverySection() throws {
+    func stickerSearchFiltersRecentsWithoutSearchingGifs() throws {
         let recents = [sticker("cat", body: "Gato"), sticker("dog", body: "Cão")]
         try JSONEncoder().encode(recents).write(to: directory.appending(path: "data/gua-recent-stickers.json"))
         makeViewModel()
@@ -110,7 +110,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func gifSearchWaitsForTypingToStop() async throws {
+    func debouncesGifSearch() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         makeViewModel(searchDebounce: .milliseconds(100))
         
@@ -126,7 +126,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aNewSearchCancelsTheOneRunning() async throws {
+    func newSearchCancelsInFlightRequest() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         gifProvider.searchPageClosure = { [weak self] query, page in
             if query == "slow" {
@@ -146,7 +146,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func gifsPageInTheProviderOrder() async throws {
+    func appendsGifPagesInProviderOrder() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         gifProvider.trendingPageClosure = { [weak self] page in
             guard let self else { return .failure(.cancelled) }
@@ -167,7 +167,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func withoutAKeyGifsAreUnavailable() {
+    func doesNotLoadGifsWhenProviderIsUnavailable() {
         gifProvider.underlyingIsAvailable = false
         appSettings.guaExpressionPanelShowsGifs = true
         makeViewModel()
@@ -180,7 +180,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func failedGifsCanBeRetried() async throws {
+    func retryReloadsGifsAfterFailure() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         gifProvider.trendingPageReturnValue = .failure(.server(status: 500))
         makeViewModel()
@@ -196,7 +196,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func recentGifsKeepThisDevicesOrder() async throws {
+    func recentGifsKeepStoredOrder() async throws {
         appSettings.guaExpressionPanelShowsGifs = true
         try JSONEncoder().encode(["second", "first"]).write(to: directory.appending(path: "data/gua-recent-gifs.json"))
         gifProvider.itemsIdsReturnValue = .success([gif("first"), gif("second")])
@@ -209,7 +209,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func sentStickerAnswersTheReplyAndJoinsRecents() async throws {
+    func stickerReplyUsesSelectedEventAndUpdatesRecents() async throws {
         makeViewModel()
         viewModel.process(composerAction: .composerModeChanged(mode: .reply(eventID: "$reply", replyDetails: .loading(eventID: "$reply"), isThread: false)))
         let item = StickerPanelItem(section: .mine, image: sticker("cat").with(added: 4), shortcode: "s4", isFavourite: false)
@@ -224,7 +224,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func stickersInAThreadFallBackToItsLatestEvent() async throws {
+    func threadStickerUsesFallbackRelationToLatestEvent() async throws {
         makeViewModel(threadRootEventID: "$root")
         
         viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
@@ -234,7 +234,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aStickerReplyInAThreadAnswersTheChosenMessage() async throws {
+    func stickerReplyInThreadUsesThreadReplyRelation() async throws {
         makeViewModel(threadRootEventID: "$root")
         replyTo("$chosen", isThread: true)
         
@@ -245,7 +245,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aStickerReplyFromTheChatToAThreadedMessageStaysInItsThread() async throws {
+    func replyToThreadedMessageFromRoomStaysInThread() async throws {
         makeViewModel(loadedEvents: ["$chosen": "$root"])
         replyTo("$chosen", isThread: true)
         
@@ -257,7 +257,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aReplyToTheThreadRootFromTheChatStaysInTheChat() async throws {
+    func replyToThreadRootFromRoomStaysInRoom() async throws {
         makeViewModel(loadedEvents: ["$chosen": "$root"])
         
         replyTo("$chosen", isThread: true)
@@ -271,9 +271,9 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aThreadedStickerIsFoundInTheTimelineAsTheSDKReadsNoThreadFromIt() async throws {
+    func resolvesThreadRootOfStickerFromTimeline() async throws {
         makeViewModel(loadedEvents: ["$sticker": "$root"])
-        // The menu offers a plain Reply for a sticker, poll or undecryptable event, even in a thread.
+        // The Reply menu action sets `isThread` to false for stickers, polls and undecryptable events, even in a thread.
         replyTo("$sticker", isThread: false)
         
         viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
@@ -284,7 +284,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aPlainReplyToALoadedEventGoesOutWithoutAskingTheSDK() async throws {
+    func replyToLoadedUnthreadedEventDoesNotQuerySDK() async throws {
         makeViewModel(loadedEvents: ["$chosen": nil])
         replyTo("$chosen", isThread: false)
         
@@ -296,7 +296,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func theTimelineLookupReadsTheThreadOfTheRepliedToItem() {
+    func loadedReplyTargetReturnsThreadRootOfTimelineItem() {
         var threaded = RoomTimelineItemProperties()
         threaded.isThreaded = true
         threaded.threadRootEventID = "$root"
@@ -313,12 +313,12 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aThreadedEventTheTimelineHasNotLoadedIsAskedOfTheSDK() async throws {
+    func fetchesThreadRootFromSDKWhenEventIsNotLoaded() async throws {
         makeViewModel()
         let event = TimelineEventSDKMock()
         event.threadRootEventIdReturnValue = "$root"
         roomProxy.loadOrFetchEventDetailsForReturnValue = .success(event)
-        // A reply restored from a draft can't tell whether its event is in a thread.
+        // A reply restored from a draft has `isThread` set to false until its details load.
         replyTo("$old", isThread: false)
         
         viewModel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker("cat"), shortcode: nil, isFavourite: false)))
@@ -329,7 +329,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func aReplyToAnEventThatCannotBeLoadedFailsLikeATextReply() async throws {
+    func replyFailsWhenRepliedToEventCannotBeLoaded() async throws {
         makeViewModel()
         roomProxy.loadOrFetchEventDetailsForReturnValue = .failure(.eventNotFound)
         replyTo("$gone", isThread: false)
@@ -347,7 +347,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func failedStickerOffersARetry() async throws {
+    func failedStickerCanBeRetried() async throws {
         stickerSender.sendRelationReturnValue = .failure(.sendFailed(.eventNotFound))
         makeViewModel()
         
@@ -364,7 +364,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func longPressActionsUpdateTheLibraryAndRecents() async throws {
+    func stickerMenuActionsUpdateLibraryAndRecents() async throws {
         try JSONEncoder().encode([sticker("cat")]).write(to: directory.appending(path: "data/gua-recent-stickers.json"))
         makeViewModel()
         
@@ -386,7 +386,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func savingPastTheLimitShowsTheLimit() async throws {
+    func savingStickerBeyondLimitShowsLimitError() async throws {
         var library = StickerLibrary(contentJSON: nil)
         for index in 0..<StickerLibrary.maxImages {
             try library.add(sticker("s\(index)"), now: Int64(index))
@@ -401,7 +401,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func sentGifJoinsRecentsWithItsCaptionAndReply() async throws {
+    func sendsGifWithTrimmedCaptionAndReplyAndAddsItToRecents() async throws {
         makeViewModel()
         viewModel.process(composerAction: .composerModeChanged(mode: .reply(eventID: "$reply", replyDetails: .loading(eventID: "$reply"), isThread: false)))
         
@@ -416,7 +416,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func longPressTogglesAGifFavourite() async throws {
+    func togglesGifFavourite() async throws {
         makeViewModel()
         
         viewModel.context.send(viewAction: .toggleGifFavourite(gif("hello")))
@@ -426,7 +426,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func glyphsUploadOncePerDevice() async throws {
+    func uploadsRepeatedGlyphOnce() async throws {
         stickerSender.uploadBodyReturnValue = .success(sticker("glyph"))
         makeViewModel()
         let glyph = try StickerGlyph(imageContent: Self.imageData(), contentIdentifier: "genmoji-1", contentDescription: "Happy cat")
@@ -441,7 +441,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func withGifSearchOffThereIsNoGifTabAndNothingReachesTheProvider() async throws {
+    func disabledGifSearchHidesTabAndMakesNoProviderRequests() async throws {
         appSettings.guaGifSearchEnabled = false
         appSettings.guaExpressionPanelShowsGifs = true
         makeViewModel()
@@ -469,7 +469,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func gifSearchIsOffByDefaultAndTheDeveloperOptionTurnsItOn() {
+    func gifSearchIsEnabledThroughDeveloperOptions() {
         appSettings = AppSettings.volatile()
         makeViewModel()
         #expect(!viewModel.state.showsGifs)
@@ -485,7 +485,7 @@ final class ExpressionPanelViewModelTests {
     }
     
     @Test
-    func theFlagDecidesWhetherThereIsAPanel() {
+    func panelRequiresStickersFeatureFlag() {
         let userSession = UserSessionMock(.init(userSettings: appSettings.userSettings(for: "@me:matrix.org"), stickersAndGifs: makeStickersAndGifs()))
         let timelineController = TimelineControllerMock(.init())
         
@@ -500,7 +500,7 @@ final class ExpressionPanelViewModelTests {
         .event(uniqueID: .init(eventID), eventOrTransactionID: .eventID(eventID))
     }
     
-    /// `loadedEvents` maps an event the open timeline holds to the root of its thread, or nil outside a thread.
+    /// `loadedEvents` maps event IDs to thread root IDs, nil outside a thread.
     private func makeViewModel(threadRootEventID: String? = nil, loadedEvents: [String: String?] = [:], searchDebounce: Duration = .milliseconds(10)) {
         stickersAndGifs = makeStickersAndGifs()
         roomProxy = JoinedRoomProxyMock(.init(name: "Family"))

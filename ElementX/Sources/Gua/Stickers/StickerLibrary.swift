@@ -16,7 +16,6 @@ nonisolated struct StickerLibrary: Hashable, Sendable {
     static let maxImages = 120
     
     private(set) var favourites: [StickerImage]
-    /// My stickers, newest first by `global.gua.added`, then by shortcode.
     private(set) var images: [StickerPackItem]
     private(set) var version: Int64
     private var otherFields: [String: JSONValue]

@@ -307,8 +307,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    /// Carries what a text sent from the same place carries. From the chat, a reply to an event of a thread joins that thread
-    /// as a fallback reply; in a thread view, a chosen reply is a real one. A thread root is not in its own thread.
+    /// Must match the relation of text messages sent from the same timeline. Replies to threaded events stay in the thread,
+    /// with `is_falling_back` set to true in the room timeline and false in the thread timeline.
     private func stickerRelation(replyingTo replyEventID: String?) async -> Result<StickerRelation?, StickerSenderError> {
         guard let replyEventID else {
             return .success(threadRootEventID.map { .thread(rootEventID: $0, latestEventID: latestEventID() ?? $0) })
@@ -321,8 +321,8 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    /// The timeline is asked first, as the SDK reads no thread from an `m.sticker` event.
-    /// A replied-to event that can't be loaded fails the send, as it does for a text reply.
+    /// The SDK does not return the thread root of `m.sticker` events. Prefer the loaded timeline item.
+    /// As with text replies, the send fails when the event cannot be loaded.
     private func threadRoot(of eventID: String) async -> Result<String?, StickerSenderError> {
         switch loadedReplyTarget(eventID) {
         case .loaded(let threadRootEventID):
@@ -523,7 +523,6 @@ final class ExpressionPanelViewModel: ExpressionPanelViewModelType, ExpressionPa
         }
     }
     
-    /// Not an alert of the panel, which can be closed while the edit waits for a sync.
     private func showLibraryError(_ title: String) {
         userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: title, icon: \.close))
     }
@@ -547,7 +546,6 @@ private extension ExpressionPanelViewAction {
     }
 }
 
-/// What the open timeline knows of the event a sticker replies to.
 enum LoadedReplyTarget: Equatable {
     case notLoaded
     case loaded(threadRootEventID: String?)

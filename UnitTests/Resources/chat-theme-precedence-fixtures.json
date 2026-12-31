@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "name": "a chat theme wins over the default",
+      "name": "a chat theme takes precedence over the default",
       "chatTheme": {
         "v": 1,
         "kind": "preset",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "name": "no chat theme shows the default",
+      "name": "a missing chat theme falls back to the default",
       "chatTheme": {},
       "defaultTheme": {
         "v": 1,
@@ -40,7 +40,7 @@
       }
     },
     {
-      "name": "neither theme shows stock",
+      "name": "two missing themes fall back to the stock background",
       "chatTheme": {},
       "defaultTheme": {},
       "roomIsPrivate": false,
@@ -50,7 +50,7 @@
       }
     },
     {
-      "name": "a chat photo in a private room with media off still shows",
+      "name": "a chat photo in a private room with media off is shown",
       "chatTheme": {
         "v": 1,
         "kind": "photo",
@@ -118,7 +118,7 @@
       }
     },
     {
-      "name": "a chat photo in a public room with media off and no default shows stock",
+      "name": "a chat photo in a public room with media off and no default falls back to the stock background",
       "chatTheme": {
         "v": 1,
         "kind": "photo",
@@ -139,7 +139,7 @@
       }
     },
     {
-      "name": "a chat photo in a public room with media on shows",
+      "name": "a chat photo in a public room with media on is shown",
       "chatTheme": {
         "v": 1,
         "kind": "photo",
@@ -179,7 +179,7 @@
       }
     },
     {
-      "name": "a default photo with media off still shows",
+      "name": "a default photo with media off is shown",
       "chatTheme": {},
       "defaultTheme": {
         "v": 1,
@@ -214,7 +214,7 @@
       }
     },
     {
-      "name": "a chat preset in a public room with media off still shows",
+      "name": "a chat preset in a public room with media off is shown",
       "chatTheme": {
         "v": 1,
         "kind": "preset",
@@ -236,7 +236,7 @@
       }
     },
     {
-      "name": "a chat bubble without a wallpaper wins over the default",
+      "name": "a chat bubble without a wallpaper takes precedence over the default",
       "chatTheme": {
         "v": 1,
         "kind": "none",
@@ -256,7 +256,7 @@
       }
     },
     {
-      "name": "a chat theme the app cannot read shows the default",
+      "name": "an unreadable chat theme falls back to the default",
       "chatTheme": {
         "v": 1,
         "kind": "preset",
@@ -277,7 +277,7 @@
       }
     },
     {
-      "name": "a chat artwork in a public room with media off still shows",
+      "name": "a chat artwork in a public room with media off is shown",
       "chatTheme": {
         "v": 1,
         "kind": "art",
@@ -302,7 +302,7 @@
       }
     },
     {
-      "name": "a default artwork with media off shows",
+      "name": "a default artwork with media off is shown",
       "chatTheme": {},
       "defaultTheme": {
         "v": 1,
@@ -322,7 +322,7 @@
       }
     },
     {
-      "name": "a chat artwork wins over a default photo",
+      "name": "a chat artwork takes precedence over a default photo",
       "chatTheme": {
         "v": 1,
         "kind": "art",

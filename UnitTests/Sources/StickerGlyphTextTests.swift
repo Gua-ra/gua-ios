@@ -17,26 +17,26 @@ final class StickerGlyphTextTests {
     private var cancellables = Set<AnyCancellable>()
     
     @Test
-    func textWithoutGlyphsIsLeftAlone() {
+    func classifiesTextWithoutGlyphsAsNone() {
         #expect(StickerGlyphText.classify([]) == .none)
         #expect(StickerGlyphText.classify([.text("Olá")]) == .none)
         #expect(StickerGlyphText.segments(of: NSAttributedString(string: "Olá")) == [.text("Olá")])
     }
     
     @Test
-    func aLoneGlyphIsSentAtOnce() {
+    func classifiesSingleGlyphIgnoringSurroundingWhitespace() {
         #expect(StickerGlyphText.classify([.glyph(cat)]) == .single(cat))
         #expect(StickerGlyphText.classify([.text(" "), .glyph(cat), .text("\n")]) == .single(cat))
     }
     
     @Test
-    func glyphsAmongTextFollowTheTextInOrder() {
+    func classifiesMixedContentKeepingGlyphOrder() {
         #expect(StickerGlyphText.classify([.text("Bom "), .glyph(cat), .text("dia"), .glyph(dog)]) == .mixed(text: "Bom dia", glyphs: [cat, dog]))
         #expect(StickerGlyphText.classify([.glyph(cat), .glyph(dog)]) == .mixed(text: "", glyphs: [cat, dog]))
     }
     
     @Test
-    func pastedStickersLeaveTheComposerAsStickers() async throws {
+    func sendsPastedStickerAsSticker() async throws {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)
@@ -50,7 +50,7 @@ final class StickerGlyphTextTests {
     }
     
     @Test
-    func otherPastesKeepTheirBehaviour() {
+    func forwardsOtherPastedContentToPasteHandler() {
         let viewModel = makeComposer()
         var actions: [ComposerToolbarViewModelAction] = []
         viewModel.actions.sink { actions.append($0) }.store(in: &cancellables)

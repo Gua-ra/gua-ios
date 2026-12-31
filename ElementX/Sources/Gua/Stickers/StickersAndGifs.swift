@@ -32,7 +32,6 @@ final class StickersAndGifs {
         self.packClient = packClient ?? StickerPackClient(homeserver: { clientProxy.homeserver }, accessToken: { clientProxy.accessToken })
         self.gifProvider = gifProvider
         
-        // Production builds never read the account data until the feature is turned on.
         flagCancellable = appSettings.guaStickersAndGifsEnabledPublisher
             .first { $0 }
             .receive(on: DispatchQueue.main)

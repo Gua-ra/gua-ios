@@ -14,8 +14,8 @@ Actions UI. No local Xcode, no Match repo, no manual certificate juggling.
    up in App Store Connect -> TestFlight after Apple finishes processing
    (usually another 5-15 min).
 
-Each run uses `github.run_number` as the build number, so every upload is unique
-and monotonically increasing: TestFlight never rejects a duplicate.
+The build number defaults to the current UTC time in `YYMMDDHHMM` format. TestFlight
+requires a higher build number for each upload.
 
 ## Signing: manual, at archive time
 
@@ -56,7 +56,7 @@ feedback bot.
 | `GUA_DEV_ACCOUNT_PROVIDER` | The dev **homeserver server-name** offered at login (host, no scheme) | The `serverName` the resolver returns, e.g. `dev.gua.<dev-zone>` |
 | `GUA_DEV_RESOLVER_TRUST_ROOTS` | The dev resolver's trust roots as space-separated tokens, the same format as Android: `authority:<keyId>:<spkiBase64>`, `policy:<keyId>:<spkiBase64>`, and optionally `authority-threshold:<n>` and `policy-threshold:<n>` (1 by default). No key is copied from one list to the other. Optional; empty or malformed leaves resolver verification without trust roots | The `authority-public-key` of the dev resolver secret, listed as both `authority:gua-authority-dev:<base64>` and `policy:gua-authority-dev:<base64>`, because that key signs the dev policy |
 
-GIF search is for QA builds only. Its key, `KLIPY_API_KEY`, is an **organisation** secret shared with this repository, so it is not added here. The workflow passes it only to `dev` builds, together with the optional **variable** `GIF_PROXY_HOST` (`host[:port]`, port 443 by default), which sends every GIF request through that CONNECT proxy. Production builds get neither, so they have no GIF search even with the developer setting on. Without the key, a QA build's GIF tab says GIFs aren't available.
+GIF search requires the organization secret `KLIPY_API_KEY`, which the workflow passes only to QA (`dev`) builds. The optional variable `GIF_PROXY_HOST` (`host[:port]`, default port 443) sets an HTTP CONNECT proxy for all GIF requests. GIF search is off by default. Enable it in the developer options.
 
 Every build also needs, in both the `dev` and `production` environments, the variable `GUA_LICENSED_ASSETS_APP_ID` and the secret `GUA_LICENSED_ASSETS_APP_KEY`: the id and private key of a GitHub App installed only on `Gua-ra/gua-licensed-assets` with read-only contents access. The workflow uses them to stage artwork licensed for the official apps only (see `Tools/Scripts/README.md`), and fails without them.
 
@@ -110,11 +110,11 @@ builds.
 
 ```
 checkout (with LFS)
-  -> select Xcode 16.x
+  -> select Xcode 27
   -> cache SwiftPM + Homebrew
   -> brew install xcodegen (+ xcbeautify if missing)
   -> xcodegen generate            # regenerate Gua.xcodeproj from project.yml
-  -> check out Gua-ra/gua-licensed-assets with a read-only GitHub App token and stage it
+  -> check out Gua-ra/gua-licensed-assets with a read-only GitHub App token and stage its files
        (stage-licensed-assets.mjs --require)
   -> write AuthKey_<id>.p8 from ASC_PRIVATE_KEY where altool looks for it
   -> import GUA_DIST_CERT_P12 into a temporary keychain
@@ -125,7 +125,7 @@ checkout (with LFS)
   -> xcrun altool --validate-app  (fail fast on signing/entitlement/plist rejects)
   -> xcrun altool --upload-package <ipa> --apple-id ASC_APP_ID --bundle-id <prod|dev bundle id>
        (output grepped for "No errors uploading"; altool can exit 0 on failure)
-  -> prod only: upload the archive's dSYMs as a run artifact (5-day retention), never the app
+  -> prod only: upload the dSYMs as a run artifact (5-day retention)
   -> always: shred the AuthKey_<id>.p8 from disk
 ```
 
@@ -134,9 +134,8 @@ Key build facts the workflow relies on:
 - **Build system:** Element X fork using **XcodeGen**. `Gua.xcodeproj` is generated
   from `project.yml` + `app.yml` + the per-target `target.yml` files, so the
   workflow regenerates it rather than trusting the committed copy.
-- **Scheme:** `Gua`. **Configuration:** `Release` (which compiles with the
-  `GUA_DEVELOPMENT` flag: TestFlight currently points at the dev backend; see the
-  note in `ElementX/SupportingFiles/target.yml`).
+- **Scheme:** `Gua`. **Configuration:** `Release`. Only dev builds set the
+  `GUA_DEVELOPMENT` compilation condition (`Variants/Dev/dev.yml`).
 - **Secrets file:** the committed placeholder `Components/Secrets/Secrets.swift`
   compiles fine for an archive. A prod archive needs no injected secrets.
 
@@ -150,12 +149,10 @@ Key build facts the workflow relies on:
   `.p8` key must not be left on disk. The workflow writes the key under
   `~/.appstoreconnect/private_keys` and an always-run "Clean up API key" step shreds it at
   the end of every run (including on failure). Keep that step intact.
-- **Xcode version:** the project requires Xcode 16+. The workflow selects
-  `Xcode_16.4` if present, else the newest `Xcode_16*`. If no `Xcode_16*` is found
-  it **fails fast** (rather than silently picking an incompatible toolchain), and it
-  also asserts the active `xcodebuild` reports major version >= 16. If the runner
-  image drops 16.x or the project later requires a newer Xcode, adjust the
-  "Select Xcode" step.
+- **Run artifacts:** workflow artifacts in a public repository are public. Do not upload the archive
+  or the app, which contain licensed artwork. QA builds also contain the dev backend URLs.
+- **Xcode version:** the project requires the iOS 27 SDK. The workflow selects Xcode 27
+  and fails if the runner image does not include it.
 - **`altool` vs `notarytool`:** TestFlight/App Store uploads use `xcrun altool`
   (`--upload-package`, with `--validate-app` first). `notarytool` notarizes Mac apps
   for Gatekeeper and is **not** used for iOS App Store uploads. Note that `altool`
@@ -166,6 +163,5 @@ Key build facts the workflow relies on:
 - **First run is slow:** SwiftPM has to resolve the Matrix Rust SDK and many other
   packages on a cold cache, and Apple has to provision new signing assets the first
   time. Expect the first green run to take longer than subsequent ones.
-- **Marketing version:** `MARKETING_VERSION` comes from `project.yml`
-  (currently `25.09.12`). Only the build number auto-increments. Bump the marketing
-  version in `project.yml` when you want a new TestFlight version string.
+- **Marketing version:** the workflow does not change `MARKETING_VERSION`. Update it in
+  `project.yml` to publish a new version.

@@ -6,7 +6,7 @@
 
 import Foundation
 
-/// The `global.gua.gifs` account data. Only provider item ids are stored, never URLs or search terms.
+/// For privacy, stores provider item IDs only. Do not add URLs or search terms.
 nonisolated struct GifFavourites: Hashable, Sendable {
     static let accountDataType = "global.gua.gifs"
     static let maxFavourites = 50

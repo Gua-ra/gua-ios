@@ -14,7 +14,6 @@ nonisolated struct RoomTimelineItemProperties: Hashable {
     var replyDetails: TimelineItemReplyDetails?
     /// Whether it's part of a thread or not
     var isThreaded = false
-    /// The root of the thread this item is part of, if any
     var threadRootEventID: String?
     /// Information about the thread this message is the root of, if any
     var threadSummary: TimelineItemThreadSummary?

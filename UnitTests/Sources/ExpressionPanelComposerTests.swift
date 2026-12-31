@@ -12,7 +12,6 @@ import MatrixRustSDKMocks
 import Testing
 import WysiwygComposer
 
-/// The panel's sends leave the composer's text as typed and only drop a reply they answered.
 @MainActor
 final class ExpressionPanelComposerTests {
     private let directory: URL
@@ -68,7 +67,6 @@ final class ExpressionPanelComposerTests {
                                          mediaProvider: MediaProviderMock(.init()),
                                          userIndicatorController: UserIndicatorControllerMock())
         
-        // The same wiring as the room and thread coordinators.
         composer.actions
             .sink { [weak self] in self?.panel.process(composerAction: $0) }
             .store(in: &cancellables)
@@ -87,7 +85,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func typedTextSurvivesAGifAndTheReplyIsDropped() async throws {
+    func sendingGifExitsReplyModeAndKeepsText() async throws {
         typeAndReply()
         
         panel.context.send(viewAction: .openGif(gif))
@@ -99,7 +97,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func typedTextSurvivesAStickerAndTheReplyIsDropped() async throws {
+    func sendingStickerExitsReplyModeAndKeepsText() async throws {
         typeAndReply()
         
         panel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker, shortcode: nil, isFavourite: false)))
@@ -110,7 +108,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func sendsWithoutAReplyLeaveTheComposerUntouched() async throws {
+    func sendingStickerOrGifPreservesActiveEdit() async throws {
         composer.process(timelineAction: .setText(plainText: "Hello", htmlText: nil))
         let edit = ComposerMode.edit(originalEventOrTransactionID: .eventID("$edit"), type: .default)
         composer.process(timelineAction: .setMode(mode: edit))
@@ -126,7 +124,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func panelGIFsSkipTheCallbackThatClearsTheComposer() async {
+    func sendAnimatedImageDoesNotEmitMessageSentCallback() async {
         let timelineProxy = TimelineProxyMock(.init(timelineItemProvider: makeItemProvider()))
         var sentReplyEventIDs: [String?] = []
         timelineProxy.sendImageUrlThumbnailURLImageInfoCaptionInReplyToEventIDRequestHandleClosure = { _, _, _, _, inReplyToEventID, _ in

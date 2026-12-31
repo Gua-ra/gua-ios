@@ -37,7 +37,7 @@ private struct ExpressionPanelHost: ViewModifier {
             }
             .animation(.elementDefault, value: context.viewState.presentation)
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
-                // A hardware keyboard only shows its shortcuts bar, which is no height for the panel.
+                // With a hardware keyboard the frame contains only the shortcuts bar.
                 guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, frame.height >= 200 else { return }
                 context.send(viewAction: .keyboardHeightChanged(frame.height))
             }

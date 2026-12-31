@@ -78,7 +78,6 @@ struct ChatPhotoCreditsScreen: View {
                             .font(.compound.bodySM)
                             .foregroundStyle(.compound.textSecondary)
                     }
-                    // Otherwise the credit truncates at large text sizes.
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
                     
@@ -105,7 +104,7 @@ struct ChatPhotoCreditsScreen: View {
             .accessibilityAddTraits(.isLink)
     }
     
-    /// Has its own button style, without which one tap on the row would open all of its links.
+    /// Requires an explicit button style. Otherwise, tapping the list row triggers all of its buttons.
     private func button(_ title: String, of photo: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
@@ -116,11 +115,10 @@ struct ChatPhotoCreditsScreen: View {
     }
 }
 
-/// The photo credits' link style, shared with Android and the web.
 private struct ChatPhotoCreditLinkStyle: ButtonStyle {
     @Environment(\.colorScheme) private var colorScheme
     
-    /// Compound's pressed text link.
+    /// Matches the pressed opacity of Compound's text link button style.
     private var pressedOpacity: Double {
         colorScheme == .light ? 0.3 : 0.6
     }
@@ -210,7 +208,6 @@ struct ChatPhotoCreditLine_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("Dark")
     }
     
-    /// The restricted photo's file never shows in previews, but its credit is plain text.
     private static var lines: some View {
         VStack(alignment: .leading, spacing: 16) {
             ForEach([ChatArtwork.photoPeytoLake, .photoManedWolfSmiling].compactMap(\.credit)) { credit in

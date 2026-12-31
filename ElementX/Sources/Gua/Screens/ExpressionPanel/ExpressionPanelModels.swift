@@ -18,7 +18,7 @@ enum ExpressionPanelPresentation: Equatable {
 }
 
 enum ExpressionPanelViewModelAction {
-    /// A send from the panel used the composer's reply. The composer's text stays as typed.
+    /// The composer must exit reply mode and keep its text.
     case didSendReply
 }
 

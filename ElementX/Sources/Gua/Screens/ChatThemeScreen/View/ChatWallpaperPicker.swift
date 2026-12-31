@@ -51,7 +51,7 @@ struct ChatWallpaperPicker: View {
             }
             .chatPhotoCreditsSheet(isPresented: $isPhotoCreditsPresented)
         }
-        // Presented above any call overlay, so the overlay never hides these tiles.
+        // Overrides the inherited value because the picker is presented above the call overlay.
         .environment(\.isChatHiddenByOverlay, false)
         .alert(item: $context.alertInfo.presented(if: viewState.bindings.isWallpaperPickerTopmost))
         .fullScreenCover(item: $context.photoDraft) { _ in
@@ -76,7 +76,6 @@ struct ChatWallpaperPicker: View {
     }
 }
 
-/// Columns fit the longest preset name on one line, with at least three. Artwork names wrap instead.
 struct ChatWallpaperGrid: View {
     let wallpapers: [ChatBackground]
     let selected: ChatBackground
@@ -159,7 +158,7 @@ private struct ChatWallpaperSwatch: View {
         wallpaper.artwork?.isLive == true
     }
     
-    /// One line per word at most, so a word wider than the swatch shrinks instead of breaking.
+    /// Limits the name to one line per word, which scales down words wider than the swatch instead of breaking them.
     private var nameLineLimit: Int? {
         dynamicTypeSize.isAccessibilitySize ? nil : wallpaper.displayName.split(separator: " ").count
     }

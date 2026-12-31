@@ -7,14 +7,12 @@
 
 import Metal
 
-/// The painted picture an artwork's shader moves, held by one live view for its appearance and render size.
 final class LiveWallpaperPlate {
     struct Request: Equatable {
         let file: String
         let maxPixelSize: Int
     }
     
-    /// Nil while the view must show its still.
     private(set) var texture: MTLTexture?
     var onLoad: (() -> Void)?
     
@@ -40,7 +38,6 @@ final class LiveWallpaperPlate {
         self.init(artwork: artwork, files: files)
     }
     
-    /// Another size keeps the old picture until the new one is ready; the other appearance's picture never shows.
     func load(isDark: Bool, size: CGSize) {
         let request = Request(file: isDark ? files.dark : files.light, maxPixelSize: Int(max(size.width, size.height)))
         guard request != self.request, request.maxPixelSize > 0 else { return }

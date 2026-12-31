@@ -20,7 +20,7 @@ final class StickerImageEncoderTests {
     }
     
     @Test
-    func fullyTransparentImageMakesNoSticker() throws {
+    func returnsNilForFullyTransparentImage() throws {
         let image = try Self.image(width: 50, height: 50, opaqueRect: nil)
         
         #expect(StickerImageEncoder.trimmedRect(of: image) == nil)
@@ -28,7 +28,7 @@ final class StickerImageEncoderTests {
     }
     
     @Test
-    func contentFitsIn512With16PixelsOfPadding() {
+    func layoutScalesContentAndPaddingToSide() {
         let wide = StickerImageEncoder.layout(contentWidth: 300, contentHeight: 150, side: 512)
         #expect(wide.canvas == CGSize(width: 512, height: 272))
         #expect(wide.content == CGRect(x: 16, y: 16, width: 480, height: 240))
@@ -43,7 +43,7 @@ final class StickerImageEncoderTests {
     }
     
     @Test
-    func stickerIsATrimmedPaddedPNG() throws {
+    func encodesTrimmedAndPaddedPNG() throws {
         let image = try Self.image(width: 1000, height: 600, opaqueRect: CGRect(x: 100, y: 100, width: 400, height: 200))
         
         let file = try #require(StickerImageEncoder.stickerFile(from: image))
@@ -59,7 +59,7 @@ final class StickerImageEncoderTests {
     }
     
     @Test
-    func largeFilesAreReencodedSmaller() throws {
+    func downscalesImagesExceedingMaxFileSize() throws {
         let noise = try Self.noise(width: 512, height: 512)
         #expect(try #require(StickerImageEncoder.pngData(noise)).count > StickerImageEncoder.maxFileSize)
         
@@ -90,7 +90,7 @@ final class StickerImageEncoderTests {
     }
     
     @Test
-    func cutoutKeepsOnlyTheChosenSubjects() throws {
+    func maskedImageContainsOnlySelectedSubjects() throws {
         let photo = try Self.image(width: 20, height: 10, opaqueRect: CGRect(x: 0, y: 0, width: 20, height: 10))
         let left = try Self.mask(width: 20, height: 10, whiteRect: CGRect(x: 0, y: 0, width: 5, height: 10))
         let right = try Self.mask(width: 20, height: 10, whiteRect: CGRect(x: 15, y: 0, width: 5, height: 10))
@@ -105,7 +105,7 @@ final class StickerImageEncoderTests {
     }
     
     @Test
-    func cutoutGivesUpInTheSimulator() async throws {
+    func cutoutReturnsNilInSimulator() async throws {
         let photo = try Self.image(width: 20, height: 10, opaqueRect: CGRect(x: 0, y: 0, width: 20, height: 10))
         
         #if targetEnvironment(simulator)
@@ -113,7 +113,6 @@ final class StickerImageEncoderTests {
         #endif
     }
     
-    /// Opaque red inside `opaqueRect`, measured from the top left, and transparent elsewhere.
     private static func image(width: Int, height: Int, opaqueRect: CGRect?) throws -> CGImage {
         let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))

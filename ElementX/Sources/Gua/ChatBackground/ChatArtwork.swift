@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Case order is the gallery order and must match `Wallpapers/manifest.json`. Raw values go on the wire and never change.
+/// Case order defines the gallery order and must match `Wallpapers/manifest.json`.
+/// Raw values are wire IDs and must remain stable.
 nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     case glassDrops = "glass-drops"
     case glassDropsBlue = "glass-drops-blue"
@@ -61,14 +62,12 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         case minimal
     }
     
-    /// Shown under a preview of the photo and in the photo credits.
     struct Credit: Hashable, Identifiable {
         let author: String
         let licence: Licence
         let sourceURL: URL?
-        /// Worded by the licence, so it shows as is in every language in place of the translated "Photo: author".
+        /// Credit line required by the licence. Do not translate it.
         var text: String?
-        /// Opened in place of a licence link.
         var notice: LicenceNotice?
         
         var id: Self {
@@ -79,14 +78,13 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
             text ?? UntranslatedL10n.guaChatThemePhotoCredit(author)
         }
         
-        /// After a credit worded by the licence, only the licence name is translated.
         var labelWithLicence: String {
             guard let text else { return UntranslatedL10n.guaChatThemePhotoCreditLicence(author, licence.name) }
             return "\(text) · \(licence.name)"
         }
     }
     
-    /// Raw values are the manifest's licence names. Licence names are displayed untranslated.
+    /// Raw values are the licence names in `Wallpapers/manifest.json`.
     enum Licence: String {
         case cc0 = "CC0 1.0"
         case ccBy4 = "CC BY 4.0"
@@ -99,7 +97,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
             }
         }
         
-        /// Nil where the credit's notice holds the terms.
         var deedURL: URL? {
             switch self {
             case .cc0: "https://creativecommons.org/publicdomain/zero/1.0/"
@@ -109,11 +106,10 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Terms bundled with the app, so they read offline. Raw values are the manifest's `licence_notice` ids.
+    /// Raw values are the `licence_notice` ids in `Wallpapers/manifest.json`.
     enum LicenceNotice: String, CaseIterable {
         case gabrielBonfaPhoto = "LicenseRef-Gabriel-Bonfa-Photo"
         
-        /// The same in every language.
         var copyright: String {
             switch self {
             case .gabrielBonfaPhoto: "Copyright 2025 Gabriel Bonfa"
@@ -127,7 +123,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Retired ids still on the wire, each shown as the artwork that replaced it.
+    /// Maps retired wire IDs to their replacement artwork.
     static let aliases: [String: ChatArtwork] = [
         "photo-lencois-dunes": .photoLencoisLagoon,
         "photo-yukon-sun": .photoYukonTrail,
@@ -139,11 +135,10 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
     ]
     
     static let folder = "Wallpapers"
-    /// Where official builds stage restricted artworks; other builds have no such folder.
     static let licensedFolder = "Wallpapers/Licensed"
     static let pixelSize = CGSize(width: 1290, height: 2796)
     
-    /// Tests and previews never see restricted artworks, so they look the same with or without the licensed store.
+    /// Excludes restricted artworks in tests and previews because their output must not depend on the licensed assets.
     static let available: [ChatArtwork] = availableArtworks { file in
         !ProcessInfo.isRunningTests && !ProcessInfo.isXcodePreview && ChatArtworkLoader.url(for: file) != nil
     }
@@ -160,7 +155,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         rawValue
     }
     
-    /// Separately licensed for Gua's official apps; only official builds add its file, from a private store.
+    /// Licensed for Gua's official apps only. The file comes from a private asset store.
     var isRestricted: Bool {
         switch self {
         case .photoManedWolfSmiling: true
@@ -191,7 +186,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         section == .photos
     }
     
-    /// Dark appearance dims every photo like a user's own, its dark file included.
     var photoDim: Double? {
         isPhoto ? ChatBackground.Photo.defaultDim : nil
     }
@@ -291,7 +285,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// The point kept on screen when either file is cropped.
     var anchor: UnitPoint {
         switch self {
         case .glassDrops: UnitPoint(x: 0.5, y: 0.08)
@@ -326,7 +319,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Written beside the artwork for clients that don't know it, so it never changes once shipped.
+    /// Sent with the artwork ID as the fallback for clients that do not support the artwork. Must not change after release.
     var fallbackPreset: ChatBackgroundPreset {
         switch self {
         case .glassDrops: .blush
@@ -347,7 +340,7 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// The shader time the still was rendered at, so a live artwork's first frame matches its still.
+    /// Shader time at which the still image was rendered, in seconds. The first live frame must match the still.
     var stillTime: Double? {
         switch self {
         case .glassDrops, .silk, .seaSparks: 0
@@ -404,7 +397,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Nil where `credit` covers both files.
     var creditDark: Credit? {
         switch self {
         case .photoLencoisLagoon:
@@ -415,7 +407,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         }
     }
     
-    /// Most photos show one file in both appearances.
     var hasDarkFile: Bool {
         !isPhoto || self == .photoLencoisLagoon
     }
@@ -428,7 +419,6 @@ nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
         isLive ? "\(rawValue).msl" : nil
     }
     
-    /// Whether the shader moves a painted picture instead of drawing everything itself.
     var hasPlate: Bool {
         switch self {
         case .pantanal, .glacierLake, .moonTide: true

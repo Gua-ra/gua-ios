@@ -14,9 +14,7 @@ struct ChatBackgroundPhotoDraft: Equatable, Identifiable {
     var dim = ChatBackground.Photo.defaultDim
     var alignX = ChatBackground.Photo.defaultAlign
     var alignY = ChatBackground.Photo.defaultAlign
-    /// Nil follows the app's appearance.
     var previewColorScheme: ColorScheme?
-    /// Set once the photo is uploaded, so a retry does not upload it again.
     var uploadedURL: String?
     
     static func == (lhs: ChatBackgroundPhotoDraft, rhs: ChatBackgroundPhotoDraft) -> Bool {
@@ -27,12 +25,10 @@ struct ChatBackgroundPhotoDraft: Equatable, Identifiable {
 
 struct ChatThemePreviewDraft: Equatable, Identifiable {
     let id = UUID()
-    /// What saving writes: `.stock` for the Default and Classic tiles.
     let theme: ChatTheme
-    /// What the preview draws: the user's default for the Default tile.
+    /// Differs from `theme` when `.stock` resets a chat to the inherited default theme.
     let shownTheme: ChatTheme
     var isPickerChoice = false
-    /// Nil follows the app's appearance.
     var previewColorScheme: ColorScheme?
     
     var edit: ChatThemeEdit {
@@ -54,11 +50,9 @@ struct ChatThemeScreenViewState: BindableState {
     }
     
     let mode: Mode
-    /// The chat's own theme in a chat, else the user's default.
     var current: ChatTheme
     var defaultTheme: ChatTheme
     var canChange: Bool
-    /// A public chat that hides media hides its photo here too.
     var isPhotoHidden: Bool
     var isCurrentUnderstood = true
     var hasOwnContent = false
@@ -79,7 +73,7 @@ struct ChatThemeScreenViewState: BindableState {
         mode == .chat ? UntranslatedL10n.guaChatBackgroundValueDefault : UntranslatedL10n.guaChatThemeClassic
     }
     
-    /// In a chat following the default, the pickers start from the default without its photo, which stays private.
+    /// Starting point for edits. A chat without a room theme starts from the default theme, excluding its private photo.
     var baseTheme: ChatTheme {
         guard mode == .chat, current.isStock, !hasOwnContent else { return current }
         let isPhoto = isDefaultPhoto || defaultTheme.wallpaper.photo != nil
@@ -90,7 +84,6 @@ struct ChatThemeScreenViewState: BindableState {
         isPhotoHidden && baseTheme.wallpaper.photo != nil ? .none : baseTheme.wallpaper
     }
     
-    /// Saving `.stock` makes a chat follow the default, so the preview shows the default. A photo this chat hides stays hidden.
     func shownTheme(saving theme: ChatTheme) -> ChatTheme {
         if theme.isStock {
             return firstTileTheme
@@ -106,7 +99,7 @@ struct ChatThemeScreenViewState: BindableState {
         mode == .chat ? UntranslatedL10n.guaChatThemeSharedNote : UntranslatedL10n.guaChatThemeDefaultNote
     }
     
-    /// Only an earlier version uploaded a default photo.
+    /// Applies only to default photos uploaded by earlier app versions. Current versions store them locally.
     var uploadedPhotoNote: String? {
         guard mode == .defaultTheme, current.wallpaper.photo?.url.hasPrefix("mxc://") == true else { return nil }
         return UntranslatedL10n.guaChatThemeDefaultPhotoUploadedNote
@@ -116,12 +109,10 @@ struct ChatThemeScreenViewState: BindableState {
         mode == .chat ? UntranslatedL10n.guaChatThemePhotoCaptionChat : UntranslatedL10n.guaChatThemePhotoCaptionDefault
     }
     
-    /// For Choose a photo. Nil while the default is an uploaded photo, which the caption would contradict.
     var choosePhotoCaption: String? {
         uploadedPhotoNote == nil ? photoCaption : nil
     }
     
-    /// Nil in a chat, where the confirmation says who can see the photo.
     var photoEditorNote: String? {
         mode == .chat ? nil : photoCaption
     }
@@ -134,13 +125,12 @@ struct ChatThemeScreenViewState: BindableState {
         canChange && theme != current
     }
     
-    /// A picker starts from `baseTheme`, so keeping it is no change either.
     func canSavePickerChoice(_ theme: ChatTheme) -> Bool {
         canSave(theme) && theme != baseTheme
     }
     
     func canSave(_ draft: ChatThemePreviewDraft) -> Bool {
-        // Content this build cannot show is replaced by any choice, even one that draws the same.
+        // Unsupported content can decode to the selected theme. Saving still replaces the stored content.
         if canChange, !isCurrentUnderstood {
             return true
         }
@@ -150,7 +140,6 @@ struct ChatThemeScreenViewState: BindableState {
 
 struct ChatThemeScreenViewStateBindings {
     var themePreview: ChatThemePreviewDraft?
-    /// Non-nil presents the bubble picker.
     var bubbleChoice: ChatBubblePair?
     var isWallpaperPickerPresented = false
     var wallpaperPreview: ChatThemePreviewDraft?

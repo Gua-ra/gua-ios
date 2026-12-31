@@ -39,7 +39,7 @@ struct TimelineItemFactoryTests {
     }
     
     @Test
-    func animatedStickerKeepsItsAnimationFlag() throws {
+    func stickerPreservesIsAnimatedFlag() throws {
         let info = ImageInfo(height: 128, width: 128, mimetype: "image/webp", size: 1000, thumbnailInfo: nil, thumbnailSource: nil, blurhash: nil, isAnimated: true)
         let content = try TimelineItemContent.msgLike(content: .init(kind: .sticker(body: "Dance", info: info, source: MediaSource.fromUrl(url: "mxc://gua.global/dance")),
                                                                      inReplyTo: nil,
@@ -53,7 +53,7 @@ struct TimelineItemFactoryTests {
     }
     
     @Test(arguments: [(0, 0), (0, 160), (160, 0), (nil, nil), (nil, 160)] as [(UInt64?, UInt64?)])
-    func aStickerWithoutAUsableSizeGetsTheNormalOne(width: UInt64?, height: UInt64?) throws {
+    func stickerWithMissingOrZeroDimensionUsesDefaultSize(width: UInt64?, height: UInt64?) throws {
         let info = ImageInfo(height: height, width: width, mimetype: "image/webp", size: 0, thumbnailInfo: nil, thumbnailSource: nil, blurhash: nil, isAnimated: nil)
         let content = try TimelineItemContent.msgLike(content: .init(kind: .sticker(body: "Cat", info: info, source: MediaSource.fromUrl(url: "mxc://gua.global/cat")),
                                                                      inReplyTo: nil,
@@ -62,7 +62,7 @@ struct TimelineItemFactoryTests {
         
         let item = try #require(buildItem(content: content) as? StickerRoomTimelineItem)
         
-        // A size of zero would also ask the server for an empty thumbnail.
+        // A zero size would result in a thumbnail request with zero dimensions.
         #expect(item.imageInfo.size == nil)
         let host = UIHostingController(rootView: Color.clear.timelineStickerFrame(imageInfo: item.imageInfo))
         #expect(host.sizeThatFits(in: CGSize(width: 400, height: 800)) == CGSize(width: 160, height: 160))
@@ -70,7 +70,7 @@ struct TimelineItemFactoryTests {
     }
     
     @Test
-    func animatedImageKeepsItsAnimationFlag() throws {
+    func imagePreservesIsAnimatedFlag() throws {
         for isAnimated in [true, false, nil] {
             let info = ImageInfo(height: 280, width: 498, mimetype: "image/webp", size: 1000, thumbnailInfo: nil, thumbnailSource: nil, blurhash: nil, isAnimated: isAnimated)
             let image = try ImageMessageContent(filename: "Hello", caption: nil, formattedCaption: nil, source: MediaSource.fromUrl(url: "mxc://gua.global/hello"), info: info)
@@ -86,7 +86,7 @@ struct TimelineItemFactoryTests {
     }
     
     @Test
-    func everyRepliableKindKeepsTheRootOfItsThread() throws {
+    func threadedItemsPreserveThreadRootEventID() throws {
         let stickerInfo = ImageInfo(height: 128, width: 128, mimetype: "image/png", size: 1000, thumbnailInfo: nil, thumbnailSource: nil, blurhash: nil, isAnimated: false)
         let kinds: [MsgLikeKind] = try [.message(content: .init(msgType: .text(content: .init(body: "Hi", formatted: nil)), body: "Hi", isEdited: false, mentions: nil)),
                                         .sticker(body: "Cat", info: stickerInfo, source: MediaSource.fromUrl(url: "mxc://gua.global/cat")),

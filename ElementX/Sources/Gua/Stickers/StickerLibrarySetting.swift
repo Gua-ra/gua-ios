@@ -51,7 +51,6 @@ final class StickerLibrarySetting {
     func add(_ image: StickerImage, now: Date = .now) async -> Result<StickerPackItem, StickerLibraryUpdateError> {
         var item: StickerPackItem?
         let result = await setting.update { library in
-            // The library just read can already hold a sticker the caller still offered to save.
             item = library.images.first { $0.image.url == image.url }
             guard item == nil else { return false }
             item = try? library.add(image, now: Int64(now.timeIntervalSince1970 * 1000))

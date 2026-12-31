@@ -76,13 +76,11 @@ final class EncryptionResetScreenViewModelTests {
         try? await finished.fulfill()
         
         #expect(order == ["acquire", "resetIdentity", "runReset"])
-        #expect(resetGuard.releaseIfIdleCallsCount == 0, "a guard that ran the reset releases itself")
+        #expect(resetGuard.releaseIfIdleCallsCount == 0, "the guard releases itself after running a reset")
     }
     
-    // MARK: - the UI ceiling
-    
     @Test
-    func theCeilingReportsButDoesNotReleaseAndTheLandingIsReportedOnce() async {
+    func resetTimeoutKeepsGuardAndReportsCompletionOnce() async {
         let signal = TestSignal()
         resetGuard.runResetAuthClosure = { _, _ in
             Task {
@@ -101,8 +99,8 @@ final class EncryptionResetScreenViewModelTests {
         try? await Task.sleep(for: .milliseconds(500))
         
         #expect(resetGuard.runResetAuthCallsCount == 1)
-        #expect(resetGuard.releaseIfIdleCallsCount == 0, "the ceiling must not touch the guard")
-        #expect(!viewModel.context.viewState.isResetting, "the button comes back while the upload continues")
+        #expect(resetGuard.releaseIfIdleCallsCount == 0, "the timeout must not release the guard")
+        #expect(!viewModel.context.viewState.isResetting, "the reset button is enabled again after the timeout")
         #expect(finishedCount == 0)
         
         signal.fire()
@@ -113,7 +111,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func aFailureAfterTheCeilingIsNotALanding() async {
+    func resetFailureAfterTimeoutDoesNotReportCompletion() async {
         let signal = TestSignal()
         resetGuard.runResetAuthClosure = { _, _ in
             Task {
@@ -216,7 +214,7 @@ final class EncryptionResetScreenViewModelTests {
     }
     
     @Test
-    func teardownOnlyAsksTheGuardToReleaseIfIdle() async {
+    func stoppingScreenReleasesGuardOnlyIfIdle() async {
         let signal = TestSignal()
         resetGuard.runResetAuthClosure = { _, _ in Task { await signal.wait(); return .success(()) } }
         viewModel.context.send(viewAction: .reset)
@@ -228,8 +226,6 @@ final class EncryptionResetScreenViewModelTests {
         #expect(resetGuard.releaseIfIdleCallsCount == 1)
         signal.fire()
     }
-    
-    // MARK: - helpers
     
     private func makeViewModel(approved: Bool) {
         viewModel = EncryptionResetScreenViewModel(clientProxy: clientProxy,

@@ -14,9 +14,8 @@ final class AnimatedImageAutoplayTests {
     private let gifFile = ExpressionPanelPreviewFixtures.gifItems[0].preview?.animated
     private let gifProvider = ExpressionPanelPreviewFixtures.gifPreviewViewModel().context.viewState.gifProvider
     
-    // The system's Auto-Play Animated Images stays the same while these run, so one of the two cases differs from it.
     @Test(arguments: [true, false])
-    func firstFrameFollowsTheSetting(isOn: Bool) throws {
+    func firstFrameRespectsAutoplaySetting(isOn: Bool) throws {
         let appSettings = AppSettings.volatile()
         appSettings.guaPlayGifsAutomatically = isOn
         let probe = AutoplayProbe()
@@ -29,7 +28,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func withoutAppSettingsGIFsKeepPlaying() throws {
+    func animatesImagesWithoutAppSettings() throws {
         let probe = AutoplayProbe()
         
         let window = try host(probe.playsAnimatedImages(following: nil))
@@ -40,7 +39,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func changingTheSettingReachesShownViews() async throws {
+    func settingChangeUpdatesVisibleViews() async throws {
         let appSettings = AppSettings.volatile()
         let probe = AutoplayProbe()
         let window = try host(probe.playsAnimatedImages(following: appSettings))
@@ -54,7 +53,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [true, false])
-    func gridTileFollowsTheSetting(isOn: Bool) async throws {
+    func gridTileRespectsAutoplaySetting(isOn: Bool) async throws {
         let file = try #require(gifFile)
         let window = try host(GifImage(file: file, provider: gifProvider)
             .environment(\.playsAnimatedImages, isOn))
@@ -65,7 +64,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func previewSheetPlaysWithTheSettingOff() async throws {
+    func previewSheetAnimatesWhenAutoplayIsDisabled() async throws {
         let viewModel = ExpressionPanelPreviewFixtures.gifPreviewViewModel()
         let window = try host(GifPreviewSheet(context: viewModel.context)
             .environment(\.playsAnimatedImages, false))
@@ -76,7 +75,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func timelineGifFollowsTheSetting() async throws {
+    func timelineGifRespectsAutoplaySetting() async throws {
         let still = AutoplayProbe.Recorder()
         let stillWindow = try host(timelineGif(named: "still", rendered: still)
             .environment(\.playsAnimatedImages, false))
@@ -87,12 +86,11 @@ final class AnimatedImageAutoplayTests {
         
         _ = try await animatedImageView(in: playingWindow)
         try await waitUntil(stillWindow) { !still.values.isEmpty }
-        // The still GIF started loading first, so by now it would be animating if the setting were ignored.
         #expect(animatedImageViews(in: stillWindow).isEmpty)
     }
     
     @Test(arguments: [true, false])
-    func gifBadgeShowsOnlyWhenTheSettingIsOff(isOn: Bool) {
+    func showsGifBadgeOnlyWhenAutoplayIsDisabled(isOn: Bool) {
         let controller = UIHostingController(rootView: AnimatedImageBadge().environment(\.playsAnimatedImages, isOn))
         
         let size = controller.sizeThatFits(in: CGSize(width: 200, height: 200))
@@ -101,7 +99,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [("image/webp", true, true), ("image/gif", false, true), ("image/png", false, false)])
-    func aStickerIsAnimatedWhenTheSettingWouldHoldIt(mimeType: String, isAnimatedFlag: Bool, isAnimated: Bool) throws {
+    func stickerIsAnimatedForGifMIMETypeOrAnimatedFlag(mimeType: String, isAnimatedFlag: Bool, isAnimated: Bool) throws {
         let source = try MediaSourceProxy(url: #require(URL(string: "mxc://gua.test/sticker")), mimeType: mimeType)
         let sticker = StickerRoomTimelineItem(id: .randomEvent, body: "Cat", timestamp: .mock, isOutgoing: false, isEditable: false, canBeRepliedTo: true,
                                               sender: .init(id: "@bob:gua.test"),
@@ -111,7 +109,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test(arguments: [(true, false, true, true), (true, true, true, false), (true, false, false, false), (false, false, true, false)])
-    func aTimelineStickerShowsTheGifBadgeWhileTheSettingHoldsItAndItIsShown(isAnimated: Bool, playsAnimatedImages: Bool, isShown: Bool, showsBadge: Bool) {
+    func showsStickerBadgeOnlyWhenVisibleAnimationIsPaused(isAnimated: Bool, playsAnimatedImages: Bool, isShown: Bool, showsBadge: Bool) {
         let badge = StickerAnimatedImageBadge(isAnimated: isAnimated)
             .environment(\.playsAnimatedImages, playsAnimatedImages)
             .environment(\.shouldAutomaticallyLoadImages, isShown)
@@ -122,7 +120,7 @@ final class AnimatedImageAutoplayTests {
     }
     
     @Test
-    func theGifBadgeTextIsLightInDarkMode() throws {
+    func gifBadgeTextIsLightInDarkMode() throws {
         let renderer = ImageRenderer(content: AnimatedImageBadge()
             .environment(\.playsAnimatedImages, false)
             .background(.black)
@@ -131,8 +129,6 @@ final class AnimatedImageAutoplayTests {
         
         #expect(try brightestLuminance(of: #require(renderer.cgImage)) > 0.8)
     }
-    
-    // MARK: - Helpers
     
     private func brightestLuminance(of cgImage: CGImage) throws -> Double {
         let width = cgImage.width, height = cgImage.height

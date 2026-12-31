@@ -6,7 +6,7 @@
 
 import Foundation
 
-/// Any JSON value, so content written by newer clients survives a rewrite unchanged.
+/// Arbitrary JSON value, used to preserve fields from newer clients when a document is rewritten.
 nonisolated enum JSONValue: Hashable, Sendable {
     case null
     case bool(Bool)

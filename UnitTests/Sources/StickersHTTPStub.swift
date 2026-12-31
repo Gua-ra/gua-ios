@@ -7,7 +7,7 @@
 import Foundation
 import Synchronization
 
-/// Answers every request by its path, and records them. Shared state, so each suite resets it in `init`.
+/// State is shared between suites, which must call `reset()` in `init`.
 final nonisolated class StickersHTTPStub: URLProtocol {
     struct Response {
         var status = 200

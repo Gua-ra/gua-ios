@@ -22,7 +22,7 @@ final class StickerLocalStoresTests {
     }
     
     @Test
-    func recentStickersMoveToTheFrontAndKeepThirty() {
+    func recentStickersAreDeduplicatedAndLimitedToThirty() {
         let recents = RecentsStore<StickerImage>.stickers(directory: directory)
         
         for index in 0..<35 {
@@ -39,7 +39,7 @@ final class StickerLocalStoresTests {
     }
     
     @Test
-    func recentsSurviveARelaunchAndCanBeRemoved() {
+    func recentsPersistAdditionsAndRemovals() {
         let file = SessionFile(url: directory.appending(path: "recents.json"))
         let recents = RecentsStore<String>(file: file) { $0 }
         recents.add("a")
@@ -53,7 +53,7 @@ final class StickerLocalStoresTests {
     }
     
     @Test
-    func recentStickersKeepTheWholeImageObject() {
+    func recentStickersPersistAllImageFields() {
         let file = SessionFile(url: directory.appending(path: "gua-recent-stickers.json"))
         let image = sticker(1).with(added: 42)
         RecentsStore<StickerImage>.stickers(directory: directory).add(image)
@@ -63,7 +63,7 @@ final class StickerLocalStoresTests {
     }
     
     @Test
-    func glyphUploadsAreRemembered() {
+    func glyphUploadsPersistAcrossRelaunch() {
         let file = SessionFile(url: directory.appending(path: "glyphs.json"))
         StickerGlyphCache(file: file).store(sticker(1), forContentIdentifier: "genmoji-1")
         file.waitForWrites()
@@ -75,7 +75,7 @@ final class StickerLocalStoresTests {
     }
     
     @Test
-    func accountDataCacheKeepsEachTypeApart() {
+    func accountDataCacheStoresTypesSeparately() {
         let cache = AccountDataCache(directory: directory)
         cache.save(#"{"v":1}"#, type: StickerLibrary.accountDataType)
         cache.save(#"{"favourites":[]}"#, type: GifFavourites.accountDataType)

@@ -8,8 +8,7 @@ import ImageIO
 import Kingfisher
 import SwiftUI
 
-/// Kingfisher's animated path for every format ImageIO can read, as its default processor only animates GIF and
-/// reads frame delays from the GIF dictionary alone.
+/// Supports animated WebP and APNG. Kingfisher's default processor animates only GIFs and reads frame delays only from GIF metadata.
 nonisolated struct AnimatedImageProcessor: ImageProcessor {
     let identifier = "global.gua.animated-image"
     
@@ -63,7 +62,7 @@ private nonisolated struct AnimatedImageFrameSource: ImageFrameSource {
                   let delay = (dictionary[unclampedKey] ?? dictionary[clampedKey]) as? Double else {
                 continue
             }
-            // Browsers play delays under 11 ms at 100 ms, which is what the files' authors expect.
+            // Matches browsers, which use 100 ms for frame delays below 11 ms.
             return delay > 0.011 ? delay : Self.defaultFrameDuration
         }
         return Self.defaultFrameDuration

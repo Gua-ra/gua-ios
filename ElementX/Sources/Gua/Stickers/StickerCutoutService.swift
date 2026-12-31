@@ -9,9 +9,7 @@ import Synchronization
 import Vision
 
 nonisolated struct StickerCutout: Sendable {
-    /// The photo scaled down to the size the masks were made at.
     let image: CGImage
-    /// Greyscale, white where the subject is.
     let subjectMasks: [CGImage]
     
     func maskedImage(subjects: IndexSet) -> CGImage? {
@@ -48,7 +46,7 @@ nonisolated struct StickerCutout: Sendable {
 
 // sourcery: AutoMockable
 nonisolated protocol StickerCutoutServiceProtocol: Sendable {
-    /// Nil when nothing was found, on failure, after the timeout and in the simulator.
+    /// Returns nil if no subject is found, on failure, on timeout and in the simulator.
     func cutout(of image: CGImage) async -> StickerCutout?
 }
 
@@ -67,7 +65,7 @@ final nonisolated class StickerCutoutService: StickerCutoutServiceProtocol {
         #else
         let maxPixelSide = maxPixelSide
         let timeout = timeout
-        // Vision can't be cancelled, so the timeout answers without waiting for it.
+        // Vision requests ignore task cancellation. Race the request against a timeout instead of cancelling it.
         return await withCheckedContinuation { continuation in
             let result = FirstResult(continuation)
             Task.detached(priority: .userInitiated) {

@@ -23,7 +23,6 @@ nonisolated struct GifRendition: Hashable, Sendable {
     let still: GifFile?
 }
 
-/// What a GIF is sent as: the `hd` rendition up to 1.5 MB, otherwise the next one down.
 nonisolated struct GifSendChoice: Hashable, Sendable {
     static let maxSendSize = 1_500_000
     static let defaultBody = "GIF"
@@ -57,7 +56,6 @@ nonisolated struct GifItem: Hashable, Sendable, Identifiable {
 }
 
 nonisolated struct GifPage: Hashable, Sendable {
-    /// In the order the provider returned them, which is never changed.
     let items: [GifItem]
     let page: Int
     let hasNext: Bool
@@ -77,7 +75,7 @@ nonisolated protocol GifProvider: Sendable {
     var id: String { get }
     var isAvailable: Bool { get }
     
-    /// Pages start at 1. Cancelling the calling task cancels the request.
+    /// Pages start at 1.
     func search(_ query: String, page: Int) async -> Result<GifPage, GifProviderError>
     func trending(page: Int) async -> Result<GifPage, GifProviderError>
     func items(ids: [String]) async -> Result<[GifItem], GifProviderError>

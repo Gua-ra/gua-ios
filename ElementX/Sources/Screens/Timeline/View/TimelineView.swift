@@ -51,7 +51,6 @@ struct TimelineView: View {
                         }
                         .environmentObject(timelineContext)
                         .environment(\.timelineContext, timelineContext)
-                        // GUA FORK: the menu's copy of the bubble takes the chat's theme.
                         .chatTheme(timelineContext.viewState.effectiveChatTheme)
                     } else {
                         Color.clear

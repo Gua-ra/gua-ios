@@ -508,7 +508,6 @@ struct RoomDetailsScreen_Previews: PreviewProvider, TestablePreview {
                                                   members: members,
                                                   heroes: [.mockDan]))
         
-        // GUA FORK: DMs are created as trusted private chats, which give both people full power.
         (roomProxy.infoPublisher.value.powerLevels as? RoomPowerLevelsProxyMock)?.canOwnUserSendStateEventClosure = { _ in true }
         
         let clientProxyMock = ClientProxyMock(.init())

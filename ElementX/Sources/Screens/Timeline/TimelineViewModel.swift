@@ -1327,7 +1327,6 @@ extension TimelineViewModel {
             .weakAssign(to: \.state.defaultChatTheme, on: self)
             .store(in: &cancellables)
         
-        // GUA FORK: an unknown join rule counts as public, as for the live media setting.
         state.isPrivateRoom = roomProxy.infoPublisher.value.isPrivate ?? false
         roomProxy.infoPublisher
             .map { $0.isPrivate ?? false }
@@ -1400,13 +1399,12 @@ private enum SlashCommand: String, CaseIterable {
 }
 
 extension TimelineViewModel {
-    /// GUA FORK: stickers open their own sheet instead of the media viewer.
     private func presentStickerSheet(for itemID: TimelineItemIdentifier) -> Bool {
         guard let item = timelineController.timelineItems.firstUsingStableID(itemID) as? StickerRoomTimelineItem else {
             return false
         }
         
-        // The Show button sends the same action, and VoiceOver can activate the sticker without touching that button.
+        // VoiceOver can activate a hidden sticker directly, without the Show button.
         guard !state.isStickerHidden(item) else {
             if let eventID = item.id.eventID {
                 state.revealedStickerEventIDs.insert(eventID)

@@ -9,7 +9,6 @@ import SwiftUI
 
 nonisolated struct StickerGlyph: Sendable {
     let imageContent: Data
-    /// The same glyph always has the same identifier, which keys the upload cache.
     let contentIdentifier: String
     let contentDescription: String
     

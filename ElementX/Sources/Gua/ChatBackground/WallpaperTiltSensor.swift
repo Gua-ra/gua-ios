@@ -8,15 +8,14 @@
 import CoreMotion
 import SwiftUI
 
-/// An artwork view's tilt in the interface's frame; zero at rest.
+/// Parallax tilt of an artwork view in interface coordinates. Zero at rest.
 @Observable
 final class WallpaperParallax {
-    /// Skips changes too small to see, so gyroscope noise on a phone at rest never redraws the chat at the sensor's rate.
+    /// Filters sensor noise that would otherwise invalidate the view at the gyroscope's update rate.
     static let minimumChange = 0.001
     
-    /// Where the still is drawn; it holds while a live frame covers the still.
     var tilt = SIMD2<Double>.zero
-    /// The tilt live frames draw with; reading it never redraws the still.
+    /// Tilt used by the live renderer. Excluded from observation to avoid invalidating the still image.
     @ObservationIgnored private(set) var appliedTilt = SIMD2<Double>.zero
     
     @discardableResult
@@ -41,7 +40,7 @@ final class WallpaperParallax {
     }
 }
 
-/// One motion manager for every wallpaper, running only while one subscribes.
+/// Shared, because an app should create only one CMMotionManager.
 final class WallpaperTiltSensor {
     static let shared = WallpaperTiltSensor()
     static let updateInterval: TimeInterval = 1.0 / 60
@@ -53,7 +52,7 @@ final class WallpaperTiltSensor {
         ChatLiveWallpaperView.isEnabled && manager.isDeviceMotionAvailable
     }
     
-    /// Delivers bias-corrected rotation rates until the subscriber unsubscribes or is released.
+    /// Delivers bias-corrected rotation rates in rad/s on the main queue.
     func subscribe(_ subscriber: AnyObject, onSample: @escaping (_ rate: SIMD3<Double>, _ time: TimeInterval) -> Void) {
         guard isSupported else { return }
         subscribers[ObjectIdentifier(subscriber)] = Subscriber(object: subscriber, onSample: onSample)
@@ -62,7 +61,6 @@ final class WallpaperTiltSensor {
         manager.deviceMotionUpdateInterval = Self.updateInterval
         manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let self, let motion else { return }
-            // A subscriber released without unsubscribing must not keep the sensor running.
             subscribers = subscribers.filter { $0.value.object != nil }
             guard !subscribers.isEmpty else {
                 manager.stopDeviceMotionUpdates()

@@ -8,12 +8,10 @@
 import Compound
 import SwiftUI
 
-/// Cropped as in a chat that fills the screen.
 struct ChatBackgroundPhotoPreview: View {
     @Bindable var context: ChatThemeScreenViewModel.Context
     
     @Environment(\.colorScheme) private var colorScheme
-    /// Still drawn while the cover slides away, after the draft is cleared.
     @State private var lastDraft: ChatBackgroundPhotoDraft?
     
     var body: some View {
@@ -128,7 +126,7 @@ struct ChatBackgroundPhotoFrame: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { value in
                 let start = dragStart ?? (draft.alignX, draft.alignY)
                 dragStart = start
-                // Dragging right moves the photo right, which is a smaller align: the offset is -overflow × align.
+                // The offset is `-overflow × align`. Dragging right therefore decreases `align`.
                 let alignX = overflow.width > 0 ? start.alignX - value.translation.width / overflow.width : start.alignX
                 let alignY = overflow.height > 0 ? start.alignY - value.translation.height / overflow.height : start.alignY
                 onMove(alignX, alignY)

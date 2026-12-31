@@ -27,7 +27,6 @@ extension TimelineViewState {
         item.id.eventID.map(revealedStickerEventIDs.contains) ?? false
     }
     
-    /// The image Save to my stickers would add, or nil when the sticker doesn't offer it.
     func savableSticker(for item: RoomTimelineItemProtocol) -> StickerImage? {
         guard let savedStickerURLs,
               let sticker = item as? StickerRoomTimelineItem,

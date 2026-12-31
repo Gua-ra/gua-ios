@@ -92,7 +92,7 @@ struct TimelineItemMenuActionProviderTests {
     }
     
     @Test
-    func savingAStickerIsOfferedInChatsButNotInThePinnedList() {
+    func saveStickerActionRequiresCanSaveStickerAndIsHiddenInPinnedTimeline() {
         let item = makeTextItem()
         
         #expect(makeActions(for: item, canSaveSticker: true)?.actions.contains(.saveSticker) == true)

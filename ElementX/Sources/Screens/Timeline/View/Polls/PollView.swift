@@ -141,7 +141,7 @@ struct PollView: View {
             Text(summaryText)
                 .font(.compound.bodySM)
                 .scaledPadding(.leading, showVotes ? 0 : 32)
-                .bubbleSecondaryText() // GUA FORK
+                .bubbleSecondaryText()
                 .frame(maxWidth: .infinity, alignment: showVotes ? .trailing : .leading)
         }
     }

@@ -6,7 +6,6 @@
 
 import Foundation
 
-/// An image pack image object, `{"body":..,"info":{..},"url":"mxc://.."}`, keeping every field it was read with.
 nonisolated struct StickerImage: Hashable, Sendable {
     static let addedKey = "global.gua.added"
     static let maxDisplaySide = 256
@@ -22,7 +21,7 @@ nonisolated struct StickerImage: Hashable, Sendable {
         fields["info"]?.objectValue.map(StickerImageInfo.init(fields:))
     }
     
-    /// When the user added it to My stickers, in milliseconds.
+    /// Milliseconds since the epoch.
     var added: Int64? {
         fields[Self.addedKey]?.intValue
     }
@@ -57,7 +56,6 @@ nonisolated struct StickerImage: Hashable, Sendable {
         self.fields = fields
     }
     
-    /// A freshly uploaded file, whose display size is half its pixel size, at most 256.
     init(url: String, body: String?, mimetype: String, pixelWidth: Int, pixelHeight: Int, size: Int, isAnimated: Bool) {
         let displaySize = Self.displaySize(pixelWidth: pixelWidth, pixelHeight: pixelHeight)
         self.init(url: url,

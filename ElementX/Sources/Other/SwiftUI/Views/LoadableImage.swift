@@ -105,7 +105,7 @@ struct LoadableImage<TransformerView: View, PlaceholderView: View>: View {
 
 private struct LoadableImageContent<TransformerView: View, PlaceholderView: View>: View, ImageDataProvider {
     @Environment(\.shouldAutomaticallyLoadImages) private var loadAutomatically
-    @Environment(\.onManualImageLoad) private var onManualLoad // GUA FORK
+    @Environment(\.onManualImageLoad) private var onManualLoad
     @Environment(\.playsAnimatedImages) private var playAnimatedImages
     
     private let mediaSource: MediaSourceProxy
@@ -146,7 +146,7 @@ private struct LoadableImageContent<TransformerView: View, PlaceholderView: View
                 transformer(AnyView(Image(uiImage: image).resizable()))
             case (.gifData(let data), true):
                 if playAnimatedImages {
-                    // Kingfisher's disk cache saves a WebP as a one-frame PNG, so a bubble redrawn from it would stop moving.
+                    // GUA FORK: Kingfisher's disk cache stores an animated WebP as a single-frame PNG.
                     transformer(AnyView(KFAnimatedImage(source: .provider(self))
                             .setProcessor(AnimatedImageProcessor())
                             .cacheMemoryOnly()
@@ -340,7 +340,6 @@ private class ContentLoader: ObservableObject {
 extension EnvironmentValues {
     /// Whether or not images should be loaded inside `LoadableImage` without a user interaction.
     @Entry var shouldAutomaticallyLoadImages = true
-    /// GUA FORK: called when the user taps Show on an image that isn't loaded automatically.
     @Entry var onManualImageLoad: (@MainActor () -> Void)?
 }
 

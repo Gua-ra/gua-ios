@@ -42,7 +42,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         searchBackfillTask != nil || liveLocationManager.isAnyAccountSharingPublisher.value || elementCallService.hasCallPublisher.value
     }
     
-    // GUA FORK: background work only has the background task's time, so its expiry no longer waits for it.
     private var isPauseHeldOff: Bool {
         isKeptRunningInBackground || (backgroundWorkCount > 0 && !isBackgroundTaskExpiring)
     }
@@ -75,7 +74,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     let windowManager: SecureWindowManagerProtocol
     let notificationManager: NotificationManagerProtocol
     
-    // GUA FORK
     var guaAppSettings: AppSettings? {
         appSettings
     }
@@ -212,7 +210,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                     // a background task. Handle both manually here.
                     Task {
                         await self?.resumeClientServices()
-                        // GUA FORK: the ring was first observed before the resume, when the stores may have been closed.
+                        // GUA FORK: the first observation starts before the client resumes and can fail because the stores are closed.
                         await self?.elementCallService.observeIncomingCallIfNeeded()
                         self?.scheduleDelayedPauseServices()
                     }
@@ -248,7 +246,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     func toPresentable() -> AnyView {
         AnyView(navigationRootCoordinator.toPresentable()
             .environment(\.analyticsService, analyticsService)
-            .playsAnimatedImages(following: appSettings) // GUA FORK
+            .playsAnimatedImages(following: appSettings)
             .onReceive(appSettings.appAppearancePublisher) { [weak self] appAppearance in
                 guard let self else { return }
                 
@@ -507,7 +505,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         if let previousVersion = appSettings.lastVersionLaunched.flatMap(Version.init) {
             performMigrationsIfNecessary(from: previousVersion, to: currentVersion)
         } else if appGroupMigration == .nothingToMigrate {
-            // GUA FORK: migrated data means the app was not deleted, so only a true fresh install wipes.
+            // GUA FORK: wipe only on a fresh install. Migrated data indicates an existing installation.
             wipeUserData(includingSettings: true)
         }
         appSettings.lastVersionLaunched = currentVersion.description
@@ -1074,7 +1072,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         elementCallService.setUserSession(userSession)
         Task {
             await resumeClientServices()
-            // GUA FORK: a session restored for a background launch must still be paused before the app is suspended.
             scheduleDelayedPauseServicesIfInBackground()
         }
     }
@@ -1239,7 +1236,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         MXLog.info("Sentry configured (enabled: \(options.enabled))")
     }
     
-    /// GUA FORK: a reply from a notification can wake the app in the background, where the client is paused.
     private func sendInlineReply(_ replyText: String, roomID: String, userSession: UserSessionProtocol) async {
         await performBackgroundWork {
             await waitForSentEvent(in: roomID, clientProxy: userSession.clientProxy) {
@@ -1270,7 +1266,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         }
     }
     
-    /// GUA FORK: a call can be declined from the lock screen, where the client may be paused.
     private func declineCall(roomID: String, rtcNotificationID: String) async {
         guard let userSession else { return }
         
@@ -1288,7 +1283,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         scheduleDelayedPauseServicesIfInBackground()
     }
     
-    /// GUA FORK: a pause disables the send queue, so the background work waits a while for the event to go out.
+    /// GUA FORK: pausing the client disables the send queue. Waits up to 10 seconds for the event to be sent before the client is paused.
     private func waitForSentEvent(in roomID: String, clientProxy: ClientProxyProtocol, sending send: @MainActor () async -> Bool) async {
         let isSentSubject = CurrentValueSubject<Bool, Never>(false)
         let sentEventObserver = clientProxy.actionsPublisher
@@ -1328,7 +1323,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
     // MARK: - Application State
     
     private func pauseClientServices(isBackgroundTask: Bool) async {
-        // GUA FORK: not on .inactive either, which is how Face ID app lock brings the app forward.
+        // GUA FORK: with the Face ID app lock, the app enters the foreground in the `.inactive` state.
         if isBackgroundTask, UIApplication.shared.applicationState != .background {
             // Attempt to pause the background task services cleanly, only if the app not already running
             return
@@ -1415,7 +1410,6 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
                                                object: nil)
     }
     
-    /// GUA FORK: these keep the client running in the background, so it still needs pausing once they end.
     private func observeBackgroundWork() {
         liveLocationManager.isAnyAccountSharingPublisher
             .combineLatest(elementCallService.hasCallPublisher)
@@ -1475,7 +1469,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         scheduleDelayedPauseServices()
     }
     
-    /// GUA FORK: closing the stores can take seconds, so the pause starts well before the background task expires.
+    /// GUA FORK: pauses early when 10 seconds of background time remain because closing the stores can take several seconds.
     private func startDelayedPause(after delay: Duration) {
         delayedPauseTask = Task {
             let deadline = ContinuousClock.now + delay
@@ -1485,9 +1479,9 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
             
             guard !Task.isCancelled else { return }
             await pauseClientServices(isBackgroundTask: true)
-            // Cancelled by the app returning to the foreground, or by a newer pause that now owns the background task.
             guard !Task.isCancelled else { return }
-            // Kept while held off, so that its expiry still pauses unless iOS keeps the app running.
+            // The background task stays open while the pause is held off. Its expiration handler retries the pause,
+            // which is still skipped during a call, live location sharing or a search backfill.
             guard !isPauseHeldOff || isBackgroundTaskExpiring else { return }
             endActiveBackgroundTask()
         }
@@ -1579,7 +1573,6 @@ private extension AppCoordinator {
         
         await waitForSessionRestore()
         
-        // GUA FORK: returning to the foreground finishes the refresh early.
         guard backgroundAppRefreshTask === task else { return }
         
         guard let userSession else {
@@ -1614,7 +1607,6 @@ private extension AppCoordinator {
     }
     
     func finishBackgroundAppRefresh(_ task: BGAppRefreshTask) async {
-        // Already finished, possibly early by the app returning to the foreground.
         guard backgroundAppRefreshTask === task else { return }
         backgroundRefreshSyncObserver = nil
         
@@ -1628,7 +1620,6 @@ private extension AppCoordinator {
         task.setTaskCompleted(success: true)
     }
     
-    /// GUA FORK: a refresh outliving the return to the foreground would pause the client while the app is in use.
     func finishBackgroundAppRefreshEarly() {
         guard let backgroundAppRefreshTask else { return }
         
@@ -1700,10 +1691,8 @@ private extension AppCoordinator {
         
         await waitForSessionRestore()
         
-        // GUA FORK: the backfill fails on closed stores, and the app must be paused again before it's suspended.
         await userSessionManager.configurePresence(.offline, sendImmediately: false)
         await performBackgroundWork {
-            // GUA FORK: the task can expire while the session restores or the client resumes, with nothing to stop yet.
             guard searchBackfillTask === task else { return }
             userSessionManager.startSearchBackfill(strategy: .background)
             

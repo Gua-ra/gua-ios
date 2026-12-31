@@ -51,7 +51,7 @@ final class GifSenderTests {
     }
     
     @Test
-    func sendsTheProvidersFileAsAnAnimatedImageThroughTheSendQueue() async throws {
+    func sendsOriginalFileAsAnimatedImageWithThumbnail() async throws {
         try await sender.send(item, caption: "So true", inReplyToEventID: "$reply").get()
         
         #expect(provider.dataFromReceivedInvocations.map(\.absoluteString).sorted() == ["https://static.klipy.com/md.jpg", "https://static.klipy.com/md.webp"])
@@ -73,7 +73,7 @@ final class GifSenderTests {
     }
     
     @Test
-    func failedDownloadSendsNothing() async {
+    func doesNotSendWhenDownloadFails() async {
         provider.dataFromClosure = { _ in .failure(.network(URLError(.notConnectedToInternet))) }
         
         guard case .failure(.downloadFailed) = await sender.send(item, caption: nil, inReplyToEventID: nil) else {
@@ -84,7 +84,7 @@ final class GifSenderTests {
     }
     
     @Test
-    func itemWithoutARenditionIsRefused() async {
+    func rejectsItemWithoutRendition() async {
         guard case .failure(.noRendition) = await sender.send(GifItem(id: "x", title: "", renditions: [:]), caption: nil, inReplyToEventID: nil) else {
             Issue.record("Expected no rendition")
             return
@@ -93,7 +93,7 @@ final class GifSenderTests {
     }
     
     @Test
-    func filenameIsTheTitleMadeSafe() {
+    func sanitizesTitleForFilename() {
         #expect(GifSender.filename(for: "Hello") == "Hello")
         #expect(GifSender.filename(for: "Yes/No: maybe") == "Yes No  maybe")
         #expect(GifSender.filename(for: "  ") == "GIF")

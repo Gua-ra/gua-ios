@@ -10,7 +10,7 @@ import SwiftUI
 
 struct ExpressionPanel: View {
     @Bindable var context: ExpressionPanelViewModelType.Context
-    /// Previews have no window to measure.
+    /// Overrides the window height in previews and tests.
     var screenHeight: CGFloat?
     
     @State private var dragTranslation: CGFloat = 0
@@ -42,7 +42,7 @@ struct ExpressionPanel: View {
                 }
             }
         }
-        // The composer inherits the media previews setting, which is for other people's media, not your library or a search you opened.
+        // The media visibility setting applies to timeline media received from other users, not to the panel.
         .environment(\.shouldAutomaticallyLoadImages, true)
     }
     
@@ -169,6 +169,6 @@ struct ExpressionPanel_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("GIF unavailable")
     }
     
-    /// The preview device's height, so the panel renders at its opening height.
+    /// Must match the preview device's height in points.
     private static let screenHeight: CGFloat = 667
 }

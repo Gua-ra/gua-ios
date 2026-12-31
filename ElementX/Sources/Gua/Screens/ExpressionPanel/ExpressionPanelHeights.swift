@@ -6,13 +6,12 @@
 
 import CoreGraphics
 
-/// The panel opens at 60% of the screen, or at the keyboard's last height when that is taller, and expands to 85%.
 struct ExpressionPanelHeights: Equatable {
     static let openingFraction: CGFloat = 0.6
     static let expandedFraction: CGFloat = 0.85
     static let closingDistance: CGFloat = 40
     
-    /// Heights above the bottom safe area, which the panel's background extends into.
+    /// Excludes the bottom safe area inset.
     let opening: CGFloat
     let expanded: CGFloat
     
