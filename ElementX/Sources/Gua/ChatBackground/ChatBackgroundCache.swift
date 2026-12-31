@@ -9,9 +9,8 @@ import Foundation
 
 struct ChatBackgroundStoredValue: Codable, Equatable {
     let contentJSON: String
-    /// Nil when the server returned no event.
     let eventID: String?
-    /// Server milliseconds, or the previous value plus 1 for a send the server has not echoed yet.
+    /// Server timestamp in milliseconds. A local echo uses the previous timestamp plus 1 until its event is received.
     let timestamp: UInt64
     
     enum CodingKeys: String, CodingKey {
@@ -23,14 +22,12 @@ struct ChatBackgroundStoredValue: Codable, Equatable {
 
 protocol ChatBackgroundCacheProtocol {
     @MainActor func load() -> [String: ChatBackgroundStoredValue]
-    /// Stores the value as the most recently used entry, dropping the least recently used beyond the cap.
     @MainActor func save(_ value: ChatBackgroundStoredValue, roomID: String)
     
     @MainActor func loadDefaultTheme() -> String?
     @MainActor func saveDefaultTheme(_ contentJSON: String)
 }
 
-/// JSON files in the session's cache directory, which is deleted with the session.
 @MainActor
 final class ChatBackgroundCache: ChatBackgroundCacheProtocol {
     static let maxRooms = 500
@@ -74,7 +71,7 @@ final class ChatBackgroundCache: ChatBackgroundCacheProtocol {
     
     private func write(_ data: Data, to fileURL: URL) {
         writeQueue.async {
-            // Does not recreate the directory, so a write that lands after sign-out fails.
+            // Do not create the directory here. A write after sign-out must fail.
             do {
                 try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             } catch {

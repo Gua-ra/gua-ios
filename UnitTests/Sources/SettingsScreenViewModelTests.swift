@@ -211,7 +211,7 @@ struct SettingsScreenViewModelTests {
     }
     
     @Test
-    mutating func chatThemeFollowsTheChatBackgroundsFlag() async throws {
+    mutating func chatThemeRequiresChatBackgroundsFlag() async throws {
         let userSettings = UserSettings.mock()
         userSettings.app.guaChatBackgroundsEnabled = false
         setupViewModel(userSettings: userSettings)

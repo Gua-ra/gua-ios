@@ -8,7 +8,7 @@
 import Foundation
 
 nonisolated struct ChatBackgroundLocalPhoto: Codable, Hashable {
-    /// Unique per photo, so URL-keyed caches never show an earlier one.
+    /// Unique per photo because image caches are keyed by URL.
     let fileName: String
     let width: Int
     let height: Int
@@ -17,7 +17,7 @@ nonisolated struct ChatBackgroundLocalPhoto: Codable, Hashable {
     let dim: Double
     let alignX: Double
     let alignY: Double
-    /// The account data's wallpaper identity when the photo was set; any other means a newer default.
+    /// Identity of the account data wallpaper at the time the photo was set. The photo is invalidated when the identity changes.
     let basis: String
     
     enum CodingKeys: String, CodingKey {
@@ -39,7 +39,6 @@ nonisolated enum ChatBackgroundLocalPhotoError: Error {
 
 nonisolated struct ChatBackgroundLocalPhotoStore: Sendable {
     private let directory: URL
-    /// Serialises saves off the main actor with deletions on it.
     private let queue = DispatchQueue(label: "global.gua.chat-theme-default-photo")
     
     private var recordURL: URL {
@@ -68,7 +67,7 @@ nonisolated struct ChatBackgroundLocalPhotoStore: Sendable {
               alignY: Double,
               basis: String) throws -> ChatBackgroundLocalPhoto {
         try queue.sync {
-            // A save that lands after sign-out must not recreate the session's directory.
+            // Fails if the session directory is missing. A save that completes after sign-out must not recreate it.
             if !FileManager.default.directoryExists(at: directory) {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
             }
@@ -113,7 +112,7 @@ nonisolated struct ChatBackgroundLocalPhotoStore: Sendable {
         directory.appending(path: photo.fileName)
     }
     
-    /// A file URL must never reach room state or account data.
+    /// Contains a file URL. Must not be written to room state or account data.
     func wallpaper(for photo: ChatBackgroundLocalPhoto) -> ChatBackground {
         .photo(ChatBackground.Photo(url: fileURL(for: photo).absoluteString,
                                     mimetype: ChatBackgroundPhotoUpload.mimetype,

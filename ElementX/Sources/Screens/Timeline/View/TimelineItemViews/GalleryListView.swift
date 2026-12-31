@@ -91,7 +91,7 @@ private struct GalleryListRow: View {
                     .font(.compound.bodyLG)
                 Text(fileDescription)
                     .font(.compound.bodySM)
-                    .bubbleSecondaryText() // GUA FORK
+                    .bubbleSecondaryText()
             }
             .lineLimit(2)
         } icon: {

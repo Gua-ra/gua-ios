@@ -36,7 +36,7 @@ struct ChatThemePreview: View {
                     .background {
                         ChatBackgroundView(background: draft.shownTheme.wallpaper, mediaProvider: context.mediaProvider)
                             .environment(\.chatWallpaperSendPulse, sendPulse)
-                            // Presented above any call overlay, so the overlay never hides this preview.
+                            // Overrides the inherited value because this preview is presented above the call overlay.
                             .environment(\.isChatHiddenByOverlay, false)
                             .environment(\.loadsBothChatPhotoFiles, true)
                     }
@@ -114,7 +114,6 @@ struct ChatThemePreviewControls<Extra: View>: View {
     }
 }
 
-/// Plays the effect a live wallpaper shows when a message is sent. Sized like the composer's send button.
 private struct ChatWallpaperEffectButton: View {
     let action: () -> Void
     

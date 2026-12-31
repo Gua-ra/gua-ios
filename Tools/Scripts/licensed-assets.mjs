@@ -5,8 +5,6 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-// The files Wallpapers/manifest.json marks "restricted", by name and by sha256, and where official builds stage them.
-
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +12,6 @@ import path from 'node:path';
 export const MANIFEST = 'ElementX/Resources/Wallpapers/manifest.json';
 export const STAGING = 'ElementX/Resources/Wallpapers/Licensed';
 export const STORE = '.licensed-store';
-// Nothing under these may be tracked.
 export const STAGING_DIRS = [STORE, STAGING];
 
 export function sha256(data) {
@@ -25,7 +22,7 @@ export function restrictedArtworks(root) {
     return JSON.parse(fs.readFileSync(path.join(root, MANIFEST), 'utf8')).artworks.filter((artwork) => artwork.restricted === true);
 }
 
-/** File names are lower-cased, because a case-insensitive file system treats them as the same file. */
+/** The keys of `names` are lower-cased because file systems can be case-insensitive. */
 export function restrictedFiles(root) {
     const names = new Map();
     const hashes = new Map();

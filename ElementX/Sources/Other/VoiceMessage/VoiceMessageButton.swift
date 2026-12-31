@@ -85,7 +85,7 @@ struct VoiceMessageButton: View {
 
 private struct VoiceMessageButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) var isEnabled: Bool
-    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble
     
     let color: Color
     

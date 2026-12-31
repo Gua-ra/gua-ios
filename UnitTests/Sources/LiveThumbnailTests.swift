@@ -16,24 +16,23 @@ final class LiveThumbnailTests {
     private let windows = TestWindows()
     
     @Test(arguments: [(1.0, true), (0.5, true), (0.49, false), (0, false)] as [(CGFloat, Bool)])
-    func onlyTilesAtLeastHalfVisibleAnimate(visibleShare: CGFloat, animates: Bool) {
+    func animatesOnlyTilesAtLeastHalfVisible(visibleShare: CGFloat, animates: Bool) {
         #expect(!animatedIndices([placement(x: 10, y: 300, visibleShare: visibleShare)]).isEmpty == animates)
     }
     
     @Test
-    func aTileWithoutASizeNeverAnimates() {
+    func doesNotAnimateZeroSizeTile() {
         #expect(animatedIndices([placement(x: 10, y: 300, size: .zero)]).isEmpty)
     }
     
     @Test
-    func theTilesNearestTheMiddleComeFirst() {
+    func prioritizesTilesNearestViewportCenter() {
         let placements = [placement(x: 10, y: 110), placement(x: 158, y: 380), placement(x: 10, y: 380), placement(x: 158, y: 110)]
         #expect(animatedIndices(placements) == [1, 2, 3, 0])
     }
     
     @Test
-    func tilesAtTheSameDistanceKeepTheGallerysOrder() {
-        // The four corners of a square around the middle, the last two out of order.
+    func equidistantTilesFollowReadingOrder() {
         let placements = [placement(x: 58, y: 275.5), placement(x: 258, y: 275.5), placement(x: 258, y: 475.5), placement(x: 58, y: 475.5)]
         #expect(animatedIndices(placements) == [0, 1, 3, 2])
         #expect(animatedIndices(placements, isRightToLeft: true) == [1, 0, 2, 3])
@@ -43,7 +42,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func theCapCountsTilesAndDropsTheFarthest() {
+    func limitsAnimatedTilesAndDropsFarthest() {
         #expect(LiveThumbnailPlacement.maximumAnimatedTiles == 16)
         
         let column = (0..<20).map { placement(x: 158, y: 100 + CGFloat($0) * 35) }
@@ -53,7 +52,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func slowThumbnailsLeaveTheChatMoving() {
+    func slowThumbnailsDoNotStopChatWallpaper() {
         let conditions = LiveWallpaperConditions()
         conditions.reportSlowThumbnails()
         conditions.reportSlowThumbnails()
@@ -64,7 +63,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func aSlowChatStopsTheThumbnailsToo() {
+    func slowChatFramesStopThumbnails() {
         let conditions = LiveWallpaperConditions()
         conditions.reportSlowFrames()
         #expect(conditions.thumbnailPolicy(isCovered: false, reducesMotion: false).motion == .still)
@@ -72,7 +71,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func thumbnailsFollowTheChatsPolicy() {
+    func thumbnailPolicyMatchesChatPolicy() {
         let conditions = LiveWallpaperConditions()
         let policy = conditions.thumbnailPolicy(isCovered: false, reducesMotion: false)
         #expect(policy == conditions.policy(for: .silk, isOnScreen: true, reducesMotion: false))
@@ -81,7 +80,7 @@ final class LiveThumbnailTests {
     }
     
     @Test(arguments: [(0.008, false), (0.0081, true)])
-    func thumbnailsAreSlowOverEightMillisecondsATick(gpuTime: TimeInterval, isSlow: Bool) {
+    func thumbnailWatchdogLimitIsEightMilliseconds(gpuTime: TimeInterval, isSlow: Bool) {
         let conditions = LiveWallpaperConditions()
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: conditions)
         for tick in 0..<9 {
@@ -95,7 +94,7 @@ final class LiveThumbnailTests {
     }
     
     @Test(arguments: [(0.004, LiveThumbnailQuality.half), (0.009, .still)])
-    func slowThumbnailsDropToHalfResolutionBeforeTheyGoStill(gpuTimeAtHalf: TimeInterval, quality: LiveThumbnailQuality) {
+    func slowThumbnailsDropToHalfResolutionBeforeStopping(gpuTimeAtHalf: TimeInterval, quality: LiveThumbnailQuality) {
         let conditions = LiveWallpaperConditions()
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: conditions)
         for tick in 0..<10 {
@@ -104,7 +103,6 @@ final class LiveThumbnailTests {
         #expect(conditions.thumbnailQuality == .half)
         #expect(conditions.thumbnailPolicy(isCovered: false, reducesMotion: false).motion == .animating)
         
-        // Ticks that were drawn before the drop no longer count.
         for tick in 10..<20 {
             thumbnails.recordTick(gpuTime: 0.02, endingAt: Double(tick) / 15)
         }
@@ -120,7 +118,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func anotherScreensSlowThumbnailsNeverCostTwoSteps() {
+    func slowThumbnailsOnTwoScreensReduceQualityByOneStep() {
         let conditions = LiveWallpaperConditions()
         let first = LiveThumbnails(isEnabled: true, conditions: conditions)
         let second = LiveThumbnails(isEnabled: true, conditions: conditions)
@@ -136,7 +134,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func onlyLiveArtworksThatCanDrawGetALiveView() {
+    func animatesOnlyAvailableLiveArtworks() {
         let conditions = LiveWallpaperConditions()
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: conditions)
         #expect(!thumbnails.canAnimate(.silk))
@@ -157,14 +155,14 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func snapshotsAndPreviewsShowTheStills() {
+    func thumbnailsDoNotAnimateInTests() {
         let thumbnails = LiveThumbnails()
         thumbnails.policy = WallpaperMotionPolicy()
         #expect(!thumbnails.canAnimate(.silk))
     }
     
     @Test
-    func onlyTilesInsideTheGalleryGetALiveView() async throws {
+    func createsLiveViewsOnlyInsideGallery() async throws {
         let thumbnails = makeThumbnails()
         thumbnails.policy = WallpaperMotionPolicy()
         let window = try windows.show(UIHostingController(rootView: HStack(spacing: 0) {
@@ -183,11 +181,11 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func theGallerysRowsAndThePickersGridAnimateButNotTheRoundButton() async throws {
+    func galleryRowsAndPickerGridAnimateButRoundButtonDoesNot() async throws {
         let viewModel = ChatThemeScreen_Previews.makeViewModel(theme: ChatTheme(wallpaper: .art(.glassDrops), bubbles: ChatArtwork.glassDrops.bubbles))
         let gallery = try windows.show(UIHostingController(rootView: ChatThemeScreen(context: viewModel.context, liveThumbnails: makeThumbnails())))
         try await waitUntil { gallery.liveTiles.count > 3 }
-        // The round button is in the same list but in no row of tiles.
+        // Row tiles have two scroll view ancestors. The round button has one.
         #expect(gallery.liveTiles.count { $0.scrollViewCount == 2 } == gallery.liveTiles.count)
         
         let picker = try windows.show(UIHostingController(rootView: ChatWallpaperPicker(context: viewModel.context, liveThumbnails: makeThumbnails())))
@@ -195,7 +193,7 @@ final class LiveThumbnailTests {
     }
     
     @Test(arguments: [true, false])
-    func theScreenReportsACallThatCoversIt(isHiddenByOverlay: Bool) async throws {
+    func policyReflectsCallOverlay(isHiddenByOverlay: Bool) async throws {
         let thumbnails = makeThumbnails()
         try windows.show(UIHostingController(rootView: Color.clear.drivesLiveThumbnails(thumbnails).environment(\.isChatHiddenByOverlay, isHiddenByOverlay)))
         
@@ -204,7 +202,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func aCallNeverCoversThePicker() async throws {
+    func pickerIgnoresCallOverlay() async throws {
         let thumbnails = makeThumbnails()
         let picker = ChatWallpaperPicker(context: ChatThemeScreen_Previews.makeViewModel(theme: .stock).context, liveThumbnails: thumbnails)
         try windows.show(UIHostingController(rootView: picker.environment(\.isChatHiddenByOverlay, true)))
@@ -214,12 +212,11 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func aTileIsMeasuredInsideItsRowAndBelowTheBar() throws {
+    func visibleFrameIsClippedToRowAndNavigationBar() throws {
         let gallery = try showGallery(tileCount: 4, barHeight: 80)
         #expect(gallery.tiles[0].placement.visibleFrame.size == CGSize(width: 84, height: 149))
         #expect(try gallery.tiles[0].placement.viewport.minY == 80 + #require(gallery.window).safeAreaInsets.top)
         
-        // The row cuts off all but 44 points of the third tile, and the fourth is past its end.
         #expect(gallery.tiles[2].placement.visibleFrame.width == 44)
         #expect(gallery.tiles[3].placement.visibleFrame.isEmpty)
         
@@ -231,7 +228,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func tilesStartOneAtATimeAndOnlyWhileNothingScrolls() throws {
+    func startsOneTileAtATimeWhenNotScrolling() throws {
         let gallery = try showGallery(tileCount: 2)
         
         for tick in 0..<5 {
@@ -247,7 +244,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func nothingStartsWhileAFingerScrollsAnotherRow() throws {
+    func doesNotStartTilesWhileRunLoopIsTracking() throws {
         let gallery = try showGallery(tileCount: 1)
         run(.tracking, for: 0.5)
         #expect(gallery.tiles[0].isStopped)
@@ -256,7 +253,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func nothingStartsWhileAnotherScreenOrACallCoversTheGallery() throws {
+    func doesNotStartTilesWhileGalleryIsCovered() throws {
         let gallery = try showGallery(tileCount: 1)
         gallery.thumbnails.policy = WallpaperMotionPolicy(isCovered: true)
         gallery.thumbnails.tick(at: 0)
@@ -271,7 +268,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func thumbnailsTickFifteenTimesASecondWhileATileIsShown() throws {
+    func displayLinkRunsAtFifteenFPSWhileTilesExist() throws {
         let gallery = try showGallery(tileCount: 2)
         #expect(gallery.thumbnails.link?.preferredFrameRateRange == CAFrameRateRange(minimum: 15, maximum: 15, preferred: 15))
         
@@ -282,7 +279,7 @@ final class LiveThumbnailTests {
     }
     
     @Test
-    func shadersCompileOneAtATimeWithTheChatAheadOfTheTiles() async throws {
+    func compilesShadersSeriallyAndPrioritizesChat() async throws {
         let compiler = PausedCompiler()
         let conditions = LiveWallpaperConditions()
         let pipelines = LiveWallpaperPipelines(conditions: conditions, compile: compiler.compile)
@@ -319,7 +316,6 @@ final class LiveThumbnailTests {
         LiveThumbnails(isEnabled: true, conditions: LiveWallpaperConditions())
     }
     
-    /// The main run loop is in the tracking mode while a finger scrolls.
     private func run(_ mode: RunLoop.Mode, for duration: TimeInterval) {
         let end = Date(timeIntervalSinceNow: duration)
         while Date() < end {
@@ -338,20 +334,19 @@ final class LiveThumbnailTests {
     }
 }
 
-@Suite(.enabled(if: LiveWallpaperShader.device != nil, "The simulator has no Metal device, so the live wallpapers can't be drawn."))
+@Suite(.enabled(if: LiveWallpaperShader.device != nil, "Rendering live wallpapers requires a Metal device."))
 final class LiveThumbnailDrawingTests {
     private let windows = TestWindows()
     
     @Test
-    func tilesMoveUntilTheyLeaveTheScreenAndThenHoldNothing() async throws {
+    func tilesReleaseResourcesWhenScrolledOffScreen() async throws {
         let gallery = try showGallery(artworks: [.silk, .ipe])
         try await waitUntil { gallery.tiles.allSatisfy { $0.surface?.alpha == 1 } }
         #expect(gallery.tiles.count { $0.isReady } == 2)
         
         let surface = try #require(gallery.tiles[0].surface)
-        // A slow simulator may already have dropped to half, which the tiles take on with a tick.
+        // The quality can drop to half on a slow simulator. A tick applies the current quality to the tiles.
         gallery.thumbnails.tick(at: CACurrentMediaTime())
-        // Over the still's whole rect, which is taller than the tile.
         let layout = LiveWallpaperLayout(artwork: .silk,
                                          viewSize: CGSize(width: 84, height: 149),
                                          displayScale: surface.traitCollection.displayScale,
@@ -366,7 +361,7 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func aMovingTileGoesOnAtHalfResolutionAfterSlowFrames() async throws {
+    func tileContinuesAtHalfResolutionAfterSlowFrames() async throws {
         let gallery = try showGallery(artworks: [.silk])
         let tile = gallery.tiles[0]
         try await waitUntil { tile.surface?.alpha == 1 }
@@ -381,14 +376,13 @@ final class LiveThumbnailDrawingTests {
         #expect((surface.layer as? CAMetalLayer)?.drawableSize.width == (42 * surface.traitCollection.displayScale).rounded())
         #expect(tile.surface === surface && surface.alpha == 1)
         
-        // Only a drawn frame starts a paused clock again.
         tile.pause(at: CACurrentMediaTime())
         let held = tile.clock.time(at: CACurrentMediaTime())
         try await waitUntil { tile.clock.time(at: CACurrentMediaTime()) > held }
     }
     
     @Test
-    func aTileFadesThroughItsStillWhereItsTimeRestarts() async throws {
+    func tileFadesThroughStillWhenTimeWraps() async throws {
         let gallery = try showGallery(artworks: [.silk])
         let tile = gallery.tiles[0]
         try await waitUntil { tile.surface?.alpha == 1 }
@@ -400,7 +394,7 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func aTileLessThanHalfVisibleHoldsItsFrame() async throws {
+    func tilePausesWhenLessThanHalfVisible() async throws {
         let gallery = try showGallery(artworks: [.silk])
         try await waitUntil { gallery.tiles[0].surface?.alpha == 1 }
         
@@ -414,7 +408,7 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func aCoveredGalleryHoldsItsFramesAndGoesOnFromThem() async throws {
+    func coveredGalleryPausesAndResumesFromSameFrame() async throws {
         let gallery = try showGallery(artworks: [.silk])
         let tile = gallery.tiles[0]
         try await waitUntil { tile.surface?.alpha == 1 }
@@ -434,14 +428,13 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func anInactiveScenePausesTheLinkUntilItIsActiveAgain() async throws {
+    func displayLinkPausesWhileSceneIsInactive() async throws {
         let gallery = try showGallery(artworks: [.silk])
         let tile = gallery.tiles[0]
         let link = try #require(gallery.thumbnails.link)
         let scene = gallery.window?.windowScene
         try await waitUntil { tile.surface?.alpha == 1 }
         
-        // Also the first step into the background.
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         try await waitUntil { link.isPaused }
         let held = tile.clock.time(at: CACurrentMediaTime())
@@ -455,11 +448,11 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func reduceMotionTakesTheGallerysTilesAndLinkAwayUntilItIsOff() async throws {
+    func reduceMotionRemovesLiveTilesAndDisplayLink() async throws {
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: LiveWallpaperConditions())
         let viewModel = ChatThemeScreen_Previews.makeViewModel(theme: ChatTheme(wallpaper: .art(.glassDrops), bubbles: ChatArtwork.glassDrops.bubbles))
         let screen = ChatThemeScreen(context: viewModel.context, liveThumbnails: thumbnails)
-        // The public `accessibilityReduceMotion` can't be set.
+        // `accessibilityReduceMotion` is read-only. The underscored key can be set.
         let controller = UIHostingController(rootView: screen.environment(\._accessibilityReduceMotion, false))
         let gallery = try windows.show(controller)
         try await waitUntil { gallery.liveTiles.contains { $0.surface?.alpha == 1 } }
@@ -476,7 +469,7 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func timeWithoutTicksIsNotCounted() async throws {
+    func longGapBetweenTicksDoesNotAdvanceTime() async throws {
         let gallery = try showGallery(artworks: [.silk])
         let tile = gallery.tiles[0]
         try await waitUntil { tile.surface?.alpha == 1 }
@@ -489,7 +482,7 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func theOtherAppearanceShowsItsStillThenStartsOver() async throws {
+    func appearanceChangeRestartsTileFromStill() async throws {
         let gallery = try showGallery(artworks: [.ipe])
         let tile = gallery.tiles[0]
         let stillTime = try #require(ChatArtwork.ipe.stillTime.map(Float.init))
@@ -505,7 +498,7 @@ final class LiveThumbnailDrawingTests {
     }
     
     @Test
-    func anAppearanceSwitchedBackWhilePausedKeepsTheFrame() async throws {
+    func revertedAppearanceChangeKeepsFrameWhilePaused() async throws {
         let gallery = try showGallery(artworks: [.silk])
         let tile = gallery.tiles[0]
         try await waitUntil { tile.surface?.alpha == 1 }
@@ -530,8 +523,7 @@ final class LiveThumbnailDrawingTests {
     }
 }
 
-/// A vertical list under a bar with one horizontal row of tiles, as the theme screen lays them out. The row starts 10 points
-/// in and shows two tiles and 44 points of the third.
+/// The row starts at x = 10 and shows two tiles and 44 pt of the third.
 private final class TestGallery {
     let thumbnails: LiveThumbnails
     let controller = UIViewController()
@@ -562,7 +554,6 @@ private final class TestGallery {
     }
 }
 
-/// Runs each compile only as far as the test lets it, then fails it.
 private final class PausedCompiler {
     private(set) var started: [ChatArtwork] = []
     private var current: CheckedContinuation<Void, Never>?

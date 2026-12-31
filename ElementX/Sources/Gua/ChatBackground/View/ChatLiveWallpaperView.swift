@@ -10,20 +10,18 @@ import MetalKit
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Set only in the chat and the theme preview; elsewhere an artwork shows its still.
+    /// Nil outside the chat and the theme preview, which disables the live wallpaper.
     @Entry var chatWallpaperSendPulse: ChatWallpaperSendPulse?
-    /// A full-screen call hides the chat without presenting over it, so the cover check can't see it.
+    /// True while a full-screen call covers the chat. The call is an overlay, not a presentation, and is not detected by `isUnderAnotherScreen`.
     @Entry var isChatHiddenByOverlay = false
 }
 
 extension View {
-    /// Places the send pulse above this view's top edge.
     func reportsChatWallpaperComposerTop(to sendPulse: ChatWallpaperSendPulse) -> some View {
         onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sendPulse.composerTop = $0 }
     }
 }
 
-/// The still, moved by the tilt, with a live artwork's shader drawn over it once its first frame is ready.
 struct ChatLiveWallpaperView: View {
     let artwork: ChatArtwork
     let sendPulse: ChatWallpaperSendPulse
@@ -36,14 +34,13 @@ struct ChatLiveWallpaperView: View {
     @State private var globalTop: CGFloat?
     @State private var parallax = WallpaperParallax()
     
-    /// Off in previews and tests, so snapshots never depend on a running clock.
     static var isEnabled: Bool {
         !ProcessInfo.isRunningTests && !ProcessInfo.isXcodePreview
     }
     
     var body: some View {
         let policy = LiveWallpaperConditions.shared.policy(for: artwork, isOnScreen: isOnScreen, isCovered: isHiddenByOverlay, reducesMotion: reducesMotion)
-        // Where tilt is supported the still stays oversized even when the tilt stops, so its framing never jumps.
+        // Independent of the policy because the still must keep its oversized frame when tilting stops.
         let stillParallax = WallpaperTiltSensor.shared.isSupported ? parallax : nil
         let rendersLive = artwork.isLive && policy.motion != .still
         let tilts = stillParallax != nil && policy.tiltMotion != .still
@@ -77,12 +74,11 @@ struct ChatLiveWallpaperView: View {
         isEnabled && sendPulse != nil && (artwork.isLive || isTiltSupported)
     }
     
-    /// Ignores the conditions that only pause the artwork.
+    /// Ignores conditions that only pause the animation.
     static func canAnimate(_ artwork: ChatArtwork, reducesMotion: Bool, isEnabled: Bool = isEnabled) -> Bool {
         isEnabled && artwork.isLive && LiveWallpaperConditions.shared.policy(for: artwork, isOnScreen: true, reducesMotion: reducesMotion).motion != .still
     }
     
-    /// Eases the still back to rest from the last applied tilt, or snaps there under Reduce Motion.
     private func settleTilt() {
         let parallax = parallax
         withAnimation(nil) {
@@ -94,7 +90,7 @@ struct ChatLiveWallpaperView: View {
         }
         parallax.forgetAppliedTilt()
         guard !reducesMotion else { return }
-        // An ease in this update would start where the still was hidden, not where the last frame was drawn.
+        // Start the animation in a later update. In the current one, it would start from the still's previous position.
         Task {
             withAnimation(.easeOut(duration: 0.3)) {
                 parallax.tilt = .zero
@@ -103,24 +99,22 @@ struct ChatLiveWallpaperView: View {
     }
 }
 
-/// The live frame covers the still's whole aspect-fill rect, so its first frame matches the still. It depends on the view
-/// size alone, so the keyboard never moves the picture.
+/// Covers the still's entire aspect-fill rect because the first live frame must match the still.
+/// Uses the full view size, not the visible chat area, which keeps the image in place when the keyboard opens.
 struct LiveWallpaperLayout: Equatable {
-    /// Caps the drawable at this multiple of the visible area, so a wide view never holds a huge, mostly hidden one.
+    /// Maximum drawable area as a multiple of the visible area. Limits memory use in wide views.
     static let maximumAreaRatio: CGFloat = 2
-    /// The shaders' default send-pulse spot, as a share of the render target from its bottom-left corner.
+    /// Default origin of the send pulse in the shaders, in normalized render target coordinates from the bottom left.
     static let pulseSpot = CGPoint(x: 0.83, y: 0.113)
-    /// Any less and the composer has reached the top bar, give or take rounding.
+    /// Visible chat height, in points, below which the wallpaper is treated as covered. Includes a rounding tolerance.
     static let minimumVisibleChatHeight: CGFloat = 4
     
     let viewSize: CGSize
-    /// The still's rect at rest; it overflows the view on one axis, or on every side where the artwork tilts.
     let rect: CGRect
     let drawableSize: CGSize
-    /// The drawable's pixels that can be seen plus one all round, so scaling up never blends in a pixel that was not drawn.
+    /// Visible area in drawable pixels, plus a one-pixel margin because upscaling samples neighbouring pixels.
     let scissor: CGRect?
     
-    /// `resolution` is the share of the display's pixels drawn on each side.
     init(artwork: ChatArtwork, viewSize: CGSize, displayScale: CGFloat, resolution: CGFloat = 0.5, tilts: Bool = false) {
         self.viewSize = viewSize
         rect = if tilts {
@@ -155,12 +149,12 @@ struct LiveWallpaperLayout: Equatable {
         }
     }
     
-    /// `u_origin`: the shaders' default spot placed on the visible chat rather than the whole `rect`, which reaches under the
-    /// composer and the keyboard. In drawable pixels from the bottom left.
+    /// Value of `u_origin`, in drawable pixels from the bottom left.
+    /// The pulse is positioned within the visible chat area, not within the entire `rect`.
     func pulseOrigin(visibleTop: CGFloat, visibleBottom: CGFloat) -> SIMD2<Float> {
         guard rect.width > 0, rect.height > 0, drawableSize.width >= 1, drawableSize.height >= 1 else { return .zero }
         
-        // With no chat left (landscape with the keyboard open), the spot sits on the top bar's edge.
+        // The chat area can be empty, for example in landscape with the keyboard open.
         let top = min(max(visibleTop, 0), viewSize.height)
         let bottom = min(max(visibleBottom, top), viewSize.height)
         let spotX = viewSize.width * Self.pulseSpot.x
@@ -171,8 +165,7 @@ struct LiveWallpaperLayout: Equatable {
         return SIMD2(Float((spotX - rect.minX) * scaleX), Float(drawableSize.height - (spotY - rect.minY) * scaleY))
     }
     
-    /// The visible chat's unclamped edges in the canvas: from the top inset down to the composer, or to the home indicator
-    /// until both global tops are known.
+    /// Edges in canvas coordinates, not clamped to the canvas.
     static func visibleChat(canvasHeight: CGFloat,
                             canvasGlobalTop: CGFloat?,
                             composerGlobalTop: CGFloat?,
@@ -182,7 +175,7 @@ struct LiveWallpaperLayout: Equatable {
         if let canvasGlobalTop, let composerGlobalTop {
             return (topInset, composerGlobalTop - canvasGlobalTop)
         }
-        // The window's inset is the home indicator alone; the canvas's own can also hold the keyboard.
+        // The window's bottom inset excludes the keyboard, which the view's own inset can include.
         return (topInset, canvasHeight - min(bottomInset, windowBottomInset ?? 0))
     }
     
@@ -192,7 +185,6 @@ struct LiveWallpaperLayout: Equatable {
 }
 
 extension LiveWallpaperUniforms {
-    /// A held frame never shows the pulse but keeps its tilt.
     static func frame(in layout: LiveWallpaperLayout,
                       origin: SIMD2<Float>,
                       tilt: SIMD2<Double> = .zero,
@@ -229,9 +221,8 @@ private struct ChatLiveWallpaperRepresentable: UIViewRepresentable {
     }
 }
 
-/// Draws the shader in exactly the still's rect and drives the tilt; a static artwork only tilts.
 final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
-    /// Polled, since presentations, hidden windows and the composer's position post no notification.
+    /// Polling interval in seconds. Presentations, hidden windows and composer movement do not post notifications.
     static let coverCheckInterval: TimeInterval = 0.25
     
     var sendPulse: ChatWallpaperSendPulse?
@@ -250,7 +241,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         }
     }
     
-    /// SwiftUI's policy, which can't see the scene's state or what UIKit presents over the chat.
     var policy = WallpaperMotionPolicy(isOnScreen: false) {
         didSet {
             if policy != oldValue {
@@ -266,24 +256,19 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private lazy var metalView = MTKView()
     private var pipeline: MTLRenderPipelineState?
     private var layout: LiveWallpaperLayout?
-    /// The appearance all frames are drawn in, which is also the plate's.
     private var drawsDark = false
     var clock: LiveWallpaperClock
     private var watchdog = WallpaperFrameWatchdog()
-    /// Bumped on every pause, so frames drawn before it never reach the watchdog.
     private var watchdogRun = 0
-    /// Not `scenePhase`, which only a SwiftUI scene keeps up to date.
+    /// Tracked through `UIScene` notifications because `scenePhase` is only updated in SwiftUI scenes.
     private var isSceneActive = false
     private var isCovered = false
     private var coverCheck: Timer?
     private var cancellables = Set<AnyCancellable>()
     private var lastPulse: Float = 0
     private(set) var hasDrawnFrame = false
-    /// Below 1 while the wallpaper fades through the still where its time restarts.
     private var frameOpacity: CGFloat = 1
-    /// Bumped when the frame is hidden, so a frame drawn earlier never shows it again.
     private var frameGeneration = 0
-    /// A paused view draws a fresh frame once the GPU may be used.
     private var needsPausedFrame = true
     private var tiltTracker = WallpaperTiltTracker()
     private var isTilting = false
@@ -317,7 +302,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         return layout.pulseOrigin(visibleTop: chat.top, visibleBottom: chat.bottom)
     }
     
-    /// Apps must not use the GPU in the background, but an inactive scene (Control Center, the app switcher) still may.
+    /// iOS does not allow GPU work in the background. Inactive foreground scenes can still render.
     private var canUseGPU: Bool {
         switch window?.windowScene?.activationState {
         case .foregroundActive, .foregroundInactive: true
@@ -325,7 +310,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         }
     }
     
-    /// A composer up at the top bar leaves no chat to see.
     private var isCoveredInUIKit: Bool {
         let chat = visibleChat
         return isUnderAnotherScreen || !LiveWallpaperLayout.showsChat(visibleTop: chat.top, visibleBottom: chat.bottom)
@@ -347,7 +331,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
             view.setNeedsLayout()
         }
         
-        // Locking the screen, the app switcher and Control Center all deactivate the scene.
         NotificationCenter.default.publisher(for: UIScene.didActivateNotification)
             .sink { [weak self] notification in
                 self?.sceneDidChange(notification.object, isActive: true)
@@ -414,7 +397,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
             return
         }
         
-        // Every pixel that can be seen is drawn, so there is nothing to load or clear.
         pass.colorAttachments[0].loadAction = .dontCare
         let uniforms = LiveWallpaperUniforms.frame(in: layout,
                                                    origin: pulseOrigin,
@@ -451,7 +433,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         frameOpacity = clock.restartOpacity(at: time)
         guard hasDrawnFrame else { return }
         if frameOpacity < 1 {
-            // The still doesn't follow the tilt while the frame covers it.
+            // The still does not follow the tilt while it is covered. Align it before the frame fades out.
             moveStillToFrame()
         }
         if metalView.alpha != frameOpacity {
@@ -468,7 +450,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         metalView.isPaused = true
         metalView.enableSetNeedsDisplay = true
         metalView.isUserInteractionEnabled = false
-        // Hidden until the first frame is ready, so the still shows meanwhile.
         metalView.alpha = 0
         (metalView.layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         metalView.delegate = self
@@ -487,13 +468,11 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         }
     }
     
-    /// Only hides the frame while the scene is inactive, since the system pictures a backgrounded app in both appearances.
+    /// The system takes snapshots of backgrounded apps in both appearances. While the scene is inactive, hide the frame and keep its plate.
     private func updatePlateAppearance() {
         guard plate != nil else { return }
-        // Without a layout no picture was asked for yet.
         if drawsDark != isDark, isSceneActive || layout == nil {
             drawsDark = isDark
-            // The shader needs the other appearance's picture, so the still shows until it is ready.
             hideFrame()
             clock = LiveWallpaperClock(stillTime: artwork.stillTime ?? 0)
             loadPlate()
@@ -512,7 +491,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private func applyMotion() {
         updateCoverCheck()
         updateTilt()
-        // Nothing draws until the pipeline is ready, and a static artwork never gets one.
         guard pipeline != nil else { return }
         
         switch motion {
@@ -527,10 +505,10 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
             metalView.isPaused = true
             metalView.enableSetNeedsDisplay = true
             if motion == .still {
-                // A plate can fail after the first frame.
+                // The plate can fail after the first frame.
                 hideFrame()
             } else if wasAnimating, lastPulse > 0 {
-                // A held frame shows no pulse. Drawn at once, as the scene may be on its way to the background.
+                // Render the paused frame without the pulse immediately because the scene may be entering the background.
                 needsPausedFrame = true
                 if canUseGPU {
                     metalView.draw()
@@ -561,7 +539,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     private func sampleTilt(rate: SIMD3<Double>, at time: TimeInterval) {
         let deviceTilt = tiltTracker.sample(rate: rate, at: time)
         let orientation = window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
-        // While a live frame covers the still, moving the still would only cost redraws.
+        // Do not move the still while a live frame covers it, to avoid unnecessary redraws.
         parallax?.apply(WallpaperScreenRotation(orientation).interfaceTilt(deviceTilt), movesStill: !hasDrawnFrame)
     }
     
@@ -582,7 +560,6 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
         if canUseGPU {
             metalView.setNeedsDisplay()
         } else {
-            // The stale frame can't be redrawn yet, so the still shows until it can.
             hideFrame()
         }
     }
@@ -595,7 +572,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
     }
     
     private func moveStillToFrame() {
-        // A view leaving its window may be removed for a still condition, whose ease to rest this would cut short.
+        // A view without a window may be in its removal transition. Moving the still would interrupt its return to the neutral position.
         if window != nil {
             parallax?.moveStillToAppliedTilt()
         }
@@ -644,7 +621,7 @@ final class ChatLiveWallpaperUIView: UIView, MTKViewDelegate {
 }
 
 extension UIView {
-    /// The app lock screen hides the window; sheets, covers, menus and alerts present over this view's controller or an ancestor.
+    /// The app lock hides the window. Sheets, covers, menus and alerts are presented by a controller in the parent chain.
     var isUnderAnotherScreen: Bool {
         if window?.isHidden == true {
             return true

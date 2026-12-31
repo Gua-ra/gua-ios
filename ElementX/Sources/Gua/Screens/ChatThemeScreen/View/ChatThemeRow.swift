@@ -16,7 +16,7 @@ struct ChatThemeRow: View {
     @Environment(\.colorScheme) private var colorScheme
     
     var body: some View {
-        // Members who cannot change the theme still open it for the photo credits.
+        // Must remain enabled without permission because the chat theme screen provides access to the photo credits.
         ListRow(label: .default(title: UntranslatedL10n.guaChatThemeTitle,
                                 description: canChange ? nil : UntranslatedL10n.guaChatBackgroundRowNoPermission,
                                 icon: CompoundIcon(customImage: Asset.Images.theme.swiftUIImage)),
@@ -43,7 +43,6 @@ extension ChatBackground {
             UntranslatedL10n.guaChatThemeNoWallpaper
         case .preset(let preset):
             preset.name
-        // Names what the chat shows: a build without the artwork draws its fallback preset.
         case .art(let artwork) where !artwork.isAvailable:
             artwork.fallbackPreset.name
         case .art(let artwork):
@@ -53,7 +52,6 @@ extension ChatBackground {
         }
     }
     
-    /// For VoiceOver. `name` replaces the wallpaper's on the Default and Classic tiles, except a photo's, which also shows.
     func tileLabel(name: String? = nil) -> String {
         if let name, artwork?.isPhoto == true {
             return "\(name), \(displayName)"

@@ -75,7 +75,6 @@ struct ChatPhotoCreditsScreen: View {
                             .font(.compound.bodySM)
                             .foregroundStyle(.compound.textSecondary)
                     }
-                    // Otherwise the credit truncates at large text sizes.
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
                     
@@ -92,7 +91,7 @@ struct ChatPhotoCreditsScreen: View {
         }
     }
     
-    /// Has its own button style, without which one tap on the row would open all of its links.
+    /// Requires an explicit button style. Otherwise, tapping the list row opens all of its links.
     private func link(_ title: String, of photo: String, to url: URL) -> some View {
         Button {
             openURL(url)
@@ -107,11 +106,10 @@ struct ChatPhotoCreditsScreen: View {
     }
 }
 
-/// The photo credits' link style, shared with Android and the web.
 private struct ChatPhotoCreditLinkStyle: ButtonStyle {
     @Environment(\.colorScheme) private var colorScheme
     
-    /// Compound's pressed text link.
+    /// Matches the pressed opacity of Compound's text link button style.
     private var pressedOpacity: Double {
         colorScheme == .light ? 0.3 : 0.6
     }

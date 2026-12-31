@@ -23,7 +23,7 @@ struct ClientProxyTests {
     }
     
     @Test
-    func aNewClientWaitsToBeResumed() async throws {
+    func doesNotSyncUntilResumed() async throws {
         let deferredStart = deferFailure(syncStarts, timeout: .milliseconds(500)) { _ in true }
         let clientProxy = try await makeClientProxy()
         try await deferredStart.fulfill()
@@ -34,7 +34,7 @@ struct ClientProxyTests {
     }
     
     @Test
-    func theNetworkReturningLeavesAPausedClientPaused() async throws {
+    func reconnectionDoesNotResumePausedClient() async throws {
         let clientProxy = try await makeClientProxy()
         await clientProxy.resumeServices()
         await clientProxy.pauseServices()
@@ -49,7 +49,7 @@ struct ClientProxyTests {
     }
     
     @Test
-    func theNetworkReturningStartsTheSyncOfAnOfflineClient() async throws {
+    func reconnectionStartsSyncWhenResumedOffline() async throws {
         reachabilitySubject.send(.unreachable)
         let clientProxy = try await makeClientProxy()
         await clientProxy.resumeServices()
@@ -61,7 +61,7 @@ struct ClientProxyTests {
     }
     
     @Test
-    func aSyncErrorAfterPausingLeavesTheClientPaused() async throws {
+    func syncErrorDoesNotResumePausedClient() async throws {
         let clientProxy = try await makeClientProxy()
         await clientProxy.resumeServices()
         await clientProxy.pauseServices()
@@ -74,7 +74,7 @@ struct ClientProxyTests {
     }
     
     @Test
-    func aSyncErrorWhileRunningRestartsTheSync() async throws {
+    func syncErrorRestartsSyncWhileRunning() async throws {
         let clientProxy = try await makeClientProxy()
         await clientProxy.resumeServices()
         

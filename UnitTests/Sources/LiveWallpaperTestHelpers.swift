@@ -10,7 +10,6 @@ import Metal
 import SwiftUI
 import Testing
 
-/// Real windows for one test, emptied when it ends so that everything in them stops drawing.
 final class TestWindows {
     private var windows: [UIWindow] = []
     

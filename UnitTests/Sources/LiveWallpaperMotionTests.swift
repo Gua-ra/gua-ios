@@ -11,52 +11,52 @@ import Testing
 
 final class LiveWallpaperMotionTests {
     @Test
-    func animatesWhenNothingStopsIt() {
+    func animatesByDefault() {
         #expect(WallpaperMotionPolicy().motion == .animating)
     }
     
     @Test
-    func pausesWhenTheChatIsNotOnScreen() {
+    func pausesWhenOffScreen() {
         #expect(WallpaperMotionPolicy(isOnScreen: false).motion == .paused)
     }
     
     @Test
-    func pausesInTheBackgroundAndWithTheScreenOff() {
+    func pausesWhenAppIsInactive() {
         #expect(WallpaperMotionPolicy(isAppActive: false).motion == .paused)
     }
     
     @Test
-    func pausesUnderASheetOrTheMessageMenu() {
+    func pausesWhenCovered() {
         #expect(WallpaperMotionPolicy(isCovered: true).motion == .paused)
     }
     
     @Test
-    func staysStillWithReduceMotion() {
+    func showsStillWithReduceMotion() {
         #expect(WallpaperMotionPolicy(reducesMotion: true).motion == .still)
     }
     
     @Test
-    func staysStillInLowPowerMode() {
+    func showsStillInLowPowerMode() {
         #expect(WallpaperMotionPolicy(isLowPowerModeEnabled: true).motion == .still)
     }
     
     @Test(arguments: [(ProcessInfo.ThermalState.nominal, true), (.fair, true), (.serious, false), (.critical, false)])
-    func staysStillWhenTheDeviceIsHot(thermalState: ProcessInfo.ThermalState, animates: Bool) {
+    func showsStillInSeriousAndCriticalThermalStates(thermalState: ProcessInfo.ThermalState, animates: Bool) {
         #expect(WallpaperMotionPolicy(thermalState: thermalState).motion == (animates ? .animating : .still))
     }
     
     @Test
-    func staysStillAfterSlowFrames() {
+    func showsStillAfterSlowFrames() {
         #expect(WallpaperMotionPolicy(hasSlowFrames: true).motion == .still)
     }
     
     @Test
-    func staysStillWithoutARenderer() {
+    func showsStillWithoutRenderer() {
         #expect(WallpaperMotionPolicy(isRendererAvailable: false).motion == .still)
     }
     
     @Test
-    func tiltFollowsThePolicyWithoutNeedingAShader() {
+    func tiltFollowsPolicyWithoutRenderer() {
         #expect(WallpaperMotionPolicy().tiltMotion == .animating)
         #expect(WallpaperMotionPolicy(isRendererAvailable: false).tiltMotion == .animating)
         #expect(WallpaperMotionPolicy(isCovered: true).tiltMotion == .paused)
@@ -68,12 +68,12 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func stillWinsOverPaused() {
+    func stillTakesPrecedenceOverPaused() {
         #expect(WallpaperMotionPolicy(isOnScreen: false, isAppActive: false, isCovered: true, reducesMotion: true).motion == .still)
     }
     
     @Test
-    func theViewAddsWhatOnlyItCanSee() {
+    func viewConditionsPauseAnimation() {
         let policy = WallpaperMotionPolicy()
         #expect(policy.including(isInWindow: true, isSceneActive: true, isCovered: false).motion == .animating)
         #expect(policy.including(isInWindow: false, isSceneActive: true, isCovered: false).motion == .paused)
@@ -82,7 +82,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func theViewNeverClearsWhatSwiftUISaw() {
+    func viewConditionsDoNotRelaxPolicy() {
         let fullScreenCall = WallpaperMotionPolicy(isCovered: true)
         #expect(fullScreenCall.including(isInWindow: true, isSceneActive: true, isCovered: false).motion == .paused)
         
@@ -94,7 +94,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func slowFramesKeepEveryWallpaperStillForTheSession() {
+    func slowFramesStopAllWallpapersForSession() {
         let conditions = LiveWallpaperConditions()
         let policy = conditions.policy(for: .silk, isOnScreen: true, reducesMotion: false)
         #expect(policy.isLowPowerModeEnabled == ProcessInfo.processInfo.isLowPowerModeEnabled)
@@ -108,7 +108,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aShaderThatFailsKeepsOnlyItsArtworkStill() {
+    func rendererFailureAffectsOnlyItsArtwork() {
         let conditions = LiveWallpaperConditions()
         #expect(conditions.policy(for: .silk, isOnScreen: true, reducesMotion: false).isRendererAvailable)
         
@@ -119,7 +119,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aFullScreenCallCoversTheChat() {
+    func coveredChatDoesNotAnimate() {
         let conditions = LiveWallpaperConditions()
         let policy = conditions.policy(for: .silk, isOnScreen: true, isCovered: true, reducesMotion: false)
         #expect(policy.isCovered)
@@ -127,7 +127,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func snapshotsAndPreviewsShowTheStill() {
+    func liveWallpaperIsDisabledInTests() {
         #expect(!ChatLiveWallpaperView.isEnabled)
         #expect(!WallpaperTiltSensor.shared.isSupported)
         #expect(!ChatLiveWallpaperView.isShown(for: .glassDrops, sendPulse: ChatWallpaperSendPulse()))
@@ -136,14 +136,14 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func onlyTheChatAndThePreviewGetTheRenderer() {
+    func liveViewRequiresComposerAndLiveArtworkWithoutTiltSupport() {
         #expect(ChatLiveWallpaperView.isShown(for: .glassDrops, sendPulse: ChatWallpaperSendPulse(), isEnabled: true))
         #expect(!ChatLiveWallpaperView.isShown(for: .glassDrops, sendPulse: nil, isEnabled: true))
         #expect(!ChatLiveWallpaperView.isShown(for: .palmCoast, sendPulse: ChatWallpaperSendPulse(), isEnabled: true, isTiltSupported: false))
     }
     
     @Test
-    func staticArtworksGetTheViewWhereTheyTilt() {
+    func staticArtworkShowsLiveViewWhenTiltIsSupported() {
         #expect(ChatLiveWallpaperView.isShown(for: .palmCoast, sendPulse: ChatWallpaperSendPulse(), isEnabled: true, isTiltSupported: true))
         #expect(!ChatLiveWallpaperView.isShown(for: .palmCoast, sendPulse: nil, isEnabled: true, isTiltSupported: true))
     }
@@ -153,12 +153,12 @@ final class LiveWallpaperMotionTests {
                       (.portraitUpsideDown, .halfTurn),
                       (.landscapeLeft, .threeQuarterTurn),
                       (.unknown, .upright)])
-    func theTiltTurnsWithTheInterface(orientation: UIInterfaceOrientation, rotation: WallpaperScreenRotation) {
+    func mapsInterfaceOrientationToTiltRotation(orientation: UIInterfaceOrientation, rotation: WallpaperScreenRotation) {
         #expect(WallpaperScreenRotation(orientation) == rotation)
     }
     
     @Test
-    func aTiltChangeBelowTheDeadBandIsSkipped() {
+    func ignoresTiltChangesWithinDeadBand() {
         let parallax = WallpaperParallax()
         #expect(!parallax.apply(SIMD2(0.0004, 0.0003)))
         #expect(parallax.tilt == .zero && parallax.appliedTilt == .zero)
@@ -168,7 +168,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func gyroscopeNoiseOnAPhoneAtRestRarelyMovesTheStill() {
+    func deadBandSuppressesGyroscopeNoiseAtRest() {
         let parallax = WallpaperParallax()
         var tracker = WallpaperTiltTracker()
         var previousTilt = tracker.tilt
@@ -191,7 +191,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aLiveFrameHoldsTheTiltWhileItCoversTheStill() {
+    func stillKeepsItsTiltWhileCoveredByLiveFrame() {
         let parallax = WallpaperParallax()
         #expect(parallax.apply(SIMD2(0.2, -0.1), movesStill: false))
         #expect(parallax.tilt == .zero)
@@ -206,7 +206,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func thePreviewOffersASendOnlyWhenTheWallpaperCanMove() {
+    func cannotAnimateWithReduceMotionOrStaticArtwork() {
         #expect(!ChatLiveWallpaperView.canAnimate(.glassDrops, reducesMotion: true, isEnabled: true))
         #expect(!ChatLiveWallpaperView.canAnimate(.palmCoast, reducesMotion: false, isEnabled: true))
     }
@@ -224,7 +224,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func watchdogJudgesOnceTheWindowHoldsTenFrames() {
+    func watchdogRequiresTenFrames() {
         var watchdog = WallpaperFrameWatchdog()
         let trippedEarly = drawFrames(into: &watchdog, count: 9, every: 0.06, taking: 0.06, from: 0)
         let tripped = watchdog.recordFrame(duration: 0.06, endingAt: 0.6)
@@ -234,14 +234,14 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test(arguments: [(0.053999, false), (0.054, false), (0.054001, true)])
-    func watchdogTripsOnlyOverTheLimit(gpuTime: TimeInterval, trips: Bool) {
+    func watchdogTripsOnlyAboveLimit(gpuTime: TimeInterval, trips: Bool) {
         var watchdog = WallpaperFrameWatchdog()
         let tripped = drawFrames(into: &watchdog, count: 120, every: gpuTime, taking: gpuTime, from: 0)
         #expect(tripped == trips)
     }
     
     @Test
-    func watchdogForgetsFramesOlderThanTwoSeconds() {
+    func watchdogDiscardsFramesOlderThanTwoSeconds() {
         var watchdog = WallpaperFrameWatchdog()
         let trippedBySlowFrames = drawFrames(into: &watchdog, count: 9, every: 0.06, taking: 0.06, from: 0)
         let trippedLater = drawFrames(into: &watchdog, count: 60, every: 1.0 / 30, taking: 0.008, from: 2.6)
@@ -250,7 +250,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func watchdogIgnoresAFewHitches() {
+    func watchdogToleratesOccasionalSlowFrames() {
         var watchdog = WallpaperFrameWatchdog()
         var time = 0.0
         var tripped = false
@@ -276,7 +276,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func watchdogIgnoresAStallBetweenFrames() {
+    func watchdogIgnoresGapsBetweenFrames() {
         var watchdog = WallpaperFrameWatchdog()
         let trippedBefore = drawFrames(into: &watchdog, every: 1.0 / 30, taking: 0.008, from: 0, for: 5)
         let trippedAfter = drawFrames(into: &watchdog, every: 1.0 / 30, taking: 0.008, from: 6.8, for: 5)
@@ -285,7 +285,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func watchdogIgnoresOneStrayFrame() {
+    func watchdogIgnoresSingleSlowFrame() {
         var watchdog = WallpaperFrameWatchdog()
         var tripped = drawFrames(into: &watchdog, every: 1.0 / 30, taking: 0.008, from: 0, for: 5)
         tripped = watchdog.recordFrame(duration: 1.8, endingAt: 6.8) || tripped
@@ -294,7 +294,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func watchdogStartsOverAfterAPause() {
+    func restartClearsWatchdogSamples() {
         var watchdog = WallpaperFrameWatchdog()
         let trippedBefore = drawFrames(into: &watchdog, count: 9, every: 0.06, taking: 0.06, from: 0)
         
@@ -319,7 +319,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aPhoneChatDrawsTheWholeStillAtHalfItsPixels() throws {
+    func phoneLayoutRendersFullStillAtHalfResolution() throws {
         let viewSize = CGSize(width: 402, height: 758)
         let layout = LiveWallpaperLayout(artwork: .glassDrops, viewSize: viewSize, displayScale: 3)
         
@@ -334,7 +334,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aWideChatGetsAFewerPixelDrawable() {
+    func wideLayoutLimitsDrawableArea() {
         let viewSize = CGSize(width: 874, height: 340)
         let layout = LiveWallpaperLayout(artwork: .silk, viewSize: viewSize, displayScale: 3)
         let visiblePixels = viewSize.width * viewSize.height * 1.5 * 1.5
@@ -345,7 +345,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test(arguments: [CGSize(width: 402, height: 758), CGSize(width: 874, height: 340), CGSize(width: 1024, height: 1366)])
-    func aTiltingLiveFrameIsTheStillAtRest(viewSize: CGSize) {
+    func tiltingLayoutMatchesStillInNeutralPosition(viewSize: CGSize) {
         let still = WallpaperStillLayout(viewSize: viewSize)
         
         for artwork in ChatArtwork.allCases where artwork.isLive {
@@ -357,22 +357,21 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test(arguments: [SIMD2(1.0, 1.0), SIMD2(-1.0, -1.0), SIMD2(1.0, -1.0), SIMD2(-0.5, 0.25)])
-    func aTiltedStillNeverShowsItsEdges(tilt: SIMD2<Double>) {
+    func tiltedStillCoversView(tilt: SIMD2<Double>) {
         let viewSize = CGSize(width: 402, height: 758)
         let canvas = WallpaperStillLayout(viewSize: viewSize).canvasRect(at: tilt)
         #expect(canvas.minX <= 1e-9 && canvas.minY <= 1e-9)
         #expect(canvas.maxX >= viewSize.width - 1e-9 && canvas.maxY >= viewSize.height - 1e-9)
     }
     
-    // A 402 by 758 point chat behind a 34-point home indicator, a 64-point composer and a 336-point keyboard;
-    // the composer tops below are what those leave.
+    // Layout in points: canvas 402 x 758, home indicator 34, composer 64, keyboard 336.
     
     @Test(arguments: [(CGSize(width: 402, height: 758), 0...660),
                       (CGSize(width: 402, height: 758), 0...358),
                       (CGSize(width: 874, height: 340), 0...255),
                       (CGSize(width: 820, height: 1106), 0...1022),
                       (CGSize(width: 1376, height: 950), 0...886),
-                      // A canvas reaching up under a 116-point top bar.
+                      // The canvas extends 116 points behind the navigation bar.
                       (CGSize(width: 402, height: 874), 116...776)] as [(CGSize, ClosedRange<CGFloat>)])
     func thePulseSpotIsTheShadersSpotOnTheVisibleChat(canvasSize: CGSize, visibleChat: ClosedRange<CGFloat>) {
         for artwork in ChatArtwork.allCases where artwork.isLive {
@@ -385,7 +384,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func thePulseSpotFollowsTheKeyboardWithoutMovingTheFrame() {
+    func keyboardRaisesPulseOriginWithoutResizingDrawable() {
         let layout = LiveWallpaperLayout(artwork: .glassDrops, viewSize: CGSize(width: 402, height: 758), displayScale: 3)
         let keyboardClosed = frame(in: layout, visibleBottom: 660)
         let keyboardOpen = frame(in: layout, visibleBottom: 358)
@@ -398,7 +397,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aTallerComposerRaisesTheSpot() {
+    func tallerComposerRaisesPulseOrigin() {
         let layout = LiveWallpaperLayout(artwork: .silk, viewSize: CGSize(width: 402, height: 758), displayScale: 3)
         let oneLine = layout.pulseOrigin(visibleTop: 0, visibleBottom: 660)
         let fourLines = layout.pulseOrigin(visibleTop: 0, visibleBottom: 584)
@@ -409,20 +408,20 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test(arguments: [(776, 660), (474, 358), (60, -56), (930, 814)] as [(CGFloat, CGFloat)])
-    func theComposerIsMeasuredFromTheCanvasTop(composerGlobalTop: CGFloat, visibleBottom: CGFloat) {
+    func visibleBottomIsComposerTopInCanvasCoordinates(composerGlobalTop: CGFloat, visibleBottom: CGFloat) {
         let chat = visibleChat(composerGlobalTop: composerGlobalTop)
         #expect(chat.top == 0)
         #expect(chat.bottom == visibleBottom)
     }
     
     @Test(arguments: [(776, true), (120, true), (119, false), (116, false), (60, false)] as [(CGFloat, Bool)])
-    func aComposerUpAtTheTopBarLeavesNoChatToAnimate(composerGlobalTop: CGFloat, showsChat: Bool) {
+    func chatIsHiddenWhenComposerReachesNavigationBar(composerGlobalTop: CGFloat, showsChat: Bool) {
         let chat = visibleChat(composerGlobalTop: composerGlobalTop)
         #expect(LiveWallpaperLayout.showsChat(visibleTop: chat.top, visibleBottom: chat.bottom) == showsChat)
     }
     
     @Test
-    func aComposerOutsideTheCanvasPutsTheSpotOnItsEdge() {
+    func pulseOriginIsClampedToCanvas() {
         let layout = LiveWallpaperLayout(artwork: .glassDrops, viewSize: CGSize(width: 402, height: 758), displayScale: 3)
         
         let above = visibleChat(composerGlobalTop: 60)
@@ -435,7 +434,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aCanvasUnderTheTopBarStartsTheChatBelowIt() {
+    func visibleChatStartsBelowNavigationBar() {
         let chat = LiveWallpaperLayout.visibleChat(canvasHeight: 874,
                                                    canvasGlobalTop: 0,
                                                    composerGlobalTop: 776,
@@ -447,7 +446,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func withoutAComposerTheChatEndsAboveTheHomeIndicator() {
+    func visibleChatEndsAboveHomeIndicatorWithoutComposer() {
         #expect(visibleChat(canvasGlobalTop: nil, composerGlobalTop: nil).bottom == 724)
         #expect(visibleChat(canvasGlobalTop: nil, composerGlobalTop: 776).bottom == 724)
         #expect(visibleChat(composerGlobalTop: nil).bottom == 724)
@@ -462,7 +461,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func theRoomScreenReportsItsComposerTop() async throws {
+    func roomScreenReportsComposerTop() async throws {
         let room = makeRoom()
         let roomScreen = RoomScreenViewModel.mock(roomProxyMock: JoinedRoomProxyMock(.init(id: room.viewModel.context.viewState.roomID, name: "Live wallpaper")))
         let composer = ComposerToolbarViewModel.mock()
@@ -486,7 +485,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func thePreviewSpotIsAboveItsControls() {
+    func previewPulseOriginIsAboveControls() {
         let canvasSize = CGSize(width: 402, height: 758)
         let controlsTop: CGFloat = 598
         for artwork in ChatArtwork.allCases where artwork.isLive {
@@ -499,7 +498,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aCanvasShapedLikeTheStillKeepsTheSpotInTheVisibleChat() {
+    func pulseOriginStaysInVisibleChatWhenCanvasMatchesStillAspectRatio() {
         let canvasSize = CGSize(width: 430, height: 932)
         let layout = LiveWallpaperLayout(artwork: .glassDrops, viewSize: canvasSize, displayScale: 3)
         let shadersOwnOrigin = SIMD2(Float(layout.drawableSize.width) * 0.83, Float(layout.drawableSize.height) * 0.113)
@@ -514,7 +513,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func uniformsComeFromTheLayoutAndTheMotion() {
+    func uniformsReflectLayoutAndMotion() {
         let layout = LiveWallpaperLayout(artwork: .ipe, viewSize: CGSize(width: 402, height: 758), displayScale: 3)
         let origin = layout.pulseOrigin(visibleTop: 0, visibleBottom: 660)
         
@@ -534,7 +533,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func timeStartsAtTheStill() {
+    func timeStartsAtStillTime() {
         let clock = LiveWallpaperClock(stillTime: 24)
         #expect(clock.time(at: 1000) == 24)
     }
@@ -551,7 +550,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func pauseAndResumeKeepTheTime() {
+    func pausingAndResumingPreservesTime() {
         var clock = LiveWallpaperClock(stillTime: 14)
         clock.start(at: 100)
         clock.pause(at: 103)
@@ -577,7 +576,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func theWallpaperFadesThroughTheStillWhereItsTimeWraps() {
+    func fadesThroughStillWhenTimeWraps() {
         var clock = LiveWallpaperClock(stillTime: 0)
         clock.start(at: 0)
         #expect(clock.restartOpacity(at: 0) == 1)
@@ -595,7 +594,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func pulseFollowsTheLabEnvelope() {
+    func pulseMatchesReferenceEnvelope() {
         #expect(LiveWallpaperPulse.value(secondsSinceSend: -0.1) == 0)
         #expect(LiveWallpaperPulse.value(secondsSinceSend: 0) == 0)
         #expect(LiveWallpaperPulse.value(secondsSinceSend: 0.125) == 0.5)
@@ -615,7 +614,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func sendPulseStartsAtTheSend() {
+    func pulseStartsWhenSendIsRecorded() {
         var now = 10.0
         let pulse = ChatWallpaperSendPulse { now }
         #expect(pulse.value(at: 10.25) == 0)
@@ -632,7 +631,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aSendDuringAPulseCarriesOnFromItsValue() {
+    func sendDuringPulseContinuesFromCurrentValue() {
         var now = 10.0
         let pulse = ChatWallpaperSendPulse { now }
         pulse.recordSend()
@@ -649,7 +648,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aLocalEchoPulsesOnceWhenItFirstAppears() {
+    func newLocalEchoPulsesOnce() {
         var now = 10.0
         let pulse = ChatWallpaperSendPulse { now }
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
@@ -665,7 +664,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func localEchoesFromBeforeTheTimelineOpenedDoNotPulse() {
+    func existingLocalEchoesDoNotPulse() {
         var now = 10.0
         let pulse = ChatWallpaperSendPulse { now }
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
@@ -681,7 +680,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aLocalEchoShownBySwitchingTimelinesDoesNotPulse() {
+    func localEchoesDoNotPulseWhenSwitchingTimelines() {
         let pulse = ChatWallpaperSendPulse { 10 }
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
         pulse.recordLocalEchoes(in: history, isSwitchingTimelines: true)
@@ -691,7 +690,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func anOpeningTimelineDropsThePulseOfAnEarlierSend() {
+    func openingTimelineDiscardsPreviousPulse() {
         let pulse = ChatWallpaperSendPulse { 10 }
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
         pulse.recordLocalEchoes(in: history, isSwitchingTimelines: true)
@@ -704,7 +703,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test(arguments: [(TimelineKind.live, true), (.detached, true), (.thread(rootEventID: "$root"), false), (.pinned, false), (.media(.roomScreenLive), false)])
-    func onlyTheRoomTimelinePulses(timelineKind: TimelineKind, pulses: Bool) {
+    func onlyRoomTimelinesPulse(timelineKind: TimelineKind, pulses: Bool) {
         let roomID = "!pulse-\(UUID().uuidString):example.com"
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
         ChatWallpaperSendPulse.recordLocalEchoes(in: history, isSwitchingTimelines: true, roomID: roomID, timelineKind: timelineKind)
@@ -713,7 +712,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test(arguments: SentEvent.allCases)
-    func aNewLocalEchoInTheTimelinePulsesOnce(event: SentEvent) async throws {
+    func localEchoAddedToTimelinePulsesOnce(event: SentEvent) async throws {
         let room = makeRoom()
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false), makeEvent(id: remoteEvent("$2"))]
         try await show(history, in: room, isSwitchingTimelines: true)
@@ -762,7 +761,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func anOwnEventFromAnotherDeviceDoesNotPulse() async throws {
+    func ownEventFromAnotherDeviceDoesNotPulse() async throws {
         let room = makeRoom()
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
         try await show(history, in: room, isSwitchingTimelines: true)
@@ -772,7 +771,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func aLocalEchoInAThreadDoesNotPulseTheRoom() async throws {
+    func localEchoInThreadDoesNotPulseRoom() async throws {
         let room = makeRoom(timelineKind: .thread(rootEventID: "$root"))
         let history = [makeEvent(id: remoteEvent("$root"), isOutgoing: false)]
         try await show(history, in: room, isSwitchingTimelines: true)
@@ -782,7 +781,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func reopeningAChatStartsWithoutThePulse() async throws {
+    func reopeningChatResetsPulse() async throws {
         let roomID = "!reopen-\(UUID().uuidString):example.com"
         let history = [makeEvent(id: remoteEvent("$1"), isOutgoing: false)]
         let sending = makeEvent(id: localEcho("txn1"), properties: .init(deliveryStatus: .sending))
@@ -797,7 +796,7 @@ final class LiveWallpaperMotionTests {
     }
     
     @Test
-    func eachRoomHasItsOwnPulse() {
+    func pulseIsStoredPerRoom() {
         let room = ChatWallpaperSendPulse.forRoom("!live-wallpaper-a:example.com")
         #expect(ChatWallpaperSendPulse.forRoom("!live-wallpaper-a:example.com") === room)
         #expect(ChatWallpaperSendPulse.forRoom("!live-wallpaper-b:example.com") !== room)
@@ -806,7 +805,7 @@ final class LiveWallpaperMotionTests {
         #expect(ChatWallpaperSendPulse.forRoom("!live-wallpaper-b:example.com").pulseStart == nil)
     }
     
-    /// Deterministic noise in -1...1, from SplitMix64.
+    /// Deterministic SplitMix64 noise in -1...1.
     private func restingNoise(_ index: Int) -> Double {
         var bits = UInt64(index) &+ 0x9E37_79B9_7F4A_7C15
         bits = (bits ^ (bits >> 30)) &* 0xBF58_476D_1CE4_E5B9
@@ -815,7 +814,7 @@ final class LiveWallpaperMotionTests {
         return Double(bits >> 11) / Double(UInt64(1) << 53) * 2 - 1
     }
     
-    /// A pulse origin in the canvas's coordinates, from the top left.
+    /// Origin of the pulse in canvas coordinates from the top left.
     private func spotInCanvas(_ origin: SIMD2<Float>, of layout: LiveWallpaperLayout) -> CGPoint {
         let scaleX = layout.drawableSize.width / layout.rect.width
         let scaleY = layout.drawableSize.height / layout.rect.height
@@ -823,7 +822,6 @@ final class LiveWallpaperMotionTests {
                        y: (layout.drawableSize.height - CGFloat(origin.y)) / scaleY + layout.rect.minY)
     }
     
-    /// The visible chat of a 758-point canvas 116 points down SwiftUI's global space, over a 34-point home indicator.
     private func visibleChat(canvasGlobalTop: CGFloat? = 116,
                              composerGlobalTop: CGFloat?,
                              bottomInset: CGFloat = 34,
@@ -882,7 +880,7 @@ final class LiveWallpaperMotionTests {
         }
     }
     
-    /// A fresh room by default, since pulses are shared per room across tests.
+    /// Uses a random room ID by default because pulses are stored per room and persist across tests.
     private func makeRoom(id: String = UUID().uuidString, timelineKind: TimelineKind = .live) -> Room {
         let timelineController = TimelineControllerMock(.init(timelineKind: timelineKind, timelineItems: []))
         let viewModel = TimelineViewModel(roomProxy: JoinedRoomProxyMock(.init(id: id, name: "Live wallpaper")),
@@ -899,7 +897,6 @@ final class LiveWallpaperMotionTests {
         return Room(viewModel: viewModel, timelineController: timelineController)
     }
     
-    /// Sends the items with a trailing marker and waits until the marker is shown.
     private func show(_ items: [RoomTimelineItemProtocol], in room: Room, isSwitchingTimelines: Bool = false) async throws {
         let marker = SeparatorRoomTimelineItem(id: .randomVirtual, timestamp: .mock)
         room.timelineController.callbacks.send(.updatedTimelineItems(timelineItems: items + [marker], isSwitchingTimelines: isSwitchingTimelines))

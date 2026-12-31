@@ -8,36 +8,30 @@
 import Combine
 import SwiftUI
 
-/// What the device can draw the live tiles at.
 nonisolated enum LiveThumbnailQuality {
     case full
     case half
-    /// No tile moves.
     case still
     
-    /// The share of the tile's pixels drawn on each side.
     var resolution: CGFloat {
         self == .full ? 1 : 0.5
     }
 }
 
-/// The device-wide inputs to `WallpaperMotionPolicy`.
 @Observable
 final class LiveWallpaperConditions {
     static let shared = LiveWallpaperConditions()
     
     private(set) var isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
     private(set) var thermalState = ProcessInfo.processInfo.thermalState
-    /// Latched by any frame watchdog: every live wallpaper then stays still until the app restarts.
     private(set) var hasSlowFrames = false
-    /// Steps down the same way, for the gallery's and the picker's tiles alone.
     private(set) var thumbnailQuality = LiveThumbnailQuality.full
     private(set) var unavailableArtworks: Set<ChatArtwork> = []
     
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     
     init() {
-        // Both notifications arrive on whichever thread changed the state.
+        // Both notifications can be posted on a background thread.
         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -86,7 +80,6 @@ final class LiveWallpaperConditions {
                               isRendererAvailable: !unavailableArtworks.contains(artwork))
     }
     
-    /// One policy for a whole screen of tiles, so it leaves out what concerns a single artwork.
     func thumbnailPolicy(isCovered: Bool, reducesMotion: Bool) -> WallpaperMotionPolicy {
         WallpaperMotionPolicy(isCovered: isCovered,
                               reducesMotion: reducesMotion,

@@ -15,7 +15,7 @@ final class ChatBackgroundTimelineTests {
     private let otherUserID = "@bob:gua.global"
     
     @Test
-    func mainTimelineReportsTheNewestChangeAndShowsTheTheme() async throws {
+    func mainTimelineShowsThemeAndReportsNewestEvent() async throws {
         let theme = ChatTheme(wallpaper: .preset(.night), bubble: .purple)
         let service = ChatBackgroundServiceMock(.init(theme: theme, defaultTheme: ChatTheme(wallpaper: .preset(.aurora))))
         let (refreshes, refreshContinuation) = AsyncStream<Void>.makeStream()
@@ -40,7 +40,7 @@ final class ChatBackgroundTimelineTests {
     }
     
     @Test
-    func defaultThemeShowsInAChatWithoutATheme() {
+    func usesDefaultThemeWhenRoomHasNone() {
         let defaultTheme = ChatTheme(wallpaper: .preset(.dusk), bubble: .orange)
         let service = ChatBackgroundServiceMock(.init(defaultTheme: defaultTheme))
         
@@ -50,7 +50,7 @@ final class ChatBackgroundTimelineTests {
     }
     
     @Test
-    func aChatPhotoFollowsTheMediaSettingOnlyInPublicChats() {
+    func hidesRoomPhotoOnlyInPublicRoomsWithMediaHidden() {
         let photo = ChatTheme(wallpaper: .photo(.mock), bubble: .pink)
         let defaultTheme = ChatTheme(wallpaper: .preset(.aurora), bubble: .green)
         let service = ChatBackgroundServiceMock(.init(theme: photo, defaultTheme: defaultTheme))
@@ -70,7 +70,7 @@ final class ChatBackgroundTimelineTests {
     }
     
     @Test
-    func threadsKeepTheDefaultCanvas() {
+    func threadsDoNotApplyChatTheme() {
         let service = ChatBackgroundServiceMock(.init(theme: ChatTheme(wallpaper: .preset(.night)), defaultTheme: ChatTheme(wallpaper: .preset(.aurora))))
         let viewModel = makeTimelineViewModel(timelineController: TimelineControllerMock(.init(timelineKind: .thread(rootEventID: "$root"), timelineItems: [])),
                                               service: service)

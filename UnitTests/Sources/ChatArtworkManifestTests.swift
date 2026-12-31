@@ -14,7 +14,7 @@ import Testing
 
 final class ChatArtworkManifestTests {
     @Test
-    func catalogMatchesTheManifest() throws {
+    func catalogMatchesManifest() throws {
         let entries = try Self.artworkEntries()
         #expect(entries.map { $0["id"] as? String } == ChatArtwork.allCases.map(\.id))
         
@@ -49,7 +49,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aliasesMatchTheManifest() throws {
+    func aliasesMatchManifest() throws {
         let aliases = try #require(Self.manifest()["aliases"] as? [String: String])
         let listed = try Set(Self.artworkEntries().compactMap { $0["id"] as? String })
         
@@ -59,7 +59,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func everyArtworkIsBundledAsListed() throws {
+    func bundledArtworkFilesMatchManifest() throws {
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool != true {
             let id = try #require(entry["id"] as? String)
             let files = try #require(entry["files"] as? [String: String])
@@ -77,7 +77,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func theFolderHoldsOnlyListedFiles() throws {
+    func wallpaperFolderContainsOnlyManifestFiles() throws {
         let noise = try #require(Self.manifest()["noise"] as? [String: Any])
         var listed = try Set(["manifest.json", #require(noise["file"] as? String)])
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool != true {
@@ -90,7 +90,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func platesAreListedExactlyWhereAShaderReadsThem() throws {
+    func manifestPlatesMatchShaderUsage() throws {
         for entry in try Self.artworkEntries() {
             let id = try #require(entry["id"] as? String)
             let files = try #require(entry["files"] as? [String: String])
@@ -105,9 +105,9 @@ final class ChatArtworkManifestTests {
         }
     }
     
-    /// CI builds the test host without the licensed store, so a restricted file here came from the repository.
+    /// CI builds the test host without the licensed assets. A restricted file in the bundle therefore comes from the repository.
     @Test
-    func theTestHostHoldsNoRestrictedFile() throws {
+    func testHostBundleContainsNoRestrictedFiles() throws {
         var names = Set<String>()
         var hashes = [String: String]()
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool == true {
@@ -123,15 +123,14 @@ final class ChatArtworkManifestTests {
         for case let url as URL in enumerator where try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
             checked += 1
             #expect(!names.contains(url.lastPathComponent.lowercased()), "\(url.path)")
-            // By bytes as well, so a copy under another name is caught too.
             let hash = try SHA256.hash(data: Data(contentsOf: url, options: .alwaysMapped)).map { String(format: "%02x", $0) }.joined()
-            #expect(hashes[hash] == nil, "\(url.path) has the bytes of \(hashes[hash] ?? "")")
+            #expect(hashes[hash] == nil, "\(url.path) has the same content as \(hashes[hash] ?? "")")
         }
         #expect(checked > 100)
     }
     
     @Test
-    func restrictedArtworksAreAvailableOnlyWithTheirFile() {
+    func restrictedArtworkRequiresBundledFile() {
         let unrestricted = ChatArtwork.allCases.filter { !$0.isRestricted }
         #expect(ChatArtwork.allCases.filter(\.isRestricted) == [.photoManedWolfSmiling])
         #expect(ChatArtwork.availableArtworks { _ in false } == unrestricted)
@@ -140,7 +139,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func anUnavailableArtworkIsLeftOutOfTheGalleryAndCreditsAndNamedAfterItsFallback() throws {
+    func unavailableArtworkIsHiddenAndUsesFallbackName() throws {
         let wolf = ChatBackground.art(.photoManedWolfSmiling)
         #expect(!ChatArtwork.photoManedWolfSmiling.isAvailable)
         #expect(!ChatArtwork.artworks(in: .photos).contains(.photoManedWolfSmiling))
@@ -165,7 +164,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func anUnavailableArtworkDrawsItsFallbackPreset() {
+    func unavailableArtworkRendersFallbackPreset() {
         #expect(ChatBackground.art(.photoManedWolfSmiling).drawn == .preset(.mint))
         #expect(ChatBackground.art(.photoManedWolfStanding).drawn == .art(.photoManedWolfStanding))
         #expect(ChatBackground.preset(.ocean).drawn == .preset(.ocean))
@@ -173,7 +172,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func grainTileIsBundledAsListed() throws {
+    func bundledGrainTileMatchesManifest() throws {
         let noise = try #require(Self.manifest()["noise"] as? [String: Any])
         let file = try #require(noise["file"] as? String)
         let url = try #require(ChatArtworkLoader.url(for: file))
@@ -184,7 +183,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func artworksDecodeAtTheRequestedSize() async throws {
+    func artworkDecodesAtRequestedSize() async throws {
         let request = ChatArtworkLoader.request(for: .glacierLake, colorScheme: .dark, filling: CGSize(width: 84, height: 149), displayScale: 2)
         #expect(request.file == "glacier-lake-dark.webp")
         #expect(request.maxPixelSize == 512)
@@ -197,7 +196,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aPhotoWithOneFileLoadsItOnceForBothAppearances() {
+    func photoWithoutDarkFileUsesOneRequestForBothAppearances() {
         let tile = CGSize(width: 84, height: 149)
         let light = ChatArtworkLoader.request(for: .photoPeytoLake, colorScheme: .light, filling: tile, displayScale: 2)
         let dark = ChatArtworkLoader.request(for: .photoPeytoLake, colorScheme: .dark, filling: tile, displayScale: 2)
@@ -207,7 +206,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aPhotoWithADarkFileShowsEachFileWithItsCredit() throws {
+    func photoWithDarkFileHasSeparateFileAndCreditPerAppearance() throws {
         let photo = ChatArtwork.photoLencoisLagoon
         let frame = CGSize(width: 402, height: 874)
         let light = ChatArtworkLoader.request(for: photo, colorScheme: .light, filling: frame, displayScale: 3)
@@ -232,7 +231,7 @@ final class ChatArtworkManifestTests {
         try #require(manifest()["artworks"] as? [[String: Any]])
     }
     
-    /// The manifest is shared with Android, whose shaders don't ship here.
+    /// Excludes the Android `.agsl` shaders listed in the shared manifest.
     private static func shippedFiles(of files: [String: String]) -> Set<String> {
         Set(files.values.filter { !$0.hasSuffix(".agsl") })
     }

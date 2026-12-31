@@ -10,7 +10,7 @@ import Foundation
 enum ClientServerError: Error {
     case invalidURL
     case missingAccessToken
-    /// The SDK refreshes the token on its own, so a 401 only skips this attempt and never signs out.
+    /// Do not sign out on this error: the SDK refreshes an expired token.
     case unauthorized
     case server(status: Int)
     case transport(Error)

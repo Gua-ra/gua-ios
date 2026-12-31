@@ -23,7 +23,7 @@ nonisolated enum ChatBackgroundImageProcessorError: Error {
     case encodingFailed
 }
 
-/// Writes only decoded pixels, so no EXIF, GPS or other metadata from the original reaches the upload.
+/// Re-encodes only the decoded pixels, which strips EXIF, GPS and other metadata from the upload.
 nonisolated enum ChatBackgroundImageProcessor {
     static let maxEdge = 2048
     static let reducedMaxEdge = 1600
@@ -66,7 +66,7 @@ nonisolated enum ChatBackgroundImageProcessor {
         guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw ChatBackgroundImageProcessorError.encodingFailed
         }
-        // Never CGImageDestinationAddImageFromSource, which copies the original's metadata.
+        // CGImageDestinationAddImageFromSource would copy the original's metadata.
         CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             throw ChatBackgroundImageProcessorError.encodingFailed
@@ -78,7 +78,7 @@ nonisolated enum ChatBackgroundImageProcessor {
                                          blurhash: blurhash(of: image))
     }
     
-    /// The thumbnail keeps a Display P3 photo's profile, so the pixels are redrawn in sRGB, over black where transparent.
+    /// Converts to sRGB because ImageIO thumbnails retain a Display P3 profile. Flattens alpha onto black because JPEG does not support it.
     private static func flattenedSRGBImage(_ image: CGImage, width: Int, height: Int) -> CGImage? {
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil,
