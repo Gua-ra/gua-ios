@@ -481,7 +481,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         if let previousVersion = appSettings.lastVersionLaunched.flatMap(Version.init) {
             performMigrationsIfNecessary(from: previousVersion, to: currentVersion)
         } else if appGroupMigration == .nothingToMigrate {
-            // GUA FORK: migrated data means the app was not deleted, so only a true fresh install wipes.
+            // GUA FORK: wipe only on a fresh install. Migrated data indicates an existing installation.
             wipeUserData(includingSettings: true)
         }
         appSettings.lastVersionLaunched = currentVersion.description
