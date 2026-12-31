@@ -1,59 +1,8 @@
 name: TestFlight
 
-# One-tap TestFlight release.
-#
-# Archives, signs, and uploads the Gua iOS app to TestFlight.
-#
-# Signing is entirely manual, because cloud signing is refused for this App Store
-# Connect key. -allowProvisioningUpdates fails with "Cloud signing permission error"
-# for BOTH certificate and profile creation, so it is never used:
-#   - the distribution CERTIFICATE comes from a .p12 secret, imported into a keychain
-#     created for the run, since minting one needs Admin on the account
-#   - the PROFILES for all three signed targets are fetched (and created if absent) with
-#     sigh, through the ordinary provisioning API, which this key IS allowed to use
-# One .p12 to manage, no .mobileprovision files in the repo, no Match repo.
-#
-# Release paths, in order of how often they are used:
-#   - label a PR `release-qa` -> archives that PR's branch and uploads it to the Gua QA
-#                               app, so a change can be handed to testers before it is
-#                               merged. Pushing more commits rebuilds it automatically.
-#   - merge develop to main  -> stages the PROD upload, which waits for an approver on
-#                               the `production` environment. Merging never publishes
-#                               on its own. An approved prod build is also sent to the
-#                               external testers group and submitted for Beta App Review.
-#   - workflow_dispatch      -> the same two paths by hand, for either app.
-#
-# An unlabelled PR does nothing here on purpose: an archive costs ~25 minutes of a
-# metered macOS runner, which is far too expensive to spend on every push.
-#
-# BRANCH MODEL, inherited from upstream element-x-ios and unchanged here: `develop` is
-# the integration branch that every pull request merges into, and `main` is the release
-# branch. Upstream still works this way; their default branch is develop and the tip of
-# their main reads "Prepare next release".
-#
-# Both of the things that select prod agree on main, and they are independent, so a
-# release cannot be staged from anywhere else even if one of them is widened by mistake:
-#   - the push trigger below is `branches: [main]`
-#   - the `production` environment carries a deployment branch policy of `main` only
-#
-# An earlier version of this comment said prod shipped from a merge to develop, and
-# warned that the environment would reject it. That was never what the file did. If you
-# do want prod to ship from develop, both of the above have to change together, and
-# `main` then has no purpose. Do NOT "fix" a rejection by dropping the environment: the
-# environment IS the approval gate.
-#
-# Required repo secrets (Settings -> Secrets and variables -> Actions):
-#   ASC_ISSUER_ID   App Store Connect API issuer id (UUID)
-#   ASC_KEY_ID      App Store Connect API key id
-#   ASC_PRIVATE_KEY Contents of the AuthKey_<KEY_ID>.p8 file (full PEM, multi-line)
-#   ASC_APP_ID_DEV  The QA app record's numeric Apple ID (only for environment=dev).
-#   ASC_APP_ID      The app's numeric Apple ID (so the upload targets the right
-#                   app record on multi-app accounts)
-#   GUA_DEV_RESOLVER_BASE_URL, GUA_DEV_IDENTITY_SERVICE_BASE_URL,
-#   GUA_DEV_ACCOUNT_PROVIDER
-#                   The dev backend endpoints baked into a QA build. Required for
-#                   every `release-qa` run; the build fails loudly without them.
-# See docs/TESTFLIGHT.md for setup details.
+# Setup and secrets: docs/TESTFLIGHT.md.
+# App Store Connect rejects cloud signing (-allowProvisioningUpdates) with this API key.
+# Do not remove the `production` environment. It enforces manual approval of production uploads.
 
 on:
   push:

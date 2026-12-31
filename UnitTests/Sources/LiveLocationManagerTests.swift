@@ -39,7 +39,7 @@ final class LiveLocationManagerTests {
     }
     
     @Test
-    func anyAccountSharingFollowsEveryAccount() {
+    func isAnyAccountSharingReflectsAllAccounts() {
         setUp()
         let aliceSharing = CurrentValueSubject<Bool, Never>(false)
         manager.add(makeService(userID: "@alice:matrix.org", isSharing: aliceSharing))

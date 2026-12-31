@@ -473,7 +473,8 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var linkNewDeviceEnabled: Bool
     
-    // GUA FORK: iOS kills an app suspended mid-write to the app group stores (0xdead10cc). SDK 26.10.30 and later stop a pause losing events.
+    // GUA FORK: iOS terminates an app that is suspended while writing to the app group stores (0xdead10cc).
+    // Pausing the client loses events in SDK versions earlier than 26.10.30.
     @UserPreference(key: "clientPausingAndResumingEnabledV2", defaultValue: true, volatile: true)
     var clientPausingAndResumingEnabled: Bool
     
