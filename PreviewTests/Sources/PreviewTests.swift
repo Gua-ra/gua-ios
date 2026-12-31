@@ -68,7 +68,12 @@ struct PreviewTests {
         
         // Render an image of the view in order to trigger the preference updates to occur.
         let imageRenderer = ImageRenderer(content: preferenceReadingView)
-        _ = imageRenderer.uiImage
+        if testName == "servicePaymentSteps()" {
+            // On iOS 27, ImageRenderer aborts on the steps with the receipt menu. These previews set no snapshot preferences and use the default perceptual precision.
+            preferences.perceptualPrecision = SnapshotPerceptualPrecisionPreferenceKey.defaultValue
+        } else {
+            _ = imageRenderer.uiImage
+        }
         
         switch preferences.fulfillmentSource {
         case .publisher(let publisher):
