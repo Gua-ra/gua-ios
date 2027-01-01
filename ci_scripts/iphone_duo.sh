@@ -7,14 +7,19 @@ DERIVED_DATA="$RUNNER_TEMP/duo"
 APP_FOLDER="$RUNNER_TEMP/duo-app"
 mkdir -p "$OUT"
 
+# Prefers iOS 27.2, because the iOS 27.0 and 27.1 simulators overload this runner image (actions/runner-images issue 15609).
 find_duo() {
-    xcrun simctl list -j devices available | jq -r '[.devices | to_entries[] | select(.key | test("iOS-27-1$")) | .value[] | select(.name == "iPhone Duo") | .udid][0] // empty'
+    for version in 27-2 27-1; do
+        local udid
+        udid="$(xcrun simctl list -j devices available | jq -r --arg version "iOS-$version" '[.devices | to_entries[] | select(.key | endswith($version)) | .value[] | select(.name == "iPhone Duo") | .udid][0] // empty')"
+        [ -n "$udid" ] && echo "$udid" && return
+    done
 }
 
 boot_duo() {
     DUO="$(find_duo)"
     if [ -z "$DUO" ]; then
-        echo "::error::No iPhone Duo simulator with iOS 27.1."
+        echo "::error::No iPhone Duo simulator."
         xcrun simctl list runtimes
         exit 1
     fi
@@ -22,31 +27,27 @@ boot_duo() {
     xcrun simctl bootstatus "$DUO" > /dev/null
 }
 
+# Waits up to 12 minutes for the load that follows the simulator start to end.
+wait_for_idle() {
+    for _ in $(seq 72); do
+        local load
+        load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
+        [ "$load" -lt 8 ] && break
+        sleep 10
+    done
+    uptime
+}
+
 inspect() {
-    ls -d /Applications/Xcode_27*.app
-    xcodebuild -version
-    xcrun simctl list runtimes
-    xcrun simctl list devicetypes | grep -i duo
-    xcrun simctl help > "$OUT/simctl-help.txt" 2>&1
-    for command in ui io status_bar device posture hinge fold; do
-        xcrun simctl help "$command" > "$OUT/simctl-help-$command.txt" 2>&1
+    xcrun simctl list devices available | grep -E "^--|Duo"
+    for xcode in /Applications/Xcode_27.1.app /Applications/Xcode_27.2.app /Applications/Xcode_27.3_Release_Candidate.app; do
+        for command in "simulate" "simulate hinge" "simulate posture" "simulate fold" "orientation set" "capture screenshot" "appResize"; do
+            echo "=== $(basename "$xcode") $command"
+            # shellcheck disable=SC2086
+            DEVELOPER_DIR="$xcode/Contents/Developer" xcrun devicectl help device $command 2>&1
+        done > "$OUT/devicectl-$(basename "$xcode" .app).txt"
     done
-    xcrun devicectl help device > "$OUT/devicectl-help.txt" 2>&1
-    strings - "$(xcrun -f simctl)" | grep -iE "fold|hinge|posture" | sort -u > "$OUT/simctl-strings.txt"
-    grep -rliE "hinge|posture" "$DEVELOPER_DIR/Library/PrivateFrameworks/SimulatorKit.framework" /Library/Developer/PrivateFrameworks/CoreSimulator.framework "$DEVELOPER_DIR/usr/bin" "$DEVELOPER_DIR/Applications" 2>/dev/null | head -40 > "$OUT/files-with-posture.txt"
-    local platform="$DEVELOPER_DIR/Platforms/iPhoneSimulator.platform/Developer"
-    cp "$(find "$platform/Library" -name XCUIDevice.h | head -n 1)" "$OUT/"
-    grep -rnE -i "posture|hinge|foldable|unfold" "$platform/Library/Frameworks/XCUIAutomation.framework" --include='*.h' --include='*.swiftinterface' | cut -c1-300 > "$OUT/xcuiautomation.txt"
-    grep -rnE -i "posture|hinge|reservedRegion|toolbarVerticalEdge" "$platform/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/"{UIKit,SwiftUI,SwiftUICore}.framework --include='*.h' --include='arm64-apple-ios-simulator.swiftinterface' | cut -c1-300 > "$OUT/sdk.txt"
-    boot_duo
-    xcrun simctl io "$DUO" enumerate > "$OUT/displays.txt" 2>&1
-    sleep 20
-    xcrun simctl io "$DUO" screenshot "$OUT/default.png"
-    for display in 1 2 3; do
-        xcrun simctl io "$DUO" screenshot --display="$display" "$OUT/display-$display.png"
-    done
-    head -50 "$OUT/simctl-strings.txt" "$OUT/files-with-posture.txt"
-    grep -iE "fold|hinge|posture" "$OUT"/*help*.txt
+    grep -hiE "^===|hinge|posture|fold" "$OUT"/devicectl-*.txt
     exit 0
 }
 
@@ -73,10 +74,10 @@ shot() {
     printf '%s' '{"mode":{"tests":{}},"signal":{"ready":{}}}' > "/Users/Shared/UITestsSignalling-iPhone-Duo"
     env SIMCTL_CHILD_UI_TESTS_SCREEN=userSessionSpacesFlow ${variables[@]+"${variables[@]}"} \
         xcrun simctl launch --terminate-running-process "$DUO" global.gua
-    sleep 8
+    sleep 14
     xcrun simctl io "$DUO" screenshot "$OUT/$name.png"
     if [[ " $* " == *" TURN="* ]]; then
-        sleep 7
+        sleep 18
         xcrun simctl io "$DUO" screenshot "$OUT/$name-turned.png"
     fi
 }
@@ -85,8 +86,9 @@ capture() {
     boot_duo
     xcrun simctl install "$DUO" "$(find "$APP_FOLDER" -maxdepth 1 -name "*.app" | head -n 1)" || exit 1
     xcrun simctl io "$DUO" enumerate > "$OUT/displays.txt" 2>&1
-    sleep 20
+    wait_for_idle
     shot warm-up light
+    sleep 20
     shot default-empty light
     shot default-chat light ROOM=chat
     for orientation in landscape portrait; do

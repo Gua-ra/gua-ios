@@ -924,7 +924,7 @@ class MockScreen: Identifiable {
             if environment["DUO_SCROLL"] == "1", let tableView = duoTableView(in: window) {
                 tableView.setContentOffset(.init(x: 0, y: 600), animated: false)
             }
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(18))
             switch environment["DUO_TURN"] {
             case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
