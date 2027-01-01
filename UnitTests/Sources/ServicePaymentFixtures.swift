@@ -19,7 +19,7 @@ nonisolated enum ServicePaymentFixtures {
                                              "notice": .object(["icon": .string("info"), "text": .string("A receipt is being checked")]),
                                              "warning": .object(["text": .string("You may have paid already"), "action": .string("Send a receipt")]),
                                              "options": .array([option, typedOption]),
-                                             "oldest_open": .object(["ref": .string("drawing"), "text": .string("Drawing class fills up first"), "action": .string("Pay for Drawing class")])])
+                                             "pay_first": .object(["ref": .string("drawing"), "text": .string("Drawing class fills up first"), "action": .string("Pay for Drawing class")])])
     
     static let option: JSONValue = .object(["id": .string("all"), "label": .string("All that is left"), "detail": .string("Adult tickets"), "minor": .int(324_000)])
     static let typedOption: JSONValue = .object(["id": .string("other"), "label": .string("Another amount"), "min": .int(100), "max": .int(324_000)])

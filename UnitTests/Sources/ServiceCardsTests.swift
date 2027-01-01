@@ -351,7 +351,7 @@ struct ServiceCardsTests {
         #expect(await cards.connect(to: message().source, presenter: presenter).isSuccess)
         try await eventually { cards.presentation(of: message()).payAction == .paymentSheet }
         
-        #expect(presenter.presentReceivedInvocations.first?.absoluteString.hasPrefix("https://craft.example.org/conectar?") == true)
+        #expect(presenter.presentReceivedInvocations.first?.absoluteString.hasPrefix("https://craft.example.org/connect?") == true)
         #expect(api.connectServiceCodeVerifierReceivedArguments?.service == service)
         #expect(api.connectServiceCodeVerifierReceivedArguments?.code == ServiceSecret("code"))
         #expect(api.connectServiceCodeVerifierReceivedArguments?.verifier.value.count == 43)

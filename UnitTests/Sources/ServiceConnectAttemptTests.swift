@@ -21,7 +21,7 @@ struct ServiceConnectAttemptTests {
     @Test
     func authorizationURLContainsThePKCEParameters() throws {
         let url = try #require(attempt.url)
-        #expect(url.absoluteString.hasPrefix("https://craft.example.org/conectar?"))
+        #expect(url.absoluteString.hasPrefix("https://craft.example.org/connect?"))
         #expect(try query("redirect_uri", of: url) == "https://gua.global/connect/return")
         #expect(try query("code_challenge_method", of: url) == "S256")
         #expect(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.count == 4)

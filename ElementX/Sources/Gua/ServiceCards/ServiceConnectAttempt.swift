@@ -30,7 +30,7 @@ struct ServiceConnectAttempt {
     
     var url: URL? {
         var components = URLComponents(string: service)
-        components?.path = "/conectar"
+        components?.path = "/connect"
         components?.queryItems = [URLQueryItem(name: "redirect_uri", value: "https://" + Self.returnHost + Self.returnPath),
                                   URLQueryItem(name: "state", value: state.value),
                                   URLQueryItem(name: "code_challenge", value: Self.encode(SHA256.hash(data: Data(verifier.value.utf8)))),

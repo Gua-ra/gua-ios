@@ -54,7 +54,7 @@ struct ServicePaymentTests {
             valid.setting("options", to: .array([option.setting("min", to: .int(1))])),
             valid.setting("options", to: .array([typed.setting("max", to: nil)])),
             valid.setting("options", to: .array([typed.setting("max", to: .int(99))])),
-            valid.setting("oldest_open", "ref", to: .string("../pottery")),
+            valid.setting("pay_first", "ref", to: .string("../pottery")),
             valid.setting("notice", "text", to: .string("see https://craft.example.org")),
             valid.setting("warning", "action", to: nil)
         ]

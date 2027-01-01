@@ -91,7 +91,7 @@ nonisolated extension ServicePayment {
         notice = try object.object("notice").map { try Notice(icon: $0.icon("icon"), text: $0.text("text")) }
         warning = try object.object("warning").map { try Warning(text: $0.text("text"), action: $0.text("action")) }
         options = state == .open ? try object.objects("options").map(Option.init) : []
-        payFirst = try object.object("oldest_open").map(CardToPayFirst.init)
+        payFirst = try object.object("pay_first").map(CardToPayFirst.init)
         
         // Option IDs must be unique. With duplicates, the service could return a code for an option other than the selected one.
         guard state != .open || !options.isEmpty, Set(options.map(\.id)).count == options.count else {
