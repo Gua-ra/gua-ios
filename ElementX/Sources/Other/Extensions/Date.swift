@@ -55,17 +55,19 @@ extension Date {
     
     /// Similar to ``formattedMinimal`` but returning "Today" instead of the time and
     /// including the year when it the date is from a previous year (rather than over a year ago).
-    func formattedDateSeparator() -> String {
+    ///
+    /// "Today" and "Yesterday" always follow the system clock, because `DateFormatter` has no reference date.
+    func formattedDateSeparator(now: Date = .now) -> String {
         let calendar = Calendar.current
         
         if calendar.isDateInToday(self) || calendar.isDateInYesterday(self) {
             // Simply "Today" or "Yesterday" if it was today or yesterday.
             return DateFormatter.relative.string(from: self)
-        } else if let sixDaysAgo = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: .now)),
+        } else if let sixDaysAgo = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now)),
                   sixDaysAgo <= self {
             // The named day if it was in the last 6 days.
             return formatted(.dateTime.weekday(.wide))
-        } else if calendar.component(.year, from: self) == calendar.component(.year, from: .now) {
+        } else if calendar.component(.year, from: self) == calendar.component(.year, from: now) {
             // The day and month if it was this year.
             return formatted(.dateTime.weekday(.wide).day().month(.wide))
         } else {
