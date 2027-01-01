@@ -333,7 +333,7 @@ extension Array where Element == RoomSummary {
                     id: "gua2",
                     joinRequestType: nil,
                     isJoined: true,
-                    name: "Residencial Marais",
+                    name: "Grupo do Prédio",
                     isDirect: false,
                     isSpace: false,
                     avatarURL: nil,
