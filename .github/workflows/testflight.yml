@@ -131,7 +131,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.build == 'true'
     # Xcode 27, like the test workflows: Xcode 26's Swift 6.3 crashes optimising this code for Release.
-    runs-on: xcode-27
+    # The repository variable MACOS_RUNNER selects a larger runner, which is billed per minute.
+    runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     # Archive and upload take about 30 minutes; processing before external distribution
     # can take another 40.
     timeout-minutes: 120
