@@ -328,9 +328,18 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     @State private var railBackgroundColor: Color = .compound.bgCanvasDefault
     /// GUA FORK: the height of the bloom in the sidebar of the selected tab, continued by the rail.
     @State private var railBloomHeight = CGFloat.zero
+    /// GUA FORK: whether the inner display of an iPhone Duo has been in use. `toolbarVerticalEdge` is nil on that display in portrait.
+    /// Switching between the rail and the tab bar on every rotation would recreate the tabs and lose the scroll position, the sheets and the search.
+    @State private var isFoldable = false
     
     var body: some View {
         tabView
+            .onGeometryChange(for: Bool.self) { $0.backportHasDivisionRegion } action: { hasDivisionRegion in
+                // The outer display has no division region.
+                if hasDivisionRegion {
+                    isFoldable = true
+                }
+            }
             .environment(\.tabViewHorizontalSizeClass, horizontalSizeClass)
             .environment(\.isChatHiddenByOverlay, navigationTabCoordinator.overlayModule?.coordinator != nil && navigationTabCoordinator.overlayPresentationMode == .fullScreen)
             .sheet(item: $navigationTabCoordinator.sheetModule) { module in
@@ -357,7 +366,7 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     
     @ViewBuilder
     var tabView: some View {
-        if horizontalSizeClass == .regular, toolbarVerticalEdge == nil, #available(iOS 26, *) {
+        if horizontalSizeClass == .regular, toolbarVerticalEdge == nil, !isFoldable, #available(iOS 26, *) {
             tabRailLayout
         } else {
             tabViewLayout
