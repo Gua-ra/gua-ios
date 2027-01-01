@@ -22,6 +22,72 @@ extension View {
             modifier(OldBloomModifier(hasSearchBar: hasSearchBar))
         }
     }
+    
+    /// GUA FORK: continues the sidebar's bloom at the top of a screen in the detail column.
+    func detailBloom() -> some View {
+        modifier(DetailBloomModifier())
+    }
+    
+    /// GUA FORK: a visible navigation bar background that does not cover the bloom of the detail column.
+    func detailToolbarBackground() -> some View {
+        modifier(DetailToolbarBackgroundModifier())
+    }
+}
+
+extension EnvironmentValues {
+    /// GUA FORK: the height of the bloom in the detail column. The value is zero outside the detail column of a split view.
+    @Entry var detailBloomHeight = CGFloat.zero
+}
+
+/// GUA FORK: the height of the sidebar's bloom, published to the tab rail and the detail column.
+struct ToolbarBloomHeightPreferenceKey: PreferenceKey {
+    static let defaultValue = CGFloat.zero
+    
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// GUA FORK: the gradient of the sidebar's bloom, drawn from the top edge of the window.
+struct ContinuedBloom: View {
+    let height: CGFloat
+    
+    var body: some View {
+        if height > 0 {
+            LinearGradient(gradient: .compound.subtle, startPoint: .top, endPoint: .bottom)
+                .frame(height: height)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                // Does not render properly on dark themes otherwise
+                .colorScheme(.light)
+        }
+    }
+}
+
+private struct DetailBloomModifier: ViewModifier {
+    @Environment(\.detailBloomHeight) private var height
+    
+    func body(content: Content) -> some View {
+        content.overlay { ContinuedBloom(height: height) }
+    }
+}
+
+private struct DetailToolbarBackgroundModifier: ViewModifier {
+    @Environment(\.detailBloomHeight) private var bloomHeight
+    
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if bloomHeight > 0 {
+                    // The system background of the navigation bar is drawn above the bloom. This layer uses the same colour below the bloom.
+                    Color.clear
+                        .frame(height: 0)
+                        .background(.compound.bgCanvasDefault, ignoresSafeAreaEdges: .top)
+                }
+            }
+            .toolbarBackground(bloomHeight > 0 ? .hidden : .visible, for: .navigationBar)
+    }
 }
 
 private struct BloomModifier: ViewModifier {
@@ -50,6 +116,8 @@ private struct BloomModifier: ViewModifier {
                     // Does not render properly on dark themes otherwise
                     .colorScheme(.light)
             }
+            // `ignoresSafeArea` extends the gradient's frame by `height` above the safe area.
+            .preference(key: ToolbarBloomHeightPreferenceKey.self, value: 2 * height * endPointY)
     }
 }
 

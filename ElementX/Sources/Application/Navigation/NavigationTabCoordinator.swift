@@ -324,6 +324,8 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     @State private var window: UIWindow?
     @State private var isFullScreen = true
     @State private var railBackgroundColor: Color = .compound.bgCanvasDefault
+    /// GUA FORK: the height of the bloom in the sidebar of the selected tab, continued by the rail.
+    @State private var railBloomHeight = CGFloat.zero
     
     var body: some View {
         tabView
@@ -366,6 +368,7 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
         // width never depends on it and the two can't drive each other.
         HStack(spacing: 0) {
             TabRailView(navigationTabCoordinator: navigationTabCoordinator, isFullScreen: isFullScreen)
+                .background { ContinuedBloom(height: railBloomHeight) }
                 .background(railBackgroundColor.ignoresSafeArea())
                 .animation(.easeInOut(duration: 0.4).disabledDuringTests(), value: railBackgroundColor)
                 .overlay(alignment: .trailing) { NavigationSidebarDivider() }
@@ -381,6 +384,7 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
             guard #unavailable(iOS 27) else { return } // The background is only necessary for iOS 26's inset sidebar.
             railBackgroundColor = background?.colorValue ?? .compound.bgCanvasDefault
         }
+        .onPreferenceChange(ToolbarBloomHeightPreferenceKey.self) { railBloomHeight = $0 }
         .introspect(.window, on: .supportedVersions) { window in
             guard self.window !== window else { return }
             

@@ -18,7 +18,7 @@ struct MediaEventsTimelineScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .background(.compound.bgCanvasDefault)
             // Doesn't play well with the transformed scrollView
-            .toolbarBackground(.visible, for: .navigationBar)
+            .detailToolbarBackground()
             .toolbar { toolbar }
             .environmentObject(context.viewState.activeTimelineContext)
             .environment(\.timelineContext, context.viewState.activeTimelineContext)

@@ -158,6 +158,10 @@ import SwiftUI
     /// Tracks the current column visibility of the split view. Only meaningful in regular (non-compact) layouts.
     var columnVisibility = NavigationSplitViewVisibility.all
     
+    /// GUA FORK: the height of the sidebar's bloom, which the tab rail and the detail column continue.
+    /// Stored next to ``columnVisibility`` because SwiftUI recreates the split view on tab and size class changes.
+    fileprivate var sidebarBloomHeight = CGFloat.zero
+    
     /// Default NavigationSplitCoordinator initialiser
     /// - Parameter placeholderCoordinator: coordinator to use if no siderbar or detail is set
     init(placeholderCoordinator: CoordinatorProtocol) {
@@ -382,7 +386,10 @@ private struct NavigationSplitCoordinatorView: View {
     }
     
     /// The NavigationSplitView that will be used in non-compact layouts
+    @ViewBuilder
     var navigationSplitView: some View {
+        let bloomHeight = navigationSplitCoordinator.sidebarBloomHeight
+        
         NavigationSplitView(columnVisibility: $navigationSplitCoordinator.columnVisibility) {
             Group {
                 if let sidebarModule = navigationSplitCoordinator.sidebarModule {
@@ -396,16 +403,26 @@ private struct NavigationSplitCoordinatorView: View {
             .environment(\.isInSidebar, true)
             // The tab rail's background tracks the detail module, so exclude the sidebar's background value.
             .transformPreference(CompoundBackgroundPreferenceKey.self) { $0 = nil }
+            .onPreferenceChange(ToolbarBloomHeightPreferenceKey.self) { height in
+                // iOS 26 insets the sidebar. A hidden sidebar reports a height of zero.
+                guard #available(iOS 27, *), height > 0 else { return }
+                navigationSplitCoordinator.sidebarBloomHeight = height
+            }
             .overlay(alignment: .trailing) { NavigationSidebarDivider() }
         } detail: {
-            if let detailModule = navigationSplitCoordinator.detailModule {
-                detailModule.coordinator?.toPresentable()
-                    .id(detailModule.id)
-            } else {
-                navigationSplitCoordinator.placeholderModule.coordinator?.toPresentable()
-                    .id(navigationSplitCoordinator.placeholderModule.id)
+            Group {
+                if let detailModule = navigationSplitCoordinator.detailModule {
+                    detailModule.coordinator?.toPresentable()
+                        .id(detailModule.id)
+                } else {
+                    navigationSplitCoordinator.placeholderModule.coordinator?.toPresentable()
+                        .detailBloom()
+                        .id(navigationSplitCoordinator.placeholderModule.id)
+                }
             }
+            .environment(\.detailBloomHeight, bloomHeight)
         }
+        .transformPreference(ToolbarBloomHeightPreferenceKey.self) { $0 = bloomHeight }
         .navigationSplitViewStyle(.balanced)
         .navigationDestination(for: NavigationModule.self) { module in
             module.coordinator?.toPresentable()
@@ -716,19 +733,30 @@ private struct NavigationStackCoordinatorView: View {
     var body: some View {
         // swiftlint:disable:next prefer_element_navigation_stack
         NavigationStack(path: $navigationStackCoordinator.stackModules) {
-            navigationStackCoordinator.rootModule?.coordinator?.toPresentable()
-                .id(navigationStackCoordinator.rootModule?.id) // Is a nil ID ok?
-                .navigationDestination(for: NavigationModule.self) { module in
-                    module.coordinator?.toPresentable()
-                        .id(module.id)
+            Group {
+                if let rootModule = navigationStackCoordinator.rootModule {
+                    rootModule.coordinator?.toPresentable()
+                        .detailBloom()
+                        .id(rootModule.id)
+                } else {
+                    // GUA FORK: the detail's stack has no root while a room loads.
+                    Color.clear.detailBloom()
                 }
+            }
+            .navigationDestination(for: NavigationModule.self) { module in
+                module.coordinator?.toPresentable()
+                    .detailBloom()
+                    .id(module.id)
+            }
         }
         .sheet(item: $navigationStackCoordinator.sheetModule) { module in
             module.coordinator?.toPresentable()
+                .environment(\.detailBloomHeight, 0)
                 .id(module.id)
         }
         .fullScreenCover(item: $navigationStackCoordinator.fullScreenCoverModule) { module in
             module.coordinator?.toPresentable()
+                .environment(\.detailBloomHeight, 0)
                 .id(module.id)
         }
     }
