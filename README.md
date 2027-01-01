@@ -74,7 +74,7 @@ Matrix homeserver in the Gua federation
 
 ## Building
 
-Requirements: **Xcode 26.5** and an iOS simulator (iOS 18.5 or newer).
+Requirements: **Xcode 27** and an iOS simulator (iOS 18.5 or newer).
 
 ```bash
 git clone git@github.com:Gua-ra/gua-ios.git

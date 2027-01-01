@@ -64,7 +64,7 @@ Each entry is the lowercase hexadecimal SHA-256 hash of the following values, jo
 
 1. The Matrix user ID of the sender.
 2. The service origin, exactly as sent in the card, for example `https://service.example.org`.
-3. The room ID, or `*` to approve every room. Use `*` only for a service whose identity is public, and approve single rooms otherwise.
+3. The room ID, or `*` to approve every room. Use `*` only for a service whose identity is public. Otherwise, approve rooms individually.
 
 An optional `:en`, `:pt-BR`, `:es` or `:fr` suffix sets the locale of the localized strings, dates and amounts in the card and its sheets. Without a suffix, they use the app language.
 
@@ -99,12 +99,11 @@ record for the dev app (see the identifier caveats below, which apply equally).
 
 The `GUA_DEV_*` secrets point the **TestFlight build** at the network-reachable
 **dev backend** instead of the committed `localhost` placeholders in
-`Components/Secrets/Secrets.swift`. `localhost` only resolves on the simulator. On a real
-device it's the phone itself, so a build without these is dead at phone entry. The
-resolver and identity-service URLs **must be `https://`** (App Transport Security
-blocks cleartext on device). The "Inject dev backend endpoints" step writes them
-into `Secrets.swift` before the archive and **fails fast** if any is missing, so a
-build can never silently ship localhost again.
+`Components/Secrets/Secrets.swift`. On a physical device, `localhost` refers to the device
+itself, and sign-in without these endpoints fails at the phone entry screen. The resolver
+and identity-service URLs **must use `https://`** because App Transport Security blocks
+cleartext HTTP. The "Inject dev backend endpoints" step writes the endpoints to
+`Secrets.swift` before the archive and fails if a required secret is missing.
 
 The API key needs the **App Manager** role (or at least access to certificates,
 identifiers & profiles + TestFlight) so it can manage signing assets and upload
@@ -146,8 +145,9 @@ Key build facts the workflow relies on:
   workflow regenerates it rather than trusting the committed copy.
 - **Scheme:** `Gua`. **Configuration:** `Release`. Only dev builds set the
   `GUA_DEVELOPMENT` compilation condition (`Variants/Dev/dev.yml`).
-- **Secrets file:** the committed placeholder `Components/Secrets/Secrets.swift`
-  compiles fine for an archive. A prod archive needs no injected secrets.
+- **Secrets file:** the committed `Components/Secrets/Secrets.swift` contains placeholders.
+  Prod archives require no endpoint secrets. For these archives, the workflow clears the
+  analytics, map and bug report placeholders and injects `SERVICE_CARD_APPROVALS` if it is set.
 
 ## Caveats
 
