@@ -28,8 +28,8 @@ struct ServiceCardsAPITests {
         #expect(snapshot.pay == .sheet)
         #expect(snapshot.asOf == Date(timeIntervalSince1970: 1_800_000_000))
         #expect(snapshot.refreshAfter == 300)
-        #expect(snapshot.content.value?.text == "1.210,00")
-        #expect(snapshot.content.progress == 56)
+        #expect(snapshot.content.value?.text == "3.240,00")
+        #expect(snapshot.content.progress == 25)
         
         let request = try #require(StickersHTTPStub.requests.first)
         #expect(request.httpMethod == "GET")
@@ -90,17 +90,17 @@ struct ServiceCardsAPITests {
             Issue.record("Expected a payment code.")
             return
         }
-        #expect(code.minor == 121_000)
+        #expect(code.minor == 324_000)
         
         let request = try #require(StickersHTTPStub.requests.first)
         #expect(request.httpMethod == "POST")
-        #expect(body(of: request) == .object(["option": .string("all"), "minor": .int(121_000)]))
+        #expect(body(of: request) == .object(["option": .string("all"), "minor": .int(324_000)]))
     }
     
     @Test
     func rejectsCodeForADifferentAmount() async {
         respond(ServicePaymentFixtures.code, path: cardPath + "/payment/code")
-        #expect(await paymentCode(minor: 121_001) == .failure(.invalidAnswer))
+        #expect(await paymentCode(minor: 324_001) == .failure(.invalidAnswer))
     }
     
     @Test
@@ -226,7 +226,7 @@ struct ServiceCardsAPITests {
         await api.card(ref: "pottery", service: service, token: token)
     }
     
-    private func paymentCode(minor: Int64 = 121_000) async -> Result<ServicePaymentCodeAnswer, ServiceCardsError> {
+    private func paymentCode(minor: Int64 = 324_000) async -> Result<ServicePaymentCodeAnswer, ServiceCardsError> {
         await api.paymentCode(ref: "pottery", option: "all", minor: minor, service: service, token: token)
     }
     

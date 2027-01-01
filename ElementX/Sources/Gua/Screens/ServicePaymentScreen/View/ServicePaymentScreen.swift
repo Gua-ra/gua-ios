@@ -351,7 +351,7 @@ struct ServicePaymentSteps_Previews: PreviewProvider, TestablePreview {
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Pay small screen")
         variants(of: "Copied", [.previewPay(copyState: .copied) { $0.lastUsedAppID = "app2" }])
-        variants(of: "Changed", [.previewPay(code: .mock(minor: 100_000, open: 159_000)) { $0.amountNotice = .changed(earlierMinor: 159_000) },
+        variants(of: "Changed", [.previewPay(code: .mock(minor: 100_000, open: 168_000)) { $0.amountNotice = .changed(earlierMinor: 168_000) },
                                  .previewPay { $0.isCopyFirstShown = true }])
         variants(of: "Another amount", [.previewPay { $0.amountNotice = .selectedOther; $0.lastUsedAppID = "app4" }])
         variants(of: "Copy failed", [.previewPay(copyState: .failed) { $0.isCodeShown = true; $0.isCodeRevealed = true }])
@@ -360,11 +360,11 @@ struct ServicePaymentSteps_Previews: PreviewProvider, TestablePreview {
             state.failedLaunch = state.sheet.map { .init(app: $0.apps[1], target: $0.apps[1].targets[0]) }
         }])
         variants(of: "QR code", [.previewPay(step: .qrCode)])
-        variants(of: "Part of the balance", [.previewPay(code: nil, typed: "1.000,00"), .previewPay(code: .mock(minor: 100_000, open: 159_000), typed: "1.000,00")])
-        variants(of: "Part of the balance QR code", [.previewPay(step: .qrCode, code: .mock(minor: 100_000, open: 159_000), typed: "1.000,00")])
-        variants(of: "Return", [.previewPay(step: .returned, code: .mock(minor: 100_000, open: 159_000), typed: "1.000,00"),
-                                .previewPay(step: .returned, code: .mock(minor: 276_000, note: "The receipt will be checked by hand."))])
-        variants(of: "Expired", [.previewPay(step: .expired, code: .mock(minor: 100_000, open: 159_000), typed: "1.000,00")])
+        variants(of: "Part of the balance", [.previewPay(code: nil, typed: "1.000,00"), .previewPay(code: .mock(minor: 100_000, open: 168_000), typed: "1.000,00")])
+        variants(of: "Part of the balance QR code", [.previewPay(step: .qrCode, code: .mock(minor: 100_000, open: 168_000), typed: "1.000,00")])
+        variants(of: "Return", [.previewPay(step: .returned, code: .mock(minor: 100_000, open: 168_000), typed: "1.000,00"),
+                                .previewPay(step: .returned, code: .mock(minor: 432_000, note: "The receipt will be checked by hand."))])
+        variants(of: "Expired", [.previewPay(step: .expired, code: .mock(minor: 100_000, open: 168_000), typed: "1.000,00")])
         variants(of: "Nothing to pay", [.preview(.unavailable), .previewSettled])
     }
     

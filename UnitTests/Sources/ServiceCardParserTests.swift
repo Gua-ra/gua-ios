@@ -52,10 +52,10 @@ struct ServiceCardParserTests {
     func parsesAllFields() throws {
         let content = places
             .setting(cardKey, "status", to: .object(["tone": .string("attention"), "text": .string("Closes today"), "icon": .string("info")]))
-            .setting(cardKey, "progress", to: .int(56))
-            .setting(cardKey, "progress_text", to: .string("56% paid"))
+            .setting(cardKey, "progress", to: .int(25))
+            .setting(cardKey, "progress_text", to: .string("25% paid"))
             .setting(cardKey, "value", "detail", to: .string("of R$ 9,99"))
-            .setting(cardKey, "rows", to: .array([.object(["label": .string("Adults"), "text": .string("R$ 2.760,00"), "detail": .string("open"),
+            .setting(cardKey, "rows", to: .array([.object(["label": .string("Adults"), "text": .string("R$ 4.320,00"), "detail": .string("open"),
                                                            "tone": .string("positive"), "separated": .bool(true)])]))
         let card = try #require(parse(content))
         
@@ -66,11 +66,11 @@ struct ServiceCardParserTests {
         #expect(card.pay == "https://craft.example.org/book/pottery")
         #expect(card.content.title == "Pottery class")
         #expect(card.content.caption == "Starts 15 March")
-        #expect(card.content.value == .init(label: "All tickets", prefix: "R$", text: "4.350,00", detail: "of R$\u{00A0}9,99"))
+        #expect(card.content.value == .init(label: "All tickets", prefix: "R$", text: "6.000,00", detail: "of R$\u{00A0}9,99"))
         #expect(card.content.status == .init(tone: .attention, text: "Closes today", icon: .info))
-        #expect(card.content.progress == 56)
-        #expect(card.content.progressText == "56% paid")
-        #expect(card.content.rows == [.init(label: "Adults", text: "R$\u{00A0}2.760,00", detail: "open", tone: .positive, isSeparated: true)])
+        #expect(card.content.progress == 25)
+        #expect(card.content.progressText == "25% paid")
+        #expect(card.content.rows == [.init(label: "Adults", text: "R$\u{00A0}4.320,00", detail: "open", tone: .positive, isSeparated: true)])
     }
     
     @Test
@@ -107,7 +107,7 @@ struct ServiceCardParserTests {
     @Test
     func rejectsAmountsMissingFromTheBody() {
         // Combining and invisible characters change the bytes of the amounts.
-        let content = places.setting("body", to: .string("All tickets: 4.350,00\u{0301} Adults: R$ 2.760,00 Children: R$ 1.590,0\u{200B}0"))
+        let content = places.setting("body", to: .string("All tickets: 6.000,00\u{0301} Adults: R$ 4.320,00 Children: R$ 1.680,0\u{200B}0"))
         #expect(parse(content) == nil)
     }
     
@@ -146,13 +146,13 @@ struct ServiceCardParserTests {
         let content = places
             .setting(cardKey, "value", "label", to: .string("All tickets · Adults and children"))
             .setting(cardKey, "status", to: .object(["tone": .string("attention"), "text": .string("Closes today")]))
-            .setting(cardKey, "progress", to: .int(56))
+            .setting(cardKey, "progress", to: .int(25))
             .setting(cardKey, "note", to: .string("Open until Friday"))
         let outdated = try #require(parse(content)).content.outdated
         
         #expect(outdated.title == "Pottery class")
         #expect(outdated.rows.map(\.label) == ["All tickets", "Adults", "Children"])
-        #expect(outdated.rows.map(\.text) == ["R$\u{00A0}4.350,00", "R$\u{00A0}2.760,00", "R$\u{00A0}1.590,00"])
+        #expect(outdated.rows.map(\.text) == ["R$\u{00A0}6.000,00", "R$\u{00A0}4.320,00", "R$\u{00A0}1.680,00"])
         #expect([outdated.caption, outdated.progressText, outdated.note] == [nil, nil, nil])
         #expect(outdated.value == nil)
         #expect(outdated.status == nil)
@@ -201,7 +201,7 @@ struct ServiceCardParserTests {
     @Test
     func quoteReplacementKeepsThePrecedingText() throws {
         let card = try #require(parse(confirmation))
-        #expect(card.replacement == .quote(precedingHTML: "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.550,00."))
+        #expect(card.replacement == .quote(precedingHTML: "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.080,00."))
     }
     
     @Test

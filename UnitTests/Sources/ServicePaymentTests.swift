@@ -21,8 +21,8 @@ struct ServicePaymentTests {
         #expect(payment.detail == "Starts 15 March")
         #expect(payment.notice == .init(icon: .info, text: "A receipt is being checked"))
         #expect(payment.warning == .init(text: "You may have paid already", action: "Send a receipt"))
-        #expect(payment.options == [.init(id: "all", label: "All that is left", detail: "Adult tickets", note: nil, amount: .fixed(121_000)),
-                                    .init(id: "other", label: "Another amount", detail: nil, note: nil, amount: .typed(100...121_000))])
+        #expect(payment.options == [.init(id: "all", label: "All that is left", detail: "Adult tickets", note: nil, amount: .fixed(324_000)),
+                                    .init(id: "other", label: "Another amount", detail: nil, note: nil, amount: .typed(100...324_000))])
         #expect(payment.payFirst == .init(ref: "drawing", text: "Drawing class fills up first", action: "Pay for Drawing class"))
     }
     
@@ -68,10 +68,10 @@ struct ServicePaymentTests {
         let code = try code(ServicePaymentFixtures.code)
         
         #expect(code.code.value == "PAY 0000 1111 2222 3333")
-        #expect(code.minor == 121_000)
+        #expect(code.minor == 324_000)
         #expect(code.payee == .init(name: "Craft Studio", bank: "Example Bank"))
         #expect(code.reference == "Pottery class")
-        #expect(code.balance == .init(open: 200_000, after: 79000))
+        #expect(code.balance == .init(open: 500_000, after: 176_000))
         #expect(code.showFor == 120)
         #expect(code.note == "Adult tickets")
         #expect(!"\(code)".contains("2222"), "The description must not contain the code.")
@@ -88,11 +88,11 @@ struct ServicePaymentTests {
         let valid = ServicePaymentFixtures.code
         #expect(try code(valid.setting("open", to: nil).setting("after", to: nil)).balance == nil)
         #expect(try code(valid.setting("open", to: .null).setting("after", to: .null)).balance == nil)
-        #expect(try code(valid.setting("open", to: .int(121_001)).setting("after", to: .int(1))).balance == .init(open: 121_001, after: 1))
+        #expect(try code(valid.setting("open", to: .int(324_001)).setting("after", to: .int(1))).balance == .init(open: 324_001, after: 1))
     }
     
-    @Test(arguments: [(Int64?.some(200_000), Int64?.none), (nil, 79000), (200_000, 79001), (200_000, 78999), (200_000, 200_000),
-                      (121_000, 0), (121_000, nil), (100_000, -21000), (100_000, 21000), (0, 0)])
+    @Test(arguments: [(Int64?.some(500_000), Int64?.none), (nil, 176_000), (500_000, 176_001), (500_000, 175_999), (500_000, 500_000),
+                      (324_000, 0), (324_000, nil), (100_000, -224_000), (100_000, 224_000), (0, 0)])
     func rejectsInvalidBalance(open: Int64?, after: Int64?) {
         let answer = ServicePaymentFixtures.code.setting("open", to: open.map { .int($0) }).setting("after", to: after.map { .int($0) })
         #expect(throws: ServiceCardFormatError.self) { try code(answer) }
@@ -125,7 +125,7 @@ struct ServicePaymentTests {
         
         #expect(sheet.texts[.storeHintIOS] == "store_hint_ios {max}{time}{amount}")
         #expect(sheet.texts.text(.amountHint, .max, "R$ 10,00") == "amount_hint R$ 10,00{time}{amount}")
-        #expect(sheet.formatted(minor: 121_000) == "R$\u{00A0}1.210,00")
+        #expect(sheet.formatted(minor: 324_000) == "R$\u{00A0}3.240,00")
         
         let app = try #require(sheet.apps.first)
         #expect(app.id == "app1")
@@ -153,16 +153,16 @@ struct ServicePaymentTests {
     @Test
     func formattingUsesTheServiceLocale() throws {
         let english = try sheet(ServicePaymentFixtures.sheet.setting("locale", to: .string("en-US")))
-        #expect(english.formatted(minor: 121_000) == "R$1,210.00")
+        #expect(english.formatted(minor: 324_000) == "R$3,240.00")
         
         let formatted = english.formatting(in: ServiceLocale("pt-BR"))
-        #expect(formatted.formatted(minor: 121_000) == "R$\u{00A0}1.210,00")
-        #expect(formatted.minor(from: "1.210,00") == english.minor(from: "1.210,00"))
+        #expect(formatted.formatted(minor: 324_000) == "R$\u{00A0}3.240,00")
+        #expect(formatted.minor(from: "3.240,00") == english.minor(from: "3.240,00"))
         #expect(formatted.texts == english.texts)
-        #expect(english.formatting(in: nil).formatted(minor: 121_000) == "R$1,210.00")
+        #expect(english.formatting(in: nil).formatted(minor: 324_000) == "R$3,240.00")
     }
     
-    @Test(arguments: [("1590,00", Int64?.some(159_000)), ("1590.0", 159_000), ("1.590,00", 159_000), ("1,590.00", 159_000), ("1.590", 159_000), ("1.234.567", 123_456_700),
+    @Test(arguments: [("1680,00", Int64?.some(168_000)), ("1680.0", 168_000), ("1.680,00", 168_000), ("1,680.00", 168_000), ("1.680", 168_000), ("1.234.567", 123_456_700),
                       ("5,", 500), (",50", 50), ("007", 700), ("1.2345", nil), ("1234.567", nil), ("1..50", nil), (".123", nil), ("-5", nil), ("5 0", nil), ("\u{0665}", nil),
                       ("99999999999999999999", nil)])
     func parsesCustomAmounts(text: String, minor: Int64?) throws {
@@ -178,7 +178,7 @@ struct ServicePaymentTests {
     
     @Test
     func currencySymbolHasTheNumberSymbolAttribute() throws {
-        let amount = try sheet(ServicePaymentFixtures.sheet).attributed(minor: 159_000)
+        let amount = try sheet(ServicePaymentFixtures.sheet).attributed(minor: 168_000)
         #expect(amount.runs.filter { $0.numberSymbol == .currency }.map { String(amount[$0.range].characters) } == ["R$"])
     }
     
@@ -189,7 +189,7 @@ struct ServicePaymentTests {
         #expect(attributed.runs.first { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(attributed[$0.range].characters) } == bold)
     }
     
-    @Test(arguments: [("The price is now R$\u{00A0}590,00, not R$\u{00A0}1.590,00.", ["R$\u{00A0}590,00", "R$\u{00A0}1.590,00"]), ("Paid (5,00\u{00A0}€)", ["5,00\u{00A0}€"]),
+    @Test(arguments: [("The price is now R$\u{00A0}680,00, not R$\u{00A0}1.680,00.", ["R$\u{00A0}680,00", "R$\u{00A0}1.680,00"]), ("Paid (5,00\u{00A0}€)", ["5,00\u{00A0}€"]),
                       ("Pay in $ at the studio", []), ("", [])])
     func boldsAmounts(text: String, bold: [String]) {
         let attributed = AttributedString.boldingAmounts(in: text)

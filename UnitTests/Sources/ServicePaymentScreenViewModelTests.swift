@@ -154,7 +154,7 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.details == nil)
         #expect(viewModel.state.canGoBack)
         #expect(api.paymentCodeRefOptionMinorServiceTokenReceivedArguments?.option == "child")
-        #expect(api.paymentCodeRefOptionMinorServiceTokenReceivedArguments?.minor == 159_000)
+        #expect(api.paymentCodeRefOptionMinorServiceTokenReceivedArguments?.minor == 168_000)
         
         viewModel.context.send(viewAction: .copyCode)
         #expect(!pasteboard.copyExpirationDateCalled, "Copying requires an issued code.")
@@ -166,8 +166,8 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.amountNotice == nil)
     }
     
-    @Test(arguments: [("", Int64?.none, false), ("0", nil, false), ("1.000,00", 100_000, false), ("1000", 100_000, false), ("1590.00", 159_000, false),
-                      ("1590,01", nil, true), ("4.000", nil, true), ("1.0000", nil, false), ("abc", nil, false)])
+    @Test(arguments: [("", Int64?.none, false), ("0", nil, false), ("1.000,00", 100_000, false), ("1000", 100_000, false), ("1680.00", 168_000, false),
+                      ("1680,01", nil, true), ("4.000", nil, true), ("1.0000", nil, false), ("abc", nil, false)])
     func validatesCustomAmounts(text: String, minor: Int64?, isTooHigh: Bool) async throws {
         let viewModel = try await makeViewModelAtChoice()
         viewModel.context.send(viewAction: .select(.mockTyped))
@@ -186,19 +186,19 @@ struct ServicePaymentScreenViewModelTests {
     @Test
     func balanceIsUpdatedWithEachCode() async throws {
         let viewModel = try await makeViewModelAtChoice()
-        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor, open: minor < 159_000 ? 159_000 : nil))) }
+        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor, open: minor < 168_000 ? 168_000 : nil))) }
         viewModel.context.send(viewAction: .select(.mockTyped))
         viewModel.context.amount = "1.000,00"
         viewModel.context.send(viewAction: .confirmAmount)
         try await eventually { viewModel.state.code != nil }
-        #expect(viewModel.state.details?.balance == .init(open: 159_000, after: 59000))
+        #expect(viewModel.state.details?.balance == .init(open: 168_000, after: 68000))
         
         viewModel.context.send(viewAction: .payWithOtherDevice)
-        #expect(viewModel.state.details?.balance == .init(open: 159_000, after: 59000))
+        #expect(viewModel.state.details?.balance == .init(open: 168_000, after: 68000))
         
         viewModel.context.send(viewAction: .back)
         viewModel.context.send(viewAction: .back)
-        viewModel.context.amount = "1.590,00"
+        viewModel.context.amount = "1.680,00"
         viewModel.context.send(viewAction: .confirmAmount)
         #expect(viewModel.state.details == nil)
         try await eventually { viewModel.state.code != nil }
@@ -215,11 +215,11 @@ struct ServicePaymentScreenViewModelTests {
         viewModel.context.send(viewAction: .confirmAmount)
         try await eventually { codes.count == 1 }
         #expect(viewModel.state.details == nil)
-        #expect(viewModel.state.balanceRows == .init(balance: nil, widestMinor: 159_000), "The balance rows must be reserved to avoid a layout shift.")
+        #expect(viewModel.state.balanceRows == .init(balance: nil, widestMinor: 168_000), "The balance rows must be reserved to avoid a layout shift.")
         
-        codes.answerAll(.success(.code(.mock(minor: 100_000, open: answerHasBalance ? 159_000 : nil))))
+        codes.answerAll(.success(.code(.mock(minor: 100_000, open: answerHasBalance ? 168_000 : nil))))
         try await eventually { viewModel.state.code != nil }
-        let expectedRows = answerHasBalance ? ServicePaymentScreenViewState.BalanceRows(balance: .init(open: 159_000, after: 59000), widestMinor: 159_000) : nil
+        let expectedRows = answerHasBalance ? ServicePaymentScreenViewState.BalanceRows(balance: .init(open: 168_000, after: 68000), widestMinor: 168_000) : nil
         #expect(viewModel.state.balanceRows == expectedRows)
         
         viewModel.context.send(viewAction: .payWithOtherDevice)
@@ -227,7 +227,7 @@ struct ServicePaymentScreenViewModelTests {
     }
     
     // Test arguments cannot use the mock options, which are isolated to the main actor.
-    @Test(arguments: [(false, "", false), (true, "1.590,00", false), (true, "1.589,99", true)])
+    @Test(arguments: [(false, "", false), (true, "1.680,00", false), (true, "1.679,99", true)])
     func showsBalancePlaceholderOnlyForCustomAmountsBelowTheMaximum(typed: Bool, text: String, isWaiting: Bool) async throws {
         let option: ServicePayment.Option = typed ? .mockTyped : .mockChildTickets
         let codes = Pending<Result<ServicePaymentCodeAnswer, ServiceCardsError>>()
@@ -243,13 +243,13 @@ struct ServicePaymentScreenViewModelTests {
     
     @Test
     func hidesTheBalanceOnceTheUserMayHavePaid() async throws {
-        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor, open: 159_000))) }
+        api.paymentCodeRefOptionMinorServiceTokenClosure = { _, _, minor, _, _ in .success(.code(.mock(minor: minor, open: 168_000))) }
         let viewModel = try await makeViewModelAtChoice()
         viewModel.context.send(viewAction: .select(.mockTyped))
         viewModel.context.amount = "1.000,00"
         viewModel.context.send(viewAction: .confirmAmount)
         try await eventually { viewModel.state.code != nil }
-        let balanceRows = ServicePaymentScreenViewState.BalanceRows(balance: .init(open: 159_000, after: 59000), widestMinor: 159_000)
+        let balanceRows = ServicePaymentScreenViewState.BalanceRows(balance: .init(open: 168_000, after: 68000), widestMinor: 168_000)
         #expect(viewModel.state.balanceRows == balanceRows)
         
         viewModel.context.send(viewAction: .copyCode)
@@ -341,9 +341,9 @@ struct ServicePaymentScreenViewModelTests {
         #expect(viewModel.state.code == nil)
         #expect(viewModel.state.step == .pay)
         
-        codes.answerAll(.success(.code(.mock(minor: 435_000))))
+        codes.answerAll(.success(.code(.mock(minor: 600_000))))
         try await eventually { viewModel.state.code != nil }
-        #expect(viewModel.state.details?.minor == 435_000)
+        #expect(viewModel.state.details?.minor == 600_000)
     }
     
     @Test
@@ -385,7 +385,7 @@ struct ServicePaymentScreenViewModelTests {
         viewModel.context.send(viewAction: .copyCode)
         viewModel.context.send(viewAction: .back)
         
-        let newOption = ServicePayment.Option(id: "child", label: "Child tickets", detail: "Before: R$ 1.590,00", note: nil, amount: .fixed(59000))
+        let newOption = ServicePayment.Option(id: "child", label: "Child tickets", detail: "Before: R$ 1.680,00", note: nil, amount: .fixed(68000))
         try await meetConflict(viewModel, payment: .mock(options: [newOption]))
         #expect(viewModel.state.changeMessage == "The price changed")
         #expect(viewModel.state.payment?.options == [newOption])
@@ -395,8 +395,8 @@ struct ServicePaymentScreenViewModelTests {
         viewModel.context.send(viewAction: .select(newOption))
         try await eventually { viewModel.state.code != nil }
         #expect(viewModel.state.copyState == .notCopied)
-        #expect(viewModel.state.amountNotice == .changed(earlierMinor: 159_000))
-        #expect(viewModel.state.amountNoticeText?.contains("1.590,00") == true)
+        #expect(viewModel.state.amountNotice == .changed(earlierMinor: 168_000))
+        #expect(viewModel.state.amountNoticeText?.contains("1.680,00") == true)
         
         viewModel.context.send(viewAction: .copyCode)
         #expect(viewModel.state.amountNotice == nil, "Copying the new code must clear the notice.")
@@ -421,7 +421,7 @@ struct ServicePaymentScreenViewModelTests {
         viewModel.context.send(viewAction: .back)
         viewModel.context.send(viewAction: .select(.mockAllTickets))
         try await eventually { viewModel.state.code != nil }
-        #expect(viewModel.state.amountNotice == .changed(earlierMinor: 159_000))
+        #expect(viewModel.state.amountNotice == .changed(earlierMinor: 168_000))
     }
     
     @Test
@@ -481,7 +481,7 @@ struct ServicePaymentScreenViewModelTests {
         
         viewModel.context.send(viewAction: .back)
         viewModel.context.send(viewAction: .select(.mockTyped))
-        viewModel.context.amount = "1.590,00"
+        viewModel.context.amount = "1.680,00"
         viewModel.context.send(viewAction: .confirmAmount)
         try await eventually { viewModel.state.code != nil }
         #expect(viewModel.state.amountNotice == nil, "An option with the same amount must not trigger the notice.")

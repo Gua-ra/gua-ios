@@ -44,7 +44,7 @@ struct ServiceCardLanguageTests {
     @Test
     func bankAppSelectionUsesTheServiceLocale() async throws {
         let sheet = try portugueseSheet()
-        let ownCode = code(minor: 159_000)
+        let ownCode = code(minor: 168_000)
         let window = try host(payment(.pay, sheet: sheet) { state in
             state.selectedOption = Self.childTickets
             state.details = .init(ownCode)
@@ -178,10 +178,10 @@ struct ServiceCardLanguageTests {
     }
     
     private var partlyPaid: ServiceCardContent {
-        course(value: .init(label: "Falta pagar · Adultos e crianças", prefix: "R$", text: "2.800,00", detail: "de R$ 4.350,00 ao todo"),
+        course(value: .init(label: "Falta pagar · Adultos e crianças", prefix: "R$", text: "4.920,00", detail: "de R$ 6.000,00 ao todo"),
                status: .init(tone: .progress, text: "Sinal pago", icon: nil),
-               progress: 36,
-               rows: [row("Adultos", "R$ 1.210,00", detail: "de R$ 2.760,00"), row("Crianças", "R$ 1.590,00")],
+               progress: 18,
+               rows: [row("Adultos", "R$ 3.240,00", detail: "de R$ 4.320,00"), row("Crianças", "R$ 1.680,00")],
                note: "Ainda falta conferir um comprovante.")
     }
     
@@ -192,7 +192,7 @@ struct ServiceCardLanguageTests {
                            status: .init(tone: .positive, text: "Tudo pago", icon: .check),
                            progress: nil,
                            progressText: nil,
-                           rows: [row("Pago agora", "R$ 2.800,00"), row("Pago no total", "R$ 4.350,00")],
+                           rows: [row("Pago agora", "R$ 4.920,00"), row("Pago no total", "R$ 6.000,00")],
                            note: "Comprovante registrado. Ainda falta conferir.")
     }
     
@@ -203,11 +203,11 @@ struct ServiceCardLanguageTests {
                         note: String? = nil) -> ServiceCardContent {
         ServiceCardContent(title: "Aula de cerâmica",
                            caption: "Começa em 15 de março",
-                           value: value ?? .init(label: "Total · Adultos e crianças", prefix: "R$", text: "4.350,00", detail: nil),
+                           value: value ?? .init(label: "Total · Adultos e crianças", prefix: "R$", text: "6.000,00", detail: nil),
                            status: status,
                            progress: progress,
                            progressText: progress.map { "\($0)% pago" },
-                           rows: rows.isEmpty ? [row("Adultos", "R$ 2.760,00"), row("Crianças", "R$ 1.590,00")] : rows,
+                           rows: rows.isEmpty ? [row("Adultos", "R$ 4.320,00"), row("Crianças", "R$ 1.680,00")] : rows,
                            note: note)
     }
     
@@ -259,13 +259,13 @@ struct ServiceCardLanguageTests {
     
     private func paymentCodeCases() throws -> [(String, AnyView)] {
         let sheet = try portugueseSheet()
-        let ownCode = code(minor: 159_000)
-        let partCode = code(minor: 100_000, open: 159_000)
+        let ownCode = code(minor: 168_000)
+        let partCode = code(minor: 100_000, open: 168_000)
         let codeCases = [
             CodeCase(name: "pay", step: .pay, code: ownCode),
             CodeCase(name: "copied", step: .pay, code: ownCode) { $0.copyState = .copied; $0.lastUsedAppID = "app2" },
             CodeCase(name: "copy first", step: .pay, code: ownCode) { $0.isCopyFirstShown = true },
-            CodeCase(name: "amount changed", step: .pay, code: partCode) { $0.amountNotice = .changed(earlierMinor: 159_000) },
+            CodeCase(name: "amount changed", step: .pay, code: partCode) { $0.amountNotice = .changed(earlierMinor: 168_000) },
             CodeCase(name: "another amount chosen", step: .pay, code: ownCode) { $0.amountNotice = .selectedOther },
             CodeCase(name: "copy failed", step: .pay, code: ownCode) { $0.copyState = .failed; $0.isCodeShown = true; $0.isCodeRevealed = true },
             CodeCase(name: "bank did not open", step: .pay, code: ownCode) { state in
@@ -276,7 +276,7 @@ struct ServiceCardLanguageTests {
             CodeCase(name: "QR code", step: .qrCode, code: ownCode),
             CodeCase(name: "part of the balance", step: .pay, code: partCode) { $0.selectedOption = Self.typed; $0.bindings.amount = "1.000,00" },
             CodeCase(name: "returned", step: .returned, code: partCode),
-            CodeCase(name: "returned, checked by hand", step: .returned, code: code(minor: 276_000, note: "O comprovante será conferido à mão.")),
+            CodeCase(name: "returned, checked by hand", step: .returned, code: code(minor: 432_000, note: "O comprovante será conferido à mão.")),
             CodeCase(name: "expired", step: .expired, code: partCode)
         ]
         return codeCases.map { codeCase in
@@ -328,10 +328,10 @@ struct ServiceCardLanguageTests {
                            note: note)
     }
     
-    private static let childTickets = ServicePayment.Option(id: "child", label: "Ingressos de crianças", detail: "De 6 a 12 anos", note: nil, amount: .fixed(159_000))
-    private static let adultTickets = ServicePayment.Option(id: "adults", label: "Ingressos de adultos", detail: nil, note: "O comprovante será conferido à mão.", amount: .fixed(276_000))
-    private static let everything = ServicePayment.Option(id: "all", label: "Todos os ingressos", detail: "Adultos e crianças", note: nil, amount: .fixed(435_000))
-    private static let typed = ServicePayment.Option(id: "other", label: "Outro valor", detail: "Você escolhe quanto pagar agora", note: nil, amount: .typed(1...159_000))
+    private static let childTickets = ServicePayment.Option(id: "child", label: "Ingressos de crianças", detail: "De 6 a 12 anos", note: nil, amount: .fixed(168_000))
+    private static let adultTickets = ServicePayment.Option(id: "adults", label: "Ingressos de adultos", detail: nil, note: "O comprovante será conferido à mão.", amount: .fixed(432_000))
+    private static let everything = ServicePayment.Option(id: "all", label: "Todos os ingressos", detail: "Adultos e crianças", note: nil, amount: .fixed(600_000))
+    private static let typed = ServicePayment.Option(id: "other", label: "Outro valor", detail: "Você escolhe quanto pagar agora", note: nil, amount: .typed(1...168_000))
     
     private func portugueseSheet() throws -> ServicePaymentSheet {
         let json = """

@@ -4,9 +4,9 @@
    "name": "places",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -34,16 +34,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -55,9 +55,9 @@
    "name": "confirmation",
    "content": {
     "msgtype": "m.text",
-    "body": "@Sam, I recorded the payment of R$ 1.550,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.550,00\n> Left: R$ 1.210,00\n> Total paid: R$ 1.550,00\n> Price: R$ 2.760,00\nView place: https://craft.example.org/class/pottery",
+    "body": "@Sam, I recorded the payment of R$ 1.080,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.080,00\n> Left: R$ 3.240,00\n> Total paid: R$ 1.080,00\n> Price: R$ 4.320,00\nView place: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.550,00.<blockquote><strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.550,00</strong><br>Left: <strong>R$ 1.210,00</strong><br>Total paid: <strong>R$ 1.550,00</strong><br>Price: <strong>R$ 2.760,00</strong></blockquote><a href=\"https://craft.example.org/class/pottery\">View place</a>",
+    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.080,00.<blockquote><strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.080,00</strong><br>Left: <strong>R$ 3.240,00</strong><br>Total paid: <strong>R$ 1.080,00</strong><br>Price: <strong>R$ 4.320,00</strong></blockquote><a href=\"https://craft.example.org/class/pottery\">View place</a>",
     "m.mentions": {
      "user_ids": [
       "@sam:example.org"
@@ -78,26 +78,26 @@
      "value": {
       "label": "Left",
       "prefix": "R$",
-      "text": "1.210,00"
+      "text": "3.240,00"
      },
      "status": {
       "tone": "progress",
       "text": "Deposit paid"
      },
-     "progress": 56,
-     "progress_text": "56% paid",
+     "progress": 25,
+     "progress_text": "25% paid",
      "rows": [
       {
        "label": "Paid now",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Total paid",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Price",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       }
      ]
     }
@@ -108,9 +108,9 @@
    "name": "unknown fields are ignored",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -138,16 +138,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -162,9 +162,9 @@
    "name": "unknown tone and icon fall back",
    "content": {
     "msgtype": "m.text",
-    "body": "@Sam, I recorded the payment of R$ 1.550,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.550,00\n> Left: R$ 1.210,00\n> Total paid: R$ 1.550,00\n> Price: R$ 2.760,00\nView place: https://craft.example.org/class/pottery",
+    "body": "@Sam, I recorded the payment of R$ 1.080,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.080,00\n> Left: R$ 3.240,00\n> Total paid: R$ 1.080,00\n> Price: R$ 4.320,00\nView place: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.550,00.<blockquote><strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.550,00</strong><br>Left: <strong>R$ 1.210,00</strong><br>Total paid: <strong>R$ 1.550,00</strong><br>Price: <strong>R$ 2.760,00</strong></blockquote><a href=\"https://craft.example.org/class/pottery\">View place</a>",
+    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.080,00.<blockquote><strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.080,00</strong><br>Left: <strong>R$ 3.240,00</strong><br>Total paid: <strong>R$ 1.080,00</strong><br>Price: <strong>R$ 4.320,00</strong></blockquote><a href=\"https://craft.example.org/class/pottery\">View place</a>",
     "m.mentions": {
      "user_ids": [
       "@sam:example.org"
@@ -185,27 +185,27 @@
      "value": {
       "label": "Left",
       "prefix": "R$",
-      "text": "1.210,00"
+      "text": "3.240,00"
      },
      "status": {
       "tone": "sparkly",
       "text": "Deposit paid",
       "icon": "rocket"
      },
-     "progress": 56,
-     "progress_text": "56% paid",
+     "progress": 25,
+     "progress_text": "25% paid",
      "rows": [
       {
        "label": "Paid now",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Total paid",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Price",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       }
      ]
     }
@@ -216,9 +216,9 @@
    "name": "no ref is a card that never refreshes",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -245,16 +245,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -266,9 +266,9 @@
    "name": "no pay marks no button",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -296,16 +296,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ]
     }
@@ -316,9 +316,9 @@
    "name": "version 2",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -346,16 +346,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -367,9 +367,9 @@
    "name": "version as text",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -397,16 +397,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -418,9 +418,9 @@
    "name": "no title",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -447,16 +447,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -468,9 +468,9 @@
    "name": "empty title",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -498,16 +498,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -519,9 +519,9 @@
    "name": "title of 61",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -549,16 +549,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -570,9 +570,9 @@
    "name": "service with a path",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -600,16 +600,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -621,9 +621,9 @@
    "name": "service over http",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -651,16 +651,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -672,9 +672,9 @@
    "name": "service with user info",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -702,16 +702,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -723,9 +723,9 @@
    "name": "another service",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -753,16 +753,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -774,9 +774,9 @@
    "name": "ref with a slash",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -804,16 +804,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -825,9 +825,9 @@
    "name": "ref of 65",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -855,16 +855,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -876,9 +876,9 @@
    "name": "unknown replaces",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -906,16 +906,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -927,9 +927,9 @@
    "name": "pay is not a button",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -957,16 +957,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/other"
@@ -978,9 +978,9 @@
    "name": "progress 100",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1008,16 +1008,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1030,9 +1030,9 @@
    "name": "progress as a fraction",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1060,16 +1060,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1082,9 +1082,9 @@
    "name": "seven rows",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1112,36 +1112,36 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -1153,9 +1153,9 @@
    "name": "row amount missing from the body",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1183,7 +1183,7 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
@@ -1192,7 +1192,7 @@
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -1204,9 +1204,9 @@
    "name": "value missing from the body",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1239,11 +1239,11 @@
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -1255,9 +1255,9 @@
    "name": "label of 41",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1285,16 +1285,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -1306,9 +1306,9 @@
    "name": "note of 121",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1336,16 +1336,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1358,9 +1358,9 @@
    "name": "address in a note",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1388,16 +1388,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1410,9 +1410,9 @@
    "name": "account in a note",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1440,16 +1440,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1462,9 +1462,9 @@
    "name": "payment key marker",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1492,16 +1492,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1514,9 +1514,9 @@
    "name": "uuid",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1544,16 +1544,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1566,9 +1566,9 @@
    "name": "long number",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1596,16 +1596,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1618,9 +1618,9 @@
    "name": "long number split by a zero width space",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1648,16 +1648,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1670,9 +1670,9 @@
    "name": "direction character",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1700,16 +1700,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1722,9 +1722,9 @@
    "name": "line break",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1752,16 +1752,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1774,9 +1774,9 @@
    "name": "row is not an object",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1804,7 +1804,7 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       "x"
@@ -1818,9 +1818,9 @@
    "name": "card is a list",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1842,9 +1842,9 @@
    "name": "over 8 KB",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1872,16 +1872,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery",
@@ -1894,9 +1894,9 @@
    "name": "a link to another site",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a><br><a href=\"https://other.example.org/\">more</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a><br><a href=\"https://other.example.org/\">more</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1924,16 +1924,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -1945,9 +1945,9 @@
    "name": "a button to another site",
    "content": {
     "msgtype": "m.text",
-    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 2.760,00\nChildren: R$ 1.590,00\nAll tickets: R$ 4.350,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery\nMore: https://other.example.org/",
+    "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery\nMore: https://other.example.org/",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 2.760,00</strong><br>Children: <strong>R$ 1.590,00</strong><br>All tickets: <strong>R$ 4.350,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a><br><a href=\"https://other.example.org/\">More</a>",
+    "formatted_body": "<strong>🔔 Places for Pottery class</strong><br>Starts 15 March<br>Adults: <strong>R$ 4.320,00</strong><br>Children: <strong>R$ 1.680,00</strong><br>All tickets: <strong>R$ 6.000,00</strong><br><a href=\"https://craft.example.org/book/pottery\">Pay</a><br><a href=\"https://craft.example.org/class/pottery\">View class</a><br><a href=\"https://other.example.org/\">More</a>",
     "m.mentions": {},
     "global.gua.actions": [
      {
@@ -1980,16 +1980,16 @@
      "value": {
       "label": "All tickets",
       "prefix": "R$",
-      "text": "4.350,00"
+      "text": "6.000,00"
      },
      "rows": [
       {
        "label": "Adults",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       },
       {
        "label": "Children",
-       "text": "R$ 1.590,00"
+       "text": "R$ 1.680,00"
       }
      ],
      "pay": "https://craft.example.org/book/pottery"
@@ -2001,9 +2001,9 @@
    "name": "no quote to replace",
    "content": {
     "msgtype": "m.text",
-    "body": "@Sam, I recorded the payment of R$ 1.550,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.550,00\n> Left: R$ 1.210,00\n> Total paid: R$ 1.550,00\n> Price: R$ 2.760,00\nView place: https://craft.example.org/class/pottery",
+    "body": "@Sam, I recorded the payment of R$ 1.080,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.080,00\n> Left: R$ 3.240,00\n> Total paid: R$ 1.080,00\n> Price: R$ 4.320,00\nView place: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.550,00.<strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.550,00</strong><br>Left: <strong>R$ 1.210,00</strong><br>Total paid: <strong>R$ 1.550,00</strong><br>Price: <strong>R$ 2.760,00</strong><a href=\"https://craft.example.org/class/pottery\">View place</a>",
+    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.080,00.<strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.080,00</strong><br>Left: <strong>R$ 3.240,00</strong><br>Total paid: <strong>R$ 1.080,00</strong><br>Price: <strong>R$ 4.320,00</strong><a href=\"https://craft.example.org/class/pottery\">View place</a>",
     "m.mentions": {
      "user_ids": [
       "@sam:example.org"
@@ -2024,26 +2024,26 @@
      "value": {
       "label": "Left",
       "prefix": "R$",
-      "text": "1.210,00"
+      "text": "3.240,00"
      },
      "status": {
       "tone": "progress",
       "text": "Deposit paid"
      },
-     "progress": 56,
-     "progress_text": "56% paid",
+     "progress": 25,
+     "progress_text": "25% paid",
      "rows": [
       {
        "label": "Paid now",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Total paid",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Price",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       }
      ]
     }
@@ -2054,9 +2054,9 @@
    "name": "text after the quote",
    "content": {
     "msgtype": "m.text",
-    "body": "@Sam, I recorded the payment of R$ 1.550,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.550,00\n> Left: R$ 1.210,00\n> Total paid: R$ 1.550,00\n> Price: R$ 2.760,00\nView place: https://craft.example.org/class/pottery",
+    "body": "@Sam, I recorded the payment of R$ 1.080,00.\n> POTTERY CLASS · ADULTS\n> Paid now: R$ 1.080,00\n> Left: R$ 3.240,00\n> Total paid: R$ 1.080,00\n> Price: R$ 4.320,00\nView place: https://craft.example.org/class/pottery",
     "format": "org.matrix.custom.html",
-    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.550,00.<blockquote><strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.550,00</strong><br>Left: <strong>R$ 1.210,00</strong><br>Total paid: <strong>R$ 1.550,00</strong><br>Price: <strong>R$ 2.760,00</strong></blockquote>more <a href=\"https://craft.example.org/class/pottery\">View place</a>",
+    "formatted_body": "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.080,00.<blockquote><strong>POTTERY CLASS · ADULTS</strong><br>Paid now: <strong>R$ 1.080,00</strong><br>Left: <strong>R$ 3.240,00</strong><br>Total paid: <strong>R$ 1.080,00</strong><br>Price: <strong>R$ 4.320,00</strong></blockquote>more <a href=\"https://craft.example.org/class/pottery\">View place</a>",
     "m.mentions": {
      "user_ids": [
       "@sam:example.org"
@@ -2077,26 +2077,26 @@
      "value": {
       "label": "Left",
       "prefix": "R$",
-      "text": "1.210,00"
+      "text": "3.240,00"
      },
      "status": {
       "tone": "progress",
       "text": "Deposit paid"
      },
-     "progress": 56,
-     "progress_text": "56% paid",
+     "progress": 25,
+     "progress_text": "25% paid",
      "rows": [
       {
        "label": "Paid now",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Total paid",
-       "text": "R$ 1.550,00"
+       "text": "R$ 1.080,00"
       },
       {
        "label": "Price",
-       "text": "R$ 2.760,00"
+       "text": "R$ 4.320,00"
       }
      ]
     }

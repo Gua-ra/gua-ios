@@ -32,7 +32,7 @@ struct ServiceCardTimelineItemTests {
         let shown = try #require(content.formattedBodyWithoutFallback)
         
         #expect(content.serviceCard?.card.content.title == "Pottery class · Adults")
-        #expect(String(shown.characters).hasSuffix("I recorded the payment of R$\u{00A0}1.550,00."))
+        #expect(String(shown.characters).hasSuffix("I recorded the payment of R$\u{00A0}1.080,00."))
         #expect(!String(shown.characters).contains("POTTERY"))
         #expect(content.hasBubbleBody)
         #expect(content.formattedBody.map { String($0.characters) }?.contains("POTTERY") == true)

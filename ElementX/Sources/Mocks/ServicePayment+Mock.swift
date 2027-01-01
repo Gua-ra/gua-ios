@@ -87,14 +87,14 @@ extension ServicePayment {
 }
 
 extension ServicePayment.Option {
-    static let mockChildTickets = ServicePayment.Option(id: "child", label: "Child tickets", detail: "Ages 6 to 12", note: nil, amount: .fixed(159_000))
-    static let mockAdultTickets = ServicePayment.Option(id: "adults", label: "Adult tickets", detail: nil, note: "The receipt will be checked by hand.", amount: .fixed(276_000))
-    static let mockAllTickets = ServicePayment.Option(id: "all", label: "All tickets", detail: "Adults and children", note: nil, amount: .fixed(435_000))
-    static let mockTyped = ServicePayment.Option(id: "other", label: "Another amount", detail: "You choose how much to pay now", note: nil, amount: .typed(1...159_000))
+    static let mockChildTickets = ServicePayment.Option(id: "child", label: "Child tickets", detail: "Ages 6 to 12", note: nil, amount: .fixed(168_000))
+    static let mockAdultTickets = ServicePayment.Option(id: "adults", label: "Adult tickets", detail: nil, note: "The receipt will be checked by hand.", amount: .fixed(432_000))
+    static let mockAllTickets = ServicePayment.Option(id: "all", label: "All tickets", detail: "Adults and children", note: nil, amount: .fixed(600_000))
+    static let mockTyped = ServicePayment.Option(id: "other", label: "Another amount", detail: "You choose how much to pay now", note: nil, amount: .typed(1...168_000))
 }
 
 extension ServicePaymentCode {
-    static func mock(minor: Int64 = 159_000, open: Int64? = nil, showFor: TimeInterval = 900, note: String? = nil) -> ServicePaymentCode {
+    static func mock(minor: Int64 = 168_000, open: Int64? = nil, showFor: TimeInterval = 900, note: String? = nil) -> ServicePaymentCode {
         ServicePaymentCode(code: ServiceSecret("EXAMPLE-0000-1111-2222-3333-4444-5555-6666-7777-8888-\(minor)"),
                            minor: minor,
                            payee: Payee(name: "Craft Studio", bank: "Example Bank"),

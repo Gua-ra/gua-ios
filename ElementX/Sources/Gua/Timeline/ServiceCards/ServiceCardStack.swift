@@ -263,37 +263,37 @@ private enum PreviewCard: String {
     private var content: ServiceCardContent {
         switch self {
         case .announced, .notConnected, .refreshing, .unavailable:
-            course(value: .init(label: "Total · Adults and children", prefix: "R$", text: "4.350,00", detail: nil),
+            course(value: .init(label: "Total · Adults and children", prefix: "R$", text: "6.000,00", detail: nil),
                    status: .init(tone: .neutral, text: "To pay", icon: nil),
-                   rows: [row("Adults", "R$ 2.760,00"), row("Children", "R$ 1.590,00")])
+                   rows: [row("Adults", "R$ 4.320,00"), row("Children", "R$ 1.680,00")])
         case .partlyPaid, .failedUpdate:
-            course(value: .init(label: "Left · Adults and children", prefix: "R$", text: "2.800,00", detail: "of R$ 4.350,00 in all"),
+            course(value: .init(label: "Left · Adults and children", prefix: "R$", text: "4.920,00", detail: "of R$ 6.000,00 in all"),
                    status: .init(tone: .progress, text: "Deposit paid", icon: nil),
-                   progress: 36,
-                   rows: [row("Adults", "R$ 1.210,00", detail: "of R$ 2.760,00"), row("Children", "R$ 1.590,00")],
+                   progress: 18,
+                   rows: [row("Adults", "R$ 3.240,00", detail: "of R$ 4.320,00"), row("Children", "R$ 1.680,00")],
                    note: "A receipt still has to be checked.")
         case .adultsPaid:
-            course(value: .init(label: "Left · Adults and children", prefix: "R$", text: "1.590,00", detail: "of R$ 4.350,00 in all"),
+            course(value: .init(label: "Left · Adults and children", prefix: "R$", text: "1.680,00", detail: "of R$ 6.000,00 in all"),
                    status: .init(tone: .attention, text: "Closing soon", icon: nil),
-                   rows: [row("Adults", "Paid", detail: "R$ 2.760,00", tone: .positive), row("Children", "R$ 1.590,00")])
+                   rows: [row("Adults", "Paid", detail: "R$ 4.320,00", tone: .positive), row("Children", "R$ 1.680,00")])
         case .paid:
             course(status: .init(tone: .positive, text: "All booked", icon: .check),
-                   rows: [row("All tickets", "R$ 4.350,00"), row("Adults", "R$ 2.760,00"), row("Children", "R$ 1.590,00")],
+                   rows: [row("All tickets", "R$ 6.000,00"), row("Adults", "R$ 4.320,00"), row("Children", "R$ 1.680,00")],
                    note: "The receipts still have to be checked. There is no need to pay again.")
         case .uncertain:
             course(status: .init(tone: .neutral, text: "Ask before you pay", icon: .info),
-                   rows: [row("Adults", "R$ 1.210,00", detail: "of R$ 2.760,00"),
-                          row("Children", "Paid", detail: "R$ 1.590,00", tone: .positive),
-                          row("Being checked", "R$ 1.210,00", isSeparated: true)],
+                   rows: [row("Adults", "R$ 3.240,00", detail: "of R$ 4.320,00"),
+                          row("Children", "Paid", detail: "R$ 1.680,00", tone: .positive),
+                          row("Being checked", "R$ 3.240,00", isSeparated: true)],
                    note: "One booking is being checked, so the places may change.")
         case .confirmation:
             ServiceCardContent(title: "Pottery class · Adult tickets",
                                caption: nil,
-                               value: .init(label: "Left to pay", prefix: "R$", text: "1.210,00", detail: "of R$ 2.760,00"),
+                               value: .init(label: "Left to pay", prefix: "R$", text: "3.240,00", detail: "of R$ 4.320,00"),
                                status: .init(tone: .progress, text: "Deposit paid", icon: nil),
-                               progress: 56,
-                               progressText: "56% paid",
-                               rows: [row("Paid now", "R$ 1.550,00"), row("Paid in total", "R$ 1.550,00")],
+                               progress: 25,
+                               progressText: "25% paid",
+                               rows: [row("Paid now", "R$ 1.080,00"), row("Paid in total", "R$ 1.080,00")],
                                note: nil)
         case .confirmationPaid:
             ServiceCardContent(title: "Pottery class · Adults and children",
@@ -302,9 +302,9 @@ private enum PreviewCard: String {
                                status: .init(tone: .positive, text: "All booked", icon: .check),
                                progress: nil,
                                progressText: nil,
-                               rows: [row("Paid now", "R$ 2.800,00", detail: "R$ 1.210,00 for adults, R$ 1.590,00 for children"),
-                                      row("Paid in total", "R$ 4.350,00"),
-                                      row("Price", "R$ 4.350,00")],
+                               rows: [row("Paid now", "R$ 4.920,00", detail: "R$ 3.240,00 for adults, R$ 1.680,00 for children"),
+                                      row("Paid in total", "R$ 6.000,00"),
+                                      row("Price", "R$ 6.000,00")],
                                note: "Receipt recorded. It still has to be checked.")
         }
     }
