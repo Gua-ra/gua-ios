@@ -32,7 +32,7 @@ extension ServicePaymentSheet {
                 "check": "Check the payee and the amount before you confirm.",
                 "after": "After you pay, save the receipt at the bank and come back to send it.",
                 "last_opened": "Opened last time", "store_ios": "View in the App Store", "store_android": "View in Google Play",
-                "store_hint_ios": "Example Bank and Demo Bank: tap Open in the App Store.",
+                "store_hint_ios": "Some banks open their App Store page first. Tap Open there.",
                 "other_device": "Pay with another device", "other_device_detail": "Scan the QR code with the other phone",
                 "scan": "Open the bank’s app on the other device and scan the QR code.",
                 "return_title": "Did you pay?", "return_bar": "Receipt", "return_amount_label": "Amount of the code",
@@ -46,16 +46,14 @@ extension ServicePaymentSheet {
                 "retry": "Try again", "open_portal": "View class", "back": "Back", "close": "Close", "cancel": "Cancel"
             },
             "apps": [
-                { "id": "app1", "name": "Example Bank", "failed_ios": "Couldn’t open Example Bank. Look for the app on the Home Screen.",
+                { "id": "app1", "name": "Other Bank", "background": "#1F4E3D", "failed_ios": "Couldn’t open Other Bank. Look for the app on the Home Screen.",
+                  "targets": [ { "id": "app1a", "name": "Other Bank", "ios_links": ["https://other.example.org/open/"], "app_store": "123456781" } ] },
+                { "id": "app2", "name": "Demo Bank", "failed_ios": "Couldn’t open Demo Bank. Look for the app on the Home Screen.",
+                  "targets": [ { "id": "app2a", "name": "Demo Bank", "ios_links": [], "app_store": "123456783" } ] },
+                { "id": "app3", "name": "Example Bank", "failed_ios": "Couldn’t open Example Bank. Look for the app on the Home Screen.",
                   "choose": { "title": "Which Example Bank app do you use?", "message_ios": "Its page opens in the App Store.", "switch": "Use the other Example Bank app" },
-                  "targets": [ { "id": "app1a", "name": "Example Bank", "detail": "For people", "ios_links": [], "app_store": "123456789" },
-                               { "id": "app1b", "name": "Example Bank Business", "detail": "For companies", "ios_links": [], "app_store": "123456780" } ] },
-                { "id": "app2", "name": "Other Bank", "background": "#1F4E3D", "failed_ios": "Couldn’t open Other Bank. Look for the app on the Home Screen.",
-                  "targets": [ { "id": "app2a", "name": "Other Bank", "ios_links": ["https://other.example.org/open/"], "app_store": "123456781" } ] },
-                { "id": "app3", "name": "Sample Bank", "background": "#5B3A8C", "failed_ios": "Couldn’t open Sample Bank. Look for the app on the Home Screen.",
-                  "targets": [ { "id": "app3a", "name": "Sample Bank", "ios_links": ["https://sample.example.org/open/"], "app_store": "123456782" } ] },
-                { "id": "app4", "name": "Demo Bank", "failed_ios": "Couldn’t open Demo Bank. Look for the app on the Home Screen.",
-                  "targets": [ { "id": "app4a", "name": "Demo Bank", "ios_links": [], "app_store": "123456783" } ] }
+                  "targets": [ { "id": "app3a", "name": "Example Bank", "detail": "For people", "ios_links": [], "app_store": "123456789" },
+                               { "id": "app3b", "name": "Example Bank Business", "detail": "For companies", "ios_links": [], "app_store": "123456780" } ] }
             ]
         }
         """

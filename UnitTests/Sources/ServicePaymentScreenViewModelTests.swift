@@ -671,8 +671,8 @@ struct ServicePaymentScreenViewModelTests {
         
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.url == "https://other.example.org/open/")
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.universalLinksOnly == true)
-        #expect(serviceCards.lastUsedAppID(for: message) == "app2")
-        #expect(makeViewModel().state.lastUsedAppID == "app2")
+        #expect(serviceCards.lastUsedAppID(for: message) == "app1")
+        #expect(makeViewModel().state.lastUsedAppID == "app1")
         
         viewModel.context.send(viewAction: .notPaid)
         #expect(viewModel.state.step == .pay)
@@ -684,7 +684,7 @@ struct ServicePaymentScreenViewModelTests {
     func openingTheStorePageKeepsTheCopiedCode() async throws {
         let viewModel = try await makeViewModelCopied()
         viewModel.context.send(viewAction: .openApp(demoBank))
-        try await eventually { viewModel.state.lastUsedAppID == "app4" }
+        try await eventually { viewModel.state.lastUsedAppID == "app2" }
         
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.url == "https://apps.apple.com/app/id123456783")
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.universalLinksOnly == false)
@@ -705,7 +705,7 @@ struct ServicePaymentScreenViewModelTests {
         
         opener.openUniversalLinksOnlyReturnValue = true
         viewModel.context.send(viewAction: .openStoreAfterFailure)
-        try await eventually { viewModel.state.lastUsedAppID == "app2" }
+        try await eventually { viewModel.state.lastUsedAppID == "app1" }
         #expect(opener.openUniversalLinksOnlyReceivedArguments?.url == "https://apps.apple.com/app/id123456781")
         #expect(viewModel.state.step == .pay)
     }
@@ -872,15 +872,15 @@ struct ServicePaymentScreenViewModelTests {
     }
     
     private var exampleBank: ServicePaymentApp {
-        ServicePaymentSheet.mock.apps[0]
+        ServicePaymentSheet.mock.apps[2]
     }
     
     private var otherBank: ServicePaymentApp {
-        ServicePaymentSheet.mock.apps[1]
+        ServicePaymentSheet.mock.apps[0]
     }
     
     private var demoBank: ServicePaymentApp {
-        ServicePaymentSheet.mock.apps[3]
+        ServicePaymentSheet.mock.apps[1]
     }
     
     private func makeViewModel() -> ServicePaymentScreenViewModel {

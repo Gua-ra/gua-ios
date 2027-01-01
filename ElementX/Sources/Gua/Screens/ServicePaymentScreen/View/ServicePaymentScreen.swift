@@ -323,7 +323,7 @@ struct ServicePaymentScreen_Previews: PreviewProvider, TestablePreview {
         screen(.previewPay())
             .dynamicTypeSize(.accessibility3)
             .previewDisplayName("Pay large text")
-        ServicePaymentTargetSheet(app: ServicePaymentSheet.mock.apps[0], texts: ServicePaymentSheet.mock.texts) { _ in }
+        ServicePaymentTargetSheet(app: ServicePaymentSheet.mock.apps[2], texts: ServicePaymentSheet.mock.texts) { _ in }
             .background(.compound.bgCanvasDefault)
             .previewDisplayName("Two apps")
         screen(.preview(.loading, sheet: nil))
@@ -350,14 +350,14 @@ struct ServicePaymentSteps_Previews: PreviewProvider, TestablePreview {
         steps([.previewPay()], isSmallScreen: true)
             .previewLayout(.sizeThatFits)
             .previewDisplayName("Pay small screen")
-        variants(of: "Copied", [.previewPay(copyState: .copied) { $0.lastUsedAppID = "app2" }])
+        variants(of: "Copied", [.previewPay(copyState: .copied) { $0.lastUsedAppID = "app1" }])
         variants(of: "Changed", [.previewPay(code: .mock(minor: 100_000, open: 168_000)) { $0.amountNotice = .changed(earlierMinor: 168_000) },
                                  .previewPay { $0.isCopyFirstShown = true }])
-        variants(of: "Another amount", [.previewPay { $0.amountNotice = .selectedOther; $0.lastUsedAppID = "app4" }])
+        variants(of: "Another amount", [.previewPay { $0.amountNotice = .selectedOther; $0.lastUsedAppID = "app2" }])
         variants(of: "Copy failed", [.previewPay(copyState: .failed) { $0.isCodeShown = true; $0.isCodeRevealed = true }])
         variants(of: "App failed", [.previewPay(copyState: .copied) { state in
-            state.chosenTargetIDs = ["app1": "app1b"]
-            state.failedLaunch = state.sheet.map { .init(app: $0.apps[1], target: $0.apps[1].targets[0]) }
+            state.chosenTargetIDs = ["app3": "app3b"]
+            state.failedLaunch = state.sheet.map { .init(app: $0.apps[0], target: $0.apps[0].targets[0]) }
         }])
         variants(of: "QR code", [.previewPay(step: .qrCode)])
         variants(of: "Part of the balance", [.previewPay(code: nil, typed: "1.000,00"), .previewPay(code: .mock(minor: 100_000, open: 168_000), typed: "1.000,00")])

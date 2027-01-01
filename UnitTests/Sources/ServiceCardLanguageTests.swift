@@ -49,7 +49,7 @@ struct ServiceCardLanguageTests {
             state.selectedOption = Self.childTickets
             state.details = .init(ownCode)
             state.code = ownCode.code
-            state.bindings.appToChoose = sheet.apps[0]
+            state.bindings.appToChoose = sheet.apps.last
         })
         defer { window.isHidden = true }
         
@@ -244,8 +244,8 @@ struct ServiceCardLanguageTests {
             ("choose", payment(.choose, sheet: sheet)),
             ("choose with notices", payment(.choose, sheet: sheet) { state in
                 state.payment = offer(notice: .init(icon: .check, text: "Seus ingressos ficam reservados até amanhã."),
-                                      warning: .init(text: "Você gerou um código para estes ingressos hoje às 14:05. Se pagou, envie o comprovante antes de gerar outro.",
-                                                     action: "Já paguei, enviar comprovante"),
+                                      warning: .init(text: "Já existe um código para estes ingressos, criado às 09:40. Se ele já foi pago, mande o comprovante em vez de pagar de novo.",
+                                                     action: "Mandar o comprovante"),
                                       payFirst: .init(ref: "drawing", text: "A aula de desenho lota primeiro. Pague essa antes desta.",
                                                       action: "Abrir aula de desenho"))
                 state.changeMessage = "Os valores mudaram enquanto você escolhia. Confira de novo."
@@ -270,8 +270,8 @@ struct ServiceCardLanguageTests {
             CodeCase(name: "copy failed", step: .pay, code: ownCode) { $0.copyState = .failed; $0.isCodeShown = true; $0.isCodeRevealed = true },
             CodeCase(name: "bank did not open", step: .pay, code: ownCode) { state in
                 state.copyState = .copied
-                state.chosenTargetIDs = ["app1": "app1b"]
-                state.failedLaunch = .init(app: sheet.apps[1], target: sheet.apps[1].targets[0])
+                state.chosenTargetIDs = ["app3": "app3b"]
+                state.failedLaunch = .init(app: sheet.apps[0], target: sheet.apps[0].targets[0])
             },
             CodeCase(name: "QR code", step: .qrCode, code: ownCode),
             CodeCase(name: "part of the balance", step: .pay, code: partCode) { $0.selectedOption = Self.typed; $0.bindings.amount = "1.000,00" },
@@ -344,20 +344,20 @@ struct ServiceCardLanguageTests {
                 "amount_hint": "Digite um valor de até {max}.", "amount_too_high": "É valor demais. Digite até {max}.",
                 "continue": "Continuar", "pay_label": "Valor a pagar", "payee_label": "Recebedor",
                 "balance_label": "Saldo atual", "after_label": "Saldo depois do pagamento",
-                "after_note": "Este saldo só vale depois que o pagamento for feito e registrado.",
+                "after_note": "O saldo é atualizado quando o serviço registra o pagamento.",
                 "step_copy": "Copie o código", "copy": "Copiar código", "copying": "Gerando o código…", "copied": "Código copiado",
                 "copy_again": "Copiar de novo", "copy_failed": "Não deu para copiar. Tente de novo.",
-                "show_code": "Mostrar o código", "hide_code": "Ocultar o código", "hold_to_copy": "Toque e segure o código para copiar.",
-                "changed": "O valor mudou. Copie o código novo e não use o anterior, de {amount}.",
-                "selected_other": "Você escolheu outro valor. Copie o código novo antes de abrir o banco.",
+                "show_code": "Mostrar o código", "hide_code": "Ocultar o código", "hold_to_copy": "Para copiar, mantenha o dedo sobre o código.",
+                "changed": "Há um valor atualizado. Use o novo código no lugar do anterior, de {amount}.",
+                "selected_other": "Este código é para o valor que você acabou de escolher. Copie-o de novo.",
                 "copy_first": "Copie o código antes de abrir o banco.",
                 "step_open": "Abra o app do seu banco", "paste": "Escolha pagar com código e cole.",
                 "paste_after_manual_copy": "Depois de copiar o código, abra o banco e cole.",
-                "check": "Confira o recebedor e o valor antes de confirmar.",
+                "check": "Veja se o nome e o valor estão certos antes de concluir.",
                 "after": "Depois de pagar, salve o comprovante no banco e volte para enviá-lo.",
                 "last_opened": "Aberto da última vez", "store_ios": "Ver na App Store", "store_android": "Ver na loja",
-                "store_hint_ios": "Banco Exemplo e Banco Quatro: toque em Abrir na App Store.",
-                "other_device": "Pagar com outro aparelho", "other_device_detail": "Leia o QR code com o outro celular",
+                "store_hint_ios": "Alguns bancos abrem primeiro a página da App Store. Toque em Abrir.",
+                "other_device": "Pagar com outro aparelho", "other_device_detail": "Use a câmera do outro aparelho para ler o QR code",
                 "scan": "Abra o app do banco no outro aparelho e leia o QR code.",
                 "return_title": "Você pagou?", "return_bar": "Comprovante", "return_amount_label": "Valor do código",
                 "return_text": "Envie neste chat o comprovante que você salvou no banco. O saldo só muda depois que ele for registrado.",
@@ -370,16 +370,14 @@ struct ServiceCardLanguageTests {
                 "retry": "Tentar de novo", "open_portal": "Ver aula", "back": "Voltar", "close": "Fechar", "cancel": "Cancelar"
             },
             "apps": [
-                { "id": "app1", "name": "Banco Exemplo", "failed_ios": "Não deu para abrir o Banco Exemplo. Procure o app na tela de início.",
+                { "id": "app1", "name": "Outro Banco", "background": "#1F4E3D", "failed_ios": "Não deu para abrir o Outro Banco. Procure o app na tela de início.",
+                  "targets": [ { "id": "app1a", "name": "Outro Banco", "ios_links": ["https://other.example.org/open/"], "app_store": "123456781" } ] },
+                { "id": "app2", "name": "Banco Modelo", "failed_ios": "Não deu para abrir o Banco Modelo. Procure o app na tela de início.",
+                  "targets": [ { "id": "app2a", "name": "Banco Modelo", "ios_links": [], "app_store": "123456783" } ] },
+                { "id": "app3", "name": "Banco Exemplo", "failed_ios": "Não deu para abrir o Banco Exemplo. Procure o app na tela de início.",
                   "choose": { "title": "Qual app do Banco Exemplo você usa?", "message_ios": "A página dele abre na App Store.", "switch": "Usar o outro app do Banco Exemplo" },
-                  "targets": [ { "id": "app1a", "name": "Banco Exemplo", "detail": "Para pessoas", "ios_links": [], "app_store": "123456789" },
-                               { "id": "app1b", "name": "Banco Exemplo Empresas", "detail": "Para empresas", "ios_links": [], "app_store": "123456780" } ] },
-                { "id": "app2", "name": "Banco Dois", "background": "#1F4E3D", "failed_ios": "Não deu para abrir o Banco Dois. Procure o app na tela de início.",
-                  "targets": [ { "id": "app2a", "name": "Banco Dois", "ios_links": ["https://other.example.org/open/"], "app_store": "123456781" } ] },
-                { "id": "app3", "name": "Banco Três", "background": "#5B3A8C", "failed_ios": "Não deu para abrir o Banco Três. Procure o app na tela de início.",
-                  "targets": [ { "id": "app3a", "name": "Banco Três", "ios_links": ["https://sample.example.org/open/"], "app_store": "123456782" } ] },
-                { "id": "app4", "name": "Banco Quatro", "failed_ios": "Não deu para abrir o Banco Quatro. Procure o app na tela de início.",
-                  "targets": [ { "id": "app4a", "name": "Banco Quatro", "ios_links": [], "app_store": "123456783" } ] }
+                  "targets": [ { "id": "app3a", "name": "Banco Exemplo", "detail": "Para pessoas", "ios_links": [], "app_store": "123456789" },
+                               { "id": "app3b", "name": "Banco Exemplo Empresas", "detail": "Para empresas", "ios_links": [], "app_store": "123456780" } ] }
             ]
         }
         """
