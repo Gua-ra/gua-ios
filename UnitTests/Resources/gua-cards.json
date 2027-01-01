@@ -263,7 +263,7 @@
    "card": true
   },
   {
-   "name": "no pay marks no button",
+   "name": "a card without the pay field has no payment button",
    "content": {
     "msgtype": "m.text",
     "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
@@ -516,7 +516,7 @@
    "card": false
   },
   {
-   "name": "title of 61",
+   "name": "title of 61 characters",
    "content": {
     "msgtype": "m.text",
     "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
@@ -873,7 +873,7 @@
    "card": false
   },
   {
-   "name": "unknown replaces",
+   "name": "unknown value for replaces",
    "content": {
     "msgtype": "m.text",
     "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
@@ -1252,7 +1252,7 @@
    "card": false
   },
   {
-   "name": "label of 41",
+   "name": "label of 41 characters",
    "content": {
     "msgtype": "m.text",
     "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
@@ -1303,7 +1303,7 @@
    "card": false
   },
   {
-   "name": "note of 121",
+   "name": "note of 121 characters",
    "content": {
     "msgtype": "m.text",
     "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
@@ -1667,7 +1667,7 @@
    "card": false
   },
   {
-   "name": "direction character",
+   "name": "bidirectional control character",
    "content": {
     "msgtype": "m.text",
     "body": "🔔 Places for Pottery class\nStarts 15 March\nAdults: R$ 4.320,00\nChildren: R$ 1.680,00\nAll tickets: R$ 6.000,00\nPay: https://craft.example.org/book/pottery\nView class: https://craft.example.org/class/pottery",
