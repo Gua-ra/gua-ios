@@ -42,7 +42,7 @@ function findings(root) {
         }
         const name = names.get(path.posix.basename(file).toLowerCase());
         if (name) {
-            found.push(`${file} has the name of a file of ${name}, which is restricted`);
+            found.push(`${file} has the same name as a file of the restricted artwork ${name}`);
             continue;
         }
         const stat = fs.lstatSync(path.join(root, file), { throwIfNoEntry: false });
@@ -52,7 +52,7 @@ function findings(root) {
         const bytes = fs.readFileSync(path.join(root, file));
         const match = hashes.get(sha256(bytes)) || hashes.get(lfsOid(bytes));
         if (match) {
-            found.push(`${file} has the bytes of ${match}, which is restricted`);
+            found.push(`${file} has the same content as the restricted artwork ${match}`);
         }
     }
     return { found, checked: tracked.length, restricted: names.size };

@@ -86,7 +86,8 @@ nonisolated extension {{enumName}} {
     return Bundle.app.developmentLocalization.flatMap { trIn($0, table, key, args) } ?? key
   }
 
-  /// For a part of the app that is shown in a language of its own, whatever the app language.
+  /// Looks up the string in `languages`, in order, instead of the app language, and falls back to the development language.
+  /// Used for content with its own locale, such as service cards.
   static func tr(_ table: String, _ key: String, languages: [String], _ args: CVarArg...) -> String {
     for language in languages {
       if let translation = trIn(language, table, key, args) {

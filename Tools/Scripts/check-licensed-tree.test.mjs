@@ -68,7 +68,7 @@ describe('check-licensed-tree.mjs', () => {
             r.git('add', rel);
             const run = check(r.root);
             assert.equal(run.status, 1, rel);
-            assert.match(run.stderr, new RegExp(`${rel.replace(/\./g, '\\.')} has the name of a file of locked`));
+            assert.match(run.stderr, new RegExp(`${rel.replace(/\./g, '\\.')} has the same name as a file of the restricted artwork locked`));
         }
     });
 
@@ -78,7 +78,7 @@ describe('check-licensed-tree.mjs', () => {
         r.git('add', 'art/renamed.png');
         const run = check(r.root);
         assert.equal(run.status, 1);
-        assert.match(run.stderr, /art\/renamed\.png has the bytes of locked \(locked\.webp\)/);
+        assert.match(run.stderr, /art\/renamed\.png has the same content as the restricted artwork locked \(locked\.webp\)/);
     });
 
     it("fails when a tracked Git LFS pointer references the content of a restricted file", () => {
@@ -87,7 +87,7 @@ describe('check-licensed-tree.mjs', () => {
         r.git('add', 'PreviewTests/Sources/__Snapshots__/pointer.png');
         const run = check(r.root);
         assert.equal(run.status, 1);
-        assert.match(run.stderr, /pointer\.png has the bytes of locked/);
+        assert.match(run.stderr, /pointer\.png has the same content as the restricted artwork locked/);
     });
 
     it('fails when a file in a staging directory is tracked', () => {

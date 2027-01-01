@@ -293,7 +293,9 @@ jobs:
           echo "Wrote Secrets.swift with dev backend endpoints (values masked by Actions)."
 
       - name: Turn off analytics, maps and bug reports in the prod archive
-        # The committed placeholders turn on the analytics opt-in (Element Call analytics go to Element), maps with a dummy MapTiler key and bug reports to rageshake.localhost.
+        # The placeholder values in the committed Secrets.swift would enable the analytics prompt, maps with an invalid
+        # MapTiler key, and bug reports sent to rageshake.localhost. If the user opts in to analytics, Element Call also
+        # reports to Element's servers.
         if: needs.gate.outputs.target != 'dev'
         run: |
           set -euo pipefail

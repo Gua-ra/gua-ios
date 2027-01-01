@@ -19,7 +19,8 @@ setup_github_actions_environment() {
 }
 
 use_pinned_swiftformat() {
-    # The tools' lint step runs the first swiftformat on PATH, so it must be the BuildTools pin rather than Homebrew's.
+    # `swift run tools ci unit-tests` lints with the first swiftformat on PATH. That binary must be the version pinned in
+    # BuildTools, not the Homebrew version.
     swift build --package-path BuildTools -c release --product swiftformat
     swift build --package-path BuildTools -c release --show-bin-path >> "$GITHUB_PATH"
 }
@@ -37,7 +38,7 @@ setup_github_actions_translations_environment() {
 
 xcode_select_for_github_actions() {
     # We need to select it globally for our custom tools to use the same Xcode version.
-    # The project needs the iOS 27 SDK: prefer the pinned release, otherwise the newest Xcode 27 on the image.
+    # The project requires the iOS 27 SDK. Prefer Xcode_27.app and fall back to the newest Xcode 27.x on the runner image.
     local xcode_app
     xcode_app="$(ls -d /Applications/Xcode_27.app 2>/dev/null || true)"
     if [ -z "$xcode_app" ]; then

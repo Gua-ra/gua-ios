@@ -140,7 +140,7 @@ fr:soft_logout_signin_notice
 # Upstream developer setting, English upstream too.
 fr:settings_rageshake
 
-# The same word in that language, or a name.
+# Cognates and proper names in upstream strings: the English value is also correct in the target language.
 fr:a11y_info
 pt-BR:a11y_status
 pt-BR:common_beta
