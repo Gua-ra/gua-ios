@@ -33,9 +33,9 @@ struct ChatThemePreview: View {
                             // Overrides the inherited value because this preview is presented above the call overlay.
                             .environment(\.isChatHiddenByOverlay, false)
                             .environment(\.loadsBothChatPhotoFiles, true)
+                            .ignoresSafeArea(edges: [.horizontal, .bottom])
                     }
                     .environment(\.colorScheme, previewColorScheme)
-                    .ignoresSafeArea(edges: [.horizontal, .bottom])
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(UntranslatedL10n.guaChatBackgroundPreviewA11y)
                     .accessibilityValue(draft.shownTheme.displayName(in: previewColorScheme))

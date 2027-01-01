@@ -18,9 +18,15 @@ struct ChatBackgroundPhotoPreview: View {
         ElementNavigationStack {
             if let draft = context.viewState.bindings.photoDraft ?? lastDraft {
                 ZStack(alignment: .bottom) {
-                    ChatBackgroundPhotoFrame(draft: draft, bubbles: context.viewState.baseTheme.bubbles, onMove: move)
-                        .environment(\.colorScheme, previewColorScheme(for: draft))
+                    ChatBackgroundPhotoFrame(draft: draft, onMove: move)
                         .ignoresSafeArea(edges: [.horizontal, .bottom])
+                        .overlay(alignment: .top) {
+                            ChatThemeSampleMessages(isOnBackground: true, bubbles: context.viewState.baseTheme.bubbles)
+                                .environment(\.layoutDirection, .leftToRight)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                        .environment(\.colorScheme, previewColorScheme(for: draft))
                     
                     VStack(spacing: 0) {
                         Text(UntranslatedL10n.guaChatBackgroundPositionHint)
@@ -102,7 +108,6 @@ struct ChatBackgroundPhotoPreview: View {
 
 struct ChatBackgroundPhotoFrame: View {
     let draft: ChatBackgroundPhotoDraft
-    let bubbles: ChatBubblePair
     let onMove: (_ alignX: Double, _ alignY: Double) -> Void
     
     @State private var dragStart: (alignX: Double, alignY: Double)?
@@ -117,9 +122,6 @@ struct ChatBackgroundPhotoFrame: View {
                 Color.compound.bgCanvasDefault
                 ChatBackgroundPhotoLayout(image: draft.image, alignX: draft.alignX, alignY: draft.alignY)
                 ChatBackgroundScrim(photoDim: draft.dim)
-                
-                ChatThemeSampleMessages(isOnBackground: true, bubbles: bubbles)
-                    .allowsHitTesting(false)
             }
             .environment(\.layoutDirection, .leftToRight)
             .contentShape(.rect)
