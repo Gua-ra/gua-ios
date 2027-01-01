@@ -133,7 +133,7 @@ struct GuaLabShader {
     void main() {
         vec2 p=gl_FragCoord.xy/u_res;
         float asp=u_res.x/u_res.y;
-        // the shift fades to zero at the frame, so the edge of the plate never shows
+        // Fade the tilt offset to zero at the frame edges to avoid sampling outside the plate.
         p+=u_tilt*0.006*vec2(4.0*p.x*(1.0-p.x),4.0*p.y*(1.0-p.y));
         float s=shoreLine(p.x);
         float d=s-p.y;
@@ -144,7 +144,7 @@ struct GuaLabShader {
           float z=1.0/per;
           float X=(p.x-0.5)*asp*z;
           float t=u_time;
-          // waves narrower than a few pixels would shimmer near the far shore
+          // Fade out waves narrower than a few pixels, which would shimmer near the far shore.
           float fa=smoothstep(1.5,4.0,u_res.y/(14.0*z*z));
           float fb=smoothstep(1.5,4.0,u_res.y/(34.0*z*z));
           float a=vnoise(vec2(X*2.6+t*0.05,z*7.0-t*0.30))-0.5;
@@ -178,7 +178,7 @@ struct GuaLabShader {
           m=mix(m,sheen,clamp(wind*0.16+lift*smoothstep(0.02,0.25,D)*1.1,0.0,0.5));
           m-=vec3(0.016,0.008,0.006)*clamp(-lift*14.0,0.0,1.0)*smoothstep(0.02,0.3,D)*(1.0-0.6*u_dark);
 
-          // glints gather where the wind touches the water; a cell holds at most one and it fades in place
+          // Glints appear in patches defined by zone. Each cell contains at most one glint, which fades in and out in place.
           float lr=log(per)*15.0;
           float row=floor(lr);
           float rs=exp((row+0.5)/15.0);

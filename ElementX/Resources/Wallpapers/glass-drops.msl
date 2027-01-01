@@ -166,7 +166,7 @@ struct GuaLabShader {
         float sl=sqrt(max(1.0-s*s,0.0));
         vec3 n=normalize(vec3(g*sl*1.4,0.25+s));
         float fac=dot(g*sl,vec2(-0.64,0.77));
-        // Refraction: the background seen through the bead is pulled in and its ribbing magnified.
+        // Refraction: sample the background with an offset along the surface normal and increase the stripe contrast.
         vec3 bgR=bgc(p-n.xy*0.07,B0,B1,BS,min(BW*2.2,1.0));
         float edgeB=sq(1.0-s);
         vec3 tint=mix(D0,D1,clamp(0.15-0.35*fac+0.85*edgeB,0.0,1.0));
@@ -181,7 +181,7 @@ struct GuaLabShader {
         vec3 col=bgc(p,B0,B1,BS,BW);
         float shadow=exp(-max(d,0.0)*16.0)*max(dot(g,vec2(0.55,-0.83)),0.0)*(1.0-inside);
         col=mix(col,D1,shadow*SH*fade);
-        // Outside: a soft coloured caustic thrown down-right, a faint halo all round.
+        // Outside the beads: a soft coloured caustic towards the bottom right and a faint halo on all sides.
         float outd=max(d,0.0);
         float thrown=exp(-outd*30.0)*max(dot(g,vec2(0.55,-0.83)),0.0)*(1.0-inside);
         float halo=exp(-outd*40.0)*(1.0-inside);

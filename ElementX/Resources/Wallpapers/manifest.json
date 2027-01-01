@@ -34,8 +34,8 @@
       "sha256": {
         "glass-drops-light.webp": "2fa5058a574437d7ae260c7b0c77efe66bbc8efcb98e9e23aafc193d4c706580",
         "glass-drops-dark.webp": "2b2dc750d41ceb717c78f1f160f483934e7b00f8db0536166fe26c06f9fe96e7",
-        "glass-drops.msl": "bde2e86ebaa5d80ba1f99a9263583cb2cb2d2290bb44013ab76acef4c07fc8cc",
-        "glass-drops.agsl": "de1f9ff508712a38664c12365094d39d45b23a245bca7c6dc65b545f21a722c2"
+        "glass-drops.msl": "32810aedc27fb1f2329a1725c3314c12cfa3d32645960c883a4bf94838415fde",
+        "glass-drops.agsl": "1bb99e5d5a2954f4e7b99b6a55bad641b720cf77811b92f604085bfbb0e605e9"
       },
       "anchor": {
         "x": 0.5,
@@ -61,8 +61,8 @@
       "sha256": {
         "glass-drops-blue-light.webp": "61f5349b9b91c219520a22c4a615ed90cd47b372908c401a518ee8116eecb5e3",
         "glass-drops-blue-dark.webp": "67d11e538343a2b9757b709caee89f1267c767cb1764ded7a42897d4da63f145",
-        "glass-drops-blue.msl": "ed7712024c73d9e4ae927a6f4f5e0ed0f5d69b58fe2328d4d690cb9c8706255b",
-        "glass-drops-blue.agsl": "5e79595d2ba919768e003fea83ca3d504da05533741c07bf2d57a1811890490a"
+        "glass-drops-blue.msl": "710b565b21aabb8780193e04c8f8ea6da2fa1a5bca6558f90414b499479cb847",
+        "glass-drops-blue.agsl": "c686edead991920ec4f89c6abf1e8630c115571c506a65c18345302efd518d3e"
       },
       "anchor": {
         "x": 0.5,
@@ -88,8 +88,8 @@
       "sha256": {
         "molten-pearl-light.webp": "1b679b2eebe426d45697ca7508c793e08edff8ff886f69402c34b3188b8ae503",
         "molten-pearl-dark.webp": "ecc7e7c84f7fe69066dc5c743f55e2455ab00aaa65092923b5ce508886e1d2be",
-        "molten-pearl.msl": "5fc28c8ae4f685c8c6d1a1114ad2061d3ae12627c1095bfecfbe520caa4cff88",
-        "molten-pearl.agsl": "a0f28d9e0337711161acdf49a26c26e40209327f2fc8246cc68eb8143fd41b62"
+        "molten-pearl.msl": "a6abda53a01be254689c5d660f1a973300921319f6e6fef44c4969f4ad43cc1b",
+        "molten-pearl.agsl": "2ea1c782cfed96ce051b1988f76f553516b4a0674a27f4ee8af1cd8f7a70efe2"
       },
       "anchor": {
         "x": 0.5,
@@ -115,8 +115,8 @@
       "sha256": {
         "silk-light.webp": "74d9fa391a6a42109dde0e99703aa9b8c263392648dd3e91ed2e6596a6c476b0",
         "silk-dark.webp": "f92d81e2ea92a9c7a011d585c679fd2c78856e7a4d2e50063d417996236f7fd6",
-        "silk.msl": "530bb8cd228f8a5d6188d71c91ea7a9323e9458ee3363885c96fc0487a078d3f",
-        "silk.agsl": "cda8d5e9322177392678b358de8bd7847d9c4fb2ab8d09a59ab72c61ed137c62"
+        "silk.msl": "cb6a796458aa511aec42e90fd56b44933fae32fc1c97e54d8358cfb713e25f23",
+        "silk.agsl": "df6016019fc8eb5b0923aabacc80063cf9fcdd59558982ae42c53a613f8a06dc"
       },
       "anchor": {
         "x": 0.5,
@@ -142,8 +142,8 @@
       "sha256": {
         "ipe-light.webp": "4d59852c9a5a0158ea76f43c60477424aafa080ffcb76532c4ac2bf3bc7f2a7f",
         "ipe-dark.webp": "219bdff93170faf7f9ba85058beda1b79accff5657e715a3ce23a09f49a1359c",
-        "ipe.msl": "b302a3920eaebe2dbfe6fd14a109e8d7618e1294cf2e0ca7a3c6227d921071a6",
-        "ipe.agsl": "fd00e2505f81467b13b104bf29f87d1f565ba5650e68b893ab5a11664cf5a20a"
+        "ipe.msl": "2e64179e5f20e84eeaf2fc350d6cf4f2f667b4f0aecb6553738f4f505c488ad8",
+        "ipe.agsl": "bdb0cc91ecec59e7da09d3755edd2bd689b59d788a8ba35b0a318135e7f331e6"
       },
       "anchor": {
         "x": 0.5,
@@ -169,8 +169,8 @@
       "sha256": {
         "rain-on-glass-light.webp": "535baf399b53334acce42486eca973b0308a1d75bcc958702dc3a464318a2b36",
         "rain-on-glass-dark.webp": "1dc9e7a8f374c1d3c52cb78019512ce3d2092ca3b95fadb49ea313ab43955aea",
-        "rain-on-glass.msl": "3a591f3428650a1c8ad0aab87974b0c3a5e8b99e0003625172c12120f8f4d1ea",
-        "rain-on-glass.agsl": "327a6b56fa7223014cf4771a52f0b56c7467227d57b2113894b200d14110009b"
+        "rain-on-glass.msl": "53ff1d4e9f59b231c3fda7da1b88adc14239dec4e941f33c2613df9f93611435",
+        "rain-on-glass.agsl": "1cc7441f9c3626862d88793495864595ba0ee71007654abf86514c88f851c811"
       },
       "anchor": {
         "x": 0.5,
@@ -200,8 +200,8 @@
         "pantanal-dark.webp": "c005c440255ceff7f4e1a0ba1303921c1b75124ebf10d9fb8225edcb751b16ac",
         "pantanal-plate-light.webp": "ae979be1565448df07b0250420b076c878edc0c988fc239113c6eb8fa4c84616",
         "pantanal-plate-dark.webp": "a79d7d891223a47cb80b244c0996b56711616a00016947f58ca2e66c105b9a87",
-        "pantanal.msl": "2270146aa47a3b76446c722c0f637ab73255ebef0932c8a41a919cdfdf43d920",
-        "pantanal.agsl": "058ed0061534caf6c63f0a4923fde2fd309871a2acf156e38bafb1777cdae656"
+        "pantanal.msl": "3ba182b9139f72c7351709c9eabf65e177685c7d9bd81c0a7a45dc71f0bd492c",
+        "pantanal.agsl": "c286361db66c7b0cb197f2a6ed194cda837fe2500a61ced92e17d12f1391f04f"
       },
       "anchor": {
         "x": 0.5,
@@ -231,8 +231,8 @@
         "glacier-lake-dark.webp": "12c49966f751d7aace974f854907bbc3a9f432842bee0ccd69eeb42ab728e72e",
         "glacier-lake-plate-light.webp": "adb7cd87acefadd8f0e5c957b20a5544e1064c3f57ae7f83ca4bbfaf1cca060a",
         "glacier-lake-plate-dark.webp": "53313a4082039c47da268b251a820bb70ac3aeaac359961bb4bbd2d3ec3f8c81",
-        "glacier-lake.msl": "30b0904548a67192bd2c323e0a6c1265d26d78d5a34db6ab8dcfea56021a152b",
-        "glacier-lake.agsl": "5666dac4f4ed49e96f1409bea7d59d93183f851586467741911e20c2d608aef6"
+        "glacier-lake.msl": "7a67f159d461079a35aaab6a2e423e8dbbfe3c37e58d7ce26f43390b18388863",
+        "glacier-lake.agsl": "13cbe75bac080abeb65856ea60f9e392432d7ef03085b15ad531ab3fc746f764"
       },
       "anchor": {
         "x": 0.5,
@@ -258,8 +258,8 @@
       "sha256": {
         "boreal-light.webp": "4cafa6e98f4a9543101850dbb056c4bfbcf4562495f68b104500c47c46851824",
         "boreal-dark.webp": "4cbcd342ebbd190c5b89abba641b70c9359ab44ba7228bb03379a578d5bcff03",
-        "boreal.msl": "714a000eedbee499e96ae5ce14530cfee0b7e0a215b5a4c50a9522b4d5b058e6",
-        "boreal.agsl": "c6f41bbb0ddd6111d19b20274435cdee71232db1e387a83f630a9c6e946fa293"
+        "boreal.msl": "5dc0e6fd35c040e8dc41e7e5474568d12b9efb6467728b191d23188b0262d3df",
+        "boreal.agsl": "1d47cbb4979867df64e2d1d98d15c1c66ed3c8e8b6b1006ecf2bf9dddb2080f0"
       },
       "anchor": {
         "x": 0.5,
@@ -370,8 +370,8 @@
       "sha256": {
         "tropic-dusk-light.webp": "b6bfe0b621260078b5c40b304eb03dc48711471f08bade702875f768111aae6f",
         "tropic-dusk-dark.webp": "81916c4ffaa3c6878e333d24e70c38e084a1b0388ac08c0c53bd1f2d00956eee",
-        "tropic-dusk.msl": "90ad46204b35dc19fac885e22da125d4321651d6da772aeda651341790bec89d",
-        "tropic-dusk.agsl": "6654ed35d9d9f04e41d675548f71716c11ed7d10104e1b14adc6f52a357e10d1"
+        "tropic-dusk.msl": "08b6978050e73d2273a32655b758413c3c6a89b6c11ba3a72f502399822bc58b",
+        "tropic-dusk.agsl": "40497cd63cf61bf94b24c9b91743fe7bfb7ee86a6c8d8ee9eb099e320858d09c"
       },
       "anchor": {
         "x": 0.5,

@@ -175,7 +175,8 @@ struct GuaLabShader {
 
     void main() {
         float asp=u_res.x/u_res.y;
-        // The tilt moves the whole glass, as it moves the still. The sent bubble stays where it is on the screen.
+        // The tilt shifts the whole scene, as it does for the static frame. Applying the same shift to o keeps the send effect
+        // anchored to the bubble on the screen.
         vec2 q=gl_FragCoord.xy/u_res.y+u_tilt*0.015;
         bool dk=u_dark>0.5;
         vec2 o=sendAt(asp)+u_tilt*0.015;
@@ -195,7 +196,7 @@ struct GuaLabShader {
         vec4 d=dropOf(lane,tn.y,lw);
         vec4 m=rideOf(d,tn.x);
         vec2 dc=vec2(pathAt(d,m.x),m.x);
-        // Resting beads: two grids. A drop pulls in the beads it meets, and they form again as the glass dries.
+        // Resting beads on two grids. A passing drop absorbs nearby beads, which reappear as its trail dries.
         for(int i=0;i<2;i++){
           float fi=float(i);
           float sc=mix(16.0,34.0,fi);
@@ -205,12 +206,12 @@ struct GuaLabShader {
           vec2 key=id+vec2(fi*64.0,0.0);
           float h=ih(key,17.0)/1019.0-mix(0.35,0.20,fi);
           if(h>0.0){
-            // A wide bead sits nearer the middle of its cell, so the cell's edge never cuts it.
+            // Larger beads are placed closer to the cell centre to prevent clipping at the cell edge.
             float wide=mix(0.10,0.30,ih2(ih(key,29.0)).x)*(1.0-0.25*fi);
             vec2 jo=(ih2(ih(key,23.0))-0.5)*2.0*min(0.275,0.49-wide*1.1);
             vec2 c=(id+0.5+jo-gs)/sc;
             vec2 g=f-jo;
-            // 0.0075 is a little more than a drop ever pulls a bead.
+            // 0.0075 is an upper bound for the displacement of a bead by a drop.
             if(dot(g,g)<sq(wide*1.09+0.0075*sc)&&h>0.25*bubbleBand(c.y)){
               float bl=clamp(floor(c.x/lw),0.0,4.0);
               vec2 btn=tn; vec4 bd=d; vec4 bm=m; vec2 bdc=dc;
@@ -224,7 +225,7 @@ struct GuaLabShader {
               }
               vec2 ag=sinceDrop(bd,btn.x,bm.x,c.y);
               if(ag.x>=0.0){
-                // The size the drop had as its middle went by, so the bead goes on from where it was.
+                // Use the size that the drop had when it passed the bead. Otherwise the bead size and position would jump.
                 float pr=bd.w*(1.0-0.22*ag.y);
                 float dx=pathAt(bd,c.y)-c.x;
                 float left=mix(smoothstep(0.8*pr,2.3*pr,abs(dx)),1.0,smoothstep(9.0,26.0,ag.x));

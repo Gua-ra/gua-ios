@@ -145,7 +145,7 @@ struct GuaLabShader {
           vec3 lo=vec3(0.3569,0.6431,0.5412), md=vec3(0.5569,0.7804,0.6824), hi=vec3(0.7373,0.8902,0.8118);
           col=mix(lo,md,smoothstep(0.0,0.6,body));
           col=mix(col,hi,smoothstep(0.5,1.0,body));
-          // The far side of a fold falls into shade, which is what gives the cloth its weight.
+          // Shade the far side of each fold to give the cloth depth.
           col=mix(col,vec3(0.2471,0.5412,0.4549),pow(max(cos(ph-3.4),0.0),3.0)*(0.55-0.35*s2)*0.45);
           col=mix(md,col,k);
           col=mix(col,vec3(0.8941,0.9608,0.9020),sheen*0.55);
