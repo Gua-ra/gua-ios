@@ -9,22 +9,19 @@
 import SwiftUI
 
 class PlaceholderScreenCoordinator: CoordinatorProtocol {
-    private let hideBrandChrome: Bool
     private let hideGradientBackground: Bool
     
     init(hideBrandChrome: Bool, hideGradientBackground: Bool = true) {
-        self.hideBrandChrome = hideBrandChrome
         self.hideGradientBackground = hideBrandChrome || hideGradientBackground
     }
     
     func toPresentable() -> AnyView {
-        AnyView(PlaceholderScreen(hideBrandChrome: hideBrandChrome, hideGradientBackground: hideGradientBackground))
+        AnyView(PlaceholderScreen(hideGradientBackground: hideGradientBackground))
     }
 }
 
 /// The screen shown in split view when the detail has no content.
 struct PlaceholderScreen: View {
-    let hideBrandChrome: Bool
     let hideGradientBackground: Bool
     
     var body: some View {
@@ -44,13 +41,8 @@ struct PlaceholderScreen: View {
     @ViewBuilder
     private var content: some View {
         if hideGradientBackground {
-            // GUA FORK: the empty iPad detail pane. AuthenticationStartLogo is resizable +
-            // scaledToFit with no intrinsic cap, so without a frame it scales up to fill the
-            // whole detail pane (the "giant logo" bug). Cap it and pair it with a subtle hint
-            // so this reads as a tasteful empty state rather than a hero logo.
             VStack(spacing: 16) {
-                AuthenticationStartLogo(hideBrandChrome: hideBrandChrome, isOnGradient: false)
-                    .frame(maxWidth: 96, maxHeight: 96)
+                AppLogoTile(size: 96)
                 
                 Text(L10n.screenRoomlistEmptyMessage)
                     .font(.compound.bodyMD)
@@ -59,26 +51,17 @@ struct PlaceholderScreen: View {
                     .padding(.horizontal, 24)
             }
         } else {
-            // GUA FORK: the privacy screen - what the app switcher snapshots, what covers the app
-            // as it resigns active, and what sits behind the unlock prompt. It used to draw the
-            // app-icon artwork with no size cap on the old launch gradient, so a raw, blown-up
-            // icon filled the screen. Show a properly sized mark on the canvas the launch, splash
-            // and PIN screens already use, so a locked Gua looks like the rest of Gua.
-            PrivacyScreenLogo(size: 96)
+            AppLogoTile(size: 96)
         }
     }
 }
 
-/// GUA FORK: the app mark on the privacy screen: the icon artwork presented as a tile rather than
-/// stretched to fill the screen.
+/// GUA FORK: the app icon artwork with the corner radius of the home screen icon.
 ///
-/// Deliberately static, and deliberately not `GuaWelcomeLogo`. That one reveals itself from
-/// `onAppear` (it has an entrance to play), and this view is what iOS snapshots for the app
-/// switcher, so it has to be completely drawn on its very first frame.
-private struct PrivacyScreenLogo: View {
+/// The tile has no entrance animation, because the app switcher captures the first frame of the privacy screen.
+private struct AppLogoTile: View {
     let size: CGFloat
     
-    /// Matches the proportions of the home screen icon, and of the welcome screen's logo tile.
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
     }
@@ -114,19 +97,16 @@ private struct PrivacyScreenBloom: View {
 
 struct PlaceholderScreen_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
-        PlaceholderScreen(hideBrandChrome: false, hideGradientBackground: false)
+        PlaceholderScreen(hideGradientBackground: false)
             .previewDisplayName("With chrome and background")
         
-        PlaceholderScreen(hideBrandChrome: false, hideGradientBackground: false)
+        PlaceholderScreen(hideGradientBackground: false)
             .environment(\.colorScheme, .dark)
             .preferredColorScheme(.dark)
             .previewDisplayName("With chrome and background dark")
         
-        PlaceholderScreen(hideBrandChrome: false, hideGradientBackground: true)
+        PlaceholderScreen(hideGradientBackground: true)
             .previewDisplayName("With chrome and no background")
-        
-        PlaceholderScreen(hideBrandChrome: true, hideGradientBackground: true)
-            .previewDisplayName("Without chrome")
         
         NavigationSplitView {
             List {
@@ -135,7 +115,7 @@ struct PlaceholderScreen_Previews: PreviewProvider, TestablePreview {
                 }
             }
         } detail: {
-            PlaceholderScreen(hideBrandChrome: false, hideGradientBackground: true)
+            PlaceholderScreen(hideGradientBackground: true)
         }
         .previewDisplayName("Split View")
         .previewInterfaceOrientation(.landscapeLeft)
