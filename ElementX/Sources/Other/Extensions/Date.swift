@@ -83,6 +83,11 @@ extension Date {
     nonisolated static var mock: Date {
         DateComponents(calendar: .current, year: 2007, month: 1, day: 9, hour: 9, minute: 41).date ?? .now
     }
+    
+    /// A mock date for relative formatting, which is always rendered as "19 years ago".
+    nonisolated static var relativeMock: Date {
+        Calendar.current.date(byAdding: .year, value: -19, to: .now) ?? .now
+    }
 }
 
 private extension DateFormatter {

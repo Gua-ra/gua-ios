@@ -89,13 +89,13 @@ struct UserLocationCell_Previews: PreviewProvider, TestablePreview {
     static var previews: some View {
         UserLocationCell(profile: .mockDan,
                          isOwnUser: true,
-                         kind: .static(isUserLocation: true, timestamp: .mock),
+                         kind: .static(isUserLocation: true, timestamp: .relativeMock),
                          mediaProvider: MediaProviderMock(.init()))
             .previewDisplayName("Stiatc user locaton")
             .previewLayout(.sizeThatFits)
         UserLocationCell(profile: .mockDan,
                          isOwnUser: false,
-                         kind: .static(isUserLocation: false, timestamp: .mock),
+                         kind: .static(isUserLocation: false, timestamp: .relativeMock),
                          mediaProvider: MediaProviderMock(.init()))
             .previewDisplayName("Static pin location")
             .previewLayout(.sizeThatFits)

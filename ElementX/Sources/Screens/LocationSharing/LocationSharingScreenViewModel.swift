@@ -392,13 +392,13 @@ extension LocationSharingScreenViewModel {
                               geoURI: .init(latitude: 41.9027835,
                                             longitude: 12.4963655),
                               kind: .pin,
-                              timestamp: .mock))
+                              timestamp: .relativeMock))
         case .staticSenderLocation:
             .viewStatic(.init(sender: .init(id: senderID),
                               geoURI: .init(latitude: 41.9027835,
                                             longitude: 12.4963655),
                               kind: .sender,
-                              timestamp: .mock))
+                              timestamp: .relativeMock))
         case .viewLive, .viewLiveEmpty:
             .viewLive(sender: .init(id: senderID, displayName: "Me"),
                       initialLiveLocationShare: LiveLocationShare(userID: senderID,
