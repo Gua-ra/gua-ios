@@ -58,7 +58,7 @@ describe('check-licensed-tree.mjs', () => {
         const r = repo();
         const run = check(r.root);
         assert.equal(run.status, 0, run.stderr);
-        assert.match(run.stdout, /5 tracked files hold none of the 1 restricted file/);
+        assert.match(run.stdout, /Checked 5 tracked files against 1 restricted file/);
     });
 
     it("fails when a tracked file has the name of a restricted file, regardless of directory or case", () => {

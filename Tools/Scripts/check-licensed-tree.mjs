@@ -73,7 +73,7 @@ function main() {
         console.error(`Licensed artwork belongs only in the private store; see ${MANIFEST} and Tools/Scripts/README.md.`);
         return 1;
     }
-    console.log(`${result.checked} tracked files hold none of the ${result.restricted} restricted file(s)`);
+    console.log(`Checked ${result.checked} tracked files against ${result.restricted} restricted file(s). No matches found.`);
     return 0;
 }
 

@@ -67,7 +67,7 @@ jobs:
         run: |
           run_previews=true
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            # A stacked PR's base can be outside the shallow checkout; if it can't be diffed, run everything.
+            # The base commit of a stacked PR can be missing from the shallow checkout. Run the preview tests if the diff fails.
             git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
             if changed=$(git diff --name-only "$BASE_SHA" HEAD); then
               run_previews=false

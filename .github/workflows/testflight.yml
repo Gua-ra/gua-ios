@@ -130,7 +130,7 @@ jobs:
     name: Archive & upload (${{ needs.gate.outputs.target }})
     needs: gate
     if: needs.gate.outputs.build == 'true'
-    # Xcode 27, like the test workflows: Xcode 26's Swift 6.3 crashes optimising this code for Release.
+    # Use Xcode 27, like the test workflows. The Swift 6.3 compiler in Xcode 26 crashes while optimising the Release build.
     # The repository variable MACOS_RUNNER selects a larger runner, which is billed per minute.
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     # Archive and upload take about 30 minutes; processing before external distribution
@@ -175,8 +175,8 @@ jobs:
           persist-credentials: false
 
       - name: Select Xcode
-        # There is deliberately NO fallback to another major version: if the image drops 27.x
-        # we want a clear failure here rather than a confusing one 20 minutes later.
+        # Do not fall back to another major version. If the runner image no longer includes Xcode 27, fail here
+        # instead of 20 minutes into the build.
         run: |
           set -euo pipefail
           XCODE_APP="$(ls -d /Applications/Xcode_27.app 2>/dev/null || true)"
@@ -244,16 +244,13 @@ jobs:
           bundle install --jobs 4 --retry 3
 
       - name: Inject dev backend endpoints
-        # Dev builds only: prod endpoints (resolver/identity/account provider on
-        # gua.global) are committed in GuaDeployment.swift, so a prod archive needs
-        # no injected secrets at all.
+        # Dev builds only. The production endpoints (resolver, identity service and account provider on gua.global)
+        # are committed in GuaDeployment.swift.
         if: needs.gate.outputs.target == 'dev'
-        # The committed Components/Secrets/Secrets.swift holds localhost placeholders, which only
-        # resolve on the simulator (localhost == the Mac). A TestFlight build runs on
-        # real devices, where localhost is the phone itself, so it MUST point at the
-        # network-reachable HTTPS dev backend instead. The dev hostnames are non-public
-        # infra, so they live in repo secrets (never committed) and are written into
-        # Secrets.swift here, before the project is generated. See docs/TESTFLIGHT.md.
+        # The committed Components/Secrets/Secrets.swift contains localhost placeholders, which only resolve on the
+        # simulator. The dev TestFlight build runs on physical devices and requires the HTTPS endpoints of the dev
+        # backend. The dev hostnames are not public. They are stored as repository secrets and written to Secrets.swift
+        # before the project is generated. See docs/TESTFLIGHT.md.
         env:
           GUA_DEV_RESOLVER_BASE_URL: ${{ secrets.GUA_DEV_RESOLVER_BASE_URL }}
           GUA_DEV_IDENTITY_SERVICE_BASE_URL: ${{ secrets.GUA_DEV_IDENTITY_SERVICE_BASE_URL }}
@@ -345,7 +342,7 @@ jobs:
         run: |
           set -euo pipefail
           # Do not print the value. The character check also prevents code injection into the Swift string literal.
-          error="SERVICE_CARD_APPROVALS must hold lower-case hex hashes separated by commas, each optionally followed by :en, :pt-BR, :es or :fr."
+          error="SERVICE_CARD_APPROVALS must be a comma-separated list of lowercase hexadecimal SHA-256 hashes, each optionally followed by :en, :pt-BR, :es or :fr."
           case "$SERVICE_CARD_APPROVALS" in
             *[!0-9a-zA-Z:,-]*) echo "::error::$error"; exit 1 ;;
           esac
@@ -369,9 +366,7 @@ jobs:
         run: bundle exec fastlane config_dev
 
       - name: Generate Xcode project
-        # The .xcodeproj is generated from project.yml. For a dev build the previous
-        # steps populated Components/Secrets/Secrets.swift and applied the Dev variant; a prod
-        # build generates straight from the committed spec.
+        # Dev builds skip this step because `fastlane config_dev` generates the project.
         if: needs.gate.outputs.target != 'dev'
         run: xcodegen generate
 
