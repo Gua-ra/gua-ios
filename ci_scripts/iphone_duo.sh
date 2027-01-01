@@ -31,6 +31,10 @@ inspect() {
     xcrun devicectl help device > "$OUT/devicectl-help.txt" 2>&1
     strings - "$(xcrun -f simctl)" | grep -iE "fold|hinge|posture" | sort -u > "$OUT/simctl-strings.txt"
     grep -rliE "hinge|posture" "$DEVELOPER_DIR/Library/PrivateFrameworks/SimulatorKit.framework" /Library/Developer/PrivateFrameworks/CoreSimulator.framework "$DEVELOPER_DIR/usr/bin" "$DEVELOPER_DIR/Applications" 2>/dev/null | head -40 > "$OUT/files-with-posture.txt"
+    local platform="$DEVELOPER_DIR/Platforms/iPhoneSimulator.platform/Developer"
+    cp "$(find "$platform/Library" -name XCUIDevice.h | head -n 1)" "$OUT/"
+    grep -rnE -i "posture|hinge|foldable|unfold" "$platform/Library/Frameworks/XCUIAutomation.framework" --include='*.h' --include='*.swiftinterface' | cut -c1-300 > "$OUT/xcuiautomation.txt"
+    grep -rnE -i "posture|hinge|reservedRegion|toolbarVerticalEdge" "$platform/SDKs/iPhoneSimulator.sdk/System/Library/Frameworks/"{UIKit,SwiftUI,SwiftUICore}.framework --include='*.h' --include='arm64-apple-ios-simulator.swiftinterface' | cut -c1-300 > "$OUT/sdk.txt"
     boot_duo
     xcrun simctl io "$DUO" enumerate > "$OUT/displays.txt" 2>&1
     sleep 20
@@ -54,14 +58,21 @@ build() {
     return $result
 }
 
-# Usage: shot <name> <light|dark> <theme> <room> [landscape|portrait]
+# Usage: shot <name> <light|dark> [VARIABLE=value ...]
 shot() {
-    xcrun simctl ui "$DUO" appearance "$2"
+    local name="$1" appearance="$2" variables=()
+    shift 2
+    for variable in "$@"; do variables+=("SIMCTL_CHILD_DUO_$variable"); done
+    xcrun simctl ui "$DUO" appearance "$appearance"
     printf '%s' '{"mode":{"tests":{}},"signal":{"ready":{}}}' > "/Users/Shared/UITestsSignalling-iPhone-Duo"
-    SIMCTL_CHILD_DUO_ORIENTATION="${5-}" SIMCTL_CHILD_DUO_THEME="$3" SIMCTL_CHILD_DUO_ROOM="$4" SIMCTL_CHILD_UI_TESTS_SCREEN=userSessionSpacesFlow \
+    env SIMCTL_CHILD_UI_TESTS_SCREEN=userSessionSpacesFlow ${variables[@]+"${variables[@]}"} \
         xcrun simctl launch --terminate-running-process "$DUO" global.gua
-    sleep 9
-    xcrun simctl io "$DUO" screenshot "$OUT/$1.png"
+    sleep 8
+    xcrun simctl io "$DUO" screenshot "$OUT/$name.png"
+    if [[ " $* " == *" TURN="* ]]; then
+        sleep 7
+        xcrun simctl io "$DUO" screenshot "$OUT/$name-turned.png"
+    fi
 }
 
 capture() {
@@ -69,16 +80,19 @@ capture() {
     xcrun simctl install "$DUO" "$(find build/duo/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -n 1)" || exit 1
     xcrun simctl io "$DUO" enumerate > "$OUT/displays.txt" 2>&1
     sleep 20
-    shot warm-up light stock none
-    shot empty light stock none
-    shot chat light stock chat
-    shot details light stock details
-    shot sunset light sunset chat
-    shot photo-dark dark photo chat
-    shot landscape-empty light stock none landscape
-    shot landscape-chat light stock chat landscape
-    shot portrait-empty light stock none portrait
-    shot portrait-chat light stock chat portrait
+    shot warm-up light
+    shot default-empty light
+    shot default-chat light ROOM=chat
+    for orientation in landscape portrait; do
+        shot "$orientation-empty" light ORIENTATION=$orientation
+        shot "$orientation-chat" light ORIENTATION=$orientation ROOM=chat
+        shot "$orientation-details" light ORIENTATION=$orientation ROOM=details
+        shot "$orientation-sunset" light ORIENTATION=$orientation ROOM=chat THEME=sunset
+        shot "$orientation-photo-dark" dark ORIENTATION=$orientation ROOM=chat THEME=photo
+        shot "$orientation-hidden-sidebar" light ORIENTATION=$orientation ROOM=chat SIDEBAR=hidden
+    done
+    shot turn-from-landscape light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=portrait
+    shot turn-from-portrait light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=landscape
     ls "$OUT"
 }
 

@@ -875,6 +875,32 @@ class MockScreen: Identifiable {
         }
     }
     
+    private func duoSplitView(in viewController: UIViewController?) -> UISplitViewController? {
+        guard let viewController else { return nil }
+        if let splitViewController = viewController as? UISplitViewController {
+            return splitViewController
+        }
+        for child in viewController.children {
+            if let splitViewController = duoSplitView(in: child) {
+                return splitViewController
+            }
+        }
+        return nil
+    }
+    
+    /// The timeline is the only upside down table view.
+    private func duoTableView(in view: UIView) -> UITableView? {
+        if let tableView = view as? UITableView, tableView.transform.d < 0 {
+            return tableView
+        }
+        for subview in view.subviews {
+            if let tableView = duoTableView(in: subview) {
+                return tableView
+            }
+        }
+        return nil
+    }
+    
     private func duoDrive(_ flowCoordinator: UserSessionFlowCoordinator) {
         Task { @MainActor in
             let environment = ProcessInfo.processInfo.environment
@@ -888,6 +914,20 @@ class MockScreen: Identifiable {
             switch environment["DUO_ROOM"] {
             case "chat": flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
             case "details": flowCoordinator.handleAppRoute(.roomDetails(roomID: "1"), animated: false)
+            default: break
+            }
+            try? await Task.sleep(for: .seconds(2))
+            guard let window = scene?.keyWindow else { return }
+            if environment["DUO_SIDEBAR"] == "hidden" {
+                duoSplitView(in: window.rootViewController)?.preferredDisplayMode = .secondaryOnly
+            }
+            if environment["DUO_SCROLL"] == "1", let tableView = duoTableView(in: window) {
+                tableView.setContentOffset(.init(x: 0, y: 600), animated: false)
+            }
+            try? await Task.sleep(for: .seconds(6))
+            switch environment["DUO_TURN"] {
+            case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
             default: break
             }
         }
