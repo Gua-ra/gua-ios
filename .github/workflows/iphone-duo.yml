@@ -16,23 +16,6 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
 
 jobs:
-  simulator:
-    name: Simulator commands
-    runs-on: xcode-27
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Inspect the simulator
-        run: ci_scripts/iphone_duo.sh inspect
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: simulator
-          path: duo-output
-          retention-days: 7
-
   screenshots:
     name: Screenshots
     runs-on: xcode-27
@@ -42,7 +25,21 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+      - name: Inspect the simulator
+        run: ci_scripts/iphone_duo.sh inspect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: duo-output
+          retention-days: 7
+      - uses: actions/cache@v4
+        id: app
+        with:
+          path: ${{ runner.temp }}/duo-app
+          key: duo-app-${{ hashFiles('ElementX/**', 'compound-ios/**', 'Components/**', 'Gua.xcodeproj/**', 'Package.resolved') }}
       - uses: actions/cache/restore@v4
+        if: steps.app.outputs.cache-hit != 'true'
         with:
           path: |
             ~/Library/Caches/org.swift.swiftpm
@@ -51,6 +48,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-spm-
       - name: Build
+        if: steps.app.outputs.cache-hit != 'true'
         run: ci_scripts/iphone_duo.sh build
       - name: Capture
         run: ci_scripts/iphone_duo.sh capture

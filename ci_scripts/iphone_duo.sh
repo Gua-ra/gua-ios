@@ -2,6 +2,9 @@
 # Test branch only. Usage: iphone_duo.sh inspect | build | capture
 set -uo pipefail
 OUT=duo-output
+# Outside the repository, because the SwiftFormat build phase checks every file in it.
+DERIVED_DATA="$RUNNER_TEMP/duo"
+APP_FOLDER="$RUNNER_TEMP/duo-app"
 mkdir -p "$OUT"
 
 find_duo() {
@@ -49,13 +52,16 @@ inspect() {
 
 build() {
     xcodebuild -version
-    xcodebuild -project Gua.xcodeproj -scheme Gua -configuration Debug -derivedDataPath build/duo \
+    xcodebuild -project Gua.xcodeproj -scheme Gua -configuration Debug -derivedDataPath "$DERIVED_DATA" \
         -disableAutomaticPackageResolution -skipMacroValidation -skipPackagePluginValidation \
         -destination "generic/platform=iOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-        COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf build > "$OUT/build.log" 2>&1
+        COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf build > "$RUNNER_TEMP/build.log" 2>&1
     local result=$?
-    grep -E "error:|BUILD" "$OUT/build.log" | sort -u | head -40
-    return $result
+    grep -E "error:|^\*\* BUILD" "$RUNNER_TEMP/build.log" | sort -u | tee "$OUT/build-result.txt" | head -40
+    tail -n 12 "$RUNNER_TEMP/build.log"
+    [ $result -eq 0 ] || exit $result
+    mkdir -p "$APP_FOLDER"
+    cp -R "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/"*.app "$APP_FOLDER/"
 }
 
 # Usage: shot <name> <light|dark> [VARIABLE=value ...]
@@ -77,7 +83,7 @@ shot() {
 
 capture() {
     boot_duo
-    xcrun simctl install "$DUO" "$(find build/duo/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -n 1)" || exit 1
+    xcrun simctl install "$DUO" "$(find "$APP_FOLDER" -maxdepth 1 -name "*.app" | head -n 1)" || exit 1
     xcrun simctl io "$DUO" enumerate > "$OUT/displays.txt" 2>&1
     sleep 20
     shot warm-up light
