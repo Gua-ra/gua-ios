@@ -64,7 +64,7 @@ Each entry is the lowercase hexadecimal SHA-256 hash of the following values, jo
 
 1. The Matrix user ID of the sender.
 2. The service origin, exactly as sent in the card, for example `https://service.example.org`.
-3. The room ID, or `*` to approve every room.
+3. The room ID, or `*` to approve every room. Use `*` only for a service whose identity is public, and approve single rooms otherwise.
 
 An optional `:en`, `:pt-BR`, `:es` or `:fr` suffix sets the locale of the localized strings, dates and amounts in the card and its sheets. Without a suffix, they use the app language.
 
