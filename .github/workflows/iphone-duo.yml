@@ -1,0 +1,62 @@
+# Test branch only. Builds the app with the iOS 27.1 SDK and captures screenshots on the iPhone Duo simulator.
+name: iPhone Duo
+
+on:
+  push:
+    branches: [test/iphone-duo]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-duo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
+jobs:
+  simulator:
+    name: Simulator commands
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect the simulator
+        run: ci_scripts/iphone_duo.sh inspect
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: duo-output
+          retention-days: 7
+
+  screenshots:
+    name: Screenshots
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+      - name: Build
+        run: ci_scripts/iphone_duo.sh build
+      - name: Capture
+        run: ci_scripts/iphone_duo.sh capture
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: duo-output
+          retention-days: 7

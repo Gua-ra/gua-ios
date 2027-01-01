@@ -625,7 +625,13 @@ class MockScreen: Identifiable {
             
             let timelineControllerFactory = TimelineControllerFactoryMock(.init(timelineController: timelineController))
             
-            let userSession = UserSessionMock(.init(clientProxy: clientProxy, userSettings: userSettings))
+            let duoTheme: ChatTheme = switch ProcessInfo.processInfo.environment["DUO_THEME"] {
+            case "sunset": .init(wallpaper: .preset(.sunset), bubble: .pink)
+            case "aurora": .init(wallpaper: .preset(.aurora))
+            case "photo": .init(wallpaper: .photo(.mock))
+            default: .stock
+            }
+            let userSession = UserSessionMock(.init(clientProxy: clientProxy, userSettings: userSettings, chatBackgroundService: ChatBackgroundServiceMock(.init(theme: duoTheme))))
             let flowCoordinator = UserSessionFlowCoordinator(isNewLogin: false,
                                                              navigationRootCoordinator: navigationRootCoordinator,
                                                              appLockService: AppLockService(keychainController: KeychainControllerMock(),
@@ -646,6 +652,9 @@ class MockScreen: Identifiable {
             flowCoordinator.start()
             
             retainedState.append(flowCoordinator)
+            
+            duoSlow(clientProxy)
+            duoDrive(flowCoordinator)
             
             return nil
         case .roomMembersListScreenPendingInvites:
@@ -856,6 +865,33 @@ class MockScreen: Identifiable {
             return nil
         }
     }()
+    
+    private func duoSlow(_ clientProxy: ClientProxyMock) {
+        guard ProcessInfo.processInfo.environment["DUO_SLOW"] == "1" else { return }
+        let original = clientProxy.roomForIdentifierClosure
+        clientProxy.roomForIdentifierClosure = { identifier in
+            try? await Task.sleep(for: .seconds(15))
+            return await original?(identifier)
+        }
+    }
+    
+    private func duoDrive(_ flowCoordinator: UserSessionFlowCoordinator) {
+        Task { @MainActor in
+            let environment = ProcessInfo.processInfo.environment
+            let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+            switch environment["DUO_ORIENTATION"] {
+            case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
+            default: break
+            }
+            try? await Task.sleep(for: .seconds(2))
+            switch environment["DUO_ROOM"] {
+            case "chat": flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
+            case "details": flowCoordinator.handleAppRoute(.roomDetails(roomID: "1"), animated: false)
+            default: break
+            }
+        }
+    }
     
     // MARK: - Private
     
