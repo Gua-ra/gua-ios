@@ -71,13 +71,9 @@ class OAuthAuthenticationPresenter: NSObject, OAuthAuthenticationPresenterProtoc
                 self?.resumeActiveRequest(with: Response(url: url, isExternal: false, error: error))
             }
             
-            // GUA FORK: Use an ephemeral web session so the MAS session cookie is
-            // NOT shared with Safari or persisted between logins. Upstream uses
-            // `false` for SSO-style convenience, but for Gua's phone-OTP flow that
-            // means MAS reuses its existing session cookie, short-circuits the
-            // upstream authentication, and logs the user straight into whoever
-            // authenticated last (never reaching identity-service). Ephemeral
-            // guarantees a fresh, cookie-free authorization every time.
+            // GUA FORK: an ephemeral session does not share the MAS session cookie with Safari or persist it between sign-ins.
+            // Upstream uses a shared session for SSO. In Gua's phone OTP flow, MAS would then reuse the cookie, skip the identity service
+            // and sign in to the account that was used last.
             session.prefersEphemeralWebBrowserSession = true
             session.presentationContextProvider = self
             session.additionalHeaderFields = [

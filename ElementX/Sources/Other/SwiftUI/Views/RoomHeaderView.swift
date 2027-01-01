@@ -29,7 +29,7 @@ struct RoomHeaderView: View {
     var body: some View {
         if #available(iOS 26.0, *) {
             // On iOS 26+ we use the toolbarRole(.editor) to leading align.
-            // Never add the unbounded frame on iOS 26: the toolbar host aborts with "NSLayoutConstraint constant is not finite" (#4180).
+            // Do not add the unbounded frame on iOS 26. The toolbar host aborts with "NSLayoutConstraint constant is not finite" (upstream #4180).
             content
                 // Not using a Button here so that we get our custom padding around the avatar. This also
                 // helps fix a bug where the top pixel was being clipped during the push/pop animation as

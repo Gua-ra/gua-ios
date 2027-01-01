@@ -83,7 +83,7 @@ final class DefaultChatThemeSetting {
     func set(_ edit: ChatThemeEdit) async -> Result<Void, ClientProxyError> {
         let newContent = edit.content(applyingTo: content, target: .accountData)
         guard ChatThemeContent.hasOnlyUploadedPhoto(newContent) else {
-            MXLog.error("Refused storing a default chat theme with a photo that is not uploaded")
+            MXLog.error("Refusing to store the default chat theme: the photo has not been uploaded")
             return .failure(.invalidMedia)
         }
         

@@ -60,7 +60,7 @@ extension ServicePaymentSheet {
         do {
             return try ServicePaymentSheet(ServiceCardObject(data: Data(json.utf8)))
         } catch {
-            fatalError("The mock breaks the format: \(error)")
+            fatalError("Invalid payment sheet mock: \(error)")
         }
     }()
 }

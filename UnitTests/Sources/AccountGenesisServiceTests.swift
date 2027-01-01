@@ -241,8 +241,7 @@ final class AccountGenesisServiceTests {
             try service.attachProof(challenge: GuaBase64URL.encode([UInt8](repeating: 7, count: 32)),
                                     for: pending)
         }
-        // Failing the signup is the point: a device that registered a genesis and then creates an
-        // account without it is the silent bootstrap ADM-008 decision 6 forbids.
+        // The signup must fail. ADM-008 decision 6 forbids creating an account without the genesis that the device registered.
         guard case AccountGenesisServiceError.keyUnavailable = error else {
             Issue.record("Expected keyUnavailable, got \(error).")
             return

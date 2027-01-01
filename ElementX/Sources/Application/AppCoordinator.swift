@@ -239,7 +239,7 @@ class AppCoordinator: AppCoordinatorProtocol, AuthenticationFlowCoordinatorDeleg
         if isAwaitingFirstUnlock {
             // `isDeviceLockedAfterReboot` also returns true on a full disk.
             guard UIApplication.shared.isProtectedDataAvailable || !BootDetectionManager.isDeviceLockedAfterReboot(containerURL: .temporaryDirectory) else {
-                MXLog.info("Waiting for the first unlock, entering the foreground starts again.")
+                MXLog.info("Waiting for the first unlock. Startup is retried when the app enters the foreground.")
                 return
             }
             performLaunchAfterFirstUnlock()

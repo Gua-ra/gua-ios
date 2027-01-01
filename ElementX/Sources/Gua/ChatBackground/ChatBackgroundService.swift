@@ -149,7 +149,7 @@ final class ChatBackgroundService: ChatBackgroundServiceProtocol {
                                    target: .room(defaultContent: defaultThemeSetting.content, showsLocalDefaultPhoto: defaultThemeSetting.showsLocalPhoto))
         
         guard ChatThemeContent.hasOnlyUploadedPhoto(content) else {
-            MXLog.error("Refused sending a chat theme with a photo that is not uploaded to \(roomProxy.id)")
+            MXLog.error("Refusing to send the chat theme of \(roomProxy.id): the photo has not been uploaded")
             return .failure(.invalidMedia)
         }
         

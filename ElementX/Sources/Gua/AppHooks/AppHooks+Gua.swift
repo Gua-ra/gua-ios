@@ -42,7 +42,7 @@ private struct GuaAppSettingsHook: AppSettingsHookProtocol {
     }
     
     func configure(_ appSettings: AppSettings) -> AppSettings {
-        // Builds without analytics or Sentry hide the opt-out row, so an opt-in from an earlier build cannot stay on.
+        // Revoke an opt-in from an earlier build because builds without analytics or Sentry hide the opt-out row.
         if !appSettings.canPromptForAnalytics, appSettings.analyticsConsentState == .optedIn {
             appSettings.analyticsConsentState = .optedOut
         }

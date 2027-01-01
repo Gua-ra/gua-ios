@@ -30,7 +30,7 @@ nonisolated struct ServicePaymentSheet: Hashable, Sendable {
     func formatting(in serviceLocale: ServiceLocale?) -> ServicePaymentSheet {
         guard let serviceLocale else { return self }
         if ServiceLocale(locale.identifier) != serviceLocale {
-            MXLog.info("The payment sheet names another language than its card's approval, whose language is used.")
+            MXLog.info("The locale of the payment sheet differs from the approved service locale. Using the approved locale.")
         }
         var sheet = self
         sheet.locale = serviceLocale.locale

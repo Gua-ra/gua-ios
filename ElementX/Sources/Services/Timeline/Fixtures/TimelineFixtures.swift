@@ -184,8 +184,7 @@ enum TimelineFixtures {
     
     // MARK: - Gua marketing fixtures
     
-    /// One to one reconnect showcase: incoming texts, an inline image and an outgoing reply.
-    /// Portuguese, no em dashes.
+    /// 1:1 chat in Portuguese with incoming texts, an inline image and an outgoing message.
     static var guaMarketing1to1: [RoomTimelineItemProtocol] {
         [
             TextRoomTimelineItem(id: .event(uniqueID: .init("gua.dm.0"),
@@ -227,8 +226,7 @@ enum TimelineFixtures {
         ]
     }
     
-    /// French Canadian one to one showcase: brunch plans in clean Québécois French.
-    /// No em dashes, no homeserver.
+    /// 1:1 chat in Canadian French about brunch plans.
     static var guaMarketingCanadaFR: [RoomTimelineItemProtocol] {
         [
             TextRoomTimelineItem(id: .event(uniqueID: .init("gua.fr.0"),

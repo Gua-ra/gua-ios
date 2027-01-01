@@ -158,12 +158,12 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
             // Check the status before the size. A 401 must delete the connection even when the body is too large.
             if let error = Self.error(for: response) {
                 bytes.task.cancel()
-                MXLog.error("The service refused a request: \(response.statusCode)")
+                MXLog.error("The service request failed with status \(response.statusCode)")
                 return .failure(error)
             }
             guard response.expectedContentLength <= maxBytes else {
                 bytes.task.cancel()
-                MXLog.error("The service announced more than \(maxBytes) bytes.")
+                MXLog.error("The Content-Length of the service response exceeds \(maxBytes) bytes.")
                 return .failure(.invalidAnswer)
             }
             
@@ -171,7 +171,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
             for try await byte in bytes {
                 guard data.count < maxBytes else {
                     bytes.task.cancel()
-                    MXLog.error("The service sent more than \(maxBytes) bytes.")
+                    MXLog.error("The service response exceeds \(maxBytes) bytes.")
                     return .failure(.invalidAnswer)
                 }
                 data.append(byte)
@@ -209,7 +209,7 @@ final nonisolated class ServiceCardsAPI: ServiceCardsAPIProtocol {
         do {
             return try .success(read(ServiceCardObject(data: answer.data)))
         } catch {
-            MXLog.error("Unusable answer from the service: \(error)")
+            MXLog.error("Invalid service response: \(error)")
             return .failure(.invalidAnswer)
         }
     }

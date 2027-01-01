@@ -59,6 +59,6 @@ protocol SpaceServiceProxyProtocol {
     func addChild(_ childID: String, to spaceID: String) async -> Result<Void, SpaceServiceProxyError>
     func removeChild(_ childID: String, from spaceID: String) async -> Result<Void, SpaceServiceProxyError>
     
-    /// GUA FORK: unlike topLevelSpacesPublisher, this never lags behind sync.
+    /// GUA FORK: queries the SDK directly because `topLevelSpacesPublisher` can lag behind sync.
     func topLevelJoinedSpaces() async -> [SpaceServiceRoom]
 }

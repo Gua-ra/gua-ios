@@ -230,7 +230,7 @@ class SecureBackupController: SecureBackupControllerProtocol {
                 return .failure(.failedGeneratingRecoveryKey)
             }
             
-            // GUA FORK: not upstream's `enableRecovery` here, which creates a backup version when none is enabled locally.
+            // GUA FORK: upstream always calls `enableRecovery`, which creates a backup version when none is enabled locally.
             guard state == .disabled else {
                 MXLog.info("Resetting recovery key")
                 
@@ -274,7 +274,7 @@ class SecureBackupController: SecureBackupControllerProtocol {
     func confirmRecoveryKey(_ key: String) async -> Result<Void, SecureBackupControllerError> {
         do {
             MXLog.info("Confirming recovery key")
-            // GUA FORK: not `recoverAndFixBackup`, whose fix branch deletes the server key backup (see `repairRecovery`).
+            // GUA FORK: do not use `recoverAndFixBackup`. Its fix branch deletes the server key backup (see `repairRecovery`).
             try await encryption.recover(recoveryKey: key)
             return .success(())
         } catch {

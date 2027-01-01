@@ -60,9 +60,9 @@ struct SettingsScreenViewState: BindableState {
     var showSecuritySectionBadge = false
     
     let showAnalyticsSettings: Bool
-    /// GUA FORK: without a map configuration location sharing is unavailable, as in the composer.
+    /// GUA FORK: location sharing is unavailable without a map configuration, as in the composer.
     let showLocationSharingSettings: Bool
-    /// GUA FORK: Labs toggles unfinished features, so release builds hide it (as on Android).
+    /// GUA FORK: release builds hide Labs, as on Android, because it contains toggles for unfinished features.
     let showLabsSettings: Bool
     
     let isBugReportServiceEnabled: Bool

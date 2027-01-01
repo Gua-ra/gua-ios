@@ -74,17 +74,17 @@ final class LiveWallpaperConditions {
     
     func reportSlowFrames() {
         guard !hasSlowFrames else { return }
-        MXLog.info("Live wallpapers stay still for this session: frames are too slow.")
+        MXLog.info("Disabling live wallpaper animation until the app restarts because rendering is too slow.")
         hasSlowFrames = true
     }
     
     func reportSlowThumbnails() {
         switch thumbnailQuality {
         case .full:
-            MXLog.info("Live wallpaper thumbnails draw at half resolution for this session: frames are too slow.")
+            MXLog.info("Reducing live wallpaper thumbnails to half resolution until the app restarts because rendering is too slow.")
             thumbnailQuality = .half
         case .half:
-            MXLog.info("Live wallpaper thumbnails stay still for this session: frames are too slow.")
+            MXLog.info("Disabling live wallpaper thumbnail animation until the app restarts because rendering is too slow.")
             thumbnailQuality = .still
         case .still:
             break

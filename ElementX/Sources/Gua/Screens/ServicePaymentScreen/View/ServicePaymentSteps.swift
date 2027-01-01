@@ -300,8 +300,8 @@ struct ServicePaymentQRCodeStep: View {
             }
         }
         .frame(width: 186, height: 186)
-        // With the one-module margin of the image, provides the four-module quiet zone that QR code readers require for codes longer than
-        // 86 bytes. The quiet zone of shorter codes is narrower.
+        // For codes longer than 86 bytes, this padding and the image's one-module margin add up to the four-module quiet zone that QR code
+        // readers require. Shorter codes have larger modules, which reduces the quiet zone to fewer than four modules.
         .padding(11)
         .background(.white, in: .rect(cornerRadius: 6))
         .overlay {

@@ -184,7 +184,7 @@ final class AppLockSetupPINScreenViewModelTests {
     
     private func setup(mode: AppLockSetupPINScreenMode) {
         keychainController = KeychainControllerMock()
-        // Setting a PIN code now also decides whether to turn biometric unlock on by default.
+        // Setting a PIN code also determines whether biometric unlock is enabled by default.
         keychainController.containsPINCodeReturnValue = false
         keychainController.containsPINCodeBiometricStateReturnValue = false
         appLockService = AppLockService(keychainController: keychainController, appSettings: .volatile())

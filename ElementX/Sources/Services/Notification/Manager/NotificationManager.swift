@@ -126,7 +126,7 @@ final class NotificationManager: NSObject, NotificationManagerProtocol {
     func reset() {
         appSettings.lastKnownBadgeCount = 0
         Task {
-            // Remove every delivered notification. Accounts whose session failed to open have no notification service to do it.
+            // Includes the notifications of accounts whose session failed to open. These accounts have no notification service.
             let identifiers = await notificationCenter.deliveredNotifications().map(\.request.identifier)
             notificationCenter.removeDeliveredNotifications(withIdentifiers: identifiers)
             

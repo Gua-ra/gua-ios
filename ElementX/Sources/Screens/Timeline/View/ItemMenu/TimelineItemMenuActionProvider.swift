@@ -96,7 +96,7 @@ struct TimelineItemMenuActionProvider {
             actions.append(.copy)
             
             if !ProcessInfo.processInfo.isiOSAppOnMac {
-                // The Mac selects message text in place.
+                // On macOS, message text can be selected directly in the timeline.
                 actions.append(.select)
                 // As of macOS 26.2, the sheet isn't presented, but it is easy enough
                 // to select some text and right click on Mac anyway so hide this one.

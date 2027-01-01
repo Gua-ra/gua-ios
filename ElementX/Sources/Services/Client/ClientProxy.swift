@@ -1322,7 +1322,7 @@ class ClientProxy: ClientProxyProtocol {
             }
             
             guard identityResetGuard == nil else {
-                MXLog.info("Not starting sync, an identity reset holds it.")
+                MXLog.info("Not starting sync while an identity reset is in progress.")
                 return
             }
             

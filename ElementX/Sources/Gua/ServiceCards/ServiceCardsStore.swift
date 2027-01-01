@@ -70,18 +70,18 @@ final class ServiceCardsStore: ServiceCardsStoreProtocol {
         } catch {
             // Another app version may have written the data.
             if let kept = try? JSONDecoder().decode([String: ServiceConnection.Kept].self, from: data) {
-                MXLog.error("The saved service card values are unreadable, keeping only the connections.")
+                MXLog.error("Failed decoding the saved service card values. Keeping only the connections.")
                 let connections = kept.mapValues(ServiceConnection.init)
                 // A failed write must not fail the read. The next read repeats the recovery.
                 do {
                     try setConnections(connections, forUserID: userID)
                 } catch {
-                    MXLog.error("Failed saving the readable service connections again: \(error)")
+                    MXLog.error("Failed saving the recovered service connections: \(error)")
                 }
                 return connections
             }
             // Unrecoverable. The user must connect again.
-            MXLog.error("The saved service connections are unreadable, removing them.")
+            MXLog.error("Failed decoding the saved service connections. Removing them.")
             try keychain.remove(userID)
             return [:]
         }

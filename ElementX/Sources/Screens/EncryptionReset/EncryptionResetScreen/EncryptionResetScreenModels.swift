@@ -11,10 +11,9 @@ import Foundation
 
 enum EncryptionResetScreenViewModelAction {
     case requestPassword(passwordPublisher: PassthroughSubject<String, Never>)
-    /// `completionPublisher` fires when the OAuth approval web sheet is dismissed,
-    /// signalling that the reset may now be performed.
+    /// `completionPublisher` emits the outcome of the OAuth approval web sheet. The reset may only be performed after `.returned`.
     case requestOAuthAuthorisation(url: URL, completionPublisher: PassthroughSubject<OAuthAccountSettingsPresenter.Outcome, Never>)
-    /// GUA FORK: the approval landed, so close the web sheet rather than leaving the user to.
+    /// GUA FORK: sent after every outcome of the OAuth approval web sheet to release its presenter.
     case dismissOAuthPresentation
     case resetFinished
     /// GUA FORK: the user chose to get the keys from another device of theirs instead of resetting.

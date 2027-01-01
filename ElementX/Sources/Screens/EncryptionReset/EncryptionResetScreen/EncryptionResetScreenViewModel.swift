@@ -191,7 +191,7 @@ class EncryptionResetScreenViewModel: EncryptionResetScreenViewModelType, Encryp
             IdentityResetPendingStore.markPending(for: clientProxy.userID)
             
             guard case .uiaa(let info) = handle.authType() else {
-                MXLog.error("The server offers no approval page but asks for an approval.")
+                MXLog.error("The server requires OAuth approval for the identity reset but does not provide an approval URL.")
                 await handle.cancel()
                 await resetGuard.releaseIfIdle()
                 state.isResetting = false

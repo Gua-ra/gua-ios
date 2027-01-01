@@ -148,7 +148,7 @@ final class LiveWallpaperPipelines {
             do {
                 pipeline = try await compile(artwork)
             } catch {
-                MXLog.error("The live wallpaper \(artwork.id) shows its still: \(error)")
+                MXLog.error("Failed compiling the shader of the live wallpaper \(artwork.id), falling back to the still image: \(error)")
                 conditions.reportUnavailable(artwork)
             }
             

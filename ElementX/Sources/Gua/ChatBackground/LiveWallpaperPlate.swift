@@ -55,7 +55,7 @@ final class LiveWallpaperPlate {
                 onLoad?()
             } catch {
                 guard !Task.isCancelled else { return }
-                MXLog.error("The live wallpaper \(artwork.id) shows its still: \(error)")
+                MXLog.error("Failed loading the live wallpaper \(artwork.id), falling back to the still image: \(error)")
                 conditions.reportUnavailable(artwork)
             }
         }

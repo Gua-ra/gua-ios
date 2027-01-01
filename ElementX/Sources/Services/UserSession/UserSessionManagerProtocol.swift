@@ -35,7 +35,7 @@ protocol UserSessionManagerProtocol: AnyObject {
     /// Restores every account that isn't live, or whose caches were cleared, most recently selected first and one after the other.
     /// Each session is `prepare`d (e.g. migrated), added, passed to `didAdd`, then resumed if the services are running.
     /// If an account fails to restore, it is removed only when its data is missing. Otherwise it moves to the end and can be retried.
-    /// Without `multiAccountEnabled` only one account is ever live.
+    /// Without `multiAccountEnabled`, only one account is live at a time.
     func restoreSessions(prepare: @MainActor (UserSessionProtocol) async -> Void, didAdd: @MainActor (UserSessionProtocol) -> Void) async
     /// Clears an account's caches. Its session stays live until `restoreSessions` replaces it.
     func clearCaches(userID: String) async

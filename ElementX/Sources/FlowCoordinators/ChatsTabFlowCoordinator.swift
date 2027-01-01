@@ -601,7 +601,7 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
             }
             .store(in: &cancellables)
         
-        // GUA FORK: turning Spaces off closes a space left open here.
+        // GUA FORK: close the open space when the Spaces setting is turned off.
         userSession.userSettings.app.spacesEnabledPublisher
             .removeDuplicates()
             .dropFirst()

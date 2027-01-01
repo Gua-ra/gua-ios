@@ -390,7 +390,7 @@ final class ServiceCards {
         
         switch result {
         case .failure(.notConnected):
-            MXLog.info("The service ended a connection, removing it.")
+            MXLog.info("The service rejected the connection token. Removing the connection.")
             removeConnection(to: service)
             save()
         case .failure(.notFound):
