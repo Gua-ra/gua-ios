@@ -923,9 +923,6 @@ class MockScreen: Identifiable {
             default: break
             }
             try? await Task.sleep(for: .seconds(2))
-            if environment["DUO_START"] == "compact" {
-                scene?.keyWindow?.traitOverrides.horizontalSizeClass = .compact
-            }
             switch environment["DUO_ROOM"] {
             case "chat": flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
             case "details": flowCoordinator.handleAppRoute(.roomDetails(roomID: "1"), animated: false)
@@ -944,12 +941,8 @@ class MockScreen: Identifiable {
             switch environment["DUO_TURN"] {
             case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-            case "compact": window.traitOverrides.horizontalSizeClass = .compact
-            case "compact-regular":
-                window.traitOverrides.horizontalSizeClass = .compact
-                try? await Task.sleep(for: .seconds(5))
-                window.traitOverrides.remove(UITraitHorizontalSizeClass.self)
-            case "regular": window.traitOverrides.remove(UITraitHorizontalSizeClass.self)
+            // The script moves the hinge during this time.
+            case "hinge": try? await Task.sleep(for: .seconds(18))
             default: return
             }
             try? await Task.sleep(for: .seconds(6))
