@@ -45,15 +45,63 @@ inspect() {
         | while read -r file; do echo "=== $file"; grep -nE -B 3 -A 12 "XCUIHinge" "$file"; done | head -150 > "$OUT/hinge-api.txt"
     boot_duo
     build_hinge
-    for angle in 180 portrait landscape-left 0; do
-        device "$angle"
-        xcrun simctl launch "$DUO" com.apple.Preferences
-        sleep 12
-        capture_displays "device-$angle"
+    device 180
+    build_sample
+    for position in tall wide; do
+        device $position
+        sample_app $position-default
+        sample_app $position-push PUSH=1
+        sample_app $position-spaces TAB=1
+        for mode in swiftui range uikit; do
+            for width in 250 280 300; do sample_app $position-$mode-$width MODE=$mode WIDTH=$width; done
+        done
     done
+    device tall
+    sample_app tall-swiftui-280-push MODE=swiftui WIDTH=280 PUSH=1
+    sample_app tall-swiftui-280-spaces MODE=swiftui WIDTH=280 TAB=1
+    cat "$OUT/sample.txt"
     DEVELOPER_DIR=/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer xcrun devicectl device info displays --device "$DUO" --json-output "$OUT/displays.json" > /dev/null
     xcrun simctl shutdown "$DUO"
     exit 0
+}
+
+# A small app with the same containers as Gua. It shows within minutes how the system arranges the columns.
+build_sample() {
+    local app="$RUNNER_TEMP/Sample.app"
+    mkdir -p "$app"
+    cat > "$app/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>global.gua.duosample</string>
+<key>CFBundleName</key><string>Sample</string>
+<key>CFBundleExecutable</key><string>Sample</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSRequiresIPhoneOS</key><true/>
+<key>MinimumOSVersion</key><string>27.0</string>
+<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+<key>UILaunchScreen</key><dict/>
+<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+</dict></plist>
+PLIST
+    xcrun -sdk iphonesimulator swiftc -parse-as-library -target arm64-apple-ios27.0-simulator ci_scripts/iphone_duo_sample.swift -o "$app/Sample" || exit 1
+    codesign --force --sign - "$app"
+    xcrun simctl install "$DUO" "$app" || exit 1
+}
+
+# Usage: sample_app <name> [VARIABLE=value ...]
+sample_app() {
+    local name="$1" variables=()
+    shift
+    for variable in "$@"; do variables+=("SIMCTL_CHILD_SAMPLE_$variable"); done
+    env ${variables[@]+"${variables[@]}"} xcrun simctl launch --terminate-running-process "$DUO" global.gua.duosample
+    sleep 9
+    capture_displays "sample-$name"
+    rm -f "$OUT/sample-$name-outer.png"
+    { echo "== $name"; cat "$(xcrun simctl get_app_container "$DUO" global.gua.duosample data)/Documents/sample.txt"; } >> "$OUT/sample.txt"
 }
 
 build() {
@@ -93,7 +141,8 @@ build_hinge() {
         -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/hinge" || exit 1
 }
 
-# Usage: device <0 (closed) | 90 (half open) | 180 (open) | portrait | landscape-left | landscape-right | home>
+# Usage: device <0 (closed) | 90 (half open) | 180 (open) | wide | tall | home>
+# "wide" and "tall" describe the inner display. They are the portrait and the landscape orientation of the closed device.
 # "home" opens another app and returns.
 device() {
     if [ "$1" = home ]; then
@@ -103,7 +152,10 @@ device() {
         sleep "${2:-6}"
         return
     fi
-    xcrun simctl spawn "$DUO" "$RUNNER_TEMP/hinge" "$1"
+    local position="$1"
+    [ "$position" = wide ] && position=portrait
+    [ "$position" = tall ] && position=landscape-left
+    xcrun simctl spawn "$DUO" "$RUNNER_TEMP/hinge" "$position"
     sleep "${2:-6}"
 }
 

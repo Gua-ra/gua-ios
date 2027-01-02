@@ -895,7 +895,9 @@ class MockScreen: Identifiable {
         let tableView = duoTableView(in: window)
         let bottomEdge = tableView.map { $0.contentOffset.y + $0.adjustedContentInset.top + 1 } ?? 0
         let message = tableView?.visibleCells.compactMap { $0 as? TimelineItemCell }.first { $0.frame.maxY > bottomEdge }?.item?.identifier.uniqueID.value ?? "none"
-        let line = "\(step): idiom \(traits.userInterfaceIdiom.rawValue) horizontal \(traits.horizontalSizeClass.rawValue) vertical \(traits.verticalSizeClass.rawValue) bounds \(window.bounds.size) safe area \(window.safeAreaInsets) tabs \(tabBarController) sidebar \(duoController(UISplitViewController.self, in: window.rootViewController)?.displayMode.rawValue ?? -1) table \(tableView.map { "\(ObjectIdentifier($0))" } ?? "none") message \(message) offset \(tableView?.contentOffset.y ?? 0)\n"
+        let splitViewController = duoController(UISplitViewController.self, in: window.rootViewController)
+        let columns = splitViewController.map { "behavior \($0.splitBehavior.rawValue) preferred \($0.preferredSplitBehavior.rawValue) list \($0.primaryColumnWidth) minimum \($0.minimumPrimaryColumnWidth) maximum \($0.maximumPrimaryColumnWidth) preferred \($0.preferredPrimaryColumnWidth)" } ?? "none"
+        let line = "\(step): idiom \(traits.userInterfaceIdiom.rawValue) horizontal \(traits.horizontalSizeClass.rawValue) vertical \(traits.verticalSizeClass.rawValue) bounds \(window.bounds.size) safe area \(window.safeAreaInsets) tabs \(tabBarController) sidebar \(splitViewController?.displayMode.rawValue ?? -1) columns (\(columns)) table \(tableView.map { "\(ObjectIdentifier($0))" } ?? "none") message \(message) offset \(tableView?.contentOffset.y ?? 0)\n"
         let url = URL.documentsDirectory.appending(path: "duo-log.txt")
         let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         try? (text + line).write(to: url, atomically: true, encoding: .utf8)
