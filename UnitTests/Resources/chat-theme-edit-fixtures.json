@@ -1,0 +1,677 @@
+{
+  "description": "Shared by gua-ios, gua-android and gua-web. Keep the three copies byte-identical. 'cases': the content a theme edit writes. Compare written content after sorting keys. 'current' is the stored content (null when absent), 'current_json' is the same as raw text. 'target' room cases use 'default' when the chat has no theme of its own; cases without a target apply to both room state and account data. 'bubbles' sets bubble and bubble_dark (null removes the key). 'wallpaper' is a wallpaper the user picked, written as its content keys. 'identity_cases': the wallpaper identity of account data, used to keep a local default photo. Content that is exactly {\"v\":1,\"kind\":\"none\"} is written as {} (no theme). 'expected' \"none\" means the same identity as no account data; 'same_as' and 'differs_from' compare identities.",
+  "cases": [
+    {
+      "name": "a bubble change keeps an artwork this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a dark bubble change keeps an artwork this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "blue",
+          "bubble_dark": "pink"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue",
+        "bubble_dark": "pink"
+      }
+    },
+    {
+      "name": "going back to the standard bubble keeps an artwork this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue",
+        "bubble_dark": "pink"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": null,
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night"
+      }
+    },
+    {
+      "name": "a bubble change keeps a kind this build does not know and its fields",
+      "current": {
+        "v": 1,
+        "kind": "video",
+        "video": {
+          "url": "mxc://example.org/clip",
+          "loop": true
+        },
+        "fallback_preset": "mint"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "purple",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "video",
+        "video": {
+          "url": "mxc://example.org/clip",
+          "loop": true
+        },
+        "fallback_preset": "mint",
+        "bubble": "purple"
+      }
+    },
+    {
+      "name": "a bubble change keeps a newer version as it is",
+      "current": {
+        "v": 2,
+        "kind": "art",
+        "art": "northern-lights",
+        "fallback_preset": "sky",
+        "layers": [
+          1,
+          2
+        ]
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 2,
+        "kind": "art",
+        "art": "northern-lights",
+        "fallback_preset": "sky",
+        "layers": [
+          1,
+          2
+        ],
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a bubble change keeps photo fields this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/abcdef",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          },
+          "focus": "face"
+        }
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "pink",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/abcdef",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          },
+          "focus": "face"
+        },
+        "bubble": "pink"
+      }
+    },
+    {
+      "name": "a bubble change keeps top-level fields this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora",
+        "motion": "slow"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "teal",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora",
+        "motion": "slow",
+        "bubble": "teal"
+      }
+    },
+    {
+      "name": "a bubble change replaces both bubble keys",
+      "current": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora",
+        "bubble": "blue",
+        "bubble_dark": "magenta"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": "pink"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora",
+        "bubble": "green",
+        "bubble_dark": "pink"
+      }
+    },
+    {
+      "name": "a bubble change writes whole numbers without a decimal point",
+      "current_json": "{\"v\":1.0,\"kind\":\"photo\",\"photo\":{\"url\":\"mxc://example.org/abcdef\",\"mimetype\":\"image/jpeg\",\"w\":1200.0,\"h\":1600,\"size\":200000,\"blurhash\":\"LEHV6nWB2yk8pyo0adR*.7kCMdnj\",\"dim\":20.0,\"align\":{\"x\":500.0,\"y\":400}}}",
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/abcdef",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          }
+        },
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a bubble change in a chat without a theme starts from the default",
+      "target": "room",
+      "current": null,
+      "default": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a bubble change in a chat without a theme leaves out the default photo",
+      "target": "room",
+      "current": null,
+      "default": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/abcdef",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          }
+        },
+        "bubble": "blue",
+        "bubble_dark": "pink"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a bubble change in a chat without a theme or a default",
+      "target": "room",
+      "current": null,
+      "default": null,
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "empty content counts as no theme",
+      "target": "room",
+      "current": {},
+      "default": null,
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a chat theme this build cannot show is still the chat's own theme",
+      "target": "room",
+      "current": {
+        "v": 2,
+        "kind": "hologram"
+      },
+      "default": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "sky"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": "green",
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 2,
+        "kind": "hologram",
+        "bubble": "green"
+      }
+    },
+    {
+      "name": "a wallpaper choice replaces an artwork this build does not know and keeps the bubbles",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue",
+        "bubble_dark": "pink",
+        "motion": "slow"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "preset",
+          "preset": "sky"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "sky",
+        "bubble": "blue",
+        "bubble_dark": "pink"
+      }
+    },
+    {
+      "name": "a wallpaper choice keeps a bubble this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora",
+        "bubble": "magenta"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "preset",
+          "preset": "mint"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "mint",
+        "bubble": "magenta"
+      }
+    },
+    {
+      "name": "a wallpaper choice over a newer version starts over",
+      "current": {
+        "v": 2,
+        "kind": "art",
+        "art": "future-artwork",
+        "bubble": "blue"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "preset",
+          "preset": "mint"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "mint"
+      }
+    },
+    {
+      "name": "a wallpaper choice in a chat without a theme keeps the default's bubbles",
+      "target": "room",
+      "current": null,
+      "default": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora",
+        "bubble": "purple"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "preset",
+          "preset": "mint"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "mint",
+        "bubble": "purple"
+      }
+    },
+    {
+      "name": "choosing no wallpaper keeps the bubbles",
+      "current": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "none"
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "blue"
+      }
+    },
+    {
+      "name": "removing the bubbles from a theme without a wallpaper removes the theme",
+      "current": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "green"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": null,
+          "bubble_dark": null
+        }
+      },
+      "expected": {}
+    },
+    {
+      "name": "removing the bubbles keeps a field this build does not know",
+      "current": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "green",
+        "motion": "slow"
+      },
+      "edit": {
+        "bubbles": {
+          "bubble": null,
+          "bubble_dark": null
+        }
+      },
+      "expected": {
+        "v": 1,
+        "kind": "none",
+        "motion": "slow"
+      }
+    },
+    {
+      "name": "choosing no wallpaper without bubbles removes the theme",
+      "current": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "aurora"
+      },
+      "edit": {
+        "wallpaper": {
+          "kind": "none"
+        }
+      },
+      "expected": {}
+    }
+  ],
+  "identity_cases": [
+    {
+      "name": "no account data",
+      "content": null,
+      "expected": "none"
+    },
+    {
+      "name": "empty content",
+      "content": {},
+      "expected": "none"
+    },
+    {
+      "name": "no wallpaper with a bubble",
+      "content": {
+        "v": 1,
+        "kind": "none",
+        "bubble": "green"
+      },
+      "expected": "none"
+    },
+    {
+      "name": "a preset",
+      "content": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "sky"
+      },
+      "same_as": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "sky",
+        "bubble": "blue",
+        "bubble_dark": "pink"
+      }
+    },
+    {
+      "name": "an artwork this build does not know",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue"
+      },
+      "same_as": {
+        "v": 1,
+        "kind": "art",
+        "art": "future-artwork",
+        "fallback_preset": "night",
+        "bubble": "green"
+      },
+      "differs_from": {
+        "v": 1,
+        "kind": "art",
+        "art": "other-artwork",
+        "fallback_preset": "night",
+        "bubble": "blue"
+      }
+    },
+    {
+      "name": "an uploaded photo",
+      "content": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/abcdef",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          }
+        }
+      },
+      "same_as": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/abcdef",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          }
+        },
+        "bubble": "teal"
+      },
+      "differs_from": {
+        "v": 1,
+        "kind": "photo",
+        "photo": {
+          "url": "mxc://example.org/other",
+          "mimetype": "image/jpeg",
+          "w": 1200,
+          "h": 1600,
+          "size": 200000,
+          "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+          "dim": 20,
+          "align": {
+            "x": 500,
+            "y": 400
+          }
+        }
+      }
+    },
+    {
+      "name": "key order and whole numbers do not matter",
+      "content_json": "{\"preset\":\"sky\",\"kind\":\"preset\",\"v\":1.0}",
+      "same_as": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "sky"
+      }
+    },
+    {
+      "name": "a different preset",
+      "content": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "sky"
+      },
+      "differs_from": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "mint"
+      }
+    },
+    {
+      "name": "no wallpaper differs from a preset",
+      "content": {
+        "v": 1,
+        "kind": "none"
+      },
+      "differs_from": {
+        "v": 1,
+        "kind": "preset",
+        "preset": "mint"
+      }
+    }
+  ]
+}

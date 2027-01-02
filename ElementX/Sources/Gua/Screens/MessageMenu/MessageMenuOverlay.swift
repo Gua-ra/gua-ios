@@ -87,7 +87,10 @@ struct MessageMenuOverlay: View {
                 ZStack(alignment: .topLeading) {
                     bubble(width: source.width)
                         .frame(width: layout.bubbleFrame.width, height: layout.bubbleFrame.height, alignment: .top)
+                        // Leaves room in the clip for the white incoming bubble's shadow.
+                        .padding([.horizontal, .bottom], Self.bubbleShadowOutset)
                         .clipped()
+                        .padding([.horizontal, .bottom], -Self.bubbleShadowOutset)
                         .shadow(color: .black.opacity(isVisible ? 0.15 : 0), radius: 12, y: 4)
                         .offset(x: layout.bubbleFrame.minX, y: isVisible ? layout.bubbleFrame.minY : source.minY)
                     
@@ -153,6 +156,7 @@ struct MessageMenuOverlay: View {
             .allowsHitTesting(false)
     }
     
+    private static let bubbleShadowOutset: CGFloat = 2
     private static let reactionSize: CGFloat = 44
     private static let reactionSpacing: CGFloat = 2
     private static let reactionBarPadding: CGFloat = 6

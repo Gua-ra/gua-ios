@@ -23,9 +23,13 @@ struct ChatWallpaperPicker: View {
         ElementNavigationStack {
             Form {
                 Section {
+                    let photoPrivacyNote = viewState.photoPrivacyNote
                     ListRow(kind: .custom {
                         PhotosPicker(selection: $pickerItem, matching: .images, preferredItemEncoding: .current) {
-                            ListRowLabel.default(title: UntranslatedL10n.guaChatThemeChoosePhoto, icon: \.image)
+                            // SwiftUI's signature is nonisolated, but it only ever calls the label on the main actor.
+                            MainActor.assumeIsolated {
+                                ListRowLabel.default(title: UntranslatedL10n.guaChatThemeChoosePhoto, description: photoPrivacyNote, icon: \.image)
+                            }
                         }
                     })
                     

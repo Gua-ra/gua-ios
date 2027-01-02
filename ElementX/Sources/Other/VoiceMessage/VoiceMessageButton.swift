@@ -85,14 +85,19 @@ struct VoiceMessageButton: View {
 
 private struct VoiceMessageButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) var isEnabled: Bool
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
     
     let color: Color
+    
+    private var backgroundColor: Color {
+        isInWhiteIncomingBubble ? .compound.bgSubtleSecondary : .compound.bgCanvasDefault
+    }
     
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundColor(isEnabled ? color.opacity(configuration.isPressed ? 0.6 : 1) : .compound.iconDisabled)
             .background(Circle()
-                .foregroundColor(configuration.isPressed ? .compound.bgSubtlePrimary : .compound.bgCanvasDefault))
+                .foregroundColor(configuration.isPressed ? .compound.bgSubtlePrimary : backgroundColor))
     }
 }
 

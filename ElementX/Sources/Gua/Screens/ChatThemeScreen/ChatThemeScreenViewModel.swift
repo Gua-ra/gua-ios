@@ -50,11 +50,17 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
         super.init(initialViewState: initialState, mediaProvider: mediaProvider)
         
         currentPublisher
-            .weakAssign(to: \.state.current, on: self)
+            .sink { [weak self] theme in
+                self?.state.current = theme
+                self?.readStoredContent()
+            }
             .store(in: &cancellables)
         
         chatBackgroundService.defaultThemePublisher
-            .weakAssign(to: \.state.defaultTheme, on: self)
+            .sink { [weak self] theme in
+                self?.state.defaultTheme = theme
+                self?.readStoredContent()
+            }
             .store(in: &cancellables)
         
         if case .chat(let roomProxy) = mode {
@@ -78,24 +84,32 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
     override func process(viewAction: ChatThemeScreenViewAction) {
         switch viewAction {
         case .selectTheme(let theme):
+            readStoredContent()
             state.bindings.themePreview = ChatThemePreviewDraft(theme: theme, shownTheme: theme)
         case .selectFirstTile:
+            readStoredContent()
             state.bindings.themePreview = ChatThemePreviewDraft(theme: .stock, shownTheme: state.shownTheme(saving: .stock))
         case .presentBubblePicker:
+            readStoredContent()
             state.bindings.bubbleChoice = state.baseTheme.bubbles
         case .chooseBubble(let bubble):
             state.bindings.bubbleChoice = ChatBubblePair(bubble)
         case .setBubble:
-            guard let bubbles = state.bindings.bubbleChoice else { return }
-            let theme = ChatTheme(wallpaper: state.baseTheme.wallpaper, bubbles: bubbles)
-            guard state.canSavePickerChoice(theme) else { return }
-            Task { await save(theme) }
+            readStoredContent()
+            guard let bubbles = state.bindings.bubbleChoice,
+                  state.canSavePickerChoice(ChatTheme(wallpaper: state.baseTheme.wallpaper, bubbles: bubbles)) else {
+                return
+            }
+            Task { await save(.bubbles(bubbles)) }
         case .presentWallpaperPicker:
+            readStoredContent()
             state.bindings.isWallpaperPickerPresented = true
         case .selectWallpaper(let wallpaper):
+            readStoredContent()
             let theme = ChatTheme(wallpaper: wallpaper, bubbles: state.baseTheme.bubbles)
             state.bindings.wallpaperPreview = ChatThemePreviewDraft(theme: theme, shownTheme: state.shownTheme(saving: theme), isPickerChoice: true)
         case .photoPicked(let load):
+            readStoredContent()
             Task { await preparePhoto(load: load) }
         case .setPhotoDim(let dim):
             state.bindings.photoDraft?.dim = dim
@@ -125,7 +139,7 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
             }
         case .savePreview:
             guard let draft = state.bindings.wallpaperPreview ?? state.bindings.themePreview, state.canSave(draft) else { return }
-            Task { await save(draft.theme) }
+            Task { await save(draft.edit) }
         }
     }
     
@@ -156,7 +170,8 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
             return
         }
         
-        if case .success(let maxUploadSize) = await clientProxy.maxMediaUploadSize, upload.data.count > maxUploadSize {
+        // Only a chat's photo is uploaded; the default's stays on this device.
+        if case .chat = mode, case .success(let maxUploadSize) = await clientProxy.maxMediaUploadSize, upload.data.count > maxUploadSize {
             state.bindings.alertInfo = .init(id: .photoTooLarge, title: UntranslatedL10n.guaChatBackgroundErrorTooLarge)
             return
         }
@@ -169,6 +184,16 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
         defer { hideProgress() }
         
         let upload = draft.upload
+        guard case .chat = mode else {
+            let result = await chatBackgroundService.setLocalDefaultPhoto(upload, dim: draft.dim, alignX: draft.alignX, alignY: draft.alignY)
+            if result.isFailure {
+                await handleFailure()
+            } else {
+                dismissEditors()
+            }
+            return
+        }
+        
         guard case .success(let url) = await clientProxy.uploadMedia(data: upload.data, mimeType: ChatBackgroundPhotoUpload.mimetype) else {
             await handleFailure()
             return
@@ -183,32 +208,48 @@ class ChatThemeScreenViewModel: ChatThemeScreenViewModelType, ChatThemeScreenVie
                                          dim: draft.dim,
                                          alignX: draft.alignX,
                                          alignY: draft.alignY)
-        await send(ChatTheme(wallpaper: .photo(photo), bubbles: state.baseTheme.bubbles))
+        await send(.wallpaper(.photo(photo)))
     }
     
-    private func save(_ theme: ChatTheme) async {
+    private func save(_ edit: ChatThemeEdit) async {
         showProgress(title: UntranslatedL10n.guaChatThemeProgress)
         defer { hideProgress() }
-        await send(theme)
+        await send(edit)
     }
     
-    private func send(_ theme: ChatTheme) async {
+    private func send(_ edit: ChatThemeEdit) async {
         let hasFailed = switch mode {
         case .chat(let roomProxy):
-            await chatBackgroundService.set(theme, roomProxy: roomProxy).isFailure
+            await chatBackgroundService.set(edit, roomProxy: roomProxy).isFailure
         case .defaultTheme:
-            await chatBackgroundService.setDefaultTheme(theme).isFailure
+            await chatBackgroundService.setDefaultTheme(edit).isFailure
         }
         
         guard !hasFailed else {
             await handleFailure()
             return
         }
+        dismissEditors()
+    }
+    
+    private func dismissEditors() {
         state.bindings.themePreview = nil
         state.bindings.wallpaperPreview = nil
         state.bindings.photoDraft = nil
         state.bindings.bubbleChoice = nil
         state.bindings.isWallpaperPickerPresented = false
+    }
+    
+    /// Stored content can change while the decoded theme stays equal, so it is read before each choice.
+    private func readStoredContent() {
+        switch mode {
+        case .chat(let roomProxy):
+            state.isCurrentUnderstood = chatBackgroundService.isThemeUnderstood(roomID: roomProxy.id)
+            state.hasOwnContent = chatBackgroundService.hasOwnTheme(roomID: roomProxy.id)
+            state.isDefaultPhoto = chatBackgroundService.isDefaultThemePhoto
+        case .defaultTheme:
+            state.isCurrentUnderstood = chatBackgroundService.isDefaultThemeUnderstood
+        }
     }
     
     /// A refusal in a chat can mean the permissions changed, so they are read again.

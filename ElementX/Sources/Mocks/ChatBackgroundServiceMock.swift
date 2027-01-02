@@ -11,6 +11,8 @@ import Foundation
 struct ChatBackgroundServiceMockConfiguration {
     var theme = ChatTheme.stock
     var defaultTheme = ChatTheme.stock
+    var isThemeUnderstood = true
+    var isDefaultThemeUnderstood = true
 }
 
 extension ChatBackgroundServiceMock {
@@ -18,16 +20,35 @@ extension ChatBackgroundServiceMock {
         self.init()
         
         let subject = CurrentValueSubject<ChatTheme, Never>(configuration.theme)
+        let defaultSubject = CurrentValueSubject<ChatTheme, Never>(configuration.defaultTheme)
+        
         themePublisherRoomIDReturnValue = subject.asCurrentValuePublisher()
-        setRoomProxyClosure = { theme, _ in
-            subject.send(theme)
+        isThemeUnderstoodRoomIDReturnValue = configuration.isThemeUnderstood
+        hasOwnThemeRoomIDClosure = { _ in ChatThemeContent.hasOwnContent(subject.value.contentJSON) }
+        setRoomProxyClosure = { edit, _ in
+            let target = ChatThemeEditTarget.room(defaultContent: defaultSubject.value.contentJSON, showsLocalDefaultPhoto: false)
+            subject.send(ChatTheme(contentJSON: edit.content(applyingTo: subject.value.contentJSON, target: target)))
             return .success(())
         }
         
-        let defaultSubject = CurrentValueSubject<ChatTheme, Never>(configuration.defaultTheme)
         underlyingDefaultThemePublisher = defaultSubject.asCurrentValuePublisher()
-        setDefaultThemeClosure = { theme in
-            defaultSubject.send(theme)
+        isDefaultThemeUnderstood = configuration.isDefaultThemeUnderstood
+        isDefaultThemePhoto = configuration.defaultTheme.wallpaper.photo != nil
+        setDefaultThemeClosure = { edit in
+            defaultSubject.send(ChatTheme(contentJSON: edit.content(applyingTo: defaultSubject.value.contentJSON, target: .accountData)))
+            return .success(())
+        }
+        setLocalDefaultPhotoDimAlignXAlignYClosure = { upload, dim, alignX, alignY in
+            let photo = ChatBackground.Photo(url: "file:///chat-theme-default-photo/mock.jpg",
+                                             mimetype: ChatBackgroundPhotoUpload.mimetype,
+                                             width: upload.width,
+                                             height: upload.height,
+                                             size: upload.data.count,
+                                             blurhash: upload.blurhash,
+                                             dim: dim,
+                                             alignX: alignX,
+                                             alignY: alignY)
+            defaultSubject.send(ChatTheme(wallpaper: .photo(photo), bubbles: defaultSubject.value.bubbles))
             return .success(())
         }
     }

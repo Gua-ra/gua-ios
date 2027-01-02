@@ -31,6 +31,13 @@ struct ChatThemePreviewDraft: Equatable, Identifiable {
     var isPickerChoice = false
     /// Nil follows the app's appearance.
     var previewColorScheme: ColorScheme?
+    
+    var edit: ChatThemeEdit {
+        if isPickerChoice {
+            return .wallpaper(theme.wallpaper)
+        }
+        return theme.isStock ? .remove : .theme(theme)
+    }
 }
 
 struct ChatThemeScreenViewState: BindableState {
@@ -46,6 +53,9 @@ struct ChatThemeScreenViewState: BindableState {
     var canChange: Bool
     /// A public chat that hides media hides its photo here too.
     var isPhotoHidden: Bool
+    var isCurrentUnderstood = true
+    var hasOwnContent = false
+    var isDefaultPhoto = false
     var bindings = ChatThemeScreenViewStateBindings()
     
     let sections = ChatThemeGallerySection.all
@@ -60,8 +70,9 @@ struct ChatThemeScreenViewState: BindableState {
     
     /// In a chat following the default, the pickers start from the default without its photo, which stays private.
     var baseTheme: ChatTheme {
-        guard mode == .chat, current.isStock else { return current }
-        return ChatTheme(wallpaper: defaultTheme.wallpaper.photo == nil ? defaultTheme.wallpaper : .none, bubbles: defaultTheme.bubbles)
+        guard mode == .chat, current.isStock, !hasOwnContent else { return current }
+        let isPhoto = isDefaultPhoto || defaultTheme.wallpaper.photo != nil
+        return ChatTheme(wallpaper: isPhoto ? .none : defaultTheme.wallpaper, bubbles: defaultTheme.bubbles)
     }
     
     var shownWallpaper: ChatBackground {
@@ -88,6 +99,20 @@ struct ChatThemeScreenViewState: BindableState {
         mode == .chat ? UntranslatedL10n.guaChatThemeSharedNote : UntranslatedL10n.guaChatThemeDefaultNote
     }
     
+    /// Only an earlier version uploaded a default photo.
+    var uploadedPhotoNote: String? {
+        guard mode == .defaultTheme, current.wallpaper.photo?.url.hasPrefix("mxc://") == true else { return nil }
+        return UntranslatedL10n.guaChatThemeDefaultPhotoUploadedNote
+    }
+    
+    var photoNote: String {
+        mode == .chat ? UntranslatedL10n.guaChatBackgroundPhotoNote : UntranslatedL10n.guaChatThemeDefaultPhotoLocalNote
+    }
+    
+    var photoPrivacyNote: String? {
+        mode == .chat ? UntranslatedL10n.guaChatBackgroundPhotoPrivacyNote : nil
+    }
+    
     func isSelected(_ tile: ChatTheme) -> Bool {
         tile == current
     }
@@ -102,7 +127,11 @@ struct ChatThemeScreenViewState: BindableState {
     }
     
     func canSave(_ draft: ChatThemePreviewDraft) -> Bool {
-        draft.isPickerChoice ? canSavePickerChoice(draft.theme) : canSave(draft.theme)
+        // Content this build cannot show is replaced by any choice, even one that draws the same.
+        if canChange, !isCurrentUnderstood {
+            return true
+        }
+        return draft.isPickerChoice ? canSavePickerChoice(draft.theme) : canSave(draft.theme)
     }
 }
 

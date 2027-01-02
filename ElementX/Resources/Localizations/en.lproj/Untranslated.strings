@@ -164,6 +164,7 @@
 "gua_chat_background_value_photo" = "Photo";
 "gua_chat_background_row_no_permission" = "Only admins and moderators can change it";
 "gua_chat_background_photo_note" = "Background photos are not end-to-end encrypted.";
+"gua_chat_background_photo_privacy_note" = "Photos for a chat’s theme are uploaded to your server without end-to-end encryption, even in encrypted chats. Anyone signed in to your server who has the link can open them, and so can the server’s admins. They stay on the server after the theme changes, and you can’t delete them. People who join the chat later can see them.";
 "gua_chat_background_dim" = "Dim in dark mode";
 "gua_chat_background_preview_light" = "Light";
 "gua_chat_background_preview_dark" = "Dark";
@@ -191,6 +192,8 @@
 "gua_chat_theme_section_gradients" = "Gradients";
 "gua_chat_theme_classic" = "Classic";
 "gua_chat_theme_default_note" = "Applies to every chat that doesn’t have its own theme.";
+"gua_chat_theme_default_photo_local_note" = "This photo stays on this device. It isn’t uploaded or synced to your other devices.";
+"gua_chat_theme_default_photo_uploaded_note" = "An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.";
 "gua_chat_theme_shared_note" = "Everyone in the chat sees this theme.";
 "gua_chat_theme_action_set_theme" = "Set theme";
 "gua_chat_theme_action_set_default" = "Set default";

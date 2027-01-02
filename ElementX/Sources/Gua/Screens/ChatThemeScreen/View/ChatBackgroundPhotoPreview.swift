@@ -89,7 +89,7 @@ struct ChatBackgroundPhotoPreview: View {
                 .accessibilityValue(draft.dim.formatted(.percent.precision(.fractionLength(0))))
         }
         
-        Text(UntranslatedL10n.guaChatBackgroundPhotoNote)
+        Text(context.viewState.photoNote)
             .font(.compound.bodySM)
             .foregroundColor(.compound.textSecondary)
     }

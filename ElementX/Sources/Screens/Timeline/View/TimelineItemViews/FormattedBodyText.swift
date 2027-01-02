@@ -10,6 +10,8 @@ import Compound
 import SwiftUI
 
 struct FormattedBodyText: View {
+    @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+    
     private let attributedString: AttributedString
     private let trailingReservedSize: CGSize
     private let boostFontSize: Bool
@@ -27,6 +29,15 @@ struct FormattedBodyText: View {
         
         // Required to allow the underlying TextView to use  body font when no font is specified in the AttributedString.
         adjustedAttributedString.mergeAttributes(defaultAttributesContainer, mergePolicy: .keepCurrent)
+        
+        if isInWhiteIncomingBubble {
+            adjustedAttributedString = adjustedAttributedString.transformingAttributes(InlineCodeAttribute.self,
+                                                                                       AttributeScopes.UIKitAttributes.BackgroundColorAttribute.self) { inlineCode, backgroundColor in
+                if inlineCode.value != nil {
+                    backgroundColor.value = UIColor.compound.bgSubtleSecondary
+                }
+            }
+        }
         
         let string = String(attributedString.characters)
         
@@ -200,6 +211,8 @@ struct FormattedBodyText: View {
     /// - `.rendering`: The view has a greedy width that, in combination with the custom layout,
     /// will fill any available space, whilst remaining constrained by the bubble's calculated width.
     private struct CodeBlockView: View {
+        @Environment(\.isInWhiteIncomingBubble) private var isInWhiteIncomingBubble // GUA FORK
+        
         let attributedString: AttributedString
         let mode: TimelineBubbleLayout.Size.BubbleWidthMode
         
@@ -213,7 +226,7 @@ struct FormattedBodyText: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { maxWidth = $0 }
             }
             .frame(maxWidth: mode == .layout ? maxWidth : nil)
-            .background(.compound._bgCodeBlock)
+            .background(isInWhiteIncomingBubble ? Color.compound.bgSubtleSecondary : Color.compound._bgCodeBlock) // GUA FORK
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .scrollIndicatorsFlash(onAppear: true)
             .padding(.horizontal, 4)
