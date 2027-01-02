@@ -54,6 +54,20 @@ struct NavigationSplitCoordinatorTests {
     }
     
     @Test
+    func sidebarOverDetail() {
+        #expect(navigationSplitCoordinator.isSidebarOpenOverDetail)
+        
+        navigationSplitCoordinator.setDetailCoordinator(SomeTestCoordinator())
+        #expect(!navigationSplitCoordinator.isSidebarOpenOverDetail)
+        
+        navigationSplitCoordinator.setDetailCoordinator(nil)
+        #expect(navigationSplitCoordinator.isSidebarOpenOverDetail)
+        
+        navigationSplitCoordinator.showDetail()
+        #expect(navigationSplitCoordinator.isSidebarOpenOverDetail)
+    }
+    
+    @Test
     func singleSheet() {
         let sidebarCoordinator = SomeTestCoordinator()
         navigationSplitCoordinator.setSidebarCoordinator(sidebarCoordinator)

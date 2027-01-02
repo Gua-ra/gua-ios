@@ -121,6 +121,7 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
         case .roomDetails(let roomID):
             if case .room(roomID) = stateMachine.state.detailState {
                 roomFlowCoordinator?.handleAppRoute(appRoute, animated: animated)
+                navigationSplitCoordinator.showDetail()
             } else {
                 stateMachine.processEvent(.selectRoom(roomID: roomID, via: [], entryPoint: .roomDetails), userInfo: .init(animated: animated))
             }
@@ -316,6 +317,7 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
             case .thread(let rootEventID, let focusEventID): .thread(roomID: roomID, threadRootEventID: rootEventID, focusEventID: focusEventID)
             }
             roomFlowCoordinator.handleAppRoute(route, animated: animated)
+            navigationSplitCoordinator.showDetail()
         } else {
             if case .space = detailState {
                 dismissRoomFlow(animated: animated)

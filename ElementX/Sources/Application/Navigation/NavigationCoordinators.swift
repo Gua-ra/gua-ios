@@ -45,6 +45,8 @@ import SwiftUI
                 logPresentationChange("Set detail", detailModule)
                 detailModule.coordinator?.start()
             }
+            
+            isSidebarOpenOverDetail = detailModule == nil
         }
     }
     
@@ -158,6 +160,9 @@ import SwiftUI
     /// Tracks the current column visibility of the split view. Only meaningful in regular (non-compact) layouts.
     var columnVisibility = NavigationSplitViewVisibility.all
     
+    /// GUA FORK: replaces ``columnVisibility`` while the sidebar covers the detail column.
+    fileprivate(set) var isSidebarOpenOverDetail = true
+    
     /// GUA FORK: the height of the sidebar's bloom, which the tab rail and the detail column continue.
     /// Stored next to ``columnVisibility`` because SwiftUI recreates the split view on tab and size class changes.
     fileprivate var sidebarBloomHeight = CGFloat.zero
@@ -166,6 +171,12 @@ import SwiftUI
     /// - Parameter placeholderCoordinator: coordinator to use if no siderbar or detail is set
     init(placeholderCoordinator: CoordinatorProtocol) {
         placeholderModule = NavigationModule(placeholderCoordinator)
+    }
+    
+    /// GUA FORK: closes a sidebar that covers the detail column. Setting a new detail coordinator does this too.
+    func showDetail() {
+        guard detailModule != nil else { return }
+        isSidebarOpenOverDetail = false
     }
     
     /// Set the coordinator to be used on the split's left pannel
@@ -339,9 +350,19 @@ extension EnvironmentValues {
 
 private struct NavigationSplitCoordinatorView: View {
     @Environment(\.tabViewHorizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.sidebarCoversDetail) private var sidebarCoversDetail
     @Environment(\.scenePhase) private var scenePhase
     
     @Bindable var navigationSplitCoordinator: NavigationSplitCoordinator
+    
+    private var columnVisibility: Binding<NavigationSplitViewVisibility> {
+        guard sidebarCoversDetail else { return $navigationSplitCoordinator.columnVisibility }
+        return .init {
+            navigationSplitCoordinator.isSidebarOpenOverDetail ? .all : .detailOnly
+        } set: {
+            navigationSplitCoordinator.isSidebarOpenOverDetail = $0 != .detailOnly
+        }
+    }
     
     var body: some View {
         Group {
@@ -369,6 +390,9 @@ private struct NavigationSplitCoordinatorView: View {
                 navigationSplitCoordinator.columnVisibility = oldValue
             }
         }
+        .onChange(of: sidebarCoversDetail) {
+            navigationSplitCoordinator.isSidebarOpenOverDetail = navigationSplitCoordinator.detailModule == nil
+        }
         .ignoresSafeArea(edges: Compound.supportsGlass ? [] : .all) // When embedded in a TabView on iPadOS 18 there's a gap at the top.
     }
     
@@ -390,7 +414,7 @@ private struct NavigationSplitCoordinatorView: View {
     var navigationSplitView: some View {
         let bloomHeight = navigationSplitCoordinator.sidebarBloomHeight
         
-        NavigationSplitView(columnVisibility: $navigationSplitCoordinator.columnVisibility) {
+        NavigationSplitView(columnVisibility: columnVisibility) {
             Group {
                 if let sidebarModule = navigationSplitCoordinator.sidebarModule {
                     sidebarModule.coordinator?.toPresentable()

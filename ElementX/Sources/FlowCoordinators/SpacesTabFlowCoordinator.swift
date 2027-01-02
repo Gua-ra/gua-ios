@@ -194,6 +194,7 @@ class SpacesTabFlowCoordinator: FlowCoordinatorProtocol {
         if navigationSplitCoordinator.detailCoordinator !== detailNavigationStackCoordinator {
             navigationSplitCoordinator.setDetailCoordinator(detailNavigationStackCoordinator)
         }
+        navigationSplitCoordinator.showDetail()
         
         coordinator.start()
         selectedSpaceSubject.send(spaceRoomListProxy.id)

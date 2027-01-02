@@ -313,6 +313,10 @@ extension EnvironmentValues {
     /// when the split becomes compact, hides the rail but then has enough space to become regular and so
     /// attempts to show the rail etc.
     @Entry var tabViewHorizontalSizeClass: UserInterfaceSizeClass?
+    
+    /// GUA FORK: whether the sidebar of a split view opens over the detail column and not next to it.
+    /// The system does this on the inner display of an iPhone Duo in portrait.
+    @Entry var sidebarCoversDetail = false
 }
 
 private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
@@ -333,6 +337,7 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     var body: some View {
         tabView
             .environment(\.tabViewHorizontalSizeClass, horizontalSizeClass)
+            .environment(\.sidebarCoversDetail, isInnerDisplay && toolbarVerticalEdge == nil)
             .environment(\.isChatHiddenByOverlay, navigationTabCoordinator.overlayModule?.coordinator != nil && navigationTabCoordinator.overlayPresentationMode == .fullScreen)
             .sheet(item: $navigationTabCoordinator.sheetModule) { module in
                 module.coordinator?.toPresentable()
