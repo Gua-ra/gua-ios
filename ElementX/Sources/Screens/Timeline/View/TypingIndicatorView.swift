@@ -1,7 +1,8 @@
 //
-// Copyright 2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2024-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -14,9 +15,10 @@ struct TypingIndicatorView: View {
     var body: some View {
         content
             .font(.compound.bodySM)
-            .foregroundColor(.compound.textSecondary)
+            .legibleSecondaryForeground()
             .lineLimit(1)
             .truncationMode(.middle)
+            .legibilityCapsule(isEnabled: !typingMembers.members.isEmpty)
             .padding(.horizontal, 4)
             .animation(.elementDefault, value: typingMembers.members)
             .onChange(of: typingMembers.members) { _, newValue in

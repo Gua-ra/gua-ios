@@ -21,20 +21,28 @@ struct MediaUploadQualitySettingsScreen: View {
                         context.send(viewAction: .optimizeMediaUploadsChanged)
                     }
             }
+            
+            AnimatedImageSettingsSection(playGifsAutomatically: $context.playGifsAutomatically)
         }
         .compoundList()
-        .navigationTitle(UntranslatedL10n.commonMediaUploadQuality)
+        .navigationTitle(UntranslatedL10n.guaCommonMediaSettings)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
+// MARK: - Previews
+
 struct MediaUploadQualitySettingsScreen_Previews: PreviewProvider, TestablePreview {
-    static let viewModel = MediaUploadQualitySettingsScreenViewModel(appSettings: ServiceLocator.shared.settings,
-                                                                     analytics: ServiceLocator.shared.analytics)
+    static let viewModel = MediaUploadQualitySettingsScreenViewModel(userSettings: .mock(), analytics: AnalyticsServiceMock(.init()))
     
     static var previews: some View {
-        NavigationStack {
+        ElementNavigationStack {
             MediaUploadQualitySettingsScreen(context: viewModel.context)
         }
+        
+        ElementNavigationStack {
+            MediaUploadQualitySettingsScreen(context: gifsPausedViewModel.context)
+        }
+        .previewDisplayName("GIFs paused")
     }
 }

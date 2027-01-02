@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -19,14 +20,16 @@ class AppCoordinatorStateMachine {
         case softLogout
         /// Opening an existing session.
         case restoringSession
-                
+        /// GUA FORK: every session failed to open. The stored data is intact.
+        case sessionUnavailable
+        
         /// User session started
         case signedIn
-
+        
         /// Processing a sign out request
         case signingOut(isSoft: Bool)
     }
-
+    
     /// Events that can be triggered on the AppCoordinator state machine
     enum Event: EventType {
         /// Start the `AppCoordinator` by showing authentication.
@@ -37,10 +40,12 @@ class AppCoordinatorStateMachine {
         
         /// Restoring session failed.
         case failedRestoringSession
+        /// GUA FORK: restoring failed and can be retried. The stored data is intact.
+        case failedOpeningSession
         
         /// A session has been created.
         case createdUserSession
-                
+        
         /// Request sign out.
         case signOut(isSoft: Bool)
         /// Request the soft logout screen.
@@ -65,36 +70,41 @@ class AppCoordinatorStateMachine {
         stateMachine = StateMachine(state: .initial)
         configure()
     }
-
+    
     private func configure() {
         stateMachine.addRoutes(event: .startWithAuthentication, transitions: [.initial => .signedOut])
         stateMachine.addRoutes(event: .createdUserSession, transitions: [.signedOut => .signedIn,
                                                                          .softLogout => .signedIn])
-        stateMachine.addRoutes(event: .startWithExistingSession, transitions: [.initial => .restoringSession])
+        stateMachine.addRoutes(event: .startWithExistingSession, transitions: [.initial => .restoringSession,
+                                                                               .sessionUnavailable => .restoringSession])
         stateMachine.addRoutes(event: .createdUserSession, transitions: [.restoringSession => .signedIn])
         stateMachine.addRoutes(event: .failedRestoringSession, transitions: [.restoringSession => .signedOut])
-                
+        stateMachine.addRoutes(event: .failedOpeningSession, transitions: [.restoringSession => .sessionUnavailable])
+        
         stateMachine.addRoutes(event: .completedSigningOut, transitions: [.signingOut(isSoft: false) => .signedOut])
         stateMachine.addRoutes(event: .showSoftLogout, transitions: [.signingOut(isSoft: true) => .softLogout])
         
         stateMachine.addRoutes(event: .clearCache, transitions: [.signedIn => .initial])
-
+        
         // Transitions with associated values need to be handled through `addRouteMapping`
         stateMachine.addRouteMapping { event, fromState, _ in
             switch (fromState, event) {
             case (.signingOut, .signOut):
                 // A sign out in progress keeps the options it started with.
                 return fromState
-            case (.signedOut, .signOut):
-                // There is no session to tear down, so the coordinator handles the request in place.
+            case (.sessionUnavailable, .signOut(isSoft: true)):
+                // The transition to signedOut deletes the stored data, which a soft sign out must keep.
                 return fromState
+            case (.signedOut, .signOut), (.sessionUnavailable, .signOut):
+                // The coordinator handles the request in place because there is no session to tear down.
+                return .signedOut
             case (_, .signOut(let isSoft)):
                 return .signingOut(isSoft: isSoft)
             default:
                 return nil
             }
         }
-
+        
         addTransitionHandler { context in
             if let event = context.event {
                 MXLog.info("Transitioning from `\(context.fromState)` to `\(context.toState)` with event `\(event)`")
@@ -124,7 +134,7 @@ class AppCoordinatorStateMachine {
     /// Whether a transition leaves the device without an account, which also removes the app lock.
     static func removesAppLock(from fromState: State, event: Event?, to toState: State, hasSessions: @autoclosure () -> Bool) -> Bool {
         switch (fromState, event, toState) {
-        case (.signingOut(isSoft: false), .completedSigningOut, .signedOut), (.signedOut, .signOut, .signedOut):
+        case (.signingOut(isSoft: false), .completedSigningOut, .signedOut), (.signedOut, .signOut, .signedOut), (.sessionUnavailable, .signOut, .signedOut):
             true
         case (.restoringSession, .failedRestoringSession, .signedOut):
             // The store deletes a session that fails to restore.

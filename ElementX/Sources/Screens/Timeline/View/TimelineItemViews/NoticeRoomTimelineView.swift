@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -13,24 +14,36 @@ struct NoticeRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
     
     var body: some View {
         TimelineStyler(timelineItem: timelineItem) {
-            // Don't use RoomTimelineViewLabelStyle with FormattedBodyText as the formatted text
-            // adds additional padding so the spacing between the icon and text is inconsistent.
-            
-            // Spacing: 6 = label spacing - formatted text padding
-            
-            Label {
-                if let attributedString = timelineItem.content.formattedBody {
-                    FormattedBodyText(attributedString: attributedString, additionalWhitespacesCount: timelineItem.additionalWhitespaces())
-                } else {
-                    FormattedBodyText(text: timelineItem.content.body, additionalWhitespacesCount: timelineItem.additionalWhitespaces())
+            if timelineItem.content.actions.isEmpty {
+                label(trailingReservedSize: timelineItem.trailingReservedSize)
+            } else {
+                // GUA FORK: the send info is below the buttons and needs no reserved space in the text.
+                GuaMessageActionsStack(actions: timelineItem.content.actions) {
+                    if timelineItem.content.hasBubbleBody {
+                        label(trailingReservedSize: .zero)
+                    }
                 }
-            } icon: {
-                CompoundIcon(\.info, size: .small, relativeTo: .compound.bodyLG)
-                    .foregroundColor(.compound.iconSecondary)
             }
-            .labelStyle(.custom(spacing: 6.0, alignment: .top))
-            .padding(.leading, 4) // Trailing padding is provided by FormattedBodyText
         }
+    }
+    
+    private func label(trailingReservedSize: CGSize) -> some View {
+        // Spacing: 6 = label spacing - formatted text padding
+        
+        Label {
+            if let attributedString = timelineItem.content.bubbleFormattedBody {
+                FormattedBodyText(attributedString: attributedString,
+                                  trailingReservedSize: trailingReservedSize)
+            } else {
+                FormattedBodyText(text: timelineItem.content.body,
+                                  trailingReservedSize: trailingReservedSize)
+            }
+        } icon: {
+            CompoundIcon(\.info, size: .small, relativeTo: .compound.bodyLG)
+                .foregroundColor(.compound.iconSecondary)
+        }
+        .labelStyle(.custom(spacing: 6.0, alignment: .top))
+        .padding(.leading, 4) // Trailing padding is provided by FormattedBodyText
     }
 }
 

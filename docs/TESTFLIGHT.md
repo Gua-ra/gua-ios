@@ -14,8 +14,8 @@ Actions UI. No local Xcode, no Match repo, no manual certificate juggling.
    up in App Store Connect -> TestFlight after Apple finishes processing
    (usually another 5-15 min).
 
-Each run uses `github.run_number` as the build number, so every upload is unique
-and monotonically increasing: TestFlight never rejects a duplicate.
+The build number defaults to the current UTC time in `YYMMDDHHMM` format. TestFlight
+requires a higher build number for each upload.
 
 ## Signing: manual, at archive time
 
@@ -54,6 +54,21 @@ feedback bot.
 | `GUA_DEV_RESOLVER_BASE_URL` | **HTTPS** base URL of the dev **resolver** (resolver routing) | The dev cluster's resolver ingress, e.g. `https://resolver.dev.gua.<dev-zone>` |
 | `GUA_DEV_IDENTITY_SERVICE_BASE_URL` | **HTTPS** base URL of the dev **identity-service** (phone/OTP IdP) | The dev cluster's identity ingress, e.g. `https://identity.dev.gua.<dev-zone>` |
 | `GUA_DEV_ACCOUNT_PROVIDER` | The dev **homeserver server-name** offered at login (host, no scheme) | The `serverName` the resolver returns, e.g. `dev.gua.<dev-zone>` |
+| `GUA_DEV_RESOLVER_TRUST_ROOTS` | The dev resolver's trust roots as space-separated tokens, the same format as Android: `authority:<keyId>:<spkiBase64>`, `policy:<keyId>:<spkiBase64>`, and optionally `authority-threshold:<n>` and `policy-threshold:<n>` (1 by default). No key is copied from one list to the other. Optional; empty or malformed leaves resolver verification without trust roots | The `authority-public-key` of the dev resolver secret, listed as both `authority:gua-authority-dev:<base64>` and `policy:gua-authority-dev:<base64>`, because that key signs the dev policy |
+
+GIF search requires the organization secret `KLIPY_API_KEY`, which the workflow passes only to QA (`dev`) builds. The optional variable `GIF_PROXY_HOST` (`host[:port]`, default port 443) sets an HTTP CONNECT proxy for all GIF requests. GIF search is off by default. Enable it in the developer options.
+
+Service cards are rendered only if their sender, service and room are approved. The optional environment secret `SERVICE_CARD_APPROVALS` contains the allowlist, a comma-separated list of entries. The `dev` and `production` environments each have their own value. An empty value disables service cards. The workflow fails if an entry is malformed.
+
+Each entry is the lowercase hexadecimal SHA-256 hash of the following values, joined by single line feeds with no trailing line feed:
+
+1. The Matrix user ID of the sender.
+2. The service origin, exactly as sent in the card, for example `https://service.example.org`.
+3. The room ID, or `*` to approve every room. Use `*` only for a service whose identity is public. Otherwise, approve rooms individually.
+
+An optional `:en`, `:pt-BR`, `:es` or `:fr` suffix sets the locale of the localized strings, dates and amounts in the card and its sheets. Without a suffix, they use the app language.
+
+The GitHub environments `dev` and `production` both require the variable `GUA_LICENSED_ASSETS_APP_ID` and the secret `GUA_LICENSED_ASSETS_APP_KEY`. They are the credentials of a GitHub App with read-only access to `Gua-ra/gua-licensed-assets`. The workflow fails without them. See [Licensed artwork](../Tools/Scripts/README.md#licensed-artwork).
 
 ## Two apps: prod and dev
 
@@ -84,12 +99,11 @@ record for the dev app (see the identifier caveats below, which apply equally).
 
 The `GUA_DEV_*` secrets point the **TestFlight build** at the network-reachable
 **dev backend** instead of the committed `localhost` placeholders in
-`Secrets/Secrets.swift`. `localhost` only resolves on the simulator. On a real
-device it's the phone itself, so a build without these is dead at phone entry. The
-resolver and identity-service URLs **must be `https://`** (App Transport Security
-blocks cleartext on device). The "Inject dev backend endpoints" step writes them
-into `Secrets.swift` before the archive and **fails fast** if any is missing, so a
-build can never silently ship localhost again.
+`Components/Secrets/Secrets.swift`. On a physical device, `localhost` refers to the device
+itself, and sign-in without these endpoints fails at the phone entry screen. The resolver
+and identity-service URLs **must use `https://`** because App Transport Security blocks
+cleartext HTTP. The "Inject dev backend endpoints" step writes the endpoints to
+`Secrets.swift` before the archive and fails if a required secret is missing.
 
 The API key needs the **App Manager** role (or at least access to certificates,
 identifiers & profiles + TestFlight) so it can manage signing assets and upload
@@ -105,10 +119,12 @@ builds.
 
 ```
 checkout (with LFS)
-  -> select Xcode 16.x
+  -> select Xcode 27
   -> cache SwiftPM + Homebrew
   -> brew install xcodegen (+ xcbeautify if missing)
   -> xcodegen generate            # regenerate Gua.xcodeproj from project.yml
+  -> check out Gua-ra/gua-licensed-assets with a read-only GitHub App token and stage its files
+       (stage-licensed-assets.mjs --require)
   -> write AuthKey_<id>.p8 from ASC_PRIVATE_KEY where altool looks for it
   -> import GUA_DIST_CERT_P12 into a temporary keychain
   -> sigh: one App Store profile per bundle id, plus the signing xcconfig and export options
@@ -118,7 +134,7 @@ checkout (with LFS)
   -> xcrun altool --validate-app  (fail fast on signing/entitlement/plist rejects)
   -> xcrun altool --upload-package <ipa> --apple-id ASC_APP_ID --bundle-id <prod|dev bundle id>
        (output grepped for "No errors uploading"; altool can exit 0 on failure)
-  -> upload the .xcarchive as a run artifact (5-day retention)
+  -> prod only: upload the dSYMs as a run artifact (5-day retention)
   -> always: shred the AuthKey_<id>.p8 from disk
 ```
 
@@ -127,17 +143,15 @@ Key build facts the workflow relies on:
 - **Build system:** Element X fork using **XcodeGen**. `Gua.xcodeproj` is generated
   from `project.yml` + `app.yml` + the per-target `target.yml` files, so the
   workflow regenerates it rather than trusting the committed copy.
-- **Scheme:** `Gua`. **Configuration:** `Release` (which compiles with the
-  `GUA_DEVELOPMENT` flag: TestFlight currently points at the dev backend; see the
-  note in `ElementX/SupportingFiles/target.yml`).
-- **Secrets file:** the committed placeholder `Secrets/Secrets.swift` compiles
-  fine for an archive. The workflow deliberately does **not** run the
-  `fastlane config_production` lane, because its `update_foss_secrets()` helper
-  lives in the Enterprise pipeline that is not part of this fork.
+- **Scheme:** `Gua`. **Configuration:** `Release`. Only dev builds set the
+  `GUA_DEVELOPMENT` compilation condition (`Variants/Dev/dev.yml`).
+- **Secrets file:** the committed `Components/Secrets/Secrets.swift` contains placeholders.
+  Prod archives require no endpoint secrets. For these archives, the workflow clears the
+  analytics, map and bug report placeholders and injects `SERVICE_CARD_APPROVALS` if it is set.
 
 ## Caveats
 
-- **macOS minutes:** iOS archiving requires a macOS runner (`macos-15`). GitHub
+- **macOS minutes:** iOS archiving requires a macOS runner (`xcode-27`). GitHub
   bills macOS minutes at 10x the Linux rate, and private repos have a monthly free
   allowance: a full archive run can use a meaningful chunk of it. Budget
   accordingly or use a self-hosted Mac runner. **If you use a self-hosted runner,**
@@ -145,12 +159,10 @@ Key build facts the workflow relies on:
   `.p8` key must not be left on disk. The workflow writes the key under
   `~/.appstoreconnect/private_keys` and an always-run "Clean up API key" step shreds it at
   the end of every run (including on failure). Keep that step intact.
-- **Xcode version:** the project requires Xcode 16+. The workflow selects
-  `Xcode_16.4` if present, else the newest `Xcode_16*`. If no `Xcode_16*` is found
-  it **fails fast** (rather than silently picking an incompatible toolchain), and it
-  also asserts the active `xcodebuild` reports major version >= 16. If the runner
-  image drops 16.x or the project later requires a newer Xcode, adjust the
-  "Select Xcode" step.
+- **Run artifacts:** workflow artifacts in a public repository are public. Do not upload the archive
+  or the app, which contain licensed artwork. QA builds also contain the dev backend URLs.
+- **Xcode version:** the project requires the iOS 27 SDK. The workflow selects Xcode 27
+  and fails if the runner image does not include it.
 - **`altool` vs `notarytool`:** TestFlight/App Store uploads use `xcrun altool`
   (`--upload-package`, with `--validate-app` first). `notarytool` notarizes Mac apps
   for Gatekeeper and is **not** used for iOS App Store uploads. Note that `altool`
@@ -161,6 +173,5 @@ Key build facts the workflow relies on:
 - **First run is slow:** SwiftPM has to resolve the Matrix Rust SDK and many other
   packages on a cold cache, and Apple has to provision new signing assets the first
   time. Expect the first green run to take longer than subsequent ones.
-- **Marketing version:** `MARKETING_VERSION` comes from `project.yml`
-  (currently `25.09.12`). Only the build number auto-increments. Bump the marketing
-  version in `project.yml` when you want a new TestFlight version string.
+- **Marketing version:** the workflow does not change `MARKETING_VERSION`. Update it in
+  `project.yml` to publish a new version.

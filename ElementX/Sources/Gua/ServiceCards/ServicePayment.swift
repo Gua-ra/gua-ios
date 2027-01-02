@@ -1,0 +1,188 @@
+//
+// Copyright 2026 Gua
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Please see LICENSE files in the repository root for full details.
+//
+
+import Foundation
+
+/// Amounts are in minor units.
+nonisolated struct ServicePayment: Hashable, Sendable {
+    enum State: String, Sendable {
+        case open, paid, review
+    }
+    
+    struct Notice: Hashable, Sendable {
+        let icon: ServiceCardIcon?
+        let text: String
+    }
+    
+    struct Warning: Hashable, Sendable {
+        let text: String
+        let action: String
+    }
+    
+    struct Option: Hashable, Identifiable, Sendable {
+        enum Amount: Hashable, Sendable {
+            case fixed(Int64)
+            case typed(ClosedRange<Int64>)
+        }
+        
+        let id: String
+        let label: String
+        let detail: String?
+        let note: String?
+        let amount: Amount
+    }
+    
+    struct CardToPayFirst: Hashable, Sendable {
+        let ref: String
+        let text: String
+        let action: String
+    }
+    
+    let state: State
+    let title: String
+    let message: String?
+    let detail: String?
+    let notice: Notice?
+    let warning: Warning?
+    /// In display order. Empty unless the state is `open`.
+    let options: [Option]
+    let payFirst: CardToPayFirst?
+}
+
+/// The code and its details come from the same response and must not be persisted.
+nonisolated struct ServicePaymentCode: Hashable, Sendable {
+    struct Payee: Hashable, Sendable {
+        let name: String
+        let bank: String
+    }
+    
+    /// Outstanding balance before and after this payment, in minor units.
+    struct Balance: Hashable, Sendable {
+        let open: Int64
+        let after: Int64
+    }
+    
+    let code: ServiceSecret
+    let minor: Int64
+    let payee: Payee
+    let reference: String
+    /// Nil when this payment leaves no outstanding balance.
+    let balance: Balance?
+    /// Lifetime in seconds of the code on screen and in the pasteboard.
+    let showFor: TimeInterval
+    let note: String?
+}
+
+nonisolated enum ServicePaymentCodeAnswer: Hashable, Sendable {
+    case code(ServicePaymentCode)
+    case changed(message: String, payment: ServicePayment)
+}
+
+nonisolated extension ServicePayment {
+    init(_ object: ServiceCardObject) throws {
+        state = try object.required(object.string("state").flatMap(State.init), "state")
+        title = try object.text("title")
+        message = try object.optionalText("message")
+        detail = try object.optionalText("detail")
+        notice = try object.object("notice").map { try Notice(icon: $0.icon("icon"), text: $0.text("text")) }
+        warning = try object.object("warning").map { try Warning(text: $0.text("text"), action: $0.text("action")) }
+        options = state == .open ? try object.objects("options").map(Option.init) : []
+        payFirst = try object.object("pay_first").map(CardToPayFirst.init)
+        
+        // Option IDs must be unique. With duplicates, the service could return a code for an option other than the selected one.
+        guard state != .open || !options.isEmpty, Set(options.map(\.id)).count == options.count else {
+            throw ServiceCardFormatError(field: "options")
+        }
+    }
+}
+
+private nonisolated extension ServicePayment.Option {
+    init(_ object: ServiceCardObject) throws {
+        id = try object.text("id")
+        label = try object.text("label")
+        detail = try object.optionalText("detail")
+        note = try object.optionalText("note")
+        
+        switch try (object.minor("minor"), object.minor("min"), object.minor("max")) {
+        case (let minor?, nil, nil):
+            amount = .fixed(minor)
+        case (nil, let min?, let max?) where min <= max:
+            amount = .typed(min...max)
+        default:
+            throw ServiceCardFormatError(field: "minor")
+        }
+    }
+}
+
+private nonisolated extension ServicePayment.CardToPayFirst {
+    init(_ object: ServiceCardObject) throws {
+        ref = try object.required(object.string("ref").flatMap { ServiceCardParser.isRef($0) ? $0 : nil }, "ref")
+        text = try object.text("text")
+        action = try object.text("action")
+    }
+}
+
+nonisolated extension ServicePaymentCode {
+    private static let maxCodeLength = 1024
+    private static let maxShowFor: Int64 = 3600
+    
+    init(_ object: ServiceCardObject) throws {
+        // The content rules of `ServiceCardText` do not apply because they reject payment codes.
+        let code = try object.required(object.string("code"), "code")
+        guard (1...Self.maxCodeLength).contains(code.utf8.count), !code.unicodeScalars.contains(where: \.isGuaControl) else {
+            throw ServiceCardFormatError(field: "code")
+        }
+        let showFor = try object.required(object.integer("show_for"), "show_for")
+        guard showFor > 0 else {
+            throw ServiceCardFormatError(field: "show_for")
+        }
+        
+        self.code = ServiceSecret(code)
+        let minor = try object.required(object.minor("minor"), "minor")
+        self.minor = minor
+        payee = try object.required(object.object("payee").map { try Payee(name: $0.text("name"), bank: $0.text("bank")) }, "payee")
+        reference = try object.text("reference")
+        balance = try Balance(object, minor: minor)
+        self.showFor = TimeInterval(min(showFor, Self.maxShowFor))
+        note = try object.optionalText("note")
+    }
+}
+
+private nonisolated extension ServicePaymentCode.Balance {
+    init?(_ object: ServiceCardObject, minor: Int64) throws {
+        switch try (object.minor("open"), object.minor("after")) {
+        case (nil, nil):
+            return nil
+        case (let open?, let after?) where after == open - minor:
+            self.init(open: open, after: after)
+        default:
+            throw ServiceCardFormatError(field: "after")
+        }
+    }
+}
+
+nonisolated extension ServicePaymentCodeAnswer {
+    init(changed object: ServiceCardObject) throws {
+        guard try object.string("error") == "changed" else {
+            throw ServiceCardFormatError(field: "error")
+        }
+        self = try .changed(message: object.text("message"),
+                            payment: ServicePayment(object.required(object.object("payment"), "payment")))
+    }
+}
+
+private nonisolated extension ServiceCardObject {
+    /// Positive amount in minor units, below 2^53 because other clients parse JSON numbers as doubles.
+    func minor(_ key: String) throws -> Int64? {
+        try integer(key).map { minor in
+            guard (1..<(1 << 53)).contains(minor) else {
+                throw ServiceCardFormatError(field: key)
+            }
+            return minor
+        }
+    }
+}

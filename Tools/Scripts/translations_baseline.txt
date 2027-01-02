@@ -57,6 +57,15 @@ fr:screen_change_server_error_element_pro_required_action_ios
 # Cognates: the English word is also the right word in that language.
 pt-BR:a11y_avatar
 pt-BR:action_ok
+pt-BR:gua_chat_theme_art_azulejo
+pt-BR:gua_chat_theme_art_boreal
+pt-BR:gua_chat_theme_art_calcadao
+pt-BR:gua_chat_theme_art_doodles_brasil
+pt-BR:gua_chat_theme_art_guara
+pt-BR:gua_chat_theme_art_ipe
+pt-BR:gua_chat_theme_art_pantanal
+pt-BR:gua_chat_theme_art_photo_lencois_lagoon
+pt-BR:gua_chat_theme_preset_aurora
 pt-BR:rich_text_editor_url_placeholder
 pt-BR:screen_two_step_verification_overview_header
 es:a11y_avatar
@@ -64,7 +73,18 @@ es:action_no
 es:action_ok
 es:common_error
 es:common_sticker
+es:gua_expression_open_no_gifs_a11y
+es:gua_expression_stickers_tab
 es:dialog_title_error
+es:gua_chat_theme_art_azulejo
+es:gua_chat_theme_art_boreal
+es:gua_chat_theme_art_calcadao
+es:gua_chat_theme_art_doodles_brasil
+es:gua_chat_theme_art_guara
+es:gua_chat_theme_art_ipe
+es:gua_chat_theme_art_pantanal
+es:gua_chat_theme_art_photo_lencois_lagoon
+es:gua_chat_theme_preset_aurora
 es:screen_deactivate_account_description_bold_part
 es:screen_home_tab_chats
 es:screen_room_roles_and_permissions_roles_header
@@ -84,12 +104,27 @@ fr:common_message
 fr:common_poll_votes_count
 fr:common_suggestions
 fr:dialog_title_confirmation
+fr:gua_chat_background_value_photo
+fr:gua_chat_theme_art_azulejo
+fr:gua_chat_theme_art_calcadao
+fr:gua_chat_theme_art_doodles_canada
+fr:gua_chat_theme_art_guara
+fr:gua_chat_theme_art_ipe
+fr:gua_chat_theme_art_pantanal
+fr:gua_chat_theme_art_photo_lencois_lagoon
+fr:gua_chat_theme_bubble_graphite
+fr:gua_chat_theme_bubble_orange
+fr:gua_chat_theme_bubble_standard
+fr:gua_chat_theme_photo_source
+fr:gua_chat_theme_preset_graphite
+fr:gua_chat_theme_section_nature
 fr:gua_duration_minutes
 fr:notification_compat_summary_title
 fr:notification_invitations
 fr:rich_text_editor_composer_placeholder
 fr:screen_create_poll_answer_hint
 fr:screen_create_poll_options_section_title
+fr:screen_create_room_public_option_title
 fr:screen_notification_settings_invite_for_me_label
 fr:screen_notification_settings_mentions_section_title
 fr:screen_notification_settings_mode_mentions
@@ -97,33 +132,6 @@ fr:screen_notification_settings_title
 fr:screen_onboarding_app_version
 fr:screen_room_details_notification_title
 
-# Upstream strings for Android only, which the iOS app never shows.
-pt-BR:common_android_shortcuts_remove_reason_left_room
-es:common_android_shortcuts_remove_reason_left_room
-pt-BR:common_android_shortcuts_remove_reason_session_logged_out
-es:common_android_shortcuts_remove_reason_session_logged_out
-es:call_invalid_audio_device_bluetooth_devices_disabled
-
-# Upstream strings no iOS code reads, still English upstream.
-es:action.view
-pt-BR:common.add_account
-es:common.add_account
-pt-BR:common.add_another_account
-es:common.add_another_account
-pt-BR:common.no_space_name
-es:common.no_space_name
-fr:common.no_space_name
-pt-BR:common.select_account
-es:common.select_account
-pt-BR:screen_bottom_sheet_leave_space_subtitle
-es:screen_bottom_sheet_leave_space_subtitle
-fr:screen_bottom_sheet_leave_space_subtitle
-pt-BR:screen_bottom_sheet_leave_space_subtitle_admin
-es:screen_bottom_sheet_leave_space_subtitle_admin
-fr:screen_bottom_sheet_leave_space_subtitle_admin
-pt-BR:screen_bottom_sheet_leave_space_title
-es:screen_bottom_sheet_leave_space_title
-fr:screen_bottom_sheet_leave_space_title
 # Gua shows gua_soft_logout_signin_notice instead of upstream's soft logout notice.
 pt-BR:soft_logout_signin_notice
 es:soft_logout_signin_notice
@@ -131,3 +139,29 @@ fr:soft_logout_signin_notice
 
 # Upstream developer setting, English upstream too.
 fr:settings_rageshake
+
+# Cognates and proper names in upstream strings: the English value is also correct in the target language.
+fr:a11y_info
+pt-BR:a11y_status
+pt-BR:common_beta
+es:common_beta
+es:common_chats
+fr:common_public
+fr:screen_create_room_room_access_section_public_option_title
+fr:screen_create_room_room_access_section_restricted_option_title
+pt-BR:screen_image_edition_a11y_flip_image_horizontally_state_original
+es:screen_image_edition_a11y_flip_image_horizontally_state_original
+pt-BR:screen_image_edition_a11y_flip_image_vertically_state_original
+es:screen_image_edition_a11y_flip_image_vertically_state_original
+pt-BR:screen_notification_settings_sound_element_fade
+fr:screen_notification_settings_sound_system_calypso_ios
+fr:screen_notification_settings_sound_system_fanfare_ios
+pt-BR:screen_notification_settings_sound_system_noir_ios
+es:screen_notification_settings_sound_system_noir_ios
+fr:screen_notification_settings_sound_system_noir_ios
+pt-BR:screen_notification_settings_sound_system_suspense_ios
+es:screen_notification_settings_sound_system_suspense_ios
+fr:screen_notification_settings_sound_system_suspense_ios
+fr:screen_notification_settings_sound_system_tweet_ios
+es:screen_search_tab_chats
+fr:screen_search_tab_messages

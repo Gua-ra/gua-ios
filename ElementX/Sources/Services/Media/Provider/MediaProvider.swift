@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -9,14 +10,14 @@ import Combine
 import Kingfisher
 import UIKit
 
-struct MediaProvider: MediaProviderProtocol {
+nonisolated struct MediaProvider: MediaProviderProtocol {
     private let mediaLoader: MediaLoaderProtocol
     private let imageCache: Kingfisher.ImageCache
-    private let homeserverReachabilityPublisher: CurrentValuePublisher<NetworkMonitorReachability, Never>?
+    private let homeserverReachabilityPublisher: CurrentValuePublisher<HomeserverReachability, Never>?
     
     init(mediaLoader: MediaLoaderProtocol,
          imageCache: Kingfisher.ImageCache,
-         homeserverReachabilityPublisher: CurrentValuePublisher<NetworkMonitorReachability, Never>?) {
+         homeserverReachabilityPublisher: CurrentValuePublisher<HomeserverReachability, Never>?) {
         self.mediaLoader = mediaLoader
         self.imageCache = imageCache
         self.homeserverReachabilityPublisher = homeserverReachabilityPublisher
@@ -43,7 +44,7 @@ struct MediaProvider: MediaProviderProtocol {
            let image = cacheResult.image {
             return .success(image)
         }
-
+        
         do {
             let imageData: Data
             if let size {
@@ -51,14 +52,14 @@ struct MediaProvider: MediaProviderProtocol {
             } else {
                 imageData = try await mediaLoader.loadMediaContentForSource(source)
             }
-
+            
             guard let image = UIImage(data: imageData) else {
                 MXLog.error("Invalid image data")
                 return .failure(.invalidImageData)
             }
-
+            
             try await imageCache.store(image, forKey: cacheKey)
-
+            
             return .success(image)
         } catch {
             MXLog.error("Failed retrieving image with error: \(error)")
@@ -125,6 +126,34 @@ struct MediaProvider: MediaProviderProtocol {
             MXLog.error("Failed retrieving file with error: \(error)")
             return .failure(.failedRetrievingFile)
         }
+    }
+    
+    func loadFileRetryingOnReconnection(_ source: MediaSourceProxy, filename: String?) async -> Result<MediaFileHandleProxy, MediaProviderError> {
+        guard let homeserverReachabilityPublisher else {
+            fatalError("This method shouldn't be invoked without a homeserver reachability publisher set.")
+        }
+        
+        // Subscribe before the first attempt to avoid missing a reconnection that occurs during the download.
+        let (reconnections, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let cancellable = homeserverReachabilityPublisher
+            .dropFirst()
+            // Do not add `removeDuplicates()`. The initial value is `.reachable` even when offline, and a reconnection can repeat it.
+            .filter { $0 == .reachable }
+            .throttle(for: .seconds(5), scheduler: DispatchQueue.main, latest: true)
+            .sink { _ in continuation.yield() }
+        defer { cancellable.cancel() }
+        
+        if case .success(let file) = await loadFileFromSource(source, filename: filename) {
+            return .success(file)
+        }
+        
+        for await _ in reconnections where !Task.isCancelled {
+            if case .success(let file) = await loadFileFromSource(source, filename: filename) {
+                return .success(file)
+            }
+        }
+        
+        return .failure(.cancelled)
     }
     
     // MARK: Thumbnail

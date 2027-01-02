@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -9,20 +10,26 @@ import MatrixRustSDK
 import UIKit
 import UniformTypeIdentifiers
 
-struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
+nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
     private let attributedStringBuilder: AttributedStringBuilderProtocol
     private let stateEventStringBuilder: RoomStateEventStringBuilder
     
     /// The Matrix ID of the current user.
     private let userID: String
+    /// GUA FORK: nil disables service cards, for example in search results and media timelines.
+    private let serviceCardGate: ServiceCardGate?
     
     init(userID: String,
          attributedStringBuilder: AttributedStringBuilderProtocol,
-         stateEventStringBuilder: RoomStateEventStringBuilder) {
+         stateEventStringBuilder: RoomStateEventStringBuilder,
+         serviceCardGate: ServiceCardGate? = nil) {
         self.userID = userID
+        self.serviceCardGate = serviceCardGate
         self.attributedStringBuilder = attributedStringBuilder
         self.stateEventStringBuilder = stateEventStringBuilder
     }
+    
+    // MARK: - Public
     
     func buildTimelineItem(for eventItemProxy: EventTimelineItemProxy, isDM: Bool) -> RoomTimelineItemProtocol? {
         let isOutgoing = eventItemProxy.isOwn
@@ -40,14 +47,20 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                 return buildRedactedTimelineItem(eventItemProxy, messageLikeContent, isOutgoing)
             case .unableToDecrypt(let encryptedMessage):
                 return buildEncryptedTimelineItem(eventItemProxy, messageLikeContent, encryptedMessage, isOutgoing)
-            case .liveLocation, .other:
-                return nil
+            case .liveLocation(let content):
+                return buildLiveLocationTimelineItem(eventItemProxy, messageLikeContent, content, isOutgoing)
+            case .other:
+                return nil // We shouldn't receive these without asking for custom event types.
             }
         case .failedToParseMessageLike(let eventType, let error):
             return buildUnsupportedTimelineItem(eventItemProxy, eventType, error, isOutgoing)
         case .failedToParseState(let eventType, _, let error):
             return buildUnsupportedTimelineItem(eventItemProxy, eventType, error, isOutgoing)
-        case .state(_, let content):
+        case .state(let stateKey, let content):
+            // GUA FORK: must precede the DM check below, which drops all state events.
+            if case .custom(let eventType) = content, eventType == ChatBackground.eventType {
+                return stateKey.isEmpty ? buildChatBackgroundTimelineItem(for: eventItemProxy, isOutgoing: isOutgoing) : nil
+            }
             // GUA FORK: 1:1 conversations are chats, not "rooms". Suppress all state
             // events (encryption-enabled, name/avatar/topic, room create, etc.) so DMs
             // never show "N room changes" plumbing.
@@ -74,10 +87,93 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                                        isOutgoing: isOutgoing)
         case .callInvite:
             return buildCallInviteTimelineItem(for: eventItemProxy)
-        case .rtcNotification:
-            return buildCallNotificationTimelineItem(for: eventItemProxy)
+        case .rtcNotification(let callIntent, let declinedBy, let activeMembers, let callStartMillis, let isJoined):
+            return buildCallNotificationTimelineItem(for: eventItemProxy,
+                                                     isDM: isDM,
+                                                     callIntent: callIntent,
+                                                     declinedBy: declinedBy,
+                                                     activeMembers: activeMembers,
+                                                     callStartTimestampMillis: callStartMillis,
+                                                     isJoined: isJoined)
         }
     }
+    
+    func buildTimelineItemReply(_ details: MatrixRustSDK.InReplyToDetails) -> TimelineItemReply {
+        let isThreaded = details.event().isThreaded
+        switch details.event() {
+        case .unavailable:
+            return .init(details: .notLoaded(eventID: details.eventId()), isThreaded: isThreaded)
+        case .pending:
+            return .init(details: .loading(eventID: details.eventId()), isThreaded: isThreaded)
+        case let .ready(timelineItem, senderID, senderProfile, _, _):
+            let sender = TimelineItemSender(senderID: senderID, senderProfile: senderProfile)
+            
+            let replyContent: TimelineEventContent
+            
+            switch timelineItem {
+            case .msgLike(let messageLikeContent):
+                switch messageLikeContent.kind {
+                case .message(let messageContent):
+                    let replyContent = buildMessageTimelineItemContent(messageType: messageContent.msgType,
+                                                                       senderID: sender.id,
+                                                                       senderDisplayName: sender.displayName)
+                    return .init(details: .loaded(sender: sender,
+                                                  eventID: details.eventId(),
+                                                  eventContent: .message(replyContent)),
+                                 isThreaded: isThreaded)
+                case .poll(let question, _, _, _, _, _, _):
+                    replyContent = .poll(question: question)
+                case .sticker(let body, _, _):
+                    replyContent = .message(.text(.init(body: body)))
+                case .redacted:
+                    replyContent = .redacted
+                case .liveLocation:
+                    replyContent = .liveLocation
+                default:
+                    replyContent = .message(.text(.init(body: L10n.commonUnsupportedEvent)))
+                }
+            default:
+                replyContent = .message(.text(.init(body: L10n.commonUnsupportedEvent)))
+            }
+            
+            return .init(details: .loaded(sender: sender, eventID: details.eventId(), eventContent: replyContent), isThreaded: isThreaded)
+        case let .error(message):
+            return .init(details: .error(eventID: details.eventId(), message: message), isThreaded: isThreaded)
+        }
+    }
+    
+    func buildMessageTimelineItemContent(messageType: MessageType?, senderID: String, senderDisplayName: String?) -> EventBasedMessageTimelineItemContentType {
+        switch messageType {
+        case .audio(let content):
+            if content.voice != nil {
+                .voice(buildAudioTimelineItemContent(content))
+            } else {
+                .audio(buildAudioTimelineItemContent(content))
+            }
+        case .emote(let content):
+            .emote(buildEmoteTimelineItemContent(senderDisplayName: senderDisplayName, senderID: senderID, messageContent: content))
+        case .file(let content):
+            .file(buildFileTimelineItemContent(content))
+        case .image(let content):
+            .image(buildImageTimelineItemContent(content))
+        case .notice(let content):
+            .notice(buildNoticeTimelineItemContent(content))
+        case .text(let content):
+            .text(buildTextTimelineItemContent(content))
+        case .video(let content):
+            .video(buildVideoTimelineItemContent(content))
+        case .location(let content):
+            .location(buildLocationTimelineItemContent(content))
+        case .gallery(let content):
+            .gallery(buildGalleryTimelineItemContent(content, timelineItemID: .randomEvent))
+        case .other(_, let body):
+            .text(.init(body: body))
+        case .none:
+            .text(.init(body: L10n.commonUnsupportedEvent))
+        }
+    }
+    
+    // MARK: - Private
     
     // MARK: - MsgLike Events
     
@@ -125,15 +221,21 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                              canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                              shouldBoost: eventItemProxy.shouldBoost,
                              sender: eventItemProxy.sender,
-                             content: buildTextTimelineItemContent(textMessageContent),
+                             // GUA FORK: only timeline items have buttons. Reply and thread previews keep the plain link.
+                             content: buildTextTimelineItemContent(textMessageContent)
+                                 .addingGuaMessageActions(latestJSON: eventItemProxy.latestJSON)
+                                 .addingServiceCard(serviceCardGate?.message(of: eventItemProxy, authenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)),
+                                                    attributedStringBuilder: attributedStringBuilder),
                              properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                isThreaded: messageLikeContent.threadRoot != nil,
+                                               threadRootEventID: messageLikeContent.threadRoot,
                                                threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                isEdited: messageContent.isEdited,
-                                               reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                               reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                deliveryStatus: eventItemProxy.deliveryStatus,
                                                orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                               encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                               encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                               encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildImageTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -151,12 +253,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildImageTimelineItemContent(imageMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
-                                                reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                 deliveryStatus: eventItemProxy.deliveryStatus,
                                                 orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildVideoTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -174,12 +278,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildVideoTimelineItemContent(videoMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
-                                                reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                 deliveryStatus: eventItemProxy.deliveryStatus,
                                                 orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildAudioTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -197,12 +303,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildAudioTimelineItemContent(audioMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
-                                                reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                 deliveryStatus: eventItemProxy.deliveryStatus,
                                                 orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildVoiceTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -219,12 +327,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                      content: buildAudioTimelineItemContent(audioMessageContent),
                                      properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                        isThreaded: messageLikeContent.threadRoot != nil,
+                                                       threadRootEventID: messageLikeContent.threadRoot,
                                                        threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                        isEdited: messageContent.isEdited,
-                                                       reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                       reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                        deliveryStatus: eventItemProxy.deliveryStatus,
                                                        orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                       encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                       encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                       encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildFileTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -242,12 +352,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                              content: buildFileTimelineItemContent(fileMessageContent),
                              properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                isThreaded: messageLikeContent.threadRoot != nil,
+                                               threadRootEventID: messageLikeContent.threadRoot,
                                                threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                isEdited: messageContent.isEdited,
-                                               reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                               reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                deliveryStatus: eventItemProxy.deliveryStatus,
                                                orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                               encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                               encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                               encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildNoticeTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -261,15 +373,18 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                isEditable: eventItemProxy.isEditable,
                                canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                                sender: eventItemProxy.sender,
-                               content: buildNoticeTimelineItemContent(noticeMessageContent),
+                               // GUA FORK: only timeline items have buttons. Reply and thread previews keep the plain link.
+                               content: buildNoticeTimelineItemContent(noticeMessageContent).addingGuaMessageActions(latestJSON: eventItemProxy.latestJSON),
                                properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                  isThreaded: messageLikeContent.threadRoot != nil,
+                                                 threadRootEventID: messageLikeContent.threadRoot,
                                                  threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                  isEdited: messageContent.isEdited,
-                                                 reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                 reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                  deliveryStatus: eventItemProxy.deliveryStatus,
                                                  orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                 encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                 encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                 encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildEmoteTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -286,12 +401,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                               content: buildEmoteTimelineItemContent(senderDisplayName: eventItemProxy.sender.displayName, senderID: eventItemProxy.sender.id, messageContent: emoteMessageContent),
                               properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                 isThreaded: messageLikeContent.threadRoot != nil,
+                                                threadRootEventID: messageLikeContent.threadRoot,
                                                 threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                 isEdited: messageContent.isEdited,
-                                                reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                 deliveryStatus: eventItemProxy.deliveryStatus,
                                                 orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildLocationTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -308,12 +425,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                  content: buildLocationTimelineItemContent(locationMessageContent),
                                  properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                    isThreaded: messageLikeContent.threadRoot != nil,
+                                                   threadRootEventID: messageLikeContent.threadRoot,
                                                    threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                    isEdited: messageContent.isEdited,
-                                                   reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                   reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                    deliveryStatus: eventItemProxy.deliveryStatus,
                                                    orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                   encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                   encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                   encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildGalleryTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -321,22 +440,55 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                           _ messageContent: MessageContent,
                                           _ galleryMessageContent: GalleryMessageContent,
                                           _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
-        TextRoomTimelineItem(id: eventItemProxy.id,
-                             timestamp: eventItemProxy.timestamp,
-                             isOutgoing: isOutgoing,
-                             isEditable: eventItemProxy.isEditable,
-                             canBeRepliedTo: eventItemProxy.canBeRepliedTo,
-                             shouldBoost: eventItemProxy.shouldBoost,
-                             sender: eventItemProxy.sender,
-                             content: .init(body: galleryMessageContent.body),
-                             properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
-                                               isThreaded: messageLikeContent.threadRoot != nil,
-                                               threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
-                                               isEdited: messageContent.isEdited,
-                                               reactions: buildAggregatedReactions(messageLikeContent.reactions),
-                                               deliveryStatus: eventItemProxy.deliveryStatus,
-                                               orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                               encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+        GalleryRoomTimelineItem(id: eventItemProxy.id,
+                                timestamp: eventItemProxy.timestamp,
+                                isOutgoing: isOutgoing,
+                                isEditable: eventItemProxy.isEditable,
+                                canBeRepliedTo: eventItemProxy.canBeRepliedTo,
+                                shouldBoost: eventItemProxy.shouldBoost,
+                                sender: eventItemProxy.sender,
+                                content: buildGalleryTimelineItemContent(galleryMessageContent, timelineItemID: eventItemProxy.id),
+                                properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
+                                                  isThreaded: messageLikeContent.threadRoot != nil,
+                                                  threadRootEventID: messageLikeContent.threadRoot,
+                                                  threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
+                                                  isEdited: messageContent.isEdited,
+                                                  reactions: buildAggregatedReactions(eventItemProxy.reactions),
+                                                  deliveryStatus: eventItemProxy.deliveryStatus,
+                                                  orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
+                                                  encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                  encryptionForwarder: eventItemProxy.forwarder))
+    }
+    
+    private func buildGalleryTimelineItemContent(_ messageContent: GalleryMessageContent, timelineItemID: TimelineItemIdentifier) -> GalleryRoomTimelineItemContent {
+        let htmlCaption = messageContent.formatted?.format == .html ? messageContent.formatted?.body : nil
+        let plainCaption = messageContent.formatted?.format != .html ? messageContent.formatted?.body : nil
+        let formattedCaption = htmlCaption != nil ? attributedStringBuilder.fromHTML(htmlCaption) : (plainCaption.flatMap(attributedStringBuilder.fromPlain))
+        
+        let items = messageContent.itemtypes.enumerated().map { index, itemType in
+            buildGalleryItem(itemType, id: GalleryItemID(timelineItemID: timelineItemID, mediaIndex: index))
+        }
+        
+        return GalleryRoomTimelineItemContent(body: messageContent.body,
+                                              caption: plainCaption ?? messageContent.body,
+                                              formattedCaption: formattedCaption,
+                                              formattedCaptionHTMLString: htmlCaption,
+                                              items: items)
+    }
+    
+    private func buildGalleryItem(_ itemType: GalleryItemType, id: GalleryItemID) -> GalleryItem {
+        switch itemType {
+        case .image(let content):
+            .image(id: id, buildImageTimelineItemContent(content))
+        case .video(let content):
+            .video(id: id, buildVideoTimelineItemContent(content))
+        case .audio(let content):
+            .audio(id: id, buildAudioTimelineItemContent(content))
+        case .file(let content):
+            .file(id: id, buildFileTimelineItemContent(content))
+        case .other(_, let body):
+            .other(id: id, filename: body)
+        }
     }
     
     private func buildStickerTimelineItem(_ eventItemProxy: EventTimelineItemProxy,
@@ -345,7 +497,14 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                           _ info: MatrixRustSDK.ImageInfo,
                                           _ mediaSource: MediaSource,
                                           _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
-        let imageInfo = ImageInfoProxy(source: mediaSource, width: info.width, height: info.height, mimeType: info.mimetype, fileSize: info.size.map(UInt.init))
+        // GUA FORK: a zero width or height is treated as a missing size. Otherwise the sticker would be invisible.
+        let hasSize = (info.width ?? 0) > 0 && (info.height ?? 0) > 0
+        let imageInfo = ImageInfoProxy(source: mediaSource,
+                                       width: hasSize ? info.width : nil,
+                                       height: hasSize ? info.height : nil,
+                                       mimeType: info.mimetype,
+                                       fileSize: info.size.map(UInt.init),
+                                       isAnimated: info.isAnimated ?? false)
         
         return StickerRoomTimelineItem(id: eventItemProxy.id,
                                        body: body,
@@ -358,11 +517,13 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                        blurhash: info.blurhash,
                                        properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                          isThreaded: messageLikeContent.threadRoot != nil,
+                                                         threadRootEventID: messageLikeContent.threadRoot,
                                                          threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
-                                                         reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                         reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                          deliveryStatus: eventItemProxy.deliveryStatus,
                                                          orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                         encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                         encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                         encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildPollTimelineItem(_ eventItemProxy: EventTimelineItemProxy,
@@ -378,9 +539,9 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         let allVotes = votes.reduce(0) { count, pair in
             count + pair.value.count
         }
-
+        
         let maxOptionVotes = votes.map(\.value.count).max()
-
+        
         let options = answers.map { answer in
             let optionVotesCount = votes[answer.id]?.count
             
@@ -398,7 +559,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .undisclosed:
             .undisclosed
         }
-
+        
         let poll = Poll(question: question,
                         kind: pollKind,
                         maxSelections: Int(maxSelections),
@@ -406,7 +567,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                         votes: votes,
                         endDate: endTime.map { Date(timeIntervalSince1970: TimeInterval($0 / 1000)) },
                         createdByAccountOwner: eventItemProxy.sender.id == userID)
-
+        
         return PollRoomTimelineItem(id: eventItemProxy.id,
                                     poll: poll,
                                     body: poll.question,
@@ -417,12 +578,36 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                     sender: eventItemProxy.sender,
                                     properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                       isThreaded: messageLikeContent.threadRoot != nil,
+                                                      threadRootEventID: messageLikeContent.threadRoot,
                                                       threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
                                                       isEdited: edited,
-                                                      reactions: buildAggregatedReactions(messageLikeContent.reactions),
+                                                      reactions: buildAggregatedReactions(eventItemProxy.reactions),
                                                       deliveryStatus: eventItemProxy.deliveryStatus,
                                                       orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
-                                                      encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState)))
+                                                      encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                      encryptionForwarder: eventItemProxy.forwarder))
+    }
+    
+    private func buildLiveLocationTimelineItem(_ eventItemProxy: EventTimelineItemProxy,
+                                               _ messageLikeContent: MsgLikeContent,
+                                               _ liveLocationContent: LiveLocationContent,
+                                               _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
+        LiveLocationRoomTimelineItem(id: eventItemProxy.id,
+                                     timestamp: eventItemProxy.timestamp,
+                                     isOutgoing: isOutgoing,
+                                     isEditable: eventItemProxy.isEditable,
+                                     canBeRepliedTo: eventItemProxy.canBeRepliedTo,
+                                     sender: eventItemProxy.sender,
+                                     content: .init(from: liveLocationContent, timestamp: eventItemProxy.timestamp),
+                                     properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
+                                                       isThreaded: messageLikeContent.threadRoot != nil,
+                                                       threadRootEventID: messageLikeContent.threadRoot,
+                                                       threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
+                                                       reactions: buildAggregatedReactions(eventItemProxy.reactions),
+                                                       deliveryStatus: eventItemProxy.deliveryStatus,
+                                                       orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
+                                                       encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
+                                                       encryptionForwarder: eventItemProxy.forwarder))
     }
     
     private func buildRedactedTimelineItem(_ eventItemProxy: EventTimelineItemProxy,
@@ -437,6 +622,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                  sender: eventItemProxy.sender,
                                  properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                    isThreaded: messageLikeContent.threadRoot != nil,
+                                                   threadRootEventID: messageLikeContent.threadRoot,
                                                    threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary)))
     }
     
@@ -449,7 +635,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         switch encryptedMessage {
         case .megolmV1AesSha2(let sessionID, let cause):
             switch cause {
-            case .unknown:
+            case .unknown, .malformed: // TBC: Should we treat .malformed differently?
                 encryptionType = .megolmV1AesSha2(sessionID: sessionID, cause: .unknown)
                 errorLabel = L10n.commonWaitingForDecryptionKey
             case .verificationViolation:
@@ -491,6 +677,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                          sender: eventItemProxy.sender,
                                          properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                            isThreaded: messageLikeContent.threadRoot != nil,
+                                                           threadRootEventID: messageLikeContent.threadRoot,
                                                            threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary)))
     }
     
@@ -511,7 +698,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         if let audioWaveform = messageContent.audio?.waveform {
             waveform = EstimatedWaveform(data: audioWaveform)
         }
-
+        
         return AudioRoomTimelineItemContent(filename: messageContent.filename,
                                             caption: messageContent.caption,
                                             formattedCaption: formattedCaption,
@@ -537,7 +724,8 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                        width: messageContent.info?.width,
                                        height: messageContent.info?.height,
                                        mimeType: messageContent.info?.mimetype,
-                                       fileSize: messageContent.info?.size.map(UInt.init))
+                                       fileSize: messageContent.info?.size.map(UInt.init),
+                                       isAnimated: messageContent.info?.isAnimated ?? false)
         
         return .init(filename: messageContent.filename,
                      caption: messageContent.caption,
@@ -575,13 +763,13 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                      blurhash: messageContent.info?.blurhash,
                      contentType: UTType(mimeType: messageContent.info?.mimetype, fallbackFilename: messageContent.filename))
     }
-
+    
     private func buildLocationTimelineItemContent(_ locationContent: LocationContent) -> LocationRoomTimelineItemContent {
         LocationRoomTimelineItemContent(body: locationContent.body,
                                         geoURI: .init(string: locationContent.geoUri),
-                                        description: locationContent.description)
+                                        kind: .init(from: locationContent.asset))
     }
-
+    
     private func buildFileTimelineItemContent(_ messageContent: FileMessageContent) -> FileRoomTimelineItemContent {
         let htmlCaption = messageContent.formattedCaption?.format == .html ? messageContent.formattedCaption?.body : nil
         let formattedCaption = htmlCaption != nil ? attributedStringBuilder.fromHTML(htmlCaption) : attributedStringBuilder.fromPlain(messageContent.caption)
@@ -602,14 +790,15 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         let htmlBody = messageContent.formatted?.format == .html ? messageContent.formatted?.body : nil
         let formattedBody = (htmlBody != nil ? attributedStringBuilder.fromHTML(htmlBody) : attributedStringBuilder.fromPlain(messageContent.body))
         
-        return .init(body: messageContent.body, formattedBody: formattedBody)
+        // GUA FORK: keep the HTML string, which URL buttons require. Upstream omits it for notices.
+        return .init(body: messageContent.body, formattedBody: formattedBody, formattedBodyHTMLString: htmlBody)
     }
     
     private func buildEmoteTimelineItemContent(senderDisplayName: String?, senderID: String, messageContent: EmoteMessageContent) -> EmoteRoomTimelineItemContent {
         let name = senderDisplayName ?? senderID.guaDisplayHandle
         
         let htmlBody = messageContent.formatted?.format == .html ? messageContent.formatted?.body : nil
-
+        
         var formattedBody: AttributedString?
         if let htmlBody {
             formattedBody = buildEmoteFormattedBodyFromHTML(html: htmlBody, name: name)
@@ -659,7 +848,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
             return a.count > b.count
         }
     }
-
+    
     private func buildOrderedReadReceipts(_ receipts: [String: Receipt]) -> [ReadReceipt] {
         receipts
             .sorted { firstElement, secondElement in
@@ -686,7 +875,7 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .pending:
             return .loading
         case .ready(let content, let senderID, let senderProfile, _, _):
-            let sender = buildTimelineItemSender(senderID: senderID, senderProfile: senderProfile)
+            let sender = TimelineItemSender(senderID: senderID, senderProfile: senderProfile)
             
             let latestEventContent: TimelineEventContent = switch content {
             case .msgLike(let messageLikeContent):
@@ -744,12 +933,28 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                    sender: eventItemProxy.sender)
     }
     
-    private func buildCallNotificationTimelineItem(for eventItemProxy: EventTimelineItemProxy) -> RoomTimelineItemProtocol {
-        CallNotificationRoomTimelineItem(id: eventItemProxy.id,
-                                         timestamp: eventItemProxy.timestamp,
-                                         isEditable: eventItemProxy.isEditable,
-                                         canBeRepliedTo: eventItemProxy.canBeRepliedTo,
-                                         sender: eventItemProxy.sender)
+    private func buildCallNotificationTimelineItem(for eventItemProxy: EventTimelineItemProxy,
+                                                   isDM: Bool,
+                                                   callIntent: String?,
+                                                   declinedBy: [String],
+                                                   activeMembers: [String],
+                                                   callStartTimestampMillis: UInt64?,
+                                                   isJoined: Bool) -> RoomTimelineItemProtocol {
+        let isVoiceCall = callIntent == CallIntent.audio.rawValue
+        let callStartTimestamp = callStartTimestampMillis.map { Date(timeIntervalSince1970: TimeInterval($0 / 1000)) }
+        
+        return CallNotificationRoomTimelineItem(id: eventItemProxy.id,
+                                                timestamp: eventItemProxy.timestamp,
+                                                sender: eventItemProxy.sender,
+                                                isDM: isDM,
+                                                isVoiceCall: isVoiceCall,
+                                                callState: activeMembers.count > 0 ?
+                                                    .active(activeMembers: activeMembers,
+                                                            isJoined: isJoined,
+                                                            callStartTimestamp: callStartTimestamp)
+                                                    :
+                                                    .tombstoned(isDeclinedByMe: declinedBy.contains(userID),
+                                                                isDeclined: declinedBy.count > 0))
     }
     
     // MARK: - State Events
@@ -789,9 +994,27 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                                                           previousDisplayName: previousDisplayName,
                                                                           avatarURLString: avatarURLString,
                                                                           previousAvatarURLString: previousAvatarURLString,
-                                                                          member: eventItemProxy.sender.id,
+                                                                          memberID: eventItemProxy.sender.id.guaDisplayHandle,
+                                                                          memberDisplayName: eventItemProxy.sender.disambiguatedDisplayName ?? eventItemProxy.sender.id.guaDisplayHandle,
                                                                           memberIsYou: isOutgoing) else { return nil }
         return buildStateTimelineItem(for: eventItemProxy, text: text, isOutgoing: isOutgoing)
+    }
+    
+    private func buildChatBackgroundTimelineItem(for eventItemProxy: EventTimelineItemProxy, isOutgoing: Bool) -> RoomTimelineItemProtocol {
+        let event = eventItemProxy.id.eventID.map { eventID in
+            ChatBackgroundTimelineEvent(eventID: eventID, timestamp: eventItemProxy.item.timestamp, eventJSON: eventItemProxy.debugInfo.originalJSON)
+        }
+        let text = stateEventStringBuilder.buildChatThemeString(isRemoval: event?.isRemoval ?? false,
+                                                                sender: eventItemProxy.sender,
+                                                                isOutgoing: isOutgoing)
+        return StateRoomTimelineItem(id: eventItemProxy.id,
+                                     body: text,
+                                     timestamp: eventItemProxy.timestamp,
+                                     isOutgoing: isOutgoing,
+                                     isEditable: false,
+                                     canBeRepliedTo: false,
+                                     sender: eventItemProxy.sender,
+                                     chatBackgroundEvent: event)
     }
     
     private func buildStateTimelineItem(for eventItemProxy: EventTimelineItemProxy, text: String, isOutgoing: Bool) -> RoomTimelineItemProtocol {
@@ -813,99 +1036,9 @@ struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         
         return buildTimelineItemReply(details).details
     }
-    
-    func buildTimelineItemReply(_ details: MatrixRustSDK.InReplyToDetails) -> TimelineItemReply {
-        let isThreaded = details.event().isThreaded
-        switch details.event() {
-        case .unavailable:
-            return .init(details: .notLoaded(eventID: details.eventId()), isThreaded: isThreaded)
-        case .pending:
-            return .init(details: .loading(eventID: details.eventId()), isThreaded: isThreaded)
-        case let .ready(timelineItem, senderID, senderProfile, _, _):
-            let sender = buildTimelineItemSender(senderID: senderID, senderProfile: senderProfile)
-            
-            let replyContent: TimelineEventContent
-            
-            switch timelineItem {
-            case .msgLike(let messageLikeContent):
-                switch messageLikeContent.kind {
-                case .message(let messageContent):
-                    let replyContent = buildMessageTimelineItemContent(messageType: messageContent.msgType,
-                                                                       senderID: sender.id,
-                                                                       senderDisplayName: sender.displayName)
-                    return .init(details: .loaded(sender: sender,
-                                                  eventID: details.eventId(),
-                                                  eventContent: .message(replyContent)),
-                                 isThreaded: isThreaded)
-                case .poll(let question, _, _, _, _, _, _):
-                    replyContent = .poll(question: question)
-                case .sticker(let body, _, _):
-                    replyContent = .message(.text(.init(body: body)))
-                case .redacted:
-                    replyContent = .redacted
-                default:
-                    replyContent = .message(.text(.init(body: L10n.commonUnsupportedEvent)))
-                }
-            default:
-                replyContent = .message(.text(.init(body: L10n.commonUnsupportedEvent)))
-            }
-            
-            return .init(details: .loaded(sender: sender, eventID: details.eventId(), eventContent: replyContent), isThreaded: isThreaded)
-        case let .error(message):
-            return .init(details: .error(eventID: details.eventId(), message: message), isThreaded: isThreaded)
-        }
-    }
-    
-    // MARK: - Helpers
-    
-    private func buildTimelineItemSender(senderID: String, senderProfile: ProfileDetails?) -> TimelineItemSender {
-        switch senderProfile {
-        case let .ready(displayName, isDisplayNameAmbiguous, avatarUrl):
-            return TimelineItemSender(id: senderID,
-                                      displayName: displayName,
-                                      isDisplayNameAmbiguous: isDisplayNameAmbiguous,
-                                      avatarURL: avatarUrl.flatMap(URL.init(string:)))
-        default:
-            return TimelineItemSender(id: senderID,
-                                      displayName: nil,
-                                      isDisplayNameAmbiguous: false,
-                                      avatarURL: nil)
-        }
-    }
-    
-    private func buildMessageTimelineItemContent(messageType: MessageType?, senderID: String, senderDisplayName: String?) -> EventBasedMessageTimelineItemContentType {
-        switch messageType {
-        case .audio(let content):
-            if content.voice != nil {
-                .voice(buildAudioTimelineItemContent(content))
-            } else {
-                .audio(buildAudioTimelineItemContent(content))
-            }
-        case .emote(let content):
-            .emote(buildEmoteTimelineItemContent(senderDisplayName: senderDisplayName, senderID: senderID, messageContent: content))
-        case .file(let content):
-            .file(buildFileTimelineItemContent(content))
-        case .image(let content):
-            .image(buildImageTimelineItemContent(content))
-        case .notice(let content):
-            .notice(buildNoticeTimelineItemContent(content))
-        case .text(let content):
-            .text(buildTextTimelineItemContent(content))
-        case .video(let content):
-            .video(buildVideoTimelineItemContent(content))
-        case .location(let content):
-            .location(buildLocationTimelineItemContent(content))
-        case .gallery(let content):
-            .text(.init(body: content.body))
-        case .other(_, let body):
-            .text(.init(body: body))
-        case .none:
-            .text(.init(body: L10n.commonUnsupportedEvent))
-        }
-    }
 }
 
-private extension EmbeddedEventDetails {
+private nonisolated extension EmbeddedEventDetails {
     var isThreaded: Bool {
         switch self {
         case .ready(.msgLike(let messageLikeContent), _, _, _, _):
@@ -916,7 +1049,7 @@ private extension EmbeddedEventDetails {
     }
 }
 
-private extension Receipt {
+private nonisolated extension Receipt {
     var dateTimestamp: Date? {
         guard let timestamp else {
             return nil

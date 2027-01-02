@@ -59,7 +59,7 @@ import Foundation
 // swiftlint:disable explicit_type_interface function_parameter_count identifier_name line_length
 // swiftlint:disable nesting type_body_length type_name vertical_whitespace_opening_braces
 {% set enumName %}{{param.enumName|default:"L10n"}}{% endset %}
-{{accessModifier}} enum {{enumName}} {
+{{accessModifier}} nonisolated enum {{enumName}} {
   {% if tables.count > 1 or param.forceFileNameEnum %}
   {% for table in tables %}
     {% filter indent:2 %}{% call recursiveBlock table.name table.levels %}{% endfilter %}
@@ -73,11 +73,22 @@ import Foundation
 
 // MARK: - Implementation Details
 
-extension {{enumName}} {
+nonisolated extension {{enumName}} {
   static func tr(_ table: String, _ key: String, _ args: CVarArg...) -> String {
     // Gua keeps its own translations in this table, so resolve the app language exactly like L10n does.
     let languages = Bundle.overrideLocalizations ?? Bundle.app.preferredLocalizations
 
+    for language in languages {
+      if let translation = trIn(language, table, key, args) {
+        return translation
+      }
+    }
+    return Bundle.app.developmentLocalization.flatMap { trIn($0, table, key, args) } ?? key
+  }
+
+  /// Looks up the string in `languages`, in order, instead of the app language, and falls back to the development language.
+  /// Used for content with its own locale, such as service cards.
+  static func tr(_ table: String, _ key: String, languages: [String], _ args: CVarArg...) -> String {
     for language in languages {
       if let translation = trIn(language, table, key, args) {
         return translation

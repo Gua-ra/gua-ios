@@ -1,13 +1,14 @@
 //
-// Copyright 2023, 2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2023-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
 import UIKit
 
-struct StickerRoomTimelineItem: EventBasedTimelineItemProtocol, Equatable {
+nonisolated struct StickerRoomTimelineItem: EventBasedTimelineItemProtocol, Equatable {
     let id: TimelineItemIdentifier
     let body: String
     let timestamp: Date
@@ -22,4 +23,9 @@ struct StickerRoomTimelineItem: EventBasedTimelineItemProtocol, Equatable {
     var blurhash: String?
     
     var properties = RoomTimelineItemProperties()
+    
+    /// Must match the animation check in `LoadableImage`.
+    var isAnimated: Bool {
+        imageInfo.isAnimated || imageInfo.source.mimeType == "image/gif"
+    }
 }
