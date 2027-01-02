@@ -55,7 +55,7 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
     private var roomViewModel: RoomScreenViewModelProtocol
     private var timelineViewModel: TimelineViewModelProtocol
     private var composerViewModel: ComposerToolbarViewModelProtocol
-    private let expressionPanelViewModel: ExpressionPanelViewModel?
+    let expressionPanelViewModel: ExpressionPanelViewModel?
     private let userSettings: UserSettings
     
     private var cancellables = Set<AnyCancellable>()
@@ -133,6 +133,7 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
                 case .displayDocumentPicker:
                     actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: .documents(), selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled)),
                                                                   caption: composerViewModel.context.plainComposerText))
+                case .displayReceiptPicker(let source, let language): presentReceiptPicker(source: source, language: language)
                 case .displayMediaPreview(let mediaPreviewViewModel):
                     roomViewModel.displayMediaPreview(mediaPreviewViewModel)
                 case .displayLocationPicker:
@@ -252,10 +253,17 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
         roomViewModel.stop()
     }
     
+    private func presentReceiptPicker(source: MediaPickerScreenSource, language: ServiceLocale?) {
+        actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: source, selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled), language: language),
+                                                      caption: composerViewModel.context.plainComposerText))
+    }
+    
     private func handleExpressionPanelAction(_ action: ExpressionPanelViewModelAction) {
         switch action {
         case .didSendReply:
             composerViewModel.process(timelineAction: .setMode(mode: .default))
+        case .didStartSendingSticker:
+            timelineViewModel.scrollToBottom()
         }
     }
     

@@ -46,7 +46,7 @@ struct ChatThemeScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
                     .disabled(!viewState.canChange)
-                    // Otherwise the divider starts at the first button's title.
+                    // Without this guide, the row separator aligns with the first button's title.
                     .alignmentGuide(.listRowSeparatorLeading) { [inset = ListRowPadding.horizontal] _ in inset }
                 })
                 
@@ -61,7 +61,7 @@ struct ChatThemeScreen: View {
                         Text(UntranslatedL10n.guaChatBackgroundRowNoPermission)
                     }
                 }
-                // Inside the footer style, whose own colour would otherwise win.
+                // Must precede `compoundListSectionFooter()`, which would otherwise override the colour.
                 .chatThemeSecondaryText()
                 .compoundListSectionFooter()
             }
@@ -136,7 +136,7 @@ struct ChatThemeScreen: View {
 }
 
 extension Binding {
-    /// Each layer binds the same alert and photo, and only the topmost may present them.
+    /// The screens presented by this flow share the same alert and photo bindings. Only the topmost screen can present them.
     func presented<Wrapped>(if isTopmost: Bool) -> Binding<Value> where Value == Wrapped? {
         Binding {
             isTopmost ? wrappedValue : nil
@@ -154,7 +154,7 @@ struct ChatPhotoPickerRow: View {
     @State private var pickerItem: PhotosPickerItem?
     
     var body: some View {
-        // Built like Compound's navigation link row, whose label fixes the caption colour.
+        // Compound's navigation link row does not support a custom caption colour.
         ListRow(kind: .custom {
             Button {
                 isPickerPresented = true
@@ -249,7 +249,7 @@ private struct ChatThemeSecondaryTextModifier: ViewModifier {
 }
 
 extension View {
-    /// textSecondary is too dim in dark mode, so it becomes gray1000 there, unless Increase Contrast has already lightened it.
+    /// `textSecondary` has insufficient contrast in dark mode unless Increase Contrast is enabled.
     func chatThemeSecondaryText() -> some View {
         modifier(ChatThemeSecondaryTextModifier())
     }
@@ -264,7 +264,7 @@ private struct ChatThemeRoundButton<Content: View>: View {
     @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric private var size = 64.0
     
-    /// Capped so both circles fit one row on the narrowest phone at accessibility text sizes.
+    /// Capped to fit two circles side by side on the narrowest iPhone at accessibility text sizes.
     private var diameter: CGFloat {
         min(size, 96)
     }
@@ -297,7 +297,6 @@ private struct ChatThemeRoundButton<Content: View>: View {
 
 struct ChatThemeTile: View {
     let theme: ChatTheme
-    /// Only the Default and Classic tiles carry a name.
     let name: String?
     let isSelected: Bool
     let mediaProvider: MediaProviderProtocol?
@@ -316,7 +315,8 @@ struct ChatThemeTile: View {
                         .font(.compound.bodyXSSemibold)
                         .foregroundStyle(.compound.textPrimary)
                         .multilineTextAlignment(.center)
-                        .lineLimit(2)
+                        // LazyHStack takes its height from the first visible tiles, so a one-line name has to reserve the space of two lines.
+                        .lineLimit(2, reservesSpace: true)
                         .minimumScaleFactor(0.7)
                         .frame(width: width)
                 }
@@ -337,7 +337,6 @@ struct ChatThemeTile: View {
             sampleBubble(color: theme.bubbles.outgoingColor, hasShadow: false, width: 0.65, alignment: .trailing)
             Spacer(minLength: 0)
             
-            // The top corners leave no room beside the checkmark for a translated badge.
             if isLive {
                 ChatArtworkLiveBadge()
             }

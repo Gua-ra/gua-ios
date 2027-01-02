@@ -30,7 +30,7 @@ struct ChatThemePreview: View {
                     .background {
                         ChatBackgroundView(background: draft.shownTheme.wallpaper, mediaProvider: context.mediaProvider)
                             .environment(\.chatWallpaperComposer, composer)
-                            // Presented above any call overlay, so the overlay never hides this preview.
+                            // Overrides the inherited value because this preview is presented above the call overlay.
                             .environment(\.isChatHiddenByOverlay, false)
                             .environment(\.loadsBothChatPhotoFiles, true)
                     }
@@ -83,7 +83,7 @@ struct ChatThemePreviewControls<Extra: View>: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // At the largest text sizes they can outgrow a small phone. Then they scroll in two thirds of the free height, so part of the preview stays visible.
+            // If the options do not fit, they scroll within two thirds of the available height to keep the preview visible.
             ViewThatFits(in: .vertical) {
                 options
                 
@@ -112,7 +112,8 @@ struct ChatThemePreviewControls<Extra: View>: View {
                 }
                 .pickerStyle(.segmented)
                 
-                // Not a hint: on a segmented Picker the hint stays on the UISegmentedControl, which is not an accessibility element.
+                // `accessibilityHint` has no effect on a segmented picker.
+                // SwiftUI applies it to the UISegmentedControl, which is not an accessibility element.
                 Text(UntranslatedL10n.guaChatBackgroundPreviewAppearanceNote)
                     .font(.compound.bodySM)
                     .chatThemeSecondaryText()

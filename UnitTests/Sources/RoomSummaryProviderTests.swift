@@ -20,6 +20,7 @@ final class RoomSummaryProviderTests {
     var userSettings: UserSettings!
     var roomList: RoomListSDKMock!
     var dynamicEntriesController: RoomListDynamicEntriesControllerSDKMock!
+    var notificationSettings: NotificationSettingsProxyMock!
     var roomSummaryProvider: RoomSummaryProvider!
     
     enum TestError: Error {
@@ -189,6 +190,31 @@ final class RoomSummaryProviderTests {
         #expect(dynamicEntriesController.addOnePageCallsCount == 0)
     }
     
+    @Test
+    func roomAddedDuringRebuildIsKept() async throws {
+        setup()
+        try await loadRooms(count: 1)
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        let room = try #require(roomSummaryProvider.roomListPublisher.value.first?.room as? RoomSDKMock)
+        room.latestEventClosure = {
+            for await _ in gate { }
+            return .none
+        }
+        
+        // The provider ignores the first settings change, which is caused by the initial sync.
+        notificationSettings.callbacks.send(.settingsDidChange)
+        notificationSettings.callbacks.send(.settingsDidChange)
+        try await waitUntil { room.latestEventCallsCount == 2 }
+        
+        let listener = try #require(roomList.entriesWithDynamicAdaptersPageSizeListenerReceivedArguments?.listener)
+        listener.onUpdate(roomEntriesUpdate: [.pushBack(value: makeRoom(index: 1))])
+        try await Task.sleep(for: .milliseconds(100))
+        gateContinuation.finish()
+        try await Task.sleep(for: .milliseconds(100))
+        
+        try await waitUntil { self.roomSummaryProvider.roomListPublisher.value.map(\.id) == ["!room0:matrix.org", "!room1:matrix.org"] }
+    }
+    
     // MARK: - Helpers
     
     private func setup(isLowPriorityFilterEnabled: Bool = false,
@@ -205,12 +231,13 @@ final class RoomSummaryProviderTests {
                                                                                                                  style: .senderPrefixed),
                                                         shouldPrefixSenderName: true)
         
+        notificationSettings = NotificationSettingsProxyMock(with: .init())
         roomSummaryProvider = RoomSummaryProvider(roomListService: RoomListServiceSDKMock(),
                                                   eventStringBuilder: eventStringBuilder,
                                                   name: "Test",
                                                   includesOnlyJoinedRooms: includesOnlyJoinedRooms,
                                                   roomListPageSize: roomListPageSize,
-                                                  notificationSettings: NotificationSettingsProxyMock(with: .init()),
+                                                  notificationSettings: notificationSettings,
                                                   userSettings: userSettings)
         
         dynamicEntriesController = RoomListDynamicEntriesControllerSDKMock()
@@ -228,17 +255,19 @@ final class RoomSummaryProviderTests {
     
     private func loadRooms(count: Int) async throws {
         let listener = try #require(roomList.entriesWithDynamicAdaptersPageSizeListenerReceivedArguments?.listener)
-        let rooms = (0..<count).map { index in
-            let room = RoomSDKMock()
-            room.idReturnValue = "!room\(index):matrix.org"
-            room.latestEventReturnValue = LatestEventValue.none
-            // Only the room count matters, so placeholder summaries avoid mocking a whole RoomInfo.
-            room.roomInfoThrowableError = TestError.missingRoomInfo
-            return room
-        }
+        let rooms = (0..<count).map(makeRoom)
         
         let deferred = deferFulfillment(roomSummaryProvider.roomListPublisher) { $0.count == count }
         listener.onUpdate(roomEntriesUpdate: [.append(values: rooms)])
         try await deferred.fulfill()
+    }
+    
+    private func makeRoom(index: Int) -> RoomSDKMock {
+        let room = RoomSDKMock()
+        room.idReturnValue = "!room\(index):matrix.org"
+        room.latestEventReturnValue = LatestEventValue.none
+        // A failing `roomInfo` creates a placeholder summary, which is enough to compare room IDs.
+        room.roomInfoThrowableError = TestError.missingRoomInfo
+        return room
     }
 }

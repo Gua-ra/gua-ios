@@ -137,7 +137,7 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
             }
             .store(in: &cancellables)
         
-        // GUA FORK: the Chats space filter follows the Spaces switch.
+        // GUA FORK: hide the space filters of the Chats tab while the Spaces setting is off.
         userSession.clientProxy.spaceService.spaceFilterPublisher
             .combineLatest(userSettings.app.spacesEnabledPublisher)
             .map { filters, spacesEnabled in spacesEnabled ? filters : [] }
@@ -362,13 +362,11 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         }
     }
     
-    /// GUA FORK: the banner's single button. Try everything non-destructive first and only surface
-    /// the reset, with its warning, if one is genuinely required. Most devices repair silently here
-    /// and the user never learns a reset existed.
+    /// GUA FORK: action of the encryption setup banner. Attempts a repair without a reset first, and presents the reset screen, which warns
+    /// about the consequences, only if a reset is required.
     ///
-    /// The flag is set here, synchronously on the main actor, so the spinner lands in the same frame
-    /// as the tap rather than after the first await. It doubles as the re-entry guard, and
-    /// finishEncryptionSetup clears it on every outcome.
+    /// Sets `isFinishingEncryptionSetup` synchronously to show the spinner immediately and to ignore repeated taps.
+    /// `finishEncryptionSetup()` clears the flag on every outcome.
     private func startFinishingEncryptionSetup() {
         guard !state.isFinishingEncryptionSetup else { return }
         state.isRepairingEncryptionSetupFromTap = true
@@ -383,7 +381,6 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
     
     private func snoozePinSetupReminder() {
         state.pinSetupReminderVisible = false
-        // Snooze for a week so we don't badger the user.
         userSettings.app.pinSetupReminderSnoozedUntil = Date().addingTimeInterval(7 * 24 * 60 * 60)
     }
     

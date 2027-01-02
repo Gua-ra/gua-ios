@@ -179,7 +179,7 @@ class AuthenticationFlowCoordinator: FlowCoordinatorProtocol {
                 clearRoute(animated: animated)
             }
             
-            // GUA FORK: a screen cleared above can still be on its way out.
+            // GUA FORK: `clearRoute` can return before the dismissal of the previous screen updates the state.
             guard stateMachine.state == .initial || stateMachine.state == .startScreen else {
                 MXLog.warning("Ignoring a provisioning link in state `\(stateMachine.state)`.")
                 return

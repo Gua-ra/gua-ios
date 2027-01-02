@@ -14,7 +14,7 @@ import Testing
 
 final class ChatArtworkManifestTests {
     @Test
-    func catalogMatchesTheManifest() throws {
+    func catalogMatchesManifest() throws {
         let entries = try Self.artworkEntries()
         #expect(entries.map { $0["id"] as? String } == ChatArtwork.allCases.map(\.id))
         
@@ -49,7 +49,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func everyPhotoFileHasAnAuthorAndALicence() throws {
+    func everyPhotoHasAuthorAndLicence() throws {
         let manifestCredits = try Self.manifestCredits()
         #expect(manifestCredits.count == Self.catalogCredits.count)
         
@@ -64,7 +64,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func everyCreditLinkIsHTTPSToALicenceOrPhotoSite() throws {
+    func creditLinksUseHTTPSAndAllowedHosts() throws {
         for (name, credit) in try Self.manifestCredits() {
             for key in ["licence_url", "source_url"] {
                 if let link = credit[key] as? String {
@@ -80,10 +80,9 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func noCreditLinksToACodeRepository() throws {
+    func creditsDoNotLinkToCodeRepositories() throws {
         var checked = 0
         for (name, credit) in try Self.manifestCredits() {
-            // Every text field, so a link added under any key is caught.
             for link in Self.links(in: credit.values.compactMap { $0 as? String }) {
                 checked += 1
                 #expect(!Self.isRepositoryLink(link), "\(name): \(link)")
@@ -100,7 +99,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func allRightsReservedAlwaysComesWithABundledNoticeAndNoLink() throws {
+    func allRightsReservedCreditsHaveNoticeAndNoDeedLink() throws {
         let allRightsReserved = ChatArtwork.Licence.allRightsReserved
         let manifestCredits = try Self.manifestCredits().filter { $0.credit["licence"] as? String == allRightsReserved.rawValue }
         let catalogCredits = Self.catalogCredits.filter { $0.credit.licence == allRightsReserved }
@@ -110,7 +109,7 @@ final class ChatArtworkManifestTests {
         for (name, credit) in manifestCredits {
             #expect(credit["licence_url"] is NSNull, "\(name) has the licence link \(credit["licence_url"] ?? "nil")")
             let id = credit["licence_notice"] as? String
-            #expect(id.flatMap { ChatArtwork.LicenceNotice(rawValue: $0) } != nil, "\(name) has no notice this app bundles: \(id ?? "nil")")
+            #expect(id.flatMap { ChatArtwork.LicenceNotice(rawValue: $0) } != nil, "\(name) has no bundled licence notice: \(id ?? "nil")")
         }
         for (name, credit) in catalogCredits {
             #expect(credit.notice != nil, "\(name) has no notice")
@@ -122,7 +121,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aliasesMatchTheManifest() throws {
+    func aliasesMatchManifest() throws {
         let aliases = try #require(Self.manifest()["aliases"] as? [String: String])
         let listed = try Set(Self.artworkEntries().compactMap { $0["id"] as? String })
         
@@ -132,7 +131,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func everyArtworkIsBundledAsListed() throws {
+    func bundledArtworkFilesMatchManifest() throws {
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool != true {
             let id = try #require(entry["id"] as? String)
             let files = try #require(entry["files"] as? [String: String])
@@ -150,7 +149,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func theFolderHoldsOnlyListedFiles() throws {
+    func wallpaperFolderContainsOnlyManifestFiles() throws {
         let noise = try #require(Self.manifest()["noise"] as? [String: Any])
         var listed = try Set(["manifest.json", #require(noise["file"] as? String)])
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool != true {
@@ -163,7 +162,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func platesAreListedExactlyWhereAShaderReadsThem() throws {
+    func manifestPlatesMatchShaderUsage() throws {
         for entry in try Self.artworkEntries() {
             let id = try #require(entry["id"] as? String)
             let files = try #require(entry["files"] as? [String: String])
@@ -178,9 +177,9 @@ final class ChatArtworkManifestTests {
         }
     }
     
-    /// CI builds the test host without the licensed store, so a restricted file here came from the repository.
+    /// CI builds the test host without the licensed assets. A restricted file in the bundle therefore comes from the repository.
     @Test
-    func theTestHostHoldsNoRestrictedFile() throws {
+    func hostBundleContainsNoRestrictedFiles() throws {
         var names = Set<String>()
         var hashes = [String: String]()
         for entry in try Self.artworkEntries() where entry["restricted"] as? Bool == true {
@@ -196,15 +195,14 @@ final class ChatArtworkManifestTests {
         for case let url as URL in enumerator where try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
             checked += 1
             #expect(!names.contains(url.lastPathComponent.lowercased()), "\(url.path)")
-            // By bytes as well, so a copy under another name is caught too.
             let hash = try SHA256.hash(data: Data(contentsOf: url, options: .alwaysMapped)).map { String(format: "%02x", $0) }.joined()
-            #expect(hashes[hash] == nil, "\(url.path) has the bytes of \(hashes[hash] ?? "")")
+            #expect(hashes[hash] == nil, "\(url.path) has the same content as \(hashes[hash] ?? "")")
         }
         #expect(checked > 100)
     }
     
     @Test
-    func restrictedArtworksAreAvailableOnlyWithTheirFile() {
+    func restrictedArtworkRequiresBundledFile() {
         let unrestricted = ChatArtwork.allCases.filter { !$0.isRestricted }
         #expect(ChatArtwork.allCases.filter(\.isRestricted) == [.photoManedWolfSmiling])
         #expect(ChatArtwork.availableArtworks { _ in false } == unrestricted)
@@ -213,7 +211,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func anUnavailableArtworkIsLeftOutOfTheGalleryAndCreditsAndNamedAfterItsFallback() throws {
+    func unavailableArtworkIsHiddenAndUsesFallbackName() throws {
         let wolf = ChatBackground.art(.photoManedWolfSmiling)
         #expect(!ChatArtwork.photoManedWolfSmiling.isAvailable)
         #expect(!ChatArtwork.artworks(in: .photos).contains(.photoManedWolfSmiling))
@@ -238,7 +236,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func anUnavailableArtworkDrawsItsFallbackPreset() {
+    func unavailableArtworkRendersFallbackPreset() {
         #expect(ChatBackground.art(.photoManedWolfSmiling).drawn == .preset(.mint))
         #expect(ChatBackground.art(.photoManedWolfStanding).drawn == .art(.photoManedWolfStanding))
         #expect(ChatBackground.preset(.ocean).drawn == .preset(.ocean))
@@ -246,7 +244,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func grainTileIsBundledAsListed() throws {
+    func bundledGrainTileMatchesManifest() throws {
         let noise = try #require(Self.manifest()["noise"] as? [String: Any])
         let file = try #require(noise["file"] as? String)
         let url = try #require(ChatArtworkLoader.url(for: file))
@@ -257,7 +255,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func artworksDecodeAtTheRequestedSize() async throws {
+    func artworkDecodesAtRequestedSize() async throws {
         let request = ChatArtworkLoader.request(for: .glacierLake, colorScheme: .dark, filling: CGSize(width: 84, height: 149), displayScale: 2)
         #expect(request.file == "glacier-lake-dark.webp")
         #expect(request.maxPixelSize == 512)
@@ -270,7 +268,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aPhotoWithOneFileLoadsItOnceForBothAppearances() {
+    func photoWithoutDarkFileUsesOneRequestForBothAppearances() {
         let tile = CGSize(width: 84, height: 149)
         let light = ChatArtworkLoader.request(for: .photoPeytoLake, colorScheme: .light, filling: tile, displayScale: 2)
         let dark = ChatArtworkLoader.request(for: .photoPeytoLake, colorScheme: .dark, filling: tile, displayScale: 2)
@@ -280,7 +278,7 @@ final class ChatArtworkManifestTests {
     }
     
     @Test
-    func aPhotoWithADarkFileShowsEachFileWithItsCredit() throws {
+    func photoWithDarkFileHasSeparateFileAndCreditPerAppearance() throws {
         let photo = ChatArtwork.photoLencoisLagoon
         let frame = CGSize(width: 402, height: 874)
         let light = ChatArtworkLoader.request(for: photo, colorScheme: .light, filling: frame, displayScale: 3)
@@ -305,12 +303,11 @@ final class ChatArtworkManifestTests {
         try #require(manifest()["artworks"] as? [[String: Any]])
     }
     
-    /// The manifest is shared with Android, whose shaders don't ship here.
+    /// Excludes the Android `.agsl` shaders listed in the shared manifest.
     private static func shippedFiles(of files: [String: String]) -> Set<String> {
         Set(files.values.filter { !$0.hasSuffix(".agsl") })
     }
     
-    /// Each photo's credit, and its dark file's own credit where it has one.
     private static func manifestCredits() throws -> [(name: String, credit: [String: Any])] {
         var credits = [(name: String, credit: [String: Any])]()
         for entry in try artworkEntries() where entry["section"] as? String == ChatArtwork.Section.photos.rawValue {
@@ -323,7 +320,6 @@ final class ChatArtworkManifestTests {
         return credits
     }
     
-    /// Restricted photos included, as their credits ship in every build.
     private static var catalogCredits: [(name: String, credit: ChatArtwork.Credit)] {
         var credits = [(name: String, credit: ChatArtwork.Credit)]()
         for photo in ChatArtwork.allCases where photo.isPhoto {
@@ -356,14 +352,14 @@ final class ChatArtworkManifestTests {
         if codeHosts.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) {
             return true
         }
-        // Self-hosted forges link files and history with these path segments.
+        // Path segments that self-hosted Git forges use for files and history.
         let repositorySegments: Set = ["blob", "tree", "raw", "src", "commit", "commits", "-"]
         return url.pathExtension == "git" || !repositorySegments.isDisjoint(with: url.pathComponents)
     }
     
     private static func expect(_ credit: ChatArtwork.Credit?, matches entry: [String: Any]?, _ name: String) {
         #expect((credit == nil) == (entry == nil), "\(name)")
-        // By code points: Swift's == also accepts a decomposed accent, which Android and the web compare as different text.
+        // Compares Unicode scalars because `String` equality ignores normalisation differences.
         #expect(credit.map { Array($0.author.unicodeScalars) } == (entry?["author"] as? String).map { Array($0.unicodeScalars) }, "\(name)")
         #expect(credit?.text == entry?["text"] as? String, "\(name)")
         #expect(credit?.licence.rawValue == entry?["licence"] as? String, "\(name)")

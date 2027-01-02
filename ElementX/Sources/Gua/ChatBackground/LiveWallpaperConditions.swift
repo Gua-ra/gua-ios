@@ -8,33 +8,25 @@
 import Combine
 import SwiftUI
 
-/// What the device can draw the live tiles at.
 nonisolated enum LiveThumbnailQuality {
     case full
     case half
-    /// No tile moves.
     case still
     
-    /// The share of the tile's pixels drawn on each side.
     var resolution: CGFloat {
         self == .full ? 1 : 0.5
     }
 }
 
-/// The device-wide inputs to `WallpaperMotionPolicy`.
 @Observable
 final class LiveWallpaperConditions {
     static let shared = LiveWallpaperConditions()
-    /// How long the device must stay below serious heat before live wallpapers move again. They add to the heat, so
-    /// moving again as soon as the device cools would soon stop them again.
+    /// Rendering heats the device. The cool-down prevents live wallpapers from repeatedly starting and stopping.
     static let thermalCoolDown: Duration = .seconds(60)
     
     private(set) var isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
-    /// Leaves serious heat or worse only once the device has stayed cooler for the whole cool-down.
     private(set) var thermalState: ProcessInfo.ThermalState
-    /// Latched by any frame watchdog: every live wallpaper then stays still until the app restarts.
     private(set) var hasSlowFrames = false
-    /// Steps down the same way, for the gallery's and the picker's tiles alone.
     private(set) var thumbnailQuality = LiveThumbnailQuality.full
     private(set) var unavailableArtworks: Set<ChatArtwork> = []
     
@@ -48,7 +40,7 @@ final class LiveWallpaperConditions {
         latestThermalState = thermalState
         self.clock = clock
         
-        // Both notifications arrive on whichever thread changed the state.
+        // Both notifications can be posted on a background thread.
         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -82,17 +74,17 @@ final class LiveWallpaperConditions {
     
     func reportSlowFrames() {
         guard !hasSlowFrames else { return }
-        MXLog.info("Live wallpapers stay still for this session: frames are too slow.")
+        MXLog.info("Disabling live wallpaper animation until the app restarts because rendering is too slow.")
         hasSlowFrames = true
     }
     
     func reportSlowThumbnails() {
         switch thumbnailQuality {
         case .full:
-            MXLog.info("Live wallpaper thumbnails draw at half resolution for this session: frames are too slow.")
+            MXLog.info("Reducing live wallpaper thumbnails to half resolution until the app restarts because rendering is too slow.")
             thumbnailQuality = .half
         case .half:
-            MXLog.info("Live wallpaper thumbnails stay still for this session: frames are too slow.")
+            MXLog.info("Disabling live wallpaper thumbnail animation until the app restarts because rendering is too slow.")
             thumbnailQuality = .still
         case .still:
             break
@@ -113,7 +105,6 @@ final class LiveWallpaperConditions {
                               isRendererAvailable: !unavailableArtworks.contains(artwork))
     }
     
-    /// One policy for a whole screen of tiles, so it leaves out what concerns a single artwork.
     func thumbnailPolicy(isCovered: Bool, reducesMotion: Bool) -> WallpaperMotionPolicy {
         WallpaperMotionPolicy(isCovered: isCovered,
                               reducesMotion: reducesMotion,

@@ -13,4 +13,8 @@ nonisolated struct TextRoomTimelineItemContent: Hashable {
     var formattedBody: AttributedString?
     /// The original textual representation of the formatted body directly from the event (usually HTML code)
     var formattedBodyHTMLString: String?
+    // GUA FORK: `formattedBodyWithoutFallback` omits the text that a button or a service card replaces.
+    var actions: [GuaMessageAction] = []
+    var formattedBodyWithoutFallback: AttributedString?
+    var serviceCard: ServiceCardMessage?
 }

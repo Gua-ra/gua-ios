@@ -18,12 +18,15 @@ enum ExpressionPanelPresentation: Equatable {
 }
 
 enum ExpressionPanelViewModelAction {
-    /// A send from the panel used the composer's reply. The composer's text stays as typed.
+    /// The composer must exit reply mode and keep its text.
     case didSendReply
+    /// Scrolls the timeline to the newest message. Emitted when the send starts because the user may have scrolled away before it completes.
+    case didStartSendingSticker
 }
 
 enum ExpressionPanelViewAction {
     case setPresentation(ExpressionPanelPresentation)
+    case chatVisibilityChanged(isVisible: Bool, composerID: UUID)
     case keyboardHeightChanged(CGFloat)
     case selectTab(ExpressionPanelTab)
     case updateSearch(String)
@@ -35,7 +38,7 @@ enum ExpressionPanelViewAction {
     case deleteSticker(shortcode: String)
     case saveSticker(StickerImage)
     case createSticker
-    case pickedPhoto(Data)
+    case pickedPhoto(Data?)
     
     case selectGifSource(GifPanelSource)
     case loadMoreGifs
@@ -133,6 +136,14 @@ struct ExpressionPanelViewState: BindableState {
         case .gifs: "Search KLIPY" // l10n-ignore
         case .stickers: UntranslatedL10n.guaStickersSearchPlaceholder
         }
+    }
+    
+    var showsCreateSticker: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    var hasNoStickerResults: Bool {
+        !showsCreateSticker && stickerSections.isEmpty
     }
 }
 

@@ -62,6 +62,11 @@ nonisolated struct SessionDirectories: Hashable, Codable {
         }
     }
     
+    /// GUA FORK: deletes only the event cache, which can be fetched again. The state and media stores contain unsent messages and uploads.
+    func deleteEventCache() throws {
+        try deleteFiles(at: cacheDirectory, with: "matrix-sdk-event-cache")
+    }
+    
     /// Check that mission critical files (the crypto db) are still in the right place when restoring a session
     /// iOS might decide to move the app with its user defaults and keychain but without
     /// some of the files stored in the shared container e.g. after a device transfer, offloading etc.

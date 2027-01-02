@@ -276,7 +276,7 @@ class RoomDetailsScreenViewModel: RoomDetailsScreenViewModelType, RoomDetailsScr
         state.joinedMembersCount = roomInfo.joinedMembersCount
         
         state.details = roomProxy.details
-        // GUA FORK: a 1:1 reads as a person, so no history-sharing badge; a direct room with a third member is a group again.
+        // GUA FORK: hide the history-sharing badge in 1:1 chats. A direct room with more than two members is treated as a group.
         state.details.historySharingState = roomInfo.isDM ? nil : roomInfo.historySharingState
         
         let topic = attributedStringBuilder.fromPlain(roomInfo.topic)

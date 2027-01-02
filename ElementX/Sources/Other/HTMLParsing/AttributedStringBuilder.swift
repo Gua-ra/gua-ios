@@ -439,10 +439,13 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
                     mentionBuilder.handleRoomIDMention(for: attributedString, in: range, url: url, roomID: roomID)
                 case .roomAlias(let alias):
                     mentionBuilder.handleRoomAliasMention(for: attributedString, in: range, url: url, roomAlias: alias, roomDisplayName: nil)
-                case .eventOnRoomId(let roomID, let eventID):
+                case .eventOnRoomId(let roomID, let eventID) where isBareLink(url, in: attributedString, range: range):
                     mentionBuilder.handleEventOnRoomIDMention(for: attributedString, in: range, url: url, eventID: eventID, roomID: roomID)
-                case .eventOnRoomAlias(let alias, let eventID):
+                case .eventOnRoomAlias(let alias, let eventID) where isBareLink(url, in: attributedString, range: range):
                     mentionBuilder.handleEventOnRoomAliasMention(for: attributedString, in: range, url: url, eventID: eventID, roomAlias: alias)
+                case .eventOnRoomId, .eventOnRoomAlias:
+                    // GUA FORK: a pill would replace the link's custom text.
+                    break
                 }
             }
         }
@@ -453,6 +456,17 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
                 mentionBuilder.handleAllUsersMention(for: attributedString, in: range)
             }
         }
+    }
+    
+    private func isBareLink(_ url: URL, in attributedString: NSAttributedString, range: NSRange) -> Bool {
+        // Link detection adds a scheme, strips trailing punctuation and percent-encodes the `#` of a room alias.
+        func normalized(_ link: String) -> String {
+            let sanitized = link.asSanitizedLink.lowercased()
+            return sanitized.removingPercentEncoding ?? sanitized
+        }
+        
+        let text = attributedString.attributedSubstring(from: range).string.trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalized(text) == normalized(url.absoluteString)
     }
     
     private func detectPhishingAttempts(_ attributedString: NSMutableAttributedString) {

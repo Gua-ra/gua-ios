@@ -42,7 +42,7 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
         }
     }
     
-    /// Nil when the sticker's file is encrypted: a saved sticker is only a URL, with no key to open the file again.
+    /// Returns nil for encrypted files because saved stickers only store a URL, not a decryption key.
     static func image(for item: StickerRoomTimelineItem) -> StickerImage? {
         let info = item.imageInfo
         guard let url = info.source.url?.absoluteString, url.hasPrefix("mxc://"), !info.source.isEncrypted else { return nil }
@@ -78,14 +78,13 @@ final class TimelineStickerSheetViewModel: TimelineStickerSheetViewModelType, Id
         }
     }
     
-    /// Not an alert of the sheet, which can be closed while the edit waits for a sync.
     private func show(_ error: StickerLibraryUpdateError) {
         userIndicatorController.submitIndicator(UserIndicator(type: .toast, title: error.message, icon: \.close))
     }
 }
 
 private extension MediaSourceProxy {
-    /// The URL of an encrypted file looks like any other, so only the source's JSON tells whether the keys in its event are needed.
+    /// The JSON of a media source has a top-level `url` only for an unencrypted file.
     var isEncrypted: Bool {
         JSONValue(jsonString: underlyingSource.toJson())?.objectValue?["url"] == nil
     }

@@ -11,4 +11,8 @@ import UIKit
 nonisolated struct NoticeRoomTimelineItemContent: Hashable {
     let body: String
     var formattedBody: AttributedString?
+    // GUA FORK: `formattedBodyWithoutFallback` omits the link that a button replaces.
+    var formattedBodyHTMLString: String?
+    var actions: [GuaMessageAction] = []
+    var formattedBodyWithoutFallback: AttributedString?
 }

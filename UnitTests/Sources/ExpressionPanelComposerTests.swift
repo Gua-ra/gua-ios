@@ -6,13 +6,12 @@
 
 import Combine
 @testable import ElementX
-import Foundation
 import MatrixRustSDK
 import MatrixRustSDKMocks
+import SwiftUI
 import Testing
 import WysiwygComposer
 
-/// The panel's sends leave the composer's text as typed and only drop a reply they answered.
 @MainActor
 final class ExpressionPanelComposerTests {
     private let directory: URL
@@ -68,7 +67,6 @@ final class ExpressionPanelComposerTests {
                                          mediaProvider: MediaProviderMock(.init()),
                                          userIndicatorController: UserIndicatorControllerMock())
         
-        // The same wiring as the room and thread coordinators.
         composer.actions
             .sink { [weak self] in self?.panel.process(composerAction: $0) }
             .store(in: &cancellables)
@@ -77,6 +75,8 @@ final class ExpressionPanelComposerTests {
                 switch action {
                 case .didSendReply:
                     self?.composer.process(timelineAction: .setMode(mode: .default))
+                case .didStartSendingSticker:
+                    break
                 }
             }
             .store(in: &cancellables)
@@ -87,7 +87,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func typedTextSurvivesAGifAndTheReplyIsDropped() async throws {
+    func sendingGifExitsReplyModeAndKeepsText() async throws {
         typeAndReply()
         
         panel.context.send(viewAction: .openGif(gif))
@@ -99,7 +99,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func typedTextSurvivesAStickerAndTheReplyIsDropped() async throws {
+    func sendingStickerExitsReplyModeAndKeepsText() async throws {
         typeAndReply()
         
         panel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker, shortcode: nil, isFavourite: false)))
@@ -110,7 +110,96 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func sendsWithoutAReplyLeaveTheComposerUntouched() async throws {
+    func replySelectedDuringStickerSendStaysActive() async throws {
+        typeAndReply()
+        let otherReply = ComposerMode.reply(eventID: "$other", replyDetails: .loading(eventID: "$other"), isThread: false)
+        stickerSender.sendRelationClosure = { [weak self] _, _ in
+            self?.composer.process(timelineAction: .setMode(mode: otherReply))
+            return .success("$sticker")
+        }
+        
+        panel.context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker, shortcode: nil, isFavourite: false)))
+        try await waitUntil { self.panel.state.sendingStickerIDs.isEmpty }
+        
+        #expect(stickerSender.sendRelationReceivedArguments?.relation == .reply(eventID: "$reply"))
+        #expect(composer.state.composerMode == otherReply)
+    }
+    
+    @Test
+    func sendingStickerInRoomReturnsToLiveTimeline() async throws {
+        let timelineController = TimelineControllerMock(.init())
+        let coordinator = RoomScreenCoordinator(parameters: .init(userSession: stickersUserSession,
+                                                                  roomProxy: roomProxyThatSends,
+                                                                  timelineController: timelineController,
+                                                                  mediaPlayerProvider: MediaPlayerProviderMock(),
+                                                                  emojiProvider: EmojiProvider(userSettings: .mock()),
+                                                                  linkMetadataProvider: LinkMetadataProvider(),
+                                                                  completionSuggestionService: CompletionSuggestionServiceMock(configuration: .init()),
+                                                                  ongoingCallRoomIDPublisher: .init(.init(nil)),
+                                                                  appMediator: AppMediatorMock(.init()),
+                                                                  analytics: AnalyticsServiceMock(.init()),
+                                                                  composerDraftService: ComposerDraftServiceMock(.init()),
+                                                                  timelineControllerFactory: TimelineControllerFactoryMock(.init()),
+                                                                  userIndicatorController: UserIndicatorControllerMock()))
+        coordinator.start()
+        
+        try await sendStickerWhileReadingOlderMessages(from: coordinator.expressionPanelViewModel, in: timelineController)
+        
+        try await waitUntil { timelineController.focusLiveCalled }
+        coordinator.stop()
+    }
+    
+    @Test
+    func sendingStickerInThreadReturnsToLiveTimeline() async throws {
+        let timelineController = TimelineControllerMock(.init(timelineKind: .thread(rootEventID: "$root")))
+        let coordinator = ThreadTimelineScreenCoordinator(parameters: .init(userSession: stickersUserSession,
+                                                                            roomProxy: roomProxyThatSends,
+                                                                            focussedEventID: nil,
+                                                                            timelineController: timelineController,
+                                                                            mediaPlayerProvider: MediaPlayerProviderMock(),
+                                                                            emojiProvider: EmojiProvider(userSettings: .mock()),
+                                                                            linkMetadataProvider: LinkMetadataProvider(),
+                                                                            completionSuggestionService: CompletionSuggestionServiceMock(configuration: .init()),
+                                                                            appMediator: AppMediatorMock(.init()),
+                                                                            analytics: AnalyticsServiceMock(.init()),
+                                                                            composerDraftService: ComposerDraftServiceMock(.init()),
+                                                                            timelineControllerFactory: TimelineControllerFactoryMock(.init()),
+                                                                            userIndicatorController: UserIndicatorControllerMock()))
+        coordinator.start()
+        
+        try await sendStickerWhileReadingOlderMessages(from: coordinator.expressionPanelViewModel, in: timelineController)
+        
+        try await waitUntil { timelineController.focusLiveCalled }
+        coordinator.stop()
+    }
+    
+    @Test
+    func textFieldAcceptsStickerGlyphsOnlyInUnencryptedRooms() async throws {
+        let roomInfoSubject = CurrentValueSubject<RoomInfoProxyProtocol, Never>(RoomInfoProxyMock(.init(isEncrypted: false)))
+        let roomProxy = JoinedRoomProxyMock(.init())
+        roomProxy.infoPublisher = roomInfoSubject.asCurrentValuePublisher()
+        let composer = ComposerToolbarViewModel(roomProxy: roomProxy,
+                                                wysiwygViewModel: WysiwygComposerViewModel(),
+                                                completionSuggestionService: CompletionSuggestionServiceMock(configuration: .init()),
+                                                mediaProvider: MediaProviderMock(.init()),
+                                                mentionDisplayHelper: ComposerMentionDisplayHelper.mock,
+                                                userSettings: stickersUserSession.userSettings,
+                                                analyticsService: AnalyticsServiceMock(.init()),
+                                                composerDraftService: ComposerDraftServiceMock(.init()))
+        composer.context.composerFormattingEnabled = false
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ComposerToolbar(context: composer.context, expressionPanel: panel.context))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        
+        try await waitUntil { self.textFieldTakesGlyphs(in: window) == true }
+        roomInfoSubject.send(RoomInfoProxyMock(.init(isEncrypted: true)))
+        try await waitUntil { self.textFieldTakesGlyphs(in: window) == false }
+    }
+    
+    @Test
+    func sendingStickerOrGifPreservesActiveEdit() async throws {
         composer.process(timelineAction: .setText(plainText: "Hello", htmlText: nil))
         let edit = ComposerMode.edit(originalEventOrTransactionID: .eventID("$edit"), type: .default)
         composer.process(timelineAction: .setMode(mode: edit))
@@ -126,7 +215,7 @@ final class ExpressionPanelComposerTests {
     }
     
     @Test
-    func panelGIFsSkipTheCallbackThatClearsTheComposer() async {
+    func sendAnimatedImageDoesNotEmitMessageSentCallback() async {
         let timelineProxy = TimelineProxyMock(.init(timelineItemProvider: makeItemProvider()))
         var sentReplyEventIDs: [String?] = []
         timelineProxy.sendImageUrlThumbnailURLImageInfoCaptionInReplyToEventIDRequestHandleClosure = { _, _, _, _, inReplyToEventID, _ in
@@ -166,6 +255,31 @@ final class ExpressionPanelComposerTests {
     private var gif: GifItem {
         let file = GifFile(url: .homeDirectory, width: 200, height: 100, size: 1000)
         return GifItem(id: "hello", title: "Hello", renditions: [.sm: GifRendition(name: .sm, animated: file, still: file)])
+    }
+    
+    private var stickersUserSession: UserSessionMock {
+        let appSettings = AppSettings.volatile()
+        appSettings.guaStickersAndGifsEnabled = true
+        return UserSessionMock(.init(userSettings: appSettings.userSettings(for: "@alice:matrix.org")))
+    }
+    
+    private var roomProxyThatSends: JoinedRoomProxyMock {
+        let roomProxy = JoinedRoomProxyMock(.init())
+        roomProxy.sendRawEventTypeContentReturnValue = .success("$sticker")
+        return roomProxy
+    }
+    
+    private func sendStickerWhileReadingOlderMessages(from panel: ExpressionPanelViewModel?, in timelineController: TimelineControllerMock) async throws {
+        timelineController.callbacks.send(.isLive(false))
+        try await Task.sleep(for: .milliseconds(50))
+        try #require(panel).context.send(viewAction: .sendSticker(StickerPanelItem(section: .recent, image: sticker, shortcode: nil, isFavourite: false)))
+    }
+    
+    /// Uses reflection, because the text view is private and `supportsAdaptiveImageGlyph` depends on the pasteboard.
+    private func textFieldTakesGlyphs(in view: UIView) -> Bool? {
+        view.layoutIfNeeded()
+        let ownValue = view is UITextView ? Mirror(reflecting: view).children.first { $0.label == "acceptsStickerGlyphs" }?.value as? Bool : nil
+        return ownValue ?? view.subviews.lazy.compactMap { self.textFieldTakesGlyphs(in: $0) }.first
     }
     
     private func typeAndReply() {

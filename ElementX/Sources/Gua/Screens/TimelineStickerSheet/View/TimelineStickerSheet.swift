@@ -43,7 +43,6 @@ struct TimelineStickerSheet: View {
         .padding(24)
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        // You opened this sticker deliberately, so neither the media previews nor the autoplay setting applies.
         .environment(\.shouldAutomaticallyLoadImages, true)
         .environment(\.playsAnimatedImages, true)
     }

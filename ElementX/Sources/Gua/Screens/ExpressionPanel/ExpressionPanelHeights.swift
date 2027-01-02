@@ -6,13 +6,12 @@
 
 import CoreGraphics
 
-/// The panel opens at 60% of the screen, or at the keyboard's last height when that is taller, and expands to 85%.
 struct ExpressionPanelHeights: Equatable {
     static let openingFraction: CGFloat = 0.6
     static let expandedFraction: CGFloat = 0.85
     static let closingDistance: CGFloat = 40
     
-    /// Heights above the bottom safe area, which the panel's background extends into.
+    /// Excludes the bottom safe area inset.
     let opening: CGFloat
     let expanded: CGFloat
     
@@ -29,5 +28,18 @@ struct ExpressionPanelHeights: Equatable {
         } else {
             .compact
         }
+    }
+    
+    func height(for presentation: ExpressionPanelPresentation) -> CGFloat {
+        presentation == .expanded ? expanded : opening
+    }
+    
+    /// `shownHeight` can be smaller than the presentation's height while the keyboard is open. The 1 pt tolerance absorbs pixel rounding.
+    func presentation(afterDragging presentation: ExpressionPanelPresentation, from shownHeight: CGFloat, downBy translation: CGFloat) -> ExpressionPanelPresentation {
+        let settled = self.presentation(afterDraggingTo: shownHeight - translation)
+        guard shownHeight < height(for: presentation) - 1 else { return settled }
+        guard translation > Self.closingDistance else { return presentation }
+        // Below the opening height, compact and expanded are indistinguishable, and a downward drag closes the panel.
+        return shownHeight < opening - 1 ? .hidden : settled
     }
 }

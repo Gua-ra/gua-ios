@@ -215,8 +215,8 @@ private class ElementTextView: UITextView, PillAttachmentViewProviderDelegate {
     
     weak var elementDelegate: ElementTextViewDelegate?
     
-    /// Read this instead of `supportsAdaptiveImageGlyph`, whose getter asks UIKit whether image paste works,
-    /// which calls `canPerformAction(paste:)` again and recurses from inside it.
+    /// Use this instead of `supportsAdaptiveImageGlyph` in `canPerformAction`.
+    /// The UIKit getter calls `canPerformAction(paste:)`, which causes infinite recursion.
     var acceptsStickerGlyphs = false {
         didSet { supportsAdaptiveImageGlyph = acceptsStickerGlyphs }
     }

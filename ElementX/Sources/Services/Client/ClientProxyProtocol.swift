@@ -50,7 +50,7 @@ enum ClientProxyError: Error {
     case failedResolvingRoomAlias
     case roomNotInLocalStore
     case invalidInvite
-    case notSynced // GUA FORK
+    case notSynced
 }
 
 enum SlidingSyncConstants {
@@ -117,7 +117,7 @@ protocol ClientProxyProtocol: AnyObject {
     
     var loadingStatePublisher: CurrentValuePublisher<ClientProxyLoadingState, Never> { get }
     
-    /// GUA FORK: false from launch or an interruption until a sync has stored what changed meanwhile.
+    /// GUA FORK: false after launch and after a sync interruption, until a sync has stored the missed updates.
     var isRoomListSyncedPublisher: CurrentValuePublisher<Bool, Never> { get }
     
     var verificationStatePublisher: CurrentValuePublisher<SessionVerificationState, Never> { get }
@@ -208,6 +208,8 @@ protocol ClientProxyProtocol: AnyObject {
     /// released. A call while a guard is held returns that guard.
     func acquireIdentityResetGuard() async -> IdentityResetGuardProtocol
     
+    var runningIdentityReset: Task<Result<Void, Error>, Never>? { get }
+    
     func resumeServices() async
     
     func pauseServices() async
@@ -221,6 +223,9 @@ protocol ClientProxyProtocol: AnyObject {
     func expireSyncSessions() async
     
     func accountURL(action: AccountManagementAction) async -> URL?
+    
+    /// Nil when the homeserver offers no approval page, for example when it authenticates the reset with the account password.
+    func identityResetApprovalURL() async -> Result<URL?, ClientProxyError>
     
     func directRoomForUserID(_ userID: String) -> Result<String?, ClientProxyError>
     

@@ -23,7 +23,7 @@ final class StickerSenderTests {
     }
     
     @Test
-    func uploadIsPlainMediaWithTheDisplaySize() async throws {
+    func uploadsUnmodifiedDataAndReturnsDisplaySize() async throws {
         clientProxy.uploadMediaDataMimeTypeReturnValue = .success("mxc://gua.global/new")
         
         let image = try await sender.upload(file, body: "Cat").get()
@@ -36,7 +36,7 @@ final class StickerSenderTests {
     }
     
     @Test
-    func failedUploadIsReported() async {
+    func returnsErrorWhenUploadFails() async {
         clientProxy.uploadMediaDataMimeTypeReturnValue = .failure(.invalidMedia)
         
         guard case .failure(.uploadFailed) = await sender.upload(file, body: "Cat") else {
@@ -46,7 +46,7 @@ final class StickerSenderTests {
     }
     
     @Test
-    func sendsARawStickerEventInReplyAndInThreads() async throws {
+    func sendsRawStickerEventWithReplyAndThreadRelations() async throws {
         roomProxy.sendRawEventTypeContentReturnValue = .success("$sticker")
         let image = StickerImage(url: "mxc://gua.global/cat", body: "Cat", info: StickerImageInfo(width: 256, height: 256, mimetype: "image/png", size: 1000))
             .with(added: 1)
@@ -67,7 +67,7 @@ final class StickerSenderTests {
     }
     
     @Test
-    func aReplyToAChosenEventOfAThreadIsNotAFallback() async {
+    func threadReplyIsNotMarkedAsFallback() async {
         roomProxy.sendRawEventTypeContentReturnValue = .success("$sticker")
         
         _ = await sender.send(StickerImage(url: "mxc://gua.global/cat", body: "Cat", info: nil), relation: .threadReply(rootEventID: "$root", eventID: "$chosen"))
@@ -77,7 +77,7 @@ final class StickerSenderTests {
     }
     
     @Test
-    func stickerWithoutABodyIsSentAsSticker() async throws {
+    func usesDefaultBodyForStickerWithoutBody() async throws {
         roomProxy.sendRawEventTypeContentReturnValue = .success("$sticker")
         
         _ = await sender.send(StickerImage(url: "mxc://gua.global/cat", body: nil, info: nil), relation: nil)
@@ -87,7 +87,7 @@ final class StickerSenderTests {
     }
     
     @Test
-    func failedSendIsReported() async {
+    func returnsErrorWhenSendFails() async {
         roomProxy.sendRawEventTypeContentReturnValue = .failure(.eventNotFound)
         
         guard case .failure(.sendFailed) = await sender.send(StickerImage(url: "mxc://gua.global/cat", body: "Cat", info: nil), relation: nil) else {

@@ -9,8 +9,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Turns any image into a sticker file: transparent edges trimmed, fitted into 512×512 with 16 px padding, as PNG,
-/// since ImageIO can't write WebP.
+/// Encodes PNG because ImageIO cannot write WebP.
 nonisolated enum StickerImageEncoder {
     static let maxSide = 512
     static let padding = 16
@@ -56,7 +55,6 @@ nonisolated enum StickerImageEncoder {
             }
         }
         guard maxX >= 0 else { return nil }
-        // The bitmap's first row is the top of the image, as CGImage cropping expects.
         return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
     }
     

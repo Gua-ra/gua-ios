@@ -21,6 +21,14 @@ struct StickerPanelTab: View {
                             sectionView(section)
                                 .id(section.id)
                         }
+                        
+                        if context.viewState.hasNoStickerResults {
+                            Text(L10n.commonNoResults)
+                                .font(.compound.bodyMD)
+                                .foregroundStyle(.compound.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                        }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -49,7 +57,7 @@ struct StickerPanelTab: View {
                 .accessibilityAddTraits(.isHeader)
             
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tileSize, maximum: Self.tileSize * 1.3), spacing: 8)], spacing: 8) {
-                if section.id == .recent {
+                if section.id == .recent, context.viewState.showsCreateSticker {
                     createStickerTile
                 }
                 ForEach(section.items) { item in

@@ -36,7 +36,7 @@ struct VoiceMessageRoomPlaybackView: View {
                 Text(timeLabelContent)
                     .lineLimit(1)
                     .font(.compound.bodyXSSemibold)
-                    .bubbleSecondaryText() // GUA FORK
+                    .bubbleSecondaryText()
                     .monospacedDigit()
                     .fixedSize(horizontal: true, vertical: true)
             }

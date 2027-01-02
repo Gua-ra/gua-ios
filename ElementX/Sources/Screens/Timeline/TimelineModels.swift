@@ -17,6 +17,7 @@ enum TimelineViewModelAction {
     case displayCameraPicker
     case displayMediaPicker
     case displayDocumentPicker
+    case displayReceiptPicker(source: MediaPickerScreenSource, language: ServiceLocale?)
     case displayLocationPicker
     case displayNewPollForm
     case displayEditPollForm(eventID: String, poll: Poll)
@@ -100,6 +101,7 @@ enum TimelineViewAction {
     
     case displayPredecessorRoom
     case joinActiveCall(isVoiceCall: Bool)
+    case handleServiceCardAction(TimelineViewServiceCardAction)
 }
 
 enum TimelineComposerAction {
@@ -131,9 +133,7 @@ struct TimelineViewState: BindableState {
     var canCurrentUserBan = false
     
     var hideTimelineMedia: Bool
-    /// GUA FORK: kept here because the menu and VoiceOver need to know as well as the image.
     var revealedStickerEventIDs: Set<String> = []
-    /// GUA FORK: the stickers in My stickers, nil while stickers are turned off.
     var savedStickerURLs: Set<String>?
     
     var isViewSourceEnabled: Bool
@@ -160,6 +160,9 @@ struct TimelineViewState: BindableState {
     
     /// A closure that returns the associated room name give its alias
     var roomNameForAliasResolver: (@MainActor (String) -> String?)?
+    
+    /// GUA FORK: must be called from a view body. Observation then updates the card when its values change.
+    var serviceCardPresentationProvider: (@MainActor (ServiceCardMessage) -> ServiceCardPresentation)?
     
     var emojiProvider: EmojiProviderProtocol
     
@@ -214,6 +217,8 @@ struct TimelineViewStateBindings {
     var manageMemberViewModel: ManageRoomMemberSheetViewModel?
     
     var stickerSheetViewModel: TimelineStickerSheetViewModel?
+    
+    var serviceCardSheet: ServiceCardSheet?
     
     var redactConfirmationInfo: TimelineRedactConfirmationInfo?
     

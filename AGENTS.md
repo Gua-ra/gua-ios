@@ -63,7 +63,7 @@ PRs must follow rules. Prefer Xcode MCP tools over terminal commands.
 - No AI attribution anywhere: no model, harness or co-author in commits, titles or descriptions.
 - Screenshots/videos for visual changes.
 - 500 additions max — split big changes.
-- Commits: conventional subject only, no body. No tiny commits, no massive commits.
+- Commits: Conventional Commits subject line only, no body. PR titles stay sentence-style. No tiny commits, no massive commits.
 - No history rewrites.
 
 ---

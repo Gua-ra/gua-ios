@@ -36,12 +36,18 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
     private let roomListSubject = CurrentValueSubject<[RoomSummary], Never>([])
     private let stateSubject = CurrentValueSubject<RoomSummaryProviderState, Never>(.notLoaded)
     
-    /// Bridge from the SDK's synchronous callback into Swift Concurrency. Yielding is safe from any
-    /// thread; a single long-lived `for await` consumer (set up in `init`) applies the diffs on the
-    /// main actor in FIFO order, guaranteeing one in-flight update at a time.
-    private let diffsContinuation: AsyncStream<[RoomListEntriesUpdate]>.Continuation
+    private nonisolated enum RoomsUpdate {
+        case diffs([RoomListEntriesUpdate])
+        case rebuild
+    }
     
-    /// Same bridging pattern as `diffsContinuation`, for the room list loading state.
+    /// Bridge from the SDK's synchronous callback into Swift Concurrency. Yielding is safe from any
+    /// thread; a single long-lived `for await` consumer (set up in `init`) applies the updates on the
+    /// main actor in FIFO order, guaranteeing one in-flight update at a time.
+    /// GUA FORK: rebuilds use the same stream because a concurrent rebuild would overwrite diffs applied while it runs.
+    private let roomsUpdatesContinuation: AsyncStream<RoomsUpdate>.Continuation
+    
+    /// Same bridging pattern as `roomsUpdatesContinuation`, for the room list loading state.
     private let loadingStateContinuation: AsyncStream<RoomListLoadingState>.Continuation
     
     var roomListPublisher: CurrentValuePublisher<[RoomSummary], Never> {
@@ -84,15 +90,20 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
                                      .all(filters: [.space, .invite])]),
                       .deduplicateVersions] + (includesOnlyJoinedRooms ? [.joined] : [])
         
-        let (diffsStream, diffsContinuation) = AsyncStream<[RoomListEntriesUpdate]>.makeStream()
-        self.diffsContinuation = diffsContinuation
+        let (roomsUpdatesStream, roomsUpdatesContinuation) = AsyncStream<RoomsUpdate>.makeStream()
+        self.roomsUpdatesContinuation = roomsUpdatesContinuation
         
         let (loadingStateStream, loadingStateContinuation) = AsyncStream<RoomListLoadingState>.makeStream()
         self.loadingStateContinuation = loadingStateContinuation
         
         Task { [weak self] in
-            for await diffs in diffsStream {
-                await self?.updateRoomsWithDiffs(diffs)
+            for await update in roomsUpdatesStream {
+                switch update {
+                case .diffs(let diffs):
+                    await self?.updateRoomsWithDiffs(diffs)
+                case .rebuild:
+                    await self?.rebuildRoomSummaries()
+                }
             }
         }
         
@@ -109,7 +120,7 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
     }
     
     deinit {
-        diffsContinuation.finish()
+        roomsUpdatesContinuation.finish()
         loadingStateContinuation.finish()
     }
     
@@ -122,8 +133,8 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
         
         do {
             listUpdatesSubscriptionResult = roomList.entriesWithDynamicAdapters(pageSize: UInt32(roomListPageSize),
-                                                                                listener: SDKListener { [diffsContinuation] updates in
-                                                                                    diffsContinuation.yield(updates)
+                                                                                listener: SDKListener { [roomsUpdatesContinuation] updates in
+                                                                                    roomsUpdatesContinuation.yield(.diffs(updates))
                                                                                 })
             
             // Forces the listener above to be called with the current state
@@ -470,7 +481,7 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
                 guard let self else { return }
                 switch callback {
                 case .settingsDidChange:
-                    Task { await self.rebuildRoomSummaries() }
+                    roomsUpdatesContinuation.yield(.rebuild)
                 }
             }
             .store(in: &cancellables)

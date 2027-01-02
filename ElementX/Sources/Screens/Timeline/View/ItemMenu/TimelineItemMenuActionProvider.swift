@@ -19,7 +19,7 @@ struct TimelineItemMenuActionProvider {
     let areThreadsEnabled: Bool
     let timelineKind: TimelineKind
     let emojiProvider: EmojiProviderProtocol
-    var canSaveSticker = false // GUA FORK
+    var canSaveSticker = false
     
     // swiftlint:disable:next cyclomatic_complexity
     func makeActions() -> TimelineItemMenuActions? {
@@ -96,7 +96,7 @@ struct TimelineItemMenuActionProvider {
             actions.append(.copy)
             
             if !ProcessInfo.processInfo.isiOSAppOnMac {
-                // The Mac selects message text in place.
+                // On macOS, message text can be selected directly in the timeline.
                 actions.append(.select)
                 // As of macOS 26.2, the sheet isn't presented, but it is easy enough
                 // to select some text and right click on Mac anyway so hide this one.

@@ -128,7 +128,7 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     
     func withdrawVerificationAndResend(userIDs: [String], sendHandle: SendHandleProxy) async -> Result<Void, RoomProxyError>
     
-    /// Sent at once, without a local echo, and encrypted in an encrypted room. Returns the event ID.
+    /// Bypasses the send queue and creates no local echo. The content is encrypted if the room is encrypted. Returns the event ID.
     func sendRaw(eventType: String, content: String) async -> Result<String, RoomProxyError>
     
     // MARK: - Privacy settings

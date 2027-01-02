@@ -26,7 +26,7 @@ final class TimelineStickerSheetViewModelTests {
     }
     
     @Test
-    func savingAddsTheStickerToMyStickers() async throws {
+    func savesStickerToLibrary() async throws {
         let viewModel = makeViewModel()
         #expect(!viewModel.state.isSaved)
         
@@ -38,7 +38,7 @@ final class TimelineStickerSheetViewModelTests {
     }
     
     @Test
-    func favouriteToggles() async throws {
+    func togglesFavourite() async throws {
         let viewModel = makeViewModel()
         
         viewModel.context.send(viewAction: .toggleFavourite)
@@ -50,7 +50,7 @@ final class TimelineStickerSheetViewModelTests {
     }
     
     @Test
-    func showsThePackItCameFrom() async throws {
+    func showsSourcePackName() async throws {
         packClient.packEventsRoomIDReturnValue = .success([StickerPackStateEvent(eventType: StickerPack.stableEventType,
                                                                                  stateKey: "cats",
                                                                                  content: .object(["images": .object(["wave": image.json]),
@@ -63,7 +63,7 @@ final class TimelineStickerSheetViewModelTests {
     }
     
     @Test
-    func failedWriteShowsAnError() async throws {
+    func showsErrorWhenWriteFails() async throws {
         clientProxy.setAccountDataTypeContentReturnValue = .failure(.forbiddenAccess)
         let viewModel = makeViewModel()
         
@@ -75,7 +75,7 @@ final class TimelineStickerSheetViewModelTests {
     }
     
     @Test
-    func timelineStickerKeepsItsInfo() throws {
+    func preservesImageInfoOfTimelineSticker() throws {
         let source = try MediaSourceProxy(url: "mxc://gua.global/dance", mimeType: "image/gif")
         let item = StickerRoomTimelineItem(id: .randomEvent,
                                            body: "Dance",
@@ -95,7 +95,7 @@ final class TimelineStickerSheetViewModelTests {
     }
     
     @Test
-    func detailsTheSenderLeftOutAreNotMadeUp() throws {
+    func omitsFieldsMissingFromTimelineSticker() throws {
         let source = try MediaSourceProxy(url: "mxc://gua.global/bare", mimeType: nil)
         let item = StickerRoomTimelineItem(id: .randomEvent,
                                            body: " ",
@@ -129,7 +129,6 @@ final class TimelineStickerSheetViewModelTests {
     }
 }
 
-/// What the timeline offers for a sticker in a chat, by tap and by long press.
 @MainActor
 final class TimelineStickerActionsTests {
     private let appSettings = AppSettings.volatile()
@@ -142,7 +141,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func aReceivedStickerOpensItsSheetAndCanBeSaved() throws {
+    func receivedStickerOpensSheetAndOffersSave() throws {
         let sticker = try makeSticker()
         let viewModel = makeViewModel(sticker)
         
@@ -153,7 +152,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func aStickerWithAnEncryptedFileIsNeverOffered() throws {
+    func encryptedStickerDoesNotOpenSheetOrOfferSave() throws {
         let sticker = try makeSticker(isEncrypted: true)
         #expect(sticker.imageInfo.source.url.absoluteString == "mxc://gua.global/wave")
         let viewModel = makeViewModel(sticker)
@@ -165,7 +164,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func aHiddenStickerIsOfferedOnceItShows() throws {
+    func hiddenStickerCanBeSavedAfterItIsRevealed() throws {
         let sticker = try makeSticker()
         let viewModel = makeViewModel(sticker, mediaVisibility: .never)
         #expect(!offersSave(sticker, in: viewModel))
@@ -180,7 +179,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func aHiddenStickerIsNotSavedByTheMenuAction() async throws {
+    func menuActionDoesNotSaveHiddenSticker() async throws {
         let sticker = try makeSticker()
         let viewModel = makeViewModel(sticker, mediaVisibility: .never)
         
@@ -191,7 +190,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func showingOneStickerDoesNotShowAnother() throws {
+    func revealingStickerDoesNotRevealOthers() throws {
         let sticker = try makeSticker()
         let other = try makeSticker()
         let viewModel = makeViewModel(sticker, other, mediaVisibility: .never)
@@ -202,7 +201,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func yourOwnStickerIsNeverHidden() throws {
+    func outgoingStickerIsNotHidden() throws {
         let sticker = try makeSticker(isOutgoing: true)
         let viewModel = makeViewModel(sticker, mediaVisibility: .never)
         
@@ -212,7 +211,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func nothingIsOfferedWhileStickersAreOff() throws {
+    func doesNotOpenSheetOrOfferSaveWhenStickersAreDisabled() throws {
         appSettings.guaStickersAndGifsEnabled = false
         let sticker = try makeSticker()
         let viewModel = makeViewModel(sticker)
@@ -226,7 +225,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func savingFromTheMenuConfirmsItAndIsNotOfferedAgain() async throws {
+    func savingFromMenuShowsConfirmationAndRemovesSaveAction() async throws {
         let sticker = try makeSticker()
         let viewModel = makeViewModel(sticker)
         
@@ -241,7 +240,7 @@ final class TimelineStickerActionsTests {
     }
     
     @Test
-    func aFailedSaveShowsAnError() async throws {
+    func showsErrorWhenSaveFails() async throws {
         let sticker = try makeSticker()
         let viewModel = makeViewModel(sticker)
         clientProxy.setAccountDataTypeContentReturnValue = .failure(.forbiddenAccess)

@@ -252,6 +252,20 @@ final class NotificationManagerTests {
         #expect(unregisterForRemoteNotificationsDelegateCalled)
     }
     
+    @Test
+    func resettingRemovesDeliveredNotificationsOfAllAccounts() async throws {
+        notificationCenter.deliveredNotificationsReturnValue = try [notification("alice", roomID: "!room:example.com", receiverID: "@alice:example.com"),
+                                                                    notification("bob", roomID: "!room:example.com", receiverID: "@bob:example.com"),
+                                                                    notification("legacy", roomID: "!room:example.com", receiverID: nil)]
+        
+        await waitForConfirmation("The notifications should be removed", timeout: .seconds(10)) { confirm in
+            notificationCenter.removeDeliveredNotificationsWithIdentifiersClosure = { _ in confirm() }
+            notificationManager.reset()
+        }
+        
+        #expect(notificationCenter.removeDeliveredNotificationsWithIdentifiersReceivedIdentifiers == ["alice", "bob", "legacy"])
+    }
+    
     // MARK: - Delivered notifications
     
     @Test

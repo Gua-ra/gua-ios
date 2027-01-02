@@ -61,7 +61,7 @@ final class IdentityResetGuardTests {
         let handle = IdentityResetHandleSDKMock()
         handle.resetAuthClosure = { _ in await signal.wait() }
         
-        let operation = guardUnderTest.runReset(handle, auth: .oAuth(session: "session"))
+        let operation = guardUnderTest.runReset { try await handle.reset(auth: .oAuth(session: "session")) }
         
         try? await Task.sleep(for: .milliseconds(150))
         #expect(guardUnderTest.isHeld)
@@ -74,7 +74,7 @@ final class IdentityResetGuardTests {
         #expect(events == [])
         
         let second = IdentityResetHandleSDKMock()
-        _ = guardUnderTest.runReset(second, auth: .oAuth(session: "session"))
+        _ = guardUnderTest.runReset { try await second.reset(auth: .oAuth(session: "session")) }
         #expect(second.resetAuthCallsCount == 0)
         
         signal.fire()
@@ -100,7 +100,7 @@ final class IdentityResetGuardTests {
         let handle = IdentityResetHandleSDKMock()
         handle.resetAuthThrowableError = SomeError()
         
-        let result = await guardUnderTest.runReset(handle, auth: .oAuth(session: "session")).value
+        let result = await guardUnderTest.runReset { try await handle.reset(auth: .oAuth(session: "session")) }.value
         try? await Task.sleep(for: .milliseconds(100))
         
         #expect(throws: (any Error).self) {

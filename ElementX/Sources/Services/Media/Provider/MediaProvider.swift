@@ -128,6 +128,34 @@ nonisolated struct MediaProvider: MediaProviderProtocol {
         }
     }
     
+    func loadFileRetryingOnReconnection(_ source: MediaSourceProxy, filename: String?) async -> Result<MediaFileHandleProxy, MediaProviderError> {
+        guard let homeserverReachabilityPublisher else {
+            fatalError("This method shouldn't be invoked without a homeserver reachability publisher set.")
+        }
+        
+        // Subscribe before the first attempt to avoid missing a reconnection that occurs during the download.
+        let (reconnections, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let cancellable = homeserverReachabilityPublisher
+            .dropFirst()
+            // Do not add `removeDuplicates()`. The initial value is `.reachable` even when offline, and a reconnection can repeat it.
+            .filter { $0 == .reachable }
+            .throttle(for: .seconds(5), scheduler: DispatchQueue.main, latest: true)
+            .sink { _ in continuation.yield() }
+        defer { cancellable.cancel() }
+        
+        if case .success(let file) = await loadFileFromSource(source, filename: filename) {
+            return .success(file)
+        }
+        
+        for await _ in reconnections where !Task.isCancelled {
+            if case .success(let file) = await loadFileFromSource(source, filename: filename) {
+                return .success(file)
+            }
+        }
+        
+        return .failure(.cancelled)
+    }
+    
     // MARK: Thumbnail
     
     func loadThumbnailForSource(source: MediaSourceProxy, size: CGSize) async -> Result<Data, MediaProviderError> {

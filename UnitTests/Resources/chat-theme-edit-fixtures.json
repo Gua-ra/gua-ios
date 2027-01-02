@@ -2,7 +2,7 @@
   "description": "Shared by gua-ios, gua-android and gua-web. Keep the three copies byte-identical. 'cases': the content a theme edit writes. Compare written content after sorting keys. 'current' is the stored content (null when absent), 'current_json' is the same as raw text. 'target' room cases use 'default' when the chat has no theme of its own; cases without a target apply to both room state and account data. 'bubbles' sets bubble and bubble_dark (null removes the key). 'wallpaper' is a wallpaper the user picked, written as its content keys. 'identity_cases': the wallpaper identity of account data, used to keep a local default photo. Content that is exactly {\"v\":1,\"kind\":\"none\"} is written as {} (no theme). 'expected' \"none\" means the same identity as no account data; 'same_as' and 'differs_from' compare identities.",
   "cases": [
     {
-      "name": "a bubble change keeps an artwork this build does not know",
+      "name": "a bubble change preserves an unsupported artwork",
       "current": {
         "v": 1,
         "kind": "art",
@@ -25,7 +25,7 @@
       }
     },
     {
-      "name": "a dark bubble change keeps an artwork this build does not know",
+      "name": "a dark bubble change preserves an unsupported artwork",
       "current": {
         "v": 1,
         "kind": "art",
@@ -49,7 +49,7 @@
       }
     },
     {
-      "name": "going back to the standard bubble keeps an artwork this build does not know",
+      "name": "restoring the standard bubble preserves an unsupported artwork",
       "current": {
         "v": 1,
         "kind": "art",
@@ -72,7 +72,7 @@
       }
     },
     {
-      "name": "a bubble change keeps a kind this build does not know and its fields",
+      "name": "a bubble change preserves an unsupported wallpaper kind and its fields",
       "current": {
         "v": 1,
         "kind": "video",
@@ -100,7 +100,7 @@
       }
     },
     {
-      "name": "a bubble change keeps a newer version as it is",
+      "name": "a bubble change preserves the content of a newer version",
       "current": {
         "v": 2,
         "kind": "art",
@@ -130,7 +130,7 @@
       }
     },
     {
-      "name": "a bubble change keeps photo fields this build does not know",
+      "name": "a bubble change preserves unsupported photo fields",
       "current": {
         "v": 1,
         "kind": "photo",
@@ -176,7 +176,7 @@
       }
     },
     {
-      "name": "a bubble change keeps top-level fields this build does not know",
+      "name": "a bubble change preserves unsupported top-level fields",
       "current": {
         "v": 1,
         "kind": "preset",
@@ -343,7 +343,7 @@
       }
     },
     {
-      "name": "a chat theme this build cannot show is still the chat's own theme",
+      "name": "an unsupported room theme is not replaced by the default",
       "target": "room",
       "current": {
         "v": 2,
@@ -367,7 +367,7 @@
       }
     },
     {
-      "name": "a wallpaper choice replaces an artwork this build does not know and keeps the bubbles",
+      "name": "a wallpaper choice replaces an unsupported artwork and keeps the bubbles",
       "current": {
         "v": 1,
         "kind": "art",
@@ -392,7 +392,7 @@
       }
     },
     {
-      "name": "a wallpaper choice keeps a bubble this build does not know",
+      "name": "a wallpaper choice preserves an unsupported bubble",
       "current": {
         "v": 1,
         "kind": "preset",
@@ -413,7 +413,7 @@
       }
     },
     {
-      "name": "a wallpaper choice over a newer version starts over",
+      "name": "a wallpaper choice replaces the content of a newer version",
       "current": {
         "v": 2,
         "kind": "art",
@@ -491,7 +491,7 @@
       "expected": {}
     },
     {
-      "name": "removing the bubbles keeps a field this build does not know",
+      "name": "removing the bubbles preserves an unsupported field",
       "current": {
         "v": 1,
         "kind": "none",
@@ -638,7 +638,7 @@
       }
     },
     {
-      "name": "an artwork this build does not know",
+      "name": "an unsupported artwork",
       "content": {
         "v": 1,
         "kind": "art",

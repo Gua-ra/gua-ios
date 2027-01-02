@@ -11,7 +11,7 @@ import MetalKit
 import SwiftUI
 import Testing
 
-@Suite(.enabled(if: LiveWallpaperShader.device != nil, "The simulator has no Metal device, so the live wallpapers can't be drawn."))
+@Suite(.enabled(if: LiveWallpaperShader.device != nil, "Rendering live wallpapers requires a Metal device."))
 final class LiveWallpaperPlateTests {
     private static let files = (light: "plate-test-light.webp", dark: "plate-test-dark.webp")
     
@@ -25,7 +25,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theRequestFollowsTheAppearanceAndTheLongerSide() async throws {
+    func requestDependsOnAppearanceAndLongerSide() async throws {
         let plate = makePlate()
         plate.load(isDark: false, size: CGSize(width: 637, height: 1381))
         plate.load(isDark: false, size: CGSize(width: 637, height: 1381))
@@ -37,7 +37,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func anotherSizeKeepsThePictureUntilTheNewOneIsReady() async throws {
+    func keepsTextureUntilResizedTextureIsLoaded() async throws {
         let plate = makePlate()
         plate.load(isDark: false, size: CGSize(width: 10, height: 20))
         let small = try await decoder.finish(0)
@@ -50,7 +50,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theOtherAppearancesPictureNeverShows() async throws {
+    func discardsTexturesOfPreviousAppearance() async throws {
         let plate = makePlate()
         let size = CGSize(width: 10, height: 20)
         plate.load(isDark: false, size: size)
@@ -60,7 +60,6 @@ final class LiveWallpaperPlateTests {
         plate.load(isDark: true, size: size)
         #expect(plate.texture == nil)
         
-        // Switched back before the dark picture was ready, which then arrives last.
         plate.load(isDark: false, size: size)
         let light = try await decoder.finish(2)
         try await waitUntil { plate.texture === light }
@@ -70,7 +69,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aReleasedPlateHoldsNothingWhenItsPictureArrives() async throws {
+    func ignoresTextureLoadedAfterRelease() async throws {
         let plate = makePlate()
         plate.load(isDark: false, size: CGSize(width: 10, height: 20))
         try await waitUntil { decoder.requests.count == 1 }
@@ -81,7 +80,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func replacedAndReleasedRequestsEndWithoutDecodingOrFailing() async throws {
+    func cancelsSupersededAndReleasedRequestsWithoutReportingFailure() async throws {
         var decodedSizes: [Int] = []
         var endedCount = 0
         let plate = LiveWallpaperPlate(artwork: .silk, files: Self.files, conditions: conditions) { request in
@@ -106,7 +105,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aPlateThatFailsKeepsItsArtworkStillInTheChatAndTheGallery() async throws {
+    func plateFailureDisablesAnimationInChatAndGallery() async throws {
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: conditions)
         thumbnails.policy = WallpaperMotionPolicy()
         #expect(thumbnails.canAnimate(.silk))
@@ -123,7 +122,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatShowsTheStillUntilThePlateIsReady() async throws {
+    func showsStillUntilPlateIsLoaded() async throws {
         let chat = try showChat()
         let stillTime = try #require(ChatArtwork.ipe.stillTime.map(Float.init))
         
@@ -147,7 +146,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatKeepsItsFrameAndClockWhileTheSystemPicturesBothAppearances() async throws {
+    func preservesFrameAndTimeDuringSystemSnapshots() async throws {
         let chat = try showChat()
         let metalView = try #require(chat.subviews.first)
         try await decoder.finish(0)
@@ -173,7 +172,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatKeepsItsFrameAndClockWhileTheSystemPicturesBothAppearancesWithoutAPlate() async throws {
+    func preservesFrameAndTimeDuringSystemSnapshotsWithoutPlate() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first)
         try await waitUntil { chat.hasDrawnFrame }
@@ -192,7 +191,6 @@ final class LiveWallpaperPlateTests {
         #expect(chat.clock.time(at: CACurrentMediaTime()) == held)
         #expect(chat.drawnFrame == heldFrame)
         
-        // An appearance that stays changed shows only with a frame drawn in it at the held time, once the GPU may be used.
         chat.isDark = true
         NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: scene)
         #expect(!metalView.isHidden && chat.hasDrawnFrame)
@@ -204,13 +202,12 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatKeepsItsFrameAndClockOutOfItsWindowWithoutAPlate() async throws {
+    func preservesFrameAndTimeWhileOutsideWindowWithoutPlate() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first)
         let container = try #require(chat.superview)
         try await waitUntil { chat.hasDrawnFrame }
         
-        // As under a screen pushed over the chat.
         chat.removeFromSuperview()
         let held = chat.clock.time(at: CACurrentMediaTime())
         chat.isDark = true
@@ -222,7 +219,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theWholeDrawableIsDrawnWhileTheSizeChanges() async throws {
+    func rendersWithoutScissorRectDuringSizeChange() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first)
         try await waitUntil { chat.hasDrawnFrame && chat.drawnFrame?.scissor != nil }
@@ -231,7 +228,6 @@ final class LiveWallpaperPlateTests {
         chat.resizeDuration = 60
         chat.frame.size = landscape
         chat.layoutIfNeeded()
-        // The portrait frame holds all that landscape shows.
         #expect(chat.hasDrawnFrame && metalView.alpha == 1)
         try await waitUntil { chat.drawnFrame?.layout.viewSize == landscape }
         #expect(chat.drawnFrame?.scissor == nil)
@@ -244,7 +240,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aFrameWithoutWhatTheNewSizeShowsIsReplacedTogetherWithTheSizeChange() async throws {
+    func replacesIncompleteFrameSynchronouslyOnSizeChange() async throws {
         let chat = try await showLiveChat(size: CGSize(width: 400, height: 200))
         let metalView = try #require(chat.subviews.first as? MTKView)
         try await waitUntil { chat.hasDrawnFrame && chat.drawnFrame?.scissor != nil }
@@ -257,13 +253,12 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aFrameThatCantBeReplacedGivesWayToTheStillAtOnce() async throws {
+    func resizeInBackgroundHidesIncompleteFrameWithoutAnimation() async throws {
         let chat = try await showLiveChat(size: CGSize(width: 400, height: 200))
         let metalView = try #require(chat.subviews.first)
         try await waitUntil { chat.hasDrawnFrame && chat.drawnFrame?.scissor != nil }
         let scene = chat.window?.windowScene
         
-        // Nothing can be drawn in the background.
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: scene)
         let portrait = CGSize(width: 200, height: 400)
@@ -281,18 +276,17 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theClockStartsWithTheFirstFrameThatIsDrawn() async throws {
+    func clockStartsWithFirstRenderedFrame() async throws {
         _ = try #require(await LiveWallpaperPipelines.shared.pipeline(for: .rainOnGlass))
         let stillTime = try #require(ChatArtwork.rainOnGlass.stillTime.map(Float.init))
         let chat = ChatLiveWallpaperUIView(artwork: .rainOnGlass, parallax: nil, plate: nil, conditions: conditions)
         let metalView = try #require(chat.subviews.first as? MTKView)
-        // Only the test asks for frames.
         metalView.delegate = nil
         chat.policy = WallpaperMotionPolicy()
         try show(chat, size: CGSize(width: 200, height: 400))
         try await waitUntil { !metalView.isPaused }
         
-        // A view without a device has no drawable to draw into.
+        // An MTKView without a device has no drawable.
         chat.draw(in: MTKView())
         #expect(chat.drawnFrame == nil)
         #expect(chat.clock.time(at: CACurrentMediaTime() + 1) == stillTime)
@@ -302,7 +296,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatHoldsItsLastFrameWhenItsFramesAreTooSlow() async throws {
+    func keepsLastFrameWhenFramesAreTooSlow() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first as? MTKView)
         try await waitUntil { chat.hasDrawnFrame }
@@ -316,7 +310,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatFadesFromItsLastFrameToTheStillWhenTheDeviceGetsHot() async throws {
+    func fadesFromLastFrameToStillInSeriousThermalState() async throws {
         let window = try await showLiveChatScreen()
         try await waitUntil { window.liveChats.first?.hasDrawnFrame == true }
         let chat = try #require(window.liveChats.first)
@@ -329,13 +323,13 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aChatTheDeviceStopsHoldsItsFrameAndLeavesTheTiltUntilMotionComesBack() async throws {
+    func pausesFrameAndTiltUntilThermalStateRecovers() async throws {
         let chat = try await showLiveChat(parallax: WallpaperParallax())
         let metalView = try #require(chat.subviews.first as? MTKView)
         try await waitUntil { chat.hasDrawnFrame }
         #expect(chat.isTilting)
         
-        // SwiftUI passes no policy to a view it fades out.
+        // SwiftUI does not update `policy` during a removal transition. The view must observe the conditions directly.
         conditions.updateThermalState(.serious)
         try await waitUntil { metalView.isPaused }
         #expect(!chat.isTilting && chat.hasDrawnFrame && metalView.alpha == 1)
@@ -352,7 +346,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatMovesAgainWhenMotionComesBackDuringTheFade() async throws {
+    func resumesWhenThermalStateRecoversDuringFade() async throws {
         let window = try await showLiveChatScreen()
         try await waitUntil { window.liveChats.first?.hasDrawnFrame == true }
         let chat = try #require(window.liveChats.first)
@@ -368,7 +362,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aCoveredChatMovesAgainWhenMotionCameBackWhileItWasCovered() async throws {
+    func resumesOnReturnWhenThermalStateRecoveredOffScreen() async throws {
         let window = try await showLiveChatScreen()
         try await waitUntil { window.liveChats.first?.hasDrawnFrame == true }
         let chat = try #require(window.liveChats.first)
@@ -389,7 +383,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aRunningChatDrawsItsFirstFrameInTheNewAppearanceWithTheChange() async throws {
+    func appearanceChangeRendersFrameSynchronouslyWhileAnimating() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first as? MTKView)
         try await waitUntil { chat.isMoving }
@@ -402,7 +396,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aPausedChatDrawsItsFrameInTheNewAppearanceWithTheChange() async throws {
+    func appearanceChangeRendersFrameSynchronouslyWhilePaused() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first as? MTKView)
         try await waitUntil { chat.hasDrawnFrame }
@@ -416,7 +410,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theSystemsAppearanceChangeHoldsTheFramesTheChatPresentsOnItsOwn() async throws {
+    func systemAppearanceChangeDelaysDirectlyPresentedFrames() async throws {
         let chat = try await showLiveChat(windowStyle: .light)
         let window = try #require(chat.window)
         try await waitUntil { chat.isMoving }
@@ -432,7 +426,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func thePreviewsAppearanceChangeHoldsNoFrame() async throws {
+    func previewAppearanceChangeDoesNotDelayFrames() async throws {
         let chat = try await showLiveChat()
         try await waitUntil { chat.isMoving }
         chat.appearanceHold = 60
@@ -444,7 +438,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aChatThatCantDrawInTheNewAppearanceGivesWayToTheStillWithTheChange() async throws {
+    func appearanceChangeShowsStillImmediatelyWhenRenderingIsDisabled() async throws {
         let chat = try await showLiveChat()
         let metalView = try #require(chat.subviews.first as? MTKView)
         try await waitUntil { chat.hasDrawnFrame }
@@ -457,7 +451,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aPlateFrameGivesWayWithTheSystemsAppearanceChangeAndStaysAwayWhileItIsHeld() async throws {
+    func plateFrameIsHiddenUntilSystemAppearanceDelayElapses() async throws {
         let chat = try showChat(windowStyle: .light)
         let window = try #require(chat.window)
         let metalView = try #require(chat.subviews.first as? MTKView)
@@ -477,7 +471,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aChangeTheSceneAppliesOnceActiveAgainHoldsNoFrame() async throws {
+    func appearanceChangeWhileInactiveDoesNotDelayFrames() async throws {
         let chat = try showChat(windowStyle: .light)
         let window = try #require(chat.window)
         try await decoder.finish(0)
@@ -485,7 +479,6 @@ final class LiveWallpaperPlateTests {
         chat.appearanceHold = 60
         let scene = window.windowScene
         
-        // Control Center over the app, where the system fades before the scene is active again.
         NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: scene)
         try changeAppearance(of: window)
         chat.isDark = true
@@ -495,7 +488,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func reduceMotionCutsFromTheLiveFrameToTheStill() async throws {
+    func enablingReduceMotionShowsStillWithoutFade() async throws {
         _ = try #require(await LiveWallpaperPipelines.shared.pipeline(for: .rainOnGlass))
         let composer = ChatWallpaperComposer()
         let controller = UIHostingController(rootView: liveChatScreen(composer: composer, reducesMotion: false))
@@ -508,7 +501,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatTakesAnAppearanceChangedInTheBackgroundOnceItIsBack() async throws {
+    func appearanceChangedWhileInactiveAppliesOnActivation() async throws {
         let chat = try showChat()
         let stillTime = try #require(ChatArtwork.ipe.stillTime.map(Float.init))
         try await decoder.finish(0)
@@ -526,7 +519,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theStillTakesOverTheTiltOfAFrameHiddenInTheBackground() async throws {
+    func stillAdoptsTiltWhenFrameIsHiddenWhileInactive() async throws {
         let parallax = WallpaperParallax()
         let chat = try showChat(parallax: parallax)
         try await decoder.finish(0)
@@ -540,7 +533,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatFadesThroughTheStillWhereItsTimeRestarts() async throws {
+    func fadesThroughStillWhenTimeWraps() async throws {
         let parallax = WallpaperParallax()
         let chat = try showChat(parallax: parallax)
         let metalView = try #require(chat.subviews.first)
@@ -548,7 +541,6 @@ final class LiveWallpaperPlateTests {
         try await decoder.finish(0)
         
         try await waitUntil { chat.hasDrawnFrame && metalView.alpha < 1 }
-        // Only once the frame shows, so nothing but the fade can move the still.
         parallax.apply(SIMD2(0.5, -0.5), movesStill: false)
         #expect(parallax.tilt == .zero)
         try await waitUntil { parallax.tilt == SIMD2(0.5, -0.5) }
@@ -557,7 +549,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func theChatShowsTheStillWhenAPlateFailsAfterTheFirstFrame() async throws {
+    func showsStillWhenPlateFailsAfterFirstFrame() async throws {
         let chat = try showChat()
         try await decoder.finish(0)
         try await waitUntil { chat.hasDrawnFrame }
@@ -567,13 +559,12 @@ final class LiveWallpaperPlateTests {
         try await waitUntil { !conditions.unavailableArtworks.isEmpty }
         chat.policy = conditions.policy(for: .silk, isOnScreen: true, reducesMotion: false)
         #expect(!chat.hasDrawnFrame && chat.subviews.first?.alpha == 0)
-        // A frame that was still being drawn must not bring it back.
         try await Task.sleep(for: .milliseconds(100))
         #expect(!chat.hasDrawnFrame)
     }
     
     @Test
-    func aTileDecodesItsPlateAtItsOwnSizeAndDropsItWhenStopped() async throws {
+    func tileLoadsPlateAtDrawableSizeAndReleasesItWhenRemoved() async throws {
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: conditions)
         thumbnails.policy = WallpaperMotionPolicy()
         let plate = makePlate()
@@ -594,7 +585,7 @@ final class LiveWallpaperPlateTests {
     }
     
     @Test
-    func aPausedTileResizedInTheOtherAppearanceKeepsItsOwnPlate() async throws {
+    func resizingPausedTileInOtherAppearanceKeepsPlate() async throws {
         let thumbnails = LiveThumbnails(isEnabled: true, conditions: conditions)
         thumbnails.policy = WallpaperMotionPolicy()
         let tile = LiveThumbnailUIView(artwork: .silk, thumbnails: thumbnails, plate: makePlate(), pipelines: makePipelines())
@@ -627,7 +618,6 @@ final class LiveWallpaperPlateTests {
         return chat
     }
     
-    /// Rain on Glass draws everything with its own shader, without a plate.
     private func showLiveChat(size: CGSize = CGSize(width: 200, height: 400),
                               parallax: WallpaperParallax? = nil,
                               windowStyle: UIUserInterfaceStyle = .unspecified) async throws -> ChatLiveWallpaperUIView {
@@ -643,7 +633,7 @@ final class LiveWallpaperPlateTests {
         return try windows.show(UIHostingController(rootView: liveChatScreen(composer: ChatWallpaperComposer(), reducesMotion: false)))
     }
     
-    /// The public `accessibilityReduceMotion` can't be set.
+    /// `accessibilityReduceMotion` is read-only. The underscored key can be set.
     private func liveChatScreen(composer: ChatWallpaperComposer, reducesMotion: Bool) -> some View {
         ChatLiveWallpaperView(artwork: .rainOnGlass, composer: composer, conditions: conditions)
             .environment(\._accessibilityReduceMotion, reducesMotion)
@@ -656,7 +646,6 @@ final class LiveWallpaperPlateTests {
         try windows.show(controller, style: windowStyle)
     }
     
-    /// As the system does, the window's own appearance changes before SwiftUI passes it on.
     private func changeAppearance(of window: UIWindow) throws {
         window.overrideUserInterfaceStyle = .dark
         window.updateTraitsIfNeeded()
@@ -676,7 +665,6 @@ private extension ChatLiveWallpaperUIView {
     }
 }
 
-/// Decodes the real test plates, each only once the test asks for it.
 private final class PausedDecoder {
     private(set) var requests: [LiveWallpaperPlate.Request] = []
     private var gates: [CheckedContinuation<Void, Error>] = []
@@ -686,7 +674,7 @@ private final class PausedDecoder {
         let index = requests.count
         requests.append(request)
         try await withCheckedThrowingContinuation { gates.append($0) }
-        // In its own task, as a decode that is already running doesn't end with its request.
+        // Runs in a separate task because cancelling the request does not stop an in-progress decode.
         try await Task { textures[index] = try await makeTestPlate(request.file, maxPixelSize: request.maxPixelSize) }.value
         return try #require(textures[index])
     }

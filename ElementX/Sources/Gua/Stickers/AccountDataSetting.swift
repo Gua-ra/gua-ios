@@ -7,8 +7,7 @@
 import Combine
 import Foundation
 
-/// A value synced through global account data: shown at once from the session's cache, written optimistically with
-/// rollback, and read from the store after syncs, as the SDK can't observe custom account data.
+/// Re-reads the store after each sync because the SDK does not support observing custom account data.
 final class AccountDataSetting<Value: Equatable & Sendable> {
     private typealias Write = Task<Result<Void, ClientProxyError>, Never>
     
@@ -24,10 +23,10 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
     private let subject: CurrentValueSubject<Value, Never>
     
     private var fallbackValue: Value
-    /// The values the server accepted, oldest first, until the store has caught up with them. A later write that fails must not clear them.
+    /// Writes accepted by the homeserver but not yet reflected in the store, oldest first. A failed write must not clear them.
     private var recentWrites: [Value] = []
     private var isNewestWriteEchoed = false
-    /// What the store held besides this device's writes while they were pending.
+    /// Other values that the store can still return while writes are pending. A write equal to one of them has an ambiguous echo.
     private var otherValues: [Value] = []
     private var echoDeadline = Date.distantPast
     private var latestRequest = 0
@@ -75,7 +74,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         guard !isStarted else { return }
         isStarted = true
         
-        // A sync after an interruption holds every write accepted before it, so the store wins without waiting for their echo.
+        // The first sync after an interruption includes all previously accepted writes. End the echo timeout early.
         clientProxy.isRoomListSyncedPublisher
             .filter { !$0 }
             .sink { [weak self] _ in
@@ -85,7 +84,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
             .store(in: &cancellables)
         
         let syncUpdates = clientProxy.actionsPublisher.filter(\.isSyncUpdate).map { _ in }
-        // Not held by the throttle below: an edit released by a sync reads the store at once.
+        // Not throttled because an edit can read the store immediately after the sync.
         syncUpdates
             .sink { [weak self] in self?.lastSync = .now }
             .store(in: &cancellables)
@@ -98,16 +97,15 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
             .store(in: &cancellables)
     }
     
-    /// Shows the edit at once; a failed write puts the stored value back. `edit` returns false when there is nothing to store.
-    /// A write replaces the whole value, so the edit starts from the store and not from the last refresh,
-    /// and waits for the store to hold what other devices changed while this one was offline.
+    /// `edit` returns false to skip the write. A write replaces the entire value and must start from the synced store.
+    /// Otherwise, changes from other devices would be lost.
     func update(_ edit: @escaping (inout Value) -> Bool) async -> Result<Void, ClientProxyError> {
-        // Takes its place in line before anything suspends: edits that wait for the same sync resume together.
+        // Chain the edit before the first suspension point. Edits resumed by the same sync have no defined order.
         let previousEdit = editTask
         let task = Task { () -> Result<Write?, ClientProxyError> in
             let isSynced = await waitForSync()
             _ = await previousEdit?.value
-            // The connection can have been lost while the previous edit waited for a write.
+            // The connection can be lost while awaiting the previous edit.
             guard isSynced, clientProxy.isRoomListSyncedPublisher.value else { return .failure(.notSynced) }
             return await startWrite(edit)
         }
@@ -125,7 +123,6 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         }
     }
     
-    /// `syncDate` is when the sync that asked for this finished, or nil when no sync did.
     func refresh(syncDate: Date?) async {
         if let syncDate {
             lastSync = syncDate
@@ -159,7 +156,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
             if case .failure(let error) = await applyStoredValue() {
                 return .failure(error)
             }
-            // A write that failed since the read was skipped leaves an older value behind, so the store is read again.
+            // After a failed write, the rolled-back value can be older than the skipped read. Read the store again.
             if hasSkippedRead, writeTask == nil {
                 continue
             }
@@ -168,10 +165,9 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
             if edit(&value) {
                 return .success(enqueueWrite(value))
             }
-            // What makes the edit unnecessary is only shown so far, and goes away if its write fails.
+            // The edit is redundant only if the pending write succeeds. If it fails, its value is rolled back and the edit must be reapplied.
             guard let writeTask else { return .success(nil) }
             _ = await writeTask.value
-            // That write can have failed because the connection was lost.
             guard await waitForSync() else { return .failure(.notSynced) }
         }
     }
@@ -210,7 +206,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
                 apply(fallbackValue)
             }
         }
-        // Not left to the caller: an edit that resumed in between would take the rollback for a write in progress.
+        // Clear `writeTask` before returning. An edit that resumes before the caller would otherwise treat the rollback as a pending write.
         if request == latestRequest {
             writeTask = nil
         }
@@ -220,7 +216,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
     private func applyStoredValue() async -> Result<Void, ClientProxyError> {
         readCount += 1
         let read = readCount
-        // Captured before the read: a sync landing meanwhile reruns it.
+        // Captured before the read because a sync can complete while it is in progress.
         let lastSync = lastSync
         let storedValue: Value?
         switch await clientProxy.accountData(type: accountDataType) {
@@ -230,7 +226,6 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
             return .failure(error)
         }
         
-        // Edits and refreshes read on their own, so an older read can finish last.
         guard read > latestRead else { return .success(()) }
         latestRead = read
         if let storedValue, storedValue != subject.value {
@@ -244,10 +239,10 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
         hasSkippedRead = false
         
         if let newestWrite = recentWrites.last {
-            // Without a sync since the deadline the store can still be older than these writes.
+            // The store can predate these writes until a sync completes after the deadline.
             let isEchoOverdue = lastSync.map { echoDeadline <= $0 } ?? false
             if !isEchoOverdue, storedValue == newestWrite, otherValues.contains(newestWrite) || recentWrites.dropLast().contains(newestWrite) {
-                // Undoing an edit writes an earlier value again, so this may not be the echo yet, and the edit itself may still follow.
+                // If the newest write restores an earlier value, the match can be a stale read. Do not clear `recentWrites` yet.
                 isNewestWriteEchoed = true
             } else if isEchoOverdue || storedValue == newestWrite || (isNewestWriteEchoed && !recentWrites.contains { $0 == storedValue }) {
                 recentWrites = []
@@ -263,7 +258,7 @@ final class AccountDataSetting<Value: Equatable & Sendable> {
             fallbackValue = storedValue
             apply(storedValue)
         } else if !hasConfirmedWrite, lastSync != nil {
-            // Before the first sync, nothing stored may only mean the account data has not arrived yet.
+            // Before the first sync, a missing value can mean that account data has not been received yet.
             let emptyValue = decode(nil)
             fallbackValue = emptyValue
             apply(emptyValue)

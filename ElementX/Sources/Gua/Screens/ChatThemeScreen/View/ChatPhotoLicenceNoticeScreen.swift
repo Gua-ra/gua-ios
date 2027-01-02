@@ -49,7 +49,6 @@ struct ChatPhotoLicenceNoticeScreen: View {
 }
 
 extension View {
-    /// Can open over the photo credits sheet.
     func chatPhotoLicenceNoticeSheet(credit: Binding<ChatArtwork.Credit?>) -> some View {
         sheet(item: credit) { credit in
             if let notice = credit.notice {
@@ -73,7 +72,6 @@ struct ChatPhotoLicenceNoticeScreen_Previews: PreviewProvider, TestablePreview {
             .previewDisplayName("Dark")
     }
     
-    /// Only the restricted photo has a notice. Its file never shows in previews, but its credit is plain text.
     @ViewBuilder
     private static var screen: some View {
         if let credit = ChatArtwork.photoManedWolfSmiling.credit, let notice = credit.notice {

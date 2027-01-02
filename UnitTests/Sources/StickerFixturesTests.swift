@@ -8,7 +8,7 @@
 import Foundation
 import Testing
 
-/// Drives the codecs from the fixtures shared byte for byte with Android.
+/// `stickers-fixtures.json` must be byte-identical to the Android copy.
 final class StickerFixturesTests {
     private static let sharedInfo: JSONValue = .object(["h": .int(256), "mimetype": .string("image/png"), "size": .int(120_034), "w": .int(256)])
     private static let generateStart: Int64 = 1_762_905_600_000
@@ -21,7 +21,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func stickerContent() throws {
+    func stickerContentMatchesFixtures() throws {
         let cases = try cases("stickerContent")
         
         for fixture in cases {
@@ -47,7 +47,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func libraryDecoding() throws {
+    func libraryDecodingMatchesFixtures() throws {
         let section = try #require(fixtures["library"]?.objectValue)
         let cases = try #require(section["decode"]?.arrayValue).compactMap(\.objectValue)
         #expect(!cases.isEmpty)
@@ -61,7 +61,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func libraryOperations() throws {
+    func libraryOperationsMatchFixtures() throws {
         let section = try #require(fixtures["library"]?.objectValue)
         let cases = try #require(section["operations"]?.arrayValue).compactMap(\.objectValue)
         #expect(!cases.isEmpty)
@@ -90,7 +90,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func shortcodes() throws {
+    func shortcodesMatchFixtures() throws {
         let cases = try cases("shortcodes")
         
         for fixture in cases {
@@ -102,7 +102,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func packs() throws {
+    func packsMatchFixtures() throws {
         let cases = try cases("packs")
         
         for fixture in cases {
@@ -121,7 +121,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func packAvatarFallsBackToTheChat() {
+    func packAvatarFallsBackToRoomAvatar() {
         let pack = StickerPack(eventType: StickerPack.stableEventType,
                                stateKey: "",
                                content: .object(["images": .object([:])]),
@@ -132,7 +132,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func gifRendition() throws {
+    func gifRenditionMatchesFixtures() throws {
         let cases = try cases("gifRendition")
         
         for fixture in cases {
@@ -156,7 +156,7 @@ final class StickerFixturesTests {
     }
     
     @Test
-    func gifLibrary() throws {
+    func gifLibraryMatchesFixtures() throws {
         let cases = try cases("gifLibrary")
         
         for fixture in cases {
@@ -204,7 +204,6 @@ final class StickerFixturesTests {
         }
     }
     
-    /// Expands the `generate` shorthand the fixtures' notes describe.
     private static func start(_ start: JSONValue) -> JSONValue {
         guard let generate = start.objectValue?["generate"]?.objectValue else { return start }
         let imageCount = generate["images"]?.intValue ?? 0

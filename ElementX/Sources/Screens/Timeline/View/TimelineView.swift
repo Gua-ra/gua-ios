@@ -29,6 +29,7 @@ struct TimelineView: View {
             }
             .sheet(item: $timelineContext.debugInfo) { TimelineItemDebugView(info: $0) }
             .sheet(item: $timelineContext.stickerSheetViewModel) { TimelineStickerSheet(context: $0.context) }
+            .serviceCardSheet($timelineContext.serviceCardSheet) { timelineContext.send(viewAction: .handleServiceCardAction(.sheetDismissed)) }
             .sheet(item: $timelineContext.redactConfirmationInfo) { info in
                 RedactConfirmationView { reason in
                     timelineContext.send(viewAction: .redactConfirmed(itemID: info.id, reason: reason))
@@ -51,7 +52,6 @@ struct TimelineView: View {
                         }
                         .environmentObject(timelineContext)
                         .environment(\.timelineContext, timelineContext)
-                        // GUA FORK: the menu's copy of the bubble takes the chat's theme.
                         .chatTheme(timelineContext.viewState.effectiveChatTheme)
                     } else {
                         Color.clear

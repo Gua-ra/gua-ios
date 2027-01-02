@@ -24,7 +24,7 @@ struct MediaUploadQualitySettingsScreenViewStateBindings {
         set { userSettings.app.optimizeMediaUploads = newValue }
     }
     
-    var playGifsAutomatically: Bool { // GUA FORK
+    var playGifsAutomatically: Bool {
         get { userSettings.app.guaPlayGifsAutomatically }
         set { userSettings.app.guaPlayGifsAutomatically = newValue }
     }

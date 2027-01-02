@@ -6,8 +6,8 @@
 
 import Foundation
 
-/// KLIPY's native API. Requests carry no user or Matrix identifier, keep no cookies or cache on disk and, with a
-/// proxy configured, reach KLIPY only through it.
+/// Requests must not contain user or Matrix identifiers or cookies, and responses must not be cached on disk.
+/// All KLIPY traffic, including media, must use `session`, the only session with the configured proxy.
 final nonisolated class KlipyGifProvider: GifProvider {
     static let providerID = "klipy"
     static let apiHost = "api.klipy.com"
@@ -94,7 +94,6 @@ final nonisolated class KlipyGifProvider: GifProvider {
         return url(apiKey: apiKey, endpoint: endpoint, queryItems: queryItems)
     }
     
-    /// KLIPY looks items up by slug, which is what `GifItem.id` holds.
     static func itemsURL(apiKey: String, ids: [String]) -> URL? {
         url(apiKey: apiKey, endpoint: "items", queryItems: [URLQueryItem(name: "slugs", value: ids.joined(separator: ","))])
     }
@@ -126,7 +125,7 @@ final nonisolated class KlipyGifProvider: GifProvider {
         components.host = apiHost
         components.percentEncodedPath = "/api/v1/\(key)/gifs/\(endpoint)"
         components.queryItems = queryItems
-        // URLComponents leaves `+` as is, which servers read as a space.
+        // URLComponents leaves `+` unescaped, and servers decode it as a space.
         components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return components.url
     }
@@ -157,7 +156,7 @@ final nonisolated class KlipyGifProvider: GifProvider {
         }
     }
     
-    /// Ads and anything unreadable decode to nothing instead of failing the page.
+    /// KLIPY returns ads in the item array. One undecodable element must not fail the page.
     private struct LossyItem: Decodable {
         let type: String?
         let item: GifItem?

@@ -17,6 +17,8 @@ enum TimelineItemAccessibilityMessageSelection {
 }
 
 private struct TimelineItemAccessibilityModifier: ViewModifier {
+    @Environment(\.openURL) private var openURL
+    
     let timelineItem: RoomTimelineItemProtocol
     let selection: TimelineItemAccessibilityMessageSelection
     let action: () -> Void
@@ -50,6 +52,10 @@ private struct TimelineItemAccessibilityModifier: ViewModifier {
                     }
                     Text(timelineItem.localizedSendInfo)
                 })
+        case let timelineItem as EventBasedTimelineItemProtocol where timelineItem.serviceCard != nil && !isSelecting:
+            interactions(for: content
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(timelineItem.sender.displayName ?? timelineItem.sender.id.guaDisplayHandle))
         case let timelineItem as EventBasedTimelineItemProtocol:
             interactions(for: content
                 .accessibilityRepresentation {
@@ -74,6 +80,13 @@ private struct TimelineItemAccessibilityModifier: ViewModifier {
                 .accessibilityActions {
                     Button(L10n.commonMessageActions) {
                         action()
+                    }
+                    
+                    // GUA FORK: reversed because SwiftUI exposes the actions in reverse order. Service card buttons are separate accessibility elements.
+                    ForEach((timelineItem.serviceCard == nil ? timelineItem.guaMessageActions : []).reversed(), id: \.rawURL) { messageAction in
+                        Button(messageAction.label) {
+                            openURL(messageAction.urlToOpen)
+                        }
                     }
                 }
         case .selecting(let isSelected, let selectedCount):

@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 5
 
     concurrency:
-      # One run per PR, cancelling older ones. Not github.ref: under pull_request_target that is the base branch.
+      # One run per PR. A newer run cancels the older one. Do not use github.ref, which is the base branch under pull_request_target.
       group: ${{ format('pr-checks-{0}', github.event.pull_request.number) }}
       cancel-in-progress: true
 

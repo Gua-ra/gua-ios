@@ -28,7 +28,7 @@ import SwiftUI
         let isSearch: Bool
         let accessibilityIdentifier: String?
         var badgeCount = 0
-        /// GUA FORK: leaves the tab out of the tab bar and the rail, e.g. Spaces while the Spaces switch is off.
+        /// GUA FORK: hides the tab in the tab bar and the rail, for example Spaces while the Spaces setting is off.
         var isHidden = false
         
         /// Provide the tab's split coordinator in here to have the tab bar automatically hidden
@@ -328,7 +328,6 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     var body: some View {
         tabView
             .environment(\.tabViewHorizontalSizeClass, horizontalSizeClass)
-            // GUA FORK: a full-screen call hides the chat, so its live wallpaper pauses.
             .environment(\.isChatHiddenByOverlay, navigationTabCoordinator.overlayModule?.coordinator != nil && navigationTabCoordinator.overlayPresentationMode == .fullScreen)
             .sheet(item: $navigationTabCoordinator.sheetModule) { module in
                 module.coordinator?.toPresentable()
@@ -407,7 +406,7 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
                 Tab(value: module.details.tag, role: module.details.isSearch ? .search : nil) {
                     module.coordinator?.toPresentable()
                         .id(module.id)
-                        // GUA FORK: a lone tab needs no tab bar.
+                        // GUA FORK: hide the tab bar when only one tab is visible.
                         .toolbar(navigationTabCoordinator.visibleTabModules.count > 1 ? module.details.barVisibility(in: horizontalSizeClass) : .hidden, for: .tabBar)
                 } label: {
                     Label {

@@ -27,11 +27,11 @@ class OAuthAccountSettingsPresenter: NSObject {
     /// Retained for the lifetime of the presentation so the session isn't cancelled early.
     private var session: ASWebAuthenticationSession?
     
-    /// GUA FORK: how the web sheet ended.
+    /// GUA FORK: outcome of the web authentication session.
     nonisolated enum Outcome {
-        /// The page navigated to the app's own scheme: whatever it was asked to do, it finished.
+        /// The page redirected to the callback URL, which indicates that the requested action was completed.
         case returned
-        /// Closed by hand, or failed to present. Nothing on the page was completed.
+        /// No callback was received, for example because the sheet was closed or the session failed to start.
         case dismissed
     }
     
@@ -55,21 +55,15 @@ class OAuthAccountSettingsPresenter: NSObject {
         present(outcomeContinuation: nil)
     }
     
-    /// GUA FORK: presents the web authentication session and resolves once the sheet is gone,
-    /// saying whether the page came back to the app or was dismissed. Callers that need to act
-    /// on the result of the web flow (e.g. the identity-reset approval) must `await` this before
-    /// continuing, because the two endings are otherwise indistinguishable.
+    /// GUA FORK: presents the web authentication session and returns its outcome after the sheet is dismissed.
+    /// Callers that depend on the result, for example the identity reset approval, must check the outcome before continuing.
     func startAndWaitForOutcome() async -> Outcome {
         await withCheckedContinuation { (outcomeContinuation: CheckedContinuation<Outcome, Never>) in
             present(outcomeContinuation: outcomeContinuation)
         }
     }
     
-    /// GUA FORK: closes the sheet from the app side.
-    ///
-    /// MAS's approval page never navigates to the callback URL, so the session has no reason to
-    /// dismiss itself and the user is left reading "go back to the app" with only an X to press.
-    /// Once we have established the approval landed, we close it for them.
+    /// GUA FORK: closes the sheet if it is still presented and releases the session.
     func dismiss() {
         session?.cancel()
         session = nil
@@ -106,7 +100,7 @@ class OAuthAccountSettingsPresenter: NSObject {
             session.start()
         } else {
             appMediator.open(accountURL)
-            // Opened outside the app, so no callback will ever report that the page came back.
+            // The session does not report an outcome for a URL that opens outside the app.
             outcomeContinuation?.resume(returning: .dismissed)
         }
     }

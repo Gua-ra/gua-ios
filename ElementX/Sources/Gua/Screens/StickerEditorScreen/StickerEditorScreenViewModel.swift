@@ -119,7 +119,7 @@ final class StickerEditorScreenViewModel: StickerEditorScreenViewModelType {
     private func finish(send: Bool) async {
         guard !state.isSaving else { return }
         guard let file = makeStickerFile() else {
-            state.bindings.alertInfo = alert(.failed)
+            state.bindings.alertInfo = alert(.failed, send: send)
             return
         }
         
@@ -133,18 +133,18 @@ final class StickerEditorScreenViewModel: StickerEditorScreenViewModelType {
             appSettings.guaStickerCreatorNoteShown = true
             actionsSubject.send(.dismiss)
         case .failure(.limitReached):
-            state.bindings.alertInfo = alert(.limitReached)
+            state.bindings.alertInfo = alert(.limitReached, send: send)
         case .failure(.failed):
-            state.bindings.alertInfo = alert(.failed)
+            state.bindings.alertInfo = alert(.failed, send: send)
         }
     }
     
-    private func alert(_ alert: StickerEditorAlert) -> AlertInfo<StickerEditorAlert> {
+    private func alert(_ alert: StickerEditorAlert, send: Bool) -> AlertInfo<StickerEditorAlert> {
         switch alert {
         case .limitReached:
             AlertInfo(id: alert, title: UntranslatedL10n.guaStickerLimitError(StickerLibrary.maxImages))
         case .failed:
-            AlertInfo(id: alert, title: UntranslatedL10n.guaStickerSendError)
+            AlertInfo(id: alert, title: send ? UntranslatedL10n.guaStickerSendError : L10n.errorUnknown)
         }
     }
 }

@@ -20,6 +20,9 @@ final nonisolated class AccountSettings: @unchecked Sendable {
     @UserPreference
     var lastSelectedDate: Date?
     
+    @UserPreference
+    var lastVersionMigrated: String?
+    
     @UserPreference(defaultValue: false)
     var hasRunIdentityConfirmationOnboarding: Bool
     

@@ -68,6 +68,53 @@ struct MediaProviderTests {
     }
     
     @Test
+    func fileLoadingRetriedOnReconnection() async throws {
+        let file = MediaFileHandleProxy.unmanaged(url: .temporaryDirectory)
+        reachabilitySubject.send(.unreachable)
+        
+        mediaLoader.loadMediaFileForSourceFilenameClosure = { [reachabilitySubject] _, _ in
+            switch reachabilitySubject.value {
+            case .unreachable, .suspended:
+                reachabilitySubject.send(.reachable)
+                throw MediaProviderTestsError.error
+            case .reachable:
+                return file
+            }
+        }
+        
+        let result = try await mediaProvider.loadFileRetryingOnReconnection(MediaSourceProxy(url: .mockMXCImage, mimeType: "image/jpeg"), filename: nil)
+        
+        #expect(try result.get() == file)
+        #expect(mediaLoader.loadMediaFileForSourceFilenameCallsCount == 2)
+    }
+    
+    @Test
+    func fileLoadingWaitsForReconnectionUntilCancelled() async throws {
+        let source = try MediaSourceProxy(url: .mockMXCImage, mimeType: "image/jpeg")
+        mediaLoader.loadMediaFileForSourceFilenameClosure = { _, _ in throw MediaProviderTestsError.error }
+        
+        let loadTask = Task { await mediaProvider.loadFileRetryingOnReconnection(source, filename: nil) }
+        try await waitUntil { mediaLoader.loadMediaFileForSourceFilenameCallsCount == 1 }
+        
+        reachabilitySubject.send(.unreachable)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(mediaLoader.loadMediaFileForSourceFilenameCallsCount == 1)
+        
+        for _ in 0..<10 {
+            reachabilitySubject.send(.reachable)
+        }
+        try await waitUntil { mediaLoader.loadMediaFileForSourceFilenameCallsCount >= 2 }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(mediaLoader.loadMediaFileForSourceFilenameCallsCount == 2)
+        
+        loadTask.cancel()
+        guard case .failure(.cancelled) = await loadTask.value else {
+            Issue.record("Should be cancelled")
+            return
+        }
+    }
+    
+    @Test
     func whenImageFromSourceWithSourceNil_nilReturned() {
         let image = mediaProvider.imageFromSource(nil, size: Avatars.Size.room(on: .timeline).scaledSize)
         #expect(image == nil)

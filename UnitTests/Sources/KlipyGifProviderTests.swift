@@ -27,7 +27,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func searchSendsTheDocumentedParametersAndNothingElse() async throws {
+    func searchRequestContainsOnlyDocumentedParameters() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/search", body: Self.searchResponse)
         let provider = makeProvider(locale: "br")
         
@@ -44,7 +44,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func trendingHasNoQuery() async throws {
+    func trendingRequestOmitsSearchTermAndUnsetLocale() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/trending", body: Self.searchResponse)
         
         _ = try await makeProvider(locale: nil).trending(page: 1).get()
@@ -54,7 +54,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func responseKeepsTheProviderOrderAndSkipsAdsAndOffSiteMedia() async throws {
+    func skipsAdsAndMediaOutsideHostAllowlist() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/search", body: Self.searchResponse)
         
         let page = try await makeProvider().search("hello", page: 2).get()
@@ -71,7 +71,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func itemsAreLookedUpBySlug() async throws {
+    func fetchesItemsBySlug() async throws {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/items", body: Self.searchResponse)
         
         let items = try await makeProvider().items(ids: ["hello-hi-662", "wave-1"]).get()
@@ -81,7 +81,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func serverErrorsAndBadBodiesFail() async {
+    func reportsServerAndDecodingErrors() async {
         StickersHTTPStub.respond(path: "/api/v1/key-123/gifs/trending", status: 401, body: #"{"result":false}"#)
         guard case .failure(.server(status: 401)) = await makeProvider().trending(page: 1) else {
             Issue.record("Expected the server error")
@@ -96,7 +96,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func withoutAKeyNothingIsRequested() async {
+    func makesNoRequestsWithoutAPIKey() async {
         let provider = KlipyGifProvider(configuration: .init(apiKey: " ", proxyHost: nil),
                                         locale: nil,
                                         sessionConfiguration: StickersHTTPStub.sessionConfiguration())
@@ -111,7 +111,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func mediaIsOnlyFetchedFromKlipyHosts() async {
+    func fetchesMediaOnlyFromAllowedHosts() async {
         StickersHTTPStub.respond(path: "/a.webp", body: "webp")
         let provider = makeProvider()
         
@@ -122,7 +122,7 @@ final class KlipyGifProviderTests {
         #expect(data == Data("webp".utf8))
         
         guard case .failure(.disallowedURL) = await provider.data(from: "https://example.com/a.webp") else {
-            Issue.record("Expected the host to be refused")
+            Issue.record("Expected the host to be rejected")
             return
         }
         #expect(StickersHTTPStub.requests.count == 1)
@@ -145,7 +145,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func redirectsLeavingKlipyAreRefused() async {
+    func rejectsRedirectsOutsideHostAllowlist() async {
         let delegate = KlipySessionDelegate()
         let session = URLSession(configuration: .ephemeral)
         let task = session.dataTask(with: "https://api.klipy.com/api/v1/k/gifs/trending")
@@ -180,7 +180,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func proxyIsAnHTTPSConnectProxy() {
+    func connectionProxyDictionaryConfiguresHTTPSProxy() {
         let dictionary = GifProxyEndpoint(host: "gif-proxy.gua.global", port: 8443).connectionProxyDictionary
         
         #expect(dictionary["HTTPSEnable"] as? Int == 1)
@@ -189,7 +189,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func emptyConfigurationMeansNoKeyAndNoProxy() {
+    func emptyConfigurationHasNoKeyOrProxy() {
         let configuration = GifProviderConfiguration(apiKey: "", proxyHost: "")
         
         #expect(configuration.apiKey == nil)
@@ -198,7 +198,7 @@ final class KlipyGifProviderTests {
     }
     
     @Test
-    func localeIsTheRegionElseTheLanguage() {
+    func localeUsesRegionAndFallsBackToLanguage() {
         #expect(KlipyGifProvider.locale(region: "BR", language: "pt-BR") == "br")
         #expect(KlipyGifProvider.locale(region: "419", language: "es") == "es")
         #expect(KlipyGifProvider.locale(region: nil, language: "fr-CA") == "fr")

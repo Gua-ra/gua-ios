@@ -502,6 +502,10 @@ class ClientProxy: ClientProxyProtocol {
         return newGuard
     }
     
+    var runningIdentityReset: Task<Result<Void, Error>, Never>? {
+        identityResetGuard?.inFlightReset
+    }
+    
     private func startSyncAwaitingRunning() async {
         guard case .running = desiredServiceState else {
             MXLog.info("Not restarting sync after the identity reset: services are paused.")
@@ -525,7 +529,7 @@ class ClientProxy: ClientProxyProtocol {
     }
     
     private func restartServices() {
-        // GUA FORK: a sync error can arrive after a pause, which mustn't resume the client in the background.
+        // GUA FORK: a sync error received after the client is paused must not resume it in the background.
         guard restartTask == nil, identityResetGuard == nil, case .running = desiredServiceState else { return }
         
         restartTask = Task { [weak self] in
@@ -1207,10 +1211,9 @@ class ClientProxy: ClientProxyProtocol {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] reachability in
-                // GUA FORK: only brings an offline client online. Resuming a new or paused client is the app's call.
+                // GUA FORK: a reachability change must not resume a paused client or start one that was never resumed.
                 if reachability == .reachable, case .running = self?.desiredServiceState {
                     Task {
-                        // GUA FORK: checked again, as a pause can land before this runs.
                         guard case .running = self?.desiredServiceState else { return }
                         await self?.resumeServices()
                     }
@@ -1319,7 +1322,7 @@ class ClientProxy: ClientProxyProtocol {
             }
             
             guard identityResetGuard == nil else {
-                MXLog.info("Not starting sync, an identity reset holds it.")
+                MXLog.info("Not starting sync while an identity reset is in progress.")
                 return
             }
             
@@ -1620,6 +1623,17 @@ class ClientProxy: ClientProxyProtocol {
     
     func waitForE2EEInitialization() async {
         await e2eeInitialization.value
+    }
+    
+    func identityResetApprovalURL() async -> Result<URL?, ClientProxyError> {
+        do {
+            guard let urlString = try await client.accountUrl(action: .crossSigningReset) else { return .success(nil) }
+            guard let url = URL(string: urlString) else { return .failure(.sdkError(URLError(.badURL))) }
+            return .success(url)
+        } catch {
+            MXLog.error("Failed retrieving the identity reset approval page: \(error)")
+            return .failure(.sdkError(error))
+        }
     }
     
     func resetIdentity() async -> Result<IdentityResetHandle?, ClientProxyError> {

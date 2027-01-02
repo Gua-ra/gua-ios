@@ -6,16 +6,22 @@
 
 import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 nonisolated struct StickerGlyph: Sendable {
     let imageContent: Data
-    /// The same glyph always has the same identifier, which keys the upload cache.
     let contentIdentifier: String
     let contentDescription: String
     
     var body: String {
         let description = contentDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         return description.isEmpty ? StickerMessageContent.defaultBody : description
+    }
+    
+    var pictureProvider: NSItemProvider? {
+        Self.largestImage(in: imageContent)
+            .flatMap { UIImage(cgImage: $0).pngData() }
+            .map { NSItemProvider(item: $0 as NSData, typeIdentifier: UTType.png.identifier) }
     }
     
     init(_ glyph: NSAdaptiveImageGlyph) {

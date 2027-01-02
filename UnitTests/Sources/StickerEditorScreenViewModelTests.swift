@@ -18,7 +18,7 @@ final class StickerEditorScreenViewModelTests {
     private var cancellables = Set<AnyCancellable>()
     
     @Test
-    func imageAspectFitsTheCanvasThenFollowsTheFraming() {
+    func imageRectAspectFitsCanvasAndAppliesFraming() {
         let size = CGSize(width: 600, height: 400)
         
         #expect(StickerCanvas.imageRect(imageSize: size, scale: 1, offset: .zero).integral == CGRect(x: 0, y: 85, width: 512, height: 342))
@@ -30,16 +30,16 @@ final class StickerEditorScreenViewModelTests {
     }
     
     @Test
-    func captionsAreDrawnWhole() throws {
+    func captionIsNotClipped() throws {
         let blank = try Self.image(width: 8, height: 8, gray: false) { $0.clear(CGRect(x: 0, y: 0, width: 8, height: 8)) }
         let sticker = try #require(StickerCanvas.render(blank, outlined: false, scale: 1, offset: .zero, text: "HH"))
         
-        // Heavy 64 pt capitals stand about 45 px tall, all of it above the baseline.
+        // Heavy 64 pt capitals are about 45 px tall.
         #expect(try Self.opaqueRows(of: sticker).count > 40)
     }
     
     @Test
-    func outputIsTheFramedPhotoTrimmedAndPadded() throws {
+    func stickerFileIsTrimmedToFramedContent() throws {
         let viewModel = makeViewModel()
         
         let file = try #require(viewModel.makeStickerFile())
@@ -53,7 +53,7 @@ final class StickerEditorScreenViewModelTests {
     }
     
     @Test
-    func theCutOutKeepsOnlyTheChosenSubjects() async throws {
+    func cutoutContainsOnlySelectedSubjects() async throws {
         let cutout = try Self.cutout()
         let viewModel = makeViewModel(cutout: cutout)
         try await waitUntil { !viewModel.state.isFindingSubjects }
@@ -61,13 +61,11 @@ final class StickerEditorScreenViewModelTests {
         #expect(viewModel.state.isCutOutEnabled)
         #expect(viewModel.state.selectedSubjects == [0, 1])
         
-        // The left subject sits at the left of the photo, which aspect-fits the canvas.
         viewModel.context.send(viewAction: .tapCanvas(CGPoint(x: 20, y: 256)))
         #expect(viewModel.state.selectedSubjects == [1])
         
         let file = try #require(viewModel.makeStickerFile())
         let decoded = try #require(CGImageSourceCreateWithData(file.data as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
-        // Only the right half's subject, as tall as it is wide, is left.
         #expect(decoded.width < decoded.height)
         
         viewModel.context.send(viewAction: .setCutOut(false))
@@ -75,7 +73,7 @@ final class StickerEditorScreenViewModelTests {
     }
     
     @Test
-    func sendPassesTheTextAsTheBodyAndDismisses() async throws {
+    func sendUsesTrimmedTextAsBodyAndDismisses() async throws {
         let viewModel = makeViewModel()
         var dismissed = false
         viewModel.actions.sink { _ in dismissed = true }.store(in: &cancellables)
@@ -90,7 +88,7 @@ final class StickerEditorScreenViewModelTests {
     }
     
     @Test
-    func saveWithoutTextUsesStickerAsTheBody() async throws {
+    func saveWithoutTextUsesDefaultBody() async throws {
         let viewModel = makeViewModel()
         
         viewModel.context.send(viewAction: .save)
@@ -101,7 +99,7 @@ final class StickerEditorScreenViewModelTests {
     }
     
     @Test
-    func theLimitIsShownAndTheEditorStays() async throws {
+    func showsAlertWhenLibraryLimitIsReached() async throws {
         saveResult = .failure(.limitReached)
         let viewModel = makeViewModel()
         
@@ -113,8 +111,19 @@ final class StickerEditorScreenViewModelTests {
         #expect(viewModel.state.showsNote)
     }
     
+    @Test(arguments: [true, false])
+    func showsSendErrorForFailedSendAndGenericErrorForFailedSave(send: Bool) async throws {
+        saveResult = .failure(.failed)
+        let viewModel = makeViewModel()
+        
+        viewModel.context.send(viewAction: send ? .send : .save)
+        try await waitUntil { viewModel.state.bindings.alertInfo != nil }
+        
+        #expect(viewModel.state.bindings.alertInfo?.title == (send ? UntranslatedL10n.guaStickerSendError : L10n.errorUnknown))
+    }
+    
     @Test
-    func theNoteIsOnlyShownTheFirstTime() {
+    func hidesNoteAfterFirstUse() {
         appSettings.guaStickerCreatorNoteShown = true
         
         #expect(!makeViewModel().state.showsNote)
@@ -129,7 +138,6 @@ final class StickerEditorScreenViewModelTests {
         }
     }
     
-    /// A 512 × 256 photo with one subject on each half.
     private static func cutout() throws -> StickerCutout {
         let photo = try image(width: 512, height: 256, gray: false) { context in
             context.setFillColor(red: 0, green: 0.5, blue: 1, alpha: 1)

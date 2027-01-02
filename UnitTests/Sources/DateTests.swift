@@ -75,11 +75,30 @@ struct DateTests {
         let threeDaysAgo = try #require(calendar.date(byAdding: .day, value: -3, to: startOfToday))
         #expect(threeDaysAgo.formattedDateSeparator() == threeDaysAgo.formatted(.dateTime.weekday(.wide)))
         
-        // This test will fail during the first 6 days of the year.
-        let startOfTheYear = try #require(calendar.dateInterval(of: .year, for: startOfToday)?.start)
-        #expect(startOfTheYear.formattedDateSeparator() == startOfTheYear.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-        
         let theMillennium = try #require(calendar.date(from: DateComponents(year: 2000, month: 1, day: 1)))
         #expect(theMillennium.formattedDateSeparator() == theMillennium.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
     }
+    
+    /// The reference dates are in the past, so none of the formatted dates can be today or yesterday.
+    @Test(arguments: [
+        // The first week of the year
+        (DateComponents(year: 2025, month: 1, day: 3), DateComponents(year: 2025, month: 1, day: 1), dayOfTheWeek),
+        (DateComponents(year: 2025, month: 1, day: 7), DateComponents(year: 2025, month: 1, day: 1), dayOfTheWeek),
+        (DateComponents(year: 2025, month: 1, day: 8), DateComponents(year: 2025, month: 1, day: 1), dayAndMonth),
+        // The previous year
+        (DateComponents(year: 2025, month: 1, day: 1), DateComponents(year: 2024, month: 12, day: 26), dayOfTheWeek),
+        (DateComponents(year: 2025, month: 1, day: 1), DateComponents(year: 2024, month: 12, day: 25, hour: 23, minute: 59), dayMonthAndYear),
+        // The same year and a date less than a year ago
+        (DateComponents(year: 2025, month: 12, day: 31), DateComponents(year: 2025, month: 1, day: 1), dayAndMonth),
+        (DateComponents(year: 2025, month: 12, day: 30), DateComponents(year: 2024, month: 12, day: 31), dayMonthAndYear)
+    ])
+    func dateSeparatorFormattingAroundTheNewYear(now: DateComponents, date: DateComponents, style: Date.FormatStyle) throws {
+        let now = try #require(calendar.date(from: now)?.addingTimeInterval(12 * 60 * 60))
+        let date = try #require(calendar.date(from: date))
+        #expect(date.formattedDateSeparator(now: now) == date.formatted(style))
+    }
+    
+    private nonisolated static let dayOfTheWeek = Date.FormatStyle.dateTime.weekday(.wide)
+    private nonisolated static let dayAndMonth = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
+    private nonisolated static let dayMonthAndYear = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide).year()
 }

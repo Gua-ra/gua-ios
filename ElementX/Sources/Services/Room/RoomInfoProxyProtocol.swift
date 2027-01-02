@@ -37,6 +37,8 @@ nonisolated protocol RoomInfoProxyProtocol: BaseRoomInfoProxyProtocol {
     var avatarURL: URL? { get }
     
     var isEncrypted: Bool { get }
+    /// GUA FORK: `false` while the encryption state is unknown. ``isEncrypted`` is also `false` in that case.
+    var isKnownToBeUnencrypted: Bool { get }
     var isDirect: Bool { get }
     var isDM: Bool { get }
     var isSpace: Bool { get }

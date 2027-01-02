@@ -128,7 +128,7 @@ protocol TimelineControllerProtocol: Sendable {
                    inReplyToEventID: String?,
                    requestHandle: @MainActor (SendAttachmentJoinHandleProtocol) -> Void) async -> Result<Void, TimelineControllerError>
     
-    /// GUA FORK: for the expression panel, which must leave the composer's text alone, so it skips the sent callback.
+    /// GUA FORK: skips the `messageSentOrEdited` callback, which clears the composer's text.
     func sendAnimatedImage(url: URL,
                            thumbnailURL: URL,
                            imageInfo: ImageInfo,

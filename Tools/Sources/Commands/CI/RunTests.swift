@@ -135,7 +135,7 @@ struct RunTests: AsyncParsableCommand {
     
     private func executeXcodeBuild() async throws {
         var command = "set -o pipefail && xcodebuild test"
-        // The stale ElementX.xcodeproj is still tracked next to the generated one, so xcodebuild can't pick on its own.
+        // xcodebuild requires an explicit project because the stale ElementX.xcodeproj is still tracked next to the generated one.
         command += " -project Gua.xcodeproj"
         command += " -scheme \(scheme)"
         command += " -destination 'platform=iOS Simulator,name=\(device),OS=\(osVersion),arch=arm64'"

@@ -163,7 +163,7 @@ class CallScreenViewModel: CallScreenViewModelType, CallScreenViewModelProtocol 
                 configuration.elementCallBaseURL
             }
             
-            // GUA FORK: a build without analytics has no opt-out row, so an earlier opt-in must not reach Element Call.
+            // GUA FORK: ignore an opt-in from an earlier build if this build has no analytics, because the opt-out row is hidden.
             let analyticsConfiguration: ElementCallAnalyticsConfiguration? = if userSettings.app.canPromptForAnalytics, analyticsService.isEnabled {
                 .init(posthogAPIHost: userSettings.app.elementCallPosthogAPIHost,
                       posthogAPIKey: userSettings.app.elementCallPosthogAPIKey,

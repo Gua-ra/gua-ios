@@ -21,7 +21,7 @@ final nonisolated class SessionFile: Sendable {
     
     func write(_ data: Data) {
         Self.writeQueue.async { [url] in
-            // Never recreates the directory, so a write landing after sign-out deleted the session fails.
+            // Do not create the directory here: a write after sign-out must fail.
             do {
                 try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             } catch {

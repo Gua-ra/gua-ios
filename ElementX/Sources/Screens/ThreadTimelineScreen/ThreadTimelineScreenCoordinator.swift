@@ -45,7 +45,7 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
     private let viewModel: ThreadTimelineScreenViewModelProtocol
     private let timelineViewModel: TimelineViewModelProtocol
     private var composerViewModel: ComposerToolbarViewModelProtocol
-    private let expressionPanelViewModel: ExpressionPanelViewModel?
+    let expressionPanelViewModel: ExpressionPanelViewModel?
     private let userSettings: UserSettings
     
     private var cancellables = Set<AnyCancellable>()
@@ -121,6 +121,9 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
                 case .displayDocumentPicker:
                     actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: .documents(), selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled)),
                                                                   caption: composerViewModel.context.plainComposerText))
+                case .displayReceiptPicker(let source, let language):
+                    actionsSubject.send(.presentMediaUploadPicker(mode: .init(source: source, selectionType: .multiple(galleryEnabled: userSettings.app.galleryEnabled), language: language),
+                                                                  caption: composerViewModel.context.plainComposerText))
                 case .displayMediaPreview(let mediaPreviewViewModel):
                     viewModel.displayMediaPreview(mediaPreviewViewModel)
                 case .displayLocationPicker:
@@ -180,6 +183,8 @@ final class ThreadTimelineScreenCoordinator: CoordinatorProtocol {
         switch action {
         case .didSendReply:
             composerViewModel.process(timelineAction: .setMode(mode: .default))
+        case .didStartSendingSticker:
+            timelineViewModel.scrollToBottom()
         }
     }
     

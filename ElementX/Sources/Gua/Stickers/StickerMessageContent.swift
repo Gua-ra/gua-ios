@@ -8,9 +8,7 @@ import Foundation
 
 nonisolated enum StickerRelation: Hashable, Sendable {
     case reply(eventID: String)
-    /// Replies to the thread's latest event as a fallback, as the composer does for text.
     case thread(rootEventID: String, latestEventID: String)
-    /// A reply to a chosen event of a thread, which thread-aware clients show as a reply.
     case threadReply(rootEventID: String, eventID: String)
 }
 

@@ -32,7 +32,7 @@ nonisolated enum AppBuildType {
         #endif
     }
     
-    /// GUA FORK: the same builds as `GuaDeployment.development`, which the extensions don't compile.
+    /// GUA FORK: must match `GuaDeployment.development`, which is not compiled into the extensions.
     static var isGuaDevelopment: Bool {
         #if GUA_DEVELOPMENT || DEBUG
         true
@@ -402,7 +402,7 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: true)
     var optimizeMediaUploads: Bool
     
-    /// GUA FORK: overrides the system's Auto-Play Animated Images.
+    /// GUA FORK: independent of the system's Auto-Play Animated Images setting.
     @UserPreference(defaultValue: true)
     var guaPlayGifsAutomatically: Bool
     
@@ -486,7 +486,8 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var linkNewDeviceEnabled: Bool
     
-    // GUA FORK: iOS kills an app suspended mid-write to the app group stores (0xdead10cc). SDK 26.10.30 and later stop a pause losing events.
+    // GUA FORK: iOS terminates an app that is suspended while writing to the app group stores (0xdead10cc).
+    // Pausing the client loses events in SDK versions earlier than 26.10.30.
     @UserPreference(key: "clientPausingAndResumingEnabledV2", defaultValue: true, volatile: true)
     var clientPausingAndResumingEnabled: Bool
     
@@ -502,8 +503,7 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var guaAccountGenesisEnabled: Bool
     
-    /// GUA FORK: off in production until released Android builds stop showing the raw event in group timelines.
-    @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
+    @UserPreference(defaultValue: true)
     var guaChatBackgroundsEnabled: Bool
     
     /// GUA FORK: report-only resolver verification.
@@ -520,10 +520,9 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var multiAccountEnabled: Bool
     
-    @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
+    @UserPreference(defaultValue: true)
     var guaStickersAndGifsEnabled: Bool
     
-    /// Off in every build: without it the panel has no GIF tab and nothing reaches a GIF provider. Stickers don't need it.
     @UserPreference(defaultValue: false)
     var guaGifSearchEnabled: Bool
     

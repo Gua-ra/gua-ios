@@ -8,9 +8,8 @@
 import Compound
 import SwiftUI
 
-/// Colours only the outgoing bubble, in picker order.
+/// Case order defines the picker order. Raw values are wire IDs and must remain stable.
 nonisolated enum ChatBubbleColor: String, CaseIterable, Identifiable {
-    /// The stock bubble, omitted from the stored content.
     case standard
     case green
     case teal
@@ -39,7 +38,7 @@ nonisolated enum ChatBubbleColor: String, CaseIterable, Identifiable {
         }
     }
     
-    /// No Increase Contrast variants: these already give the stock text the stock bubble's contrast.
+    /// No Increase Contrast variants are needed because the text contrast matches that of the standard bubble.
     var hex: (light: UInt32, dark: UInt32)? {
         switch self {
         case .standard: nil
@@ -59,7 +58,6 @@ nonisolated struct ChatBubblePair: Hashable {
     static let standard = ChatBubblePair(.standard)
     
     let bubble: ChatBubbleColor
-    /// Nil when it equals `bubble` or either side is the standard bubble.
     let bubbleDark: ChatBubbleColor?
     
     init(_ bubble: ChatBubbleColor, dark: ChatBubbleColor? = nil) {
@@ -93,7 +91,6 @@ nonisolated enum ChatIncomingBubble {
     }
 }
 
-/// Secondary text drawn straight on a timeline bubble.
 enum BubbleSecondaryText {
     case secondary
     case critical
@@ -106,7 +103,7 @@ enum BubbleSecondaryText {
         }
     }
     
-    /// Resolves the appearance from the traits, because attributed text keeps the colour it was built with.
+    /// Returns a dynamic colour because attributed strings do not respond to SwiftUI environment changes.
     func uiColor(isOutgoing: Bool?) -> UIColor {
         let (stock, strong) = switch self {
         case .secondary: (UIColor.compound.textSecondary, CompoundCoreUIColorTokens.gray1100)
@@ -119,8 +116,8 @@ enum BubbleSecondaryText {
         }
     }
     
-    /// gray-900 and red-900 miss 4.5:1 on own bubbles in both modes and on received bubbles in dark mode.
-    /// Increase Contrast already lifts them past 4.5:1 on every bubble.
+    /// The contrast of gray-900 and red-900 is below 4.5:1 on outgoing bubbles and, in dark mode, on incoming bubbles.
+    /// With Increase Contrast, it exceeds 4.5:1 on all bubbles.
     private static func usesStrongStep(isOutgoing: Bool?, colorScheme: ColorScheme, colorSchemeContrast: ColorSchemeContrast) -> Bool {
         guard let isOutgoing, colorSchemeContrast != .increased else { return false }
         return isOutgoing || colorScheme == .dark
@@ -142,9 +139,7 @@ private struct BubbleSecondaryTextModifier: ViewModifier {
 
 extension EnvironmentValues {
     @Entry var chatBubbleColor = ChatBubblePair.standard
-    /// Fills that are white elsewhere turn gray-300 here so they stay visible.
     @Entry var isInWhiteIncomingBubble = false
-    /// Nil outside a timeline bubble, so views shared with other screens keep the stock colours there.
     @Entry var timelineBubbleIsOutgoing: Bool?
 }
 
@@ -154,12 +149,11 @@ extension View {
             .environment(\.chatBubbleColor, theme.bubbles)
     }
     
-    /// Must sit outside any clip, which would cut the shadow off.
+    /// Apply after any clip shape. Clipping would otherwise cut off the shadow.
     func chatIncomingBubbleShadow(isShown: Bool = true) -> some View {
         shadow(color: isShown ? .black.opacity(0.13) : .clear, radius: 0.5, y: 1)
     }
     
-    /// `isOutgoing` replaces the side read from the bubble, for a surface that has a bubble's colour without being one.
     func bubbleSecondaryText(_ tone: BubbleSecondaryText = .secondary, isOutgoing: Bool? = nil) -> some View {
         modifier(BubbleSecondaryTextModifier(tone: tone, isOutgoingOverride: isOutgoing))
     }

@@ -38,7 +38,8 @@ enum ComposerToolbarViewModelAction {
     case contentChanged(isEmpty: Bool)
     
     case sendStickerGlyphs([StickerGlyph])
-    case sendPastedSticker(Data)
+    /// Nil when the pasted sticker cannot be read.
+    case sendPastedSticker(Data?)
 }
 
 enum ComposerToolbarViewAction {
@@ -80,6 +81,7 @@ struct ComposerToolbarViewState: BindableState {
     var suggestions: [SuggestionItem] = []
     
     var isRoomEncrypted: Bool
+    var supportsStickerGlyphs: Bool
     var isLocationSharingEnabled: Bool
     
     var keyCommands: [WysiwygKeyCommand] = []

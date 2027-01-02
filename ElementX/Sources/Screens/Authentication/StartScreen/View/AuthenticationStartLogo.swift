@@ -11,7 +11,7 @@ import SwiftUI
 /// The app's logo with an "Apple-Intelligence/Siri"-style living aura: a flowing, multi-hue
 /// conic gradient continuously rotates behind the icon and spills out as a soft glow.
 ///
-/// It is disabled when the user prefers reduced motion.
+/// When Reduce Motion is enabled, the aura is drawn without animation.
 struct AuthenticationStartLogo: View {
     /// Set to specify a custom size for the Logo, otherwise the default size of 158pt will be used.
     var size: CGFloat?

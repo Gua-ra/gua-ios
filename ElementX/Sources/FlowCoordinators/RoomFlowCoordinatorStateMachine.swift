@@ -92,6 +92,8 @@ extension RoomFlowCoordinator {
         var spaceRoomListProxy: SpaceRoomListProxyProtocol?
         var authorizedSpacesSelection: AuthorizedSpacesSelection?
         var emojiPickerContinuation: EmojiPickerScreenContinuation?
+        /// GUA FORK: approved service locale. Nil uses the app language.
+        var receiptLanguage: ServiceLocale?
     }
     
     enum Event: EventType {

@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Please see LICENSE files in the repository root for full details.
 //
-// Draws its plate as it is, through the same plate() and entry points as the generated shaders.
+// Renders the plate unmodified, using the same plate() sampling function and entry points as the generated shaders.
 
 #include <metal_stdlib>
 using namespace metal;

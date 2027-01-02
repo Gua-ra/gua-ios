@@ -66,6 +66,11 @@ nonisolated enum GuaDeployment {
         }
     }
     
+    /// Injected at build time. Empty by default, which disables service cards.
+    var serviceCardApprovals: ServiceCardApprovedList {
+        ServiceCardApprovedList(Secrets.serviceCardApprovals)
+    }
+    
     /// Host for user-facing share links, such as `https://gua.global/u/<handle>`.
     var linkHost: String {
         switch self {

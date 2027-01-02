@@ -26,6 +26,7 @@ class UserSession: UserSessionProtocol {
     let notificationService: NotificationServiceProtocol
     let chatBackgroundService: ChatBackgroundServiceProtocol
     let stickersAndGifs: StickersAndGifs
+    let serviceCards: ServiceCards
     
     let callbacks = PassthroughSubject<UserSessionCallback, Never>()
     
@@ -42,7 +43,8 @@ class UserSession: UserSessionProtocol {
          liveLocationService: LiveLocationServiceProtocol,
          notificationService: NotificationServiceProtocol,
          chatBackgroundService: ChatBackgroundServiceProtocol,
-         stickersAndGifs: StickersAndGifs) {
+         stickersAndGifs: StickersAndGifs,
+         serviceCards: ServiceCards) {
         self.clientProxy = clientProxy
         self.userSettings = userSettings
         self.userHooks = userHooks
@@ -54,6 +56,7 @@ class UserSession: UserSessionProtocol {
         contentScannerService = clientProxy.contentScanner.map(ContentScannerService.init)
         self.chatBackgroundService = chatBackgroundService
         self.stickersAndGifs = stickersAndGifs
+        self.serviceCards = serviceCards
         
         authErrorCancellable = clientProxy.actionsPublisher
             .receive(on: DispatchQueue.main)

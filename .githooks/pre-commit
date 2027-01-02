@@ -2,7 +2,7 @@
 
 export PATH="$PATH:/opt/homebrew/bin"
 
-# Prefer the BuildTools pin CI uses: an older Homebrew swiftformat rejects options in .swiftformat.
+# Prefer the swiftformat version pinned in BuildTools, which CI also uses. An older version installed with Homebrew rejects some options in .swiftformat.
 SWIFTFORMAT=BuildTools/.build/release/swiftformat
 [ -x "$SWIFTFORMAT" ] || SWIFTFORMAT=swiftformat
 

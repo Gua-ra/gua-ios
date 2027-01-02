@@ -19,7 +19,7 @@ enum ChatBackgroundPhotoLoader {
     
     private static let placeholders = NSCache<NSString, UIImage>()
     private static let placeholderSize = 32
-    /// Gua clients upload at most 2048 pixels on an edge, so anything far larger is refused before decoding.
+    /// Maximum edge length in pixels. Larger images are rejected before decoding. Gua clients upload at most 2048.
     private nonisolated static let maxDecodedEdge = 4096
     private nonisolated static let decodableTypes: Set<String> = [UTType.jpeg.identifier, UTType.png.identifier, UTType.heic.identifier, UTType.webP.identifier]
     
@@ -35,19 +35,24 @@ enum ChatBackgroundPhotoLoader {
             return image
         }
         
+        // The SDK deletes a downloaded file when its handle is released.
+        var downloadedFile: MediaFileHandleProxy?
         let fileURL: URL?
         if let localFileURL = localFileURL(for: photo) {
             fileURL = localFileURL
         } else {
             guard let mediaProvider, let source = mediaSource(for: photo),
-                  case .success(let file) = await mediaProvider.loadFileFromSource(source, filename: nil) else {
+                  case .success(let file) = await mediaProvider.loadFileRetryingOnReconnection(source, filename: nil) else {
                 return nil
             }
+            downloadedFile = file
             fileURL = file.url
         }
         
-        let image = await Task.detached(priority: .userInitiated) {
-            decodeImage(at: fileURL, maxPixelSize: maxPixelSize)
+        let image = await Task.detached(priority: .userInitiated) { [downloadedFile] in
+            withExtendedLifetime(downloadedFile) {
+                decodeImage(at: fileURL, maxPixelSize: maxPixelSize)
+            }
         }.value
         
         if let image, let cgImage = image.cgImage {
@@ -56,7 +61,7 @@ enum ChatBackgroundPhotoLoader {
         return image
     }
     
-    /// Fixed size, so a crafted width and height cannot make decoding expensive.
+    /// Uses a fixed size because the dimensions in the event are untrusted.
     static func placeholder(blurhash: String) -> UIImage? {
         if let image = placeholders.object(forKey: blurhash as NSString) {
             return image
@@ -68,7 +73,7 @@ enum ChatBackgroundPhotoLoader {
         return image
     }
     
-    /// The event is not trusted: the file's size, type and pixel size are checked before anything is decoded.
+    /// Validates file size, type and pixel dimensions before decoding because the event content is untrusted.
     private nonisolated static func decodeImage(at url: URL?, maxPixelSize: Int) -> UIImage? {
         guard let url,
               let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
@@ -92,7 +97,7 @@ enum ChatBackgroundPhotoLoader {
         return URL(string: photo.url).flatMap { try? MediaSourceProxy(url: $0, mimeType: photo.mimetype) }
     }
     
-    /// Only this device's default photo has a file URL: decoding admits mxc URLs only.
+    /// Only the local default photo has a file URL. Event content is restricted to `mxc` URLs when decoded.
     private static func localFileURL(for photo: ChatBackground.Photo) -> URL? {
         URL(string: photo.url).flatMap { $0.isFileURL ? $0 : nil }
     }

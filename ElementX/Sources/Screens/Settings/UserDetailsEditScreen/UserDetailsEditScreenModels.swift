@@ -18,8 +18,7 @@ enum UserDetailsEditScreenViewModelAction {
 struct UserDetailsEditScreenViewState: BindableState {
     var currentUserProfile: UserProfile
     
-    /// GUA FORK: The bare localpart (e.g. "alice") of the user ID, hiding the
-    /// "@" prefix and ":homeserver" suffix for Gua's frictionless design.
+    /// GUA FORK: the localpart of the user ID, for example "alice", without the "@" prefix and the ":homeserver" suffix.
     var userLocalpart: String {
         let userID = currentUserProfile.id
         return userID.hasPrefix("@") ? String(userID.dropFirst().prefix { $0 != ":" }) : userID

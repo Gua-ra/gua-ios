@@ -116,13 +116,9 @@ class AuthenticationService: AuthenticationServiceProtocol {
     func urlForOAuthLogin(loginHint: String?) async -> Result<OAuthAuthorizationDataProxy, AuthenticationServiceError> {
         guard let client else { return .failure(.oAuthError(.urlFailure)) }
         do {
-            // GUA FORK: Force re-authentication (`.login`) on every OAuth login, including registration.
-            // Consent is skipped server-side (Gua is a first-party client and the
-            // identity-service already confirms everything), so we must NOT pass
-            // `nil` here: with no prompt + server-side consent skip, MAS silently
-            // reuses its existing browser session and always returns the SAME
-            // already-logged-in user, never running the phone-OTP flow. `.login`
-            // forces a fresh upstream authentication each time.
+            // GUA FORK: require a new authentication (`.login`) for every OAuth login, including registration. The server skips the consent
+            // screen because Gua is a first-party client. With a `nil` prompt, MAS would reuse the existing browser session, skip the
+            // phone OTP flow and return the account that is already signed in.
             let oAuthData = try await client.urlForOauth(oauthConfiguration: appSettings.oAuthConfiguration.rustValue,
                                                          prompt: .login,
                                                          loginHint: loginHint,

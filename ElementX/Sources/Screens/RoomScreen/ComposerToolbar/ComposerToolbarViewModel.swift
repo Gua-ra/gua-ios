@@ -26,7 +26,12 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     
     private let mentionBuilder: MentionBuilderProtocol
     private let attributedStringBuilder: AttributedStringBuilderProtocol
-    private let sendsStickerGlyphs: Bool
+    private let areStickersEnabled: Bool
+    
+    /// Sticker uploads are unencrypted. If the room is encrypted or its encryption state is unknown, glyphs are sent as image attachments.
+    private var sendsStickerGlyphs: Bool {
+        areStickersEnabled && roomProxy.infoPublisher.value.isKnownToBeUnencrypted
+    }
     
     private var hasAppeard = false
     
@@ -75,13 +80,14 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         self.analyticsService = analyticsService
         self.roomProxy = roomProxy
         draftService = composerDraftService
-        sendsStickerGlyphs = userSettings.app.guaStickersAndGifsEnabled
+        areStickersEnabled = userSettings.app.guaStickersAndGifsEnabled
         
         mentionBuilder = MentionBuilder()
         attributedStringBuilder = AttributedStringBuilder(cacheKey: "Composer", mentionBuilder: mentionBuilder)
         
         super.init(initialViewState: ComposerToolbarViewState(wysiwygViewModel: wysiwygViewModel,
                                                               isRoomEncrypted: roomProxy.infoPublisher.value.isEncrypted,
+                                                              supportsStickerGlyphs: areStickersEnabled && roomProxy.infoPublisher.value.isKnownToBeUnencrypted,
                                                               isLocationSharingEnabled: userSettings.app.mapTilerConfiguration.publisher.value.isEnabled,
                                                               bindings: .init()),
                    mediaProvider: mediaProvider)
@@ -97,6 +103,14 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
             .receive(on: DispatchQueue.main)
             .removeDuplicates()
             .weakAssign(to: \.state.isRoomEncrypted, on: self)
+            .store(in: &cancellables)
+        
+        roomProxy.infoPublisher
+            .map(\.isKnownToBeUnencrypted)
+            .receive(on: DispatchQueue.main)
+            .map { [areStickersEnabled] in areStickersEnabled && $0 }
+            .removeDuplicates()
+            .weakAssign(to: \.state.supportsStickerGlyphs, on: self)
             .store(in: &cancellables)
         
         context.$viewState
@@ -477,6 +491,8 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     }
     
     private func sendPlainComposerText() {
+        guard !handOverGlyphsAsPictures() else { return }
+        
         var glyphs: [StickerGlyph] = []
         if sendsStickerGlyphs, case .mixed(let text, let mixedGlyphs) = StickerGlyphText.classify(StickerGlyphText.segments(of: context.plainComposerText)) {
             glyphs = mixedGlyphs
@@ -497,10 +513,27 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         }
     }
     
+    /// The room can become encrypted while the composer contains sticker glyphs, in which case they are sent as encrypted image attachments.
+    private func handOverGlyphsAsPictures() -> Bool {
+        guard areStickersEnabled, !sendsStickerGlyphs else { return false }
+        
+        let glyphs: [StickerGlyph] = switch StickerGlyphText.classify(StickerGlyphText.segments(of: context.plainComposerText)) {
+        case .none: []
+        case .single(let glyph): [glyph]
+        case .mixed(_, let mixedGlyphs): mixedGlyphs
+        }
+        guard !glyphs.isEmpty else { return false }
+        
+        context.plainComposerText = StickerGlyphText.removingGlyphs(from: context.plainComposerText)
+        actionsSubject.send(.handlePasteOrDrop(providers: glyphs.compactMap(\.pictureProvider)))
+        return true
+    }
+    
     private func sendPastedSticker(_ provider: NSItemProvider) async {
         guard let type = StickerGlyphText.pasteboardTypes.first(where: provider.hasItemConformingToTypeIdentifier),
               let data = try? await provider.loadItem(forTypeIdentifier: type) as? Data else {
             MXLog.error("Failed reading a pasted sticker")
+            actionsSubject.send(.sendPastedSticker(nil))
             return
         }
         actionsSubject.send(.sendPastedSticker(data))

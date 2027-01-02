@@ -7,6 +7,7 @@
 
 @testable import ElementX
 import Foundation
+import SwiftUI
 import Testing
 import UIKit
 
@@ -142,8 +143,9 @@ final class MessageMenuTests {
         let layout = MessageMenuLayout(sourceFrame: source, alignsRight: false, container: container,
                                        reactionBarSize: CGSize(width: 330, height: 56), detailsSize: CGSize(width: 250, height: 300))
         
+        let spaceLeft: CGFloat = 760 - 56 - 8 - 300 - 8
         #expect(layout.bubbleFrame.minY == CGFloat(60 + 56 + 8))
-        #expect(layout.bubbleFrame.height == CGFloat(760 - 56 - 8 - 300 - 8))
+        #expect(layout.bubbleFrame.height == spaceLeft)
     }
     
     @Test
@@ -153,9 +155,10 @@ final class MessageMenuTests {
         let layout = MessageMenuLayout(sourceFrame: source, alignsRight: true, container: landscape,
                                        reactionBarSize: CGSize(width: 330, height: 56), detailsSize: CGSize(width: 250, height: 342))
         
+        let spaceLeft: CGFloat = 356 - 56 - 8 - 44 - 8
         #expect(layout.bubbleFrame.height == 44)
         #expect(layout.reactionBarFrame?.minY == landscape.minY)
-        #expect(layout.detailsFrame?.height == CGFloat(356 - 56 - 8 - 44 - 8))
+        #expect(layout.detailsFrame?.height == spaceLeft)
         #expect(layout.detailsFrame?.maxY == landscape.maxY)
     }
     
@@ -352,6 +355,98 @@ final class MessageMenuTests {
         #expect(MessageSelectionText.make(body: "**not markdown here**", formattedBody: nil) { _ in "" } == "**not markdown here**")
     }
     
+    @Test(arguments: LiftedMedia.allCases)
+    func liftedBubbleDoesNotLoadHiddenIncomingMedia(media: LiftedMedia) async throws {
+        let item = try media.makeItem(isOutgoing: false)
+        let hidden = try hostLiftedBubble(for: item, timelineMediaVisibility: .never)
+        defer { hidden.window.isHidden = true }
+        let shown = try hostLiftedBubble(for: item, timelineMediaVisibility: .always)
+        defer { shown.window.isHidden = true }
+        
+        try await waitUntil(shown.window) { shown.requestedURLs.contains(media.url) }
+        #expect(hidden.requestedURLs.isEmpty)
+    }
+    
+    @Test
+    func liftedBubbleLoadsOutgoingMediaButNotQuotedPhotoWhenMediaIsHidden() async throws {
+        let item = try LiftedMedia.photoReplyingToPhoto.makeItem(isOutgoing: true)
+        let lifted = try hostLiftedBubble(for: item, timelineMediaVisibility: .never)
+        defer { lifted.window.isHidden = true }
+        
+        try await waitUntil(lifted.window) { lifted.requestedURLs.contains(LiftedMedia.photoReplyingToPhoto.url) }
+        #expect(!lifted.requestedURLs.contains(LiftedMedia.quotedPhotoURL))
+    }
+    
+    private func hostLiftedBubble(for item: EventBasedTimelineItemProtocol, timelineMediaVisibility: TimelineMediaVisibility) throws -> LiftedBubble {
+        let viewModel = TimelineViewModel.mock(timelineMediaVisibility: timelineMediaVisibility)
+        let mediaProvider = try #require(viewModel.context.mediaProvider as? MediaProviderMock)
+        mediaProvider.imageFromSourceSizeClosure = { _, _ in nil }
+        let actions = try #require(makeActions(for: item))
+        let overlay = MessageMenuOverlay(item: item,
+                                         actions: actions,
+                                         presentation: .reactionsAndActions(MessageMenuAnchor(frame: CGRect(x: 16, y: 120, width: 300, height: 340))),
+                                         groupStyle: .single,
+                                         animatesIn: false) { }
+            .environmentObject(viewModel.context)
+            .environment(\.timelineContext, viewModel.context)
+        
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: overlay)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return LiftedBubble(window: window, viewModel: viewModel, mediaProvider: mediaProvider)
+    }
+    
+    private func waitUntil(_ window: UIWindow, _ condition: () -> Bool) async throws {
+        var attempts = 0
+        while !condition(), attempts < 100 {
+            attempts += 1
+            try await Task.sleep(for: .milliseconds(20))
+            window.layoutIfNeeded()
+        }
+        #expect(condition())
+    }
+    
+    enum LiftedMedia: CaseIterable {
+        case photoReplyingToPhoto
+        case sticker
+        case gif
+        
+        static let quotedPhotoURL: URL = "mxc://gua.test/quoted"
+        
+        var url: URL {
+            switch self {
+            case .photoReplyingToPhoto: "mxc://gua.test/photo"
+            case .sticker: "mxc://gua.test/sticker"
+            case .gif: "mxc://gua.test/gif"
+            }
+        }
+        
+        func makeItem(isOutgoing: Bool) throws -> EventBasedTimelineItemProtocol {
+            let sender = TimelineItemSender(id: isOutgoing ? "@me:gua" : "@camila:gua")
+            switch self {
+            case .photoReplyingToPhoto:
+                let quoted = try ImageInfoProxy(source: MediaSourceProxy(url: Self.quotedPhotoURL, mimeType: "image/jpeg"), width: 800, height: 600, mimeType: "image/jpeg", fileSize: 1)
+                return try ImageRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: isOutgoing, isEditable: false, canBeRepliedTo: true, sender: sender,
+                                                 content: .init(filename: "photo.jpg", imageInfo: imageInfo(mimeType: "image/jpeg"), thumbnailInfo: nil,
+                                                                blurhash: "L%KUc%kqS$RP?Ks,WEf8OlrqaekW", contentType: .jpeg),
+                                                 properties: .init(replyDetails: .loaded(sender: .init(id: "@rafa:gua"), eventID: "$quoted",
+                                                                                         eventContent: .message(.image(.init(filename: "quoted.jpg", imageInfo: quoted, thumbnailInfo: nil))))))
+            case .sticker:
+                return try StickerRoomTimelineItem(id: .randomEvent, body: "Cat", timestamp: .mock, isOutgoing: isOutgoing, isEditable: false, canBeRepliedTo: true,
+                                                   sender: sender, imageInfo: imageInfo(mimeType: "image/png"))
+            case .gif:
+                return try ImageRoomTimelineItem(id: .randomEvent, timestamp: .mock, isOutgoing: isOutgoing, isEditable: false, canBeRepliedTo: true, sender: sender,
+                                                 content: .init(filename: "cat.gif", imageInfo: imageInfo(mimeType: "image/gif", isAnimated: true), thumbnailInfo: nil, contentType: .gif))
+            }
+        }
+        
+        private func imageInfo(mimeType: String, isAnimated: Bool = false) throws -> ImageInfoProxy {
+            try ImageInfoProxy(source: MediaSourceProxy(url: url, mimeType: mimeType), width: 160, height: 160, mimeType: mimeType, fileSize: 1, isAnimated: isAnimated)
+        }
+    }
+    
     private func sender(_ id: String, _ minute: Double) -> ReactionSender {
         ReactionSender(id: id, timestamp: Date(timeIntervalSince1970: minute * 60))
     }
@@ -400,6 +495,16 @@ final class MessageMenuTests {
                                  emojiProvider: EmojiProvider(userSettings: userSettings),
                                  linkMetadataProvider: LinkMetadataProvider(),
                                  timelineControllerFactory: TimelineControllerFactoryMock(.init()))
+    }
+}
+
+private struct LiftedBubble {
+    let window: UIWindow
+    let viewModel: TimelineViewModel
+    let mediaProvider: MediaProviderMock
+    
+    var requestedURLs: Set<URL> {
+        Set(mediaProvider.loadImageRetryingOnReconnectionSizeReceivedInvocations.map(\.source.url) + mediaProvider.loadImageDataFromSourceReceivedInvocations.map(\.url))
     }
 }
 

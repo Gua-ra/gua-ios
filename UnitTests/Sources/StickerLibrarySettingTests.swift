@@ -28,7 +28,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func cachedLibraryIsShownBeforeTheStoreIsRead() {
+    func publishesCachedLibraryBeforeReadingStore() {
         cache.contents[StickerLibrary.accountDataType] = library(favourites: [cat]).contentJSON
         
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache)
@@ -38,7 +38,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func storedLibraryIsReadAndCached() async {
+    func refreshPublishesAndCachesStoredLibrary() async {
         let stored = library(favourites: [dog])
         clientProxy.accountDataTypeReturnValue = .success(stored.contentJSON)
         
@@ -50,7 +50,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func nothingStoredOnlyClearsTheCachedLibraryAfterASync() async {
+    func missingAccountDataClearsCacheOnlyAfterSync() async {
         cache.contents[StickerLibrary.accountDataType] = library(favourites: [cat]).contentJSON
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache)
         clientProxy.accountDataTypeReturnValue = .success(nil)
@@ -63,7 +63,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func addingShowsTheStickerBeforeTheServerAnswers() async throws {
+    func addUpdatesLibraryOptimistically() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -80,7 +80,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func addingPastTheLimitIsRefusedWithoutAWrite() async {
+    func addBeyondLimitFailsWithoutWriting() async {
         var full = StickerLibrary(contentJSON: nil)
         for index in 0..<StickerLibrary.maxImages {
             _ = try? full.add(StickerImage(url: "mxc://gua.global/\(index)", body: nil, info: nil), now: Int64(index))
@@ -98,7 +98,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func failedWritePutsThePreviousLibraryBack() async {
+    func failedWriteRollsBackLibrary() async {
         cache.contents[StickerLibrary.accountDataType] = library(favourites: [dog]).contentJSON
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache)
         clientProxy.setAccountDataTypeContentReturnValue = .failure(.forbiddenAccess)
@@ -114,7 +114,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func staleReadsDoNotUndoAWriteUntilItsEchoArrives() async throws {
+    func ignoresStaleReadsUntilWriteIsEchoed() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -139,7 +139,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func newerLibraryFromAnotherDeviceWinsOnceTheEchoTimesOut() async {
+    func acceptsRemoteLibraryAfterEchoTimeout() async {
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache, echoTimeout: 0)
         
         _ = await setting.favourite(cat)
@@ -150,7 +150,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditWithoutASyncSinceTheLastWriteBuildsOnThatWrite() async {
+    func editBuildsOnPreviousWriteBeforeNextSync() async {
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache, echoTimeout: 0)
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
         await setting.refresh(afterSync: true)
@@ -162,7 +162,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aFailedEditKeepsTheEditSavedJustBeforeIt() async {
+    func failedEditKeepsPreviousConfirmedEdit() async {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
         _ = await setting.favourite(cat)
         clientProxy.setAccountDataTypeContentReturnValue = .failure(.forbiddenAccess)
@@ -177,7 +177,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aQueuedEditThatSucceedsIsStoredWhenTheNextOneFails() async throws {
+    func failedEditKeepsEarlierQueuedEdits() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
@@ -207,7 +207,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditThatFailsWhileAnotherIsQueuedDoesNotHideThem() async throws {
+    func failedEditDoesNotRollBackWhileAnotherIsQueued() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -229,7 +229,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aFailedEditShowsWhatAnotherDeviceStoredMeanwhile() async throws {
+    func failedEditRollsBackToLatestRemoteLibrary() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -244,7 +244,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEchoThatArrivesBeforeTheServerAnswersStillCounts() async throws {
+    func acceptsEchoReceivedBeforeWriteCompletes() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         
@@ -261,7 +261,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func theLateEchoOfAnUndoneEditDoesNotBringItBack() async {
+    func ignoresLateEchoOfRevertedEdit() async {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: [dog]).contentJSON)
         _ = await setting.favourite(cat)
         _ = await setting.unfavourite(url: cat.url)
@@ -277,7 +277,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anUndoneEditStaysUndoneWhenAnotherDeviceHadStoredTheSameLibraryBefore() async {
+    func ignoresLateEchoWhenRevertMatchesEarlierRemoteLibrary() async {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: [dog]).contentJSON)
         _ = await setting.favourite(cat)
         clientProxy.accountDataTypeReturnValue = .success(#"{"favourites":[],"v":1}"#)
@@ -291,7 +291,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aRestartedSyncAcceptsALibraryOtherThanTheUnechoedEdit() async throws {
+    func acceptsRemoteLibraryAfterSyncRestart() async throws {
         let isSynced = CurrentValueSubject<Bool, Never>(true)
         let syncUpdates = PassthroughSubject<ClientProxyAction, Never>()
         clientProxy.isRoomListSyncedPublisher = isSynced.asCurrentValuePublisher()
@@ -313,7 +313,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func undoingAnEditOnAnotherDeviceIsAcceptedOnceTheStoreHasCaughtUp() async {
+    func acceptsRemoteRevertAfterEcho() async {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
         _ = await setting.favourite(dog)
         _ = await setting.favourite(cat)
@@ -329,7 +329,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditReadsTheStoreAgainWhenAWriteFailedAfterItsReadWasOvertaken() async throws {
+    func editRereadsStoreAfterFailedWriteWhenItsReadIsSuperseded() async throws {
         let gate = AccountDataWriteGate()
         let readGate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
@@ -349,7 +349,7 @@ final class StickerLibrarySettingTests {
         clientProxy.accountDataTypeReturnValue = .success(stored)
         await setting.refresh(afterSync: true)
         
-        // Keeps the read that follows the failed write from finishing before the second edit's own read.
+        // Delays the read after the failed write until the second edit's read has finished.
         clientProxy.accountDataTypeClosure = { _ in
             try? await Task.sleep(for: .milliseconds(50))
             return .success(stored)
@@ -366,7 +366,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aSlowReadDoesNotReplaceANewerOne() async throws {
+    func ignoresReadSupersededByNewerRead() async throws {
         let readGate = AccountDataWriteGate()
         let empty = library(favourites: []).contentJSON
         clientProxy.accountDataTypeClosure = { _ in
@@ -387,7 +387,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aSyncDeliveredLateCountsFromWhenItFinished() async throws {
+    func echoDeadlineUsesUnthrottledSyncTime() async throws {
         let syncUpdates = PassthroughSubject<ClientProxyAction, Never>()
         clientProxy.actionsPublisher = syncUpdates.eraseToAnyPublisher()
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
@@ -397,7 +397,7 @@ final class StickerLibrarySettingTests {
         _ = await setting.favourite(cat)
         let reads = clientProxy.accountDataTypeCallsCount
         
-        // Sent before the echo is overdue, and held by the throttle until after that.
+        // The sync completes before the echo deadline, but the throttle delivers it afterwards.
         syncUpdates.send(.receivedSyncUpdate)
         try await waitUntil { self.clientProxy.accountDataTypeCallsCount > reads }
         try await Task.sleep(for: .milliseconds(100))
@@ -406,7 +406,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditReleasedByASyncCountsThatSync() async throws {
+    func editResumedBySyncUsesUnthrottledSyncTime() async throws {
         let isSynced = CurrentValueSubject<Bool, Never>(true)
         let syncUpdates = PassthroughSubject<ClientProxyAction, Never>()
         clientProxy.isRoomListSyncedPublisher = isSynced.asCurrentValuePublisher()
@@ -417,7 +417,7 @@ final class StickerLibrarySettingTests {
         try await waitUntil { self.clientProxy.accountDataTypeCallsCount == 1 }
         _ = await setting.favourite(cat)
         
-        // Another device replaced the write before this one saw it stored, and the throttle still holds the sync.
+        // Another device has overwritten the value, and the throttle has not delivered the sync yet.
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: [dog]).contentJSON)
         isSynced.send(false)
         let edit = Task { await setting.favourite(bird) }
@@ -430,7 +430,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func aStickerAnotherDeviceAlreadySavedIsNotAddedAgain() async throws {
+    func addReturnsStickerAlreadySavedByAnotherDevice() async throws {
         var stored = StickerLibrary(contentJSON: nil)
         let saved = try stored.add(cat, now: 1)
         clientProxy.accountDataTypeReturnValue = .success(stored.contentJSON)
@@ -444,7 +444,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func tappingSaveTwiceAddsOneSticker() async {
+    func concurrentAddsSaveStickerOnce() async {
         let first = Task { await setting.add(cat, now: now) }
         let second = Task { await setting.add(cat, now: now) }
         _ = await first.value
@@ -455,7 +455,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func savingAStickerAgainTriesAgainWhenTheSaveItReliedOnFails() async throws {
+    func duplicateAddRetriesWhenPendingAddFails() async throws {
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
         let first = Task { await setting.add(cat, now: now) }
@@ -478,7 +478,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func savingAStickerAgainWaitsForASyncWhenTheConnectionWasLostMeanwhile() async throws {
+    func duplicateAddFailsWhenConnectionIsLostBeforeRetry() async throws {
         let isSynced = CurrentValueSubject<Bool, Never>(true)
         clientProxy.isRoomListSyncedPublisher = isSynced.asCurrentValuePublisher()
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache, syncTimeout: .milliseconds(50))
@@ -495,14 +495,14 @@ final class StickerLibrarySettingTests {
         _ = await first.value
         
         guard case .failure(.writeFailed(.notSynced)) = await second.value else {
-            Issue.record("Expected the second save to be refused")
+            Issue.record("Expected the second save to be rejected")
             return
         }
         #expect(clientProxy.setAccountDataTypeContentCallsCount == 1)
     }
     
     @Test
-    func anEditKeepsWhatAnotherDeviceStoredSinceTheLastRefresh() async {
+    func editPreservesRemoteChangesSinceLastRefresh() async {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
         await setting.refresh(afterSync: true)
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: [dog]).contentJSON)
@@ -513,7 +513,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditWaitsForASyncThenKeepsWhatAnotherDeviceStored() async throws {
+    func editWaitsForSyncAndPreservesRemoteChanges() async throws {
         let isSynced = CurrentValueSubject<Bool, Never>(false)
         clientProxy.isRoomListSyncedPublisher = isSynced.asCurrentValuePublisher()
         
@@ -527,9 +527,9 @@ final class StickerLibrarySettingTests {
         #expect(clientProxy.setAccountDataTypeContentReceivedArguments?.content == library(favourites: [cat, dog]).contentJSON)
     }
     
-    /// Nothing says which waiting edit resumes first, so either one gets the chance to overtake the other.
+    /// Waiting edits resume in an undefined order. The delay gives the second edit a chance to overtake the first.
     @Test(arguments: [0, 50])
-    func editsThatWaitedForTheSameSyncAreAppliedInTheOrderTheyWereMade(firstReadDelay: Int) async throws {
+    func appliesEditsWaitingForSameSyncInOrder(firstReadDelay: Int) async throws {
         let isSynced = CurrentValueSubject<Bool, Never>(false)
         clientProxy.isRoomListSyncedPublisher = isSynced.asCurrentValuePublisher()
         var stored = StickerLibrary(contentJSON: nil)
@@ -557,12 +557,12 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditIsRefusedWhenNoSyncArrives() async {
+    func editFailsWhenSyncTimesOut() async {
         clientProxy.isRoomListSyncedPublisher = .init(false)
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache, syncTimeout: .milliseconds(50))
         
         guard case .failure(.writeFailed(.notSynced)) = await setting.favourite(cat) else {
-            Issue.record("Expected the edit to be refused")
+            Issue.record("Expected the edit to be rejected")
             return
         }
         #expect(!clientProxy.setAccountDataTypeContentCalled)
@@ -570,7 +570,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func anEditIsRefusedWhenTheStoredLibraryCannotBeRead() async {
+    func editFailsWhenStoredLibraryCannotBeRead() async {
         clientProxy.accountDataTypeReturnValue = .failure(.forbiddenAccess)
         
         let result = await setting.add(cat, now: now)
@@ -584,7 +584,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func turningStickersOnDuringASessionKeepsTheStoredLibrary() async throws {
+    func enablingStickersDuringSessionPreservesStoredLibrary() async throws {
         let appSettings = AppSettings.volatile()
         appSettings.guaStickersAndGifsEnabled = false
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: [dog]).contentJSON)
@@ -604,7 +604,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func operationsBuildOnTheOptimisticLibrary() async throws {
+    func queuedEditsBuildOnOptimisticLibrary() async throws {
         clientProxy.accountDataTypeReturnValue = .success(library(favourites: []).contentJSON)
         let gate = AccountDataWriteGate()
         clientProxy.setAccountDataTypeContentClosure = { _, _ in await gate.write() }
@@ -624,7 +624,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func deleteAlsoUnfavourites() async throws {
+    func deleteRemovesStickerFromFavourites() async throws {
         let added = try await setting.add(cat, now: now).get()
         _ = await setting.favourite(cat)
         
@@ -635,7 +635,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func storeIsReadAtStartThenAtMostOncePerSyncInterval() async throws {
+    func readsStoreAtStartAndThrottlesSyncRefreshes() async throws {
         let syncUpdates = PassthroughSubject<ClientProxyAction, Never>()
         clientProxy.actionsPublisher = syncUpdates.eraseToAnyPublisher()
         setting = StickerLibrarySetting(clientProxy: clientProxy, cache: cache, syncThrottle: .milliseconds(500))
@@ -666,7 +666,7 @@ final class StickerLibrarySettingTests {
     }
     
     @Test
-    func gifFavouritesKeepWhatAnotherDeviceStored() async throws {
+    func gifFavouritesPreserveRemoteChanges() async throws {
         let setting = GifFavouritesSetting(clientProxy: clientProxy, cache: cache)
         clientProxy.accountDataTypeReturnValue = .success(#"{"favourites":[{"id":"hello-1","p":"klipy"}],"v":1}"#)
         

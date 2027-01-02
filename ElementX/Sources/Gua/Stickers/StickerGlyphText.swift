@@ -78,7 +78,7 @@ nonisolated extension StickerGlyph: Equatable {
 }
 
 extension UIPasteboard {
-    /// A pasted Apple sticker, read now because the pasteboard can change before an async load finishes.
+    /// Reads the data synchronously, because the pasteboard can change during an async load.
     var stickerItemProvider: NSItemProvider? {
         for type in StickerGlyphText.pasteboardTypes {
             if let data = data(forPasteboardType: type) {

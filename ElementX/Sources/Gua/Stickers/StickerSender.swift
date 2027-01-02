@@ -21,9 +21,9 @@ enum StickerSenderError: Error {
 
 // sourcery: AutoMockable
 protocol StickerSenderProtocol {
-    /// Uploads the file as plain media, since a sticker is shared media by definition.
+    /// Uploads the file unencrypted, even for encrypted rooms.
     func upload(_ file: StickerFile, body: String) async -> Result<StickerImage, StickerSenderError>
-    /// Returns the event ID once the server has it, as an `m.sticker` has no local echo.
+    /// Returns the event ID after the server accepts the event. The SDK has no local echo for `m.sticker`.
     func send(_ image: StickerImage, relation: StickerRelation?) async -> Result<String, StickerSenderError>
 }
 

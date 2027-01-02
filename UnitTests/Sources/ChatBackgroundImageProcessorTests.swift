@@ -8,17 +8,18 @@
 @testable import ElementX
 import Foundation
 import ImageIO
+import MatrixRustSDK
 import Testing
 import UniformTypeIdentifiers
 
 final class ChatBackgroundImageProcessorTests {
-    /// ImageIO always writes these from the pixels themselves, and nothing else may survive from the original.
+    /// EXIF keys that ImageIO derives from the pixels. Any other key would come from the original photo.
     private let allowedExifKeys: Set<String> = [kCGImagePropertyExifColorSpace as String,
                                                 kCGImagePropertyExifPixelXDimension as String,
                                                 kCGImagePropertyExifPixelYDimension as String]
     
     @Test
-    func largePhotoIsUprightDownscaledSRGBAndStripped() throws {
+    func normalisesLargePhotoAndStripsMetadata() throws {
         let original = try makeJPEG(width: 4000, height: 3000, colorSpace: CGColorSpace(name: CGColorSpace.displayP3), orientation: .right)
         #expect(properties(of: original)[kCGImagePropertyGPSDictionary as String] != nil)
         
@@ -49,7 +50,7 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func smallPhotoIsNeverUpscaled() throws {
+    func doesNotUpscaleSmallPhoto() throws {
         let original = try makeJPEG(width: 800, height: 600)
         
         let upload = try ChatBackgroundImageProcessor.process(original)
@@ -59,7 +60,7 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func heavyPhotoIsReencodedSmaller() throws {
+    func reducesResolutionWhenEncodedPhotoIsTooLarge() throws {
         let original = try makeJPEG(width: 3000, height: 3000, isNoise: true)
         
         let upload = try ChatBackgroundImageProcessor.process(original)
@@ -68,7 +69,7 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func transparencyIsFlattenedOntoBlack() throws {
+    func flattensTransparencyOntoBlack() throws {
         let original = try makeImage(width: 64, height: 64, type: .png, alpha: 0)
         
         let upload = try ChatBackgroundImageProcessor.process(original)
@@ -80,17 +81,38 @@ final class ChatBackgroundImageProcessorTests {
     }
     
     @Test
-    func unreadableDataFails() {
+    func throwsForUnreadableData() {
         #expect(throws: (any Error).self) { try ChatBackgroundImageProcessor.process(Data("not an image".utf8)) }
     }
     
     @MainActor
     @Test
-    func placeholderIsDecodedAtAFixedSize() throws {
+    func decodesPlaceholderAtFixedSize() throws {
         let placeholder = try #require(ChatBackgroundPhotoLoader.placeholder(blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH"))
         #expect(placeholder.size.width * placeholder.scale == 32)
         #expect(placeholder.size.height * placeholder.scale == 32)
         #expect(ChatBackgroundPhotoLoader.placeholder(blurhash: "not a hash") == nil)
+    }
+    
+    @MainActor
+    @Test
+    func retainsDownloadedFileUntilPhotoIsDecoded() async throws {
+        let url = URL.temporaryDirectory.appending(component: "\(UUID().uuidString).jpg")
+        try makeJPEG(width: 80, height: 60).write(to: url)
+        let mediaProvider = MediaProviderMock()
+        // Uses a closure because a stored return value would retain the handle and keep the file on disk.
+        mediaProvider.loadFileRetryingOnReconnectionFilenameClosure = { _, _ in
+            .success(MediaFileHandleProxy(handle: SelfDeletingFileHandle(url: url)))
+        }
+        let photo = ChatBackground.Photo(url: "mxc://example.org/\(UUID().uuidString)",
+                                         mimetype: "image/jpeg",
+                                         width: 80,
+                                         height: 60,
+                                         size: 1000)
+        
+        let image = await ChatBackgroundPhotoLoader.loadImage(for: photo, maxPixelSize: 80, mediaProvider: mediaProvider)
+        
+        #expect(image?.cgImage?.width == 80)
     }
     
     private func properties(of data: Data) -> [String: Any] {
@@ -164,5 +186,25 @@ final class ChatBackgroundImageProcessorTests {
         context.draw(image, in: CGRect(x: -image.width / 2, y: -image.height / 2, width: image.width, height: image.height))
         guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         return [pixels[0], pixels[1], pixels[2]]
+    }
+}
+
+private final class SelfDeletingFileHandle: MediaFileHandleProtocol {
+    private let url: URL
+    
+    init(url: URL) {
+        self.url = url
+    }
+    
+    deinit {
+        try? FileManager.default.removeItem(at: url)
+    }
+    
+    func path() throws -> String {
+        url.path(percentEncoded: false)
+    }
+    
+    func persist(path: String) throws -> Bool {
+        false
     }
 }

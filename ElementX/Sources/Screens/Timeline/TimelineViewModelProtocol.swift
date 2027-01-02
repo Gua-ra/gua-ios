@@ -17,6 +17,7 @@ protocol TimelineViewModelProtocol {
     func process(composerAction: ComposerToolbarViewModelAction)
     /// Updates the timeline to show and highlight the item with the corresponding event ID.
     func focusOnEvent(eventID: String) async
+    func scrollToBottom()
     /// Stops the current live location sharing
     func stopLiveLocationSharing() async
     /// Handles getting the contents to forward the given items, keeping the order of the given IDs.

@@ -159,6 +159,63 @@ final class AppCoordinatorStateMachineTests {
     }
     
     @Test
+    func unavailableSessionKeepsAppLockAndCanBeRetried() {
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.failedOpeningSession)
+        #expect(stateMachine.state == .sessionUnavailable)
+        
+        stateMachine.processEvent(.startWithExistingSession)
+        #expect(stateMachine.state == .restoringSession)
+        
+        stateMachine.processEvent(.createdUserSession)
+        #expect(stateMachine.state == .signedIn)
+        #expect(!(transitions.contains { $0.removesAppLock(hasSessions: false) }))
+        #expect(failedTransitionCount == 0)
+    }
+    
+    @Test
+    func signOutWhileSessionIsUnavailableRemovesAppLock() {
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.failedOpeningSession)
+        
+        stateMachine.processEvent(.signOut(isSoft: false))
+        #expect(stateMachine.state == .signedOut)
+        #expect(signOutTransitions.first?.from == .sessionUnavailable)
+        #expect(signOutTransitions.first?.removesAppLock(hasSessions: true) == true)
+        #expect(failedTransitionCount == 0)
+    }
+    
+    @Test
+    func signOutDuringRestoreIsReplayedAfterOpeningFails() {
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.signOut(isSoft: false))
+        #expect(stateMachine.state == .restoringSession)
+        
+        stateMachine.processEvent(.failedOpeningSession)
+        #expect(stateMachine.state == .signedOut)
+        #expect(signOutTransitions.count == 1)
+        #expect(signOutTransitions.first?.from == .sessionUnavailable)
+        #expect(failedTransitionCount == 0)
+    }
+    
+    @Test
+    func softSignOutDuringRestoreKeepsStoredDataWhenOpeningFails() {
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.signOut(isSoft: true))
+        #expect(stateMachine.state == .restoringSession)
+        
+        stateMachine.processEvent(.failedOpeningSession)
+        #expect(stateMachine.state == .sessionUnavailable)
+        #expect(!(transitions.contains { $0.to == .signedOut }))
+        #expect(!(transitions.contains { $0.removesAppLock(hasSessions: false) }))
+        
+        stateMachine.processEvent(.startWithExistingSession)
+        stateMachine.processEvent(.createdUserSession)
+        #expect(stateMachine.state == .signedIn)
+        #expect(failedTransitionCount == 0)
+    }
+    
+    @Test
     func signOutBeforeStartIsReplayedOnceStarted() {
         stateMachine.processEvent(.signOut(isSoft: false))
         #expect(stateMachine.state == .initial)

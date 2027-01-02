@@ -13,7 +13,7 @@ nonisolated enum StickerCanvas {
     static let maxFontSize: CGFloat = 64
     static let textOutlineRatio: CGFloat = 0.12
     
-    /// The image aspect-fits the canvas at scale 1, then is scaled about the centre and moved, in canvas units.
+    /// `offset` is in canvas units. A `scale` of 1 aspect-fits the image in the canvas.
     static func imageRect(imageSize: CGSize, scale: CGFloat, offset: CGSize) -> CGRect {
         let fit = min(side / max(imageSize.width, 1), side / max(imageSize.height, 1)) * scale
         let size = CGSize(width: imageSize.width * fit, height: imageSize.height * fit)
@@ -23,7 +23,6 @@ nonisolated enum StickerCanvas {
                       height: size.height)
     }
     
-    /// The image pixel under a canvas point, nil outside the image. Both are measured from the top left.
     static func imagePoint(forCanvasPoint point: CGPoint, imageSize: CGSize, scale: CGFloat, offset: CGSize) -> CGPoint? {
         let rect = imageRect(imageSize: imageSize, scale: scale, offset: offset)
         guard rect.contains(point), rect.width > 0, rect.height > 0 else { return nil }
@@ -91,7 +90,7 @@ nonisolated enum StickerCanvas {
         }
         
         if let outline = silhouette(of: lettering, color: .black) {
-            // Composited once, so where neighbouring letters' outlines overlap they can't darken into seams.
+            // The transparency layer applies the alpha once to the combined outline instead of to each overlapping copy.
             context.saveGState()
             context.setAlpha(0.85)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
@@ -128,7 +127,7 @@ nonisolated extension StickerCutout {
             }
             let scaleX = CGFloat(mask.width) / CGFloat(image.width)
             let scaleY = CGFloat(mask.height) / CGFloat(image.height)
-            // Moves the pixel to the context's only pixel, whose origin is at the bottom left.
+            // Position the tested pixel in the 1x1 context. Core Graphics uses a bottom-left origin.
             context.draw(mask, in: CGRect(x: -CGFloat(x) * scaleX,
                                           y: -CGFloat(mask.height) + CGFloat(y) * scaleY + 1,
                                           width: CGFloat(mask.width),
