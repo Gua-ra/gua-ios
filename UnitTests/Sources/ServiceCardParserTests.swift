@@ -1,0 +1,267 @@
+//
+// Copyright 2026 Gua
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Please see LICENSE files in the repository root for full details.
+//
+
+@testable import ElementX
+import Foundation
+import Testing
+
+struct ServiceCardParserTests {
+    private let cardKey = ServiceCardParser.contentKey
+    private let places = ServiceCardFixtures.content("places")
+    private let confirmation = ServiceCardFixtures.content("confirmation")
+    
+    @Test(arguments: ServiceCardFixtures.shared.cases)
+    func parsesSharedFixture(fixture: ServiceCardFixtures.Case) {
+        #expect((parse(fixture.content) != nil) == fixture.card)
+        // The second call returns the cached result.
+        #expect((parse(fixture.content) != nil) == fixture.card)
+    }
+    
+    @Test(arguments: ServiceCardFixtures.shared.cases)
+    func parsesSharedFixtureAsAnEdit(fixture: ServiceCardFixtures.Case) {
+        let fallback = fixture.card ? ServiceCardFixtures.content("no title") : places
+        let json = ServiceCardFixtures.editJSON(newContent: fixture.content, fallback: fallback)
+        #expect((ServiceCardParser.parse(eventJSON: json) != nil) == fixture.card, "An edit must be parsed from its new content only.")
+    }
+    
+    @Test(arguments: ServiceCardFixtures.texts.refused)
+    func rejectsDisallowedText(text: String) {
+        #expect(!ServiceCardText.isAllowed(text))
+        #expect(parse(places.setting(cardKey, "note", to: .string(text))) == nil)
+    }
+    
+    @Test(arguments: ServiceCardFixtures.texts.accepted)
+    func acceptsAllowedText(text: String) {
+        #expect(ServiceCardText.isAllowed(text))
+        #expect(parse(places.setting(cardKey, "note", to: .string(text)))?.content.note == text.keepingAmountsTogether)
+    }
+    
+    @Test
+    func rejectsUUIDWithoutALongNumber() {
+        // The shared case also contains a long number, which is rejected by a different rule.
+        #expect(!ServiceCardText.isAllowed("key a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6"))
+        #expect(!ServiceCardText.isAllowed("KEY A1B2C3D4-E5F6-A7B8-C9D0-E1F2A3B4C5D6"))
+        #expect(ServiceCardText.isAllowed("key a1b2c3d4-e5f6-a7b8-c9d0"))
+    }
+    
+    @Test
+    func parsesAllFields() throws {
+        let content = places
+            .setting(cardKey, "status", to: .object(["tone": .string("attention"), "text": .string("Closes today"), "icon": .string("info")]))
+            .setting(cardKey, "progress", to: .int(25))
+            .setting(cardKey, "progress_text", to: .string("25% paid"))
+            .setting(cardKey, "value", "detail", to: .string("of R$ 9,99"))
+            .setting(cardKey, "rows", to: .array([.object(["label": .string("Adults"), "text": .string("R$ 4.320,00"), "detail": .string("open"),
+                                                           "tone": .string("positive"), "separated": .bool(true)])]))
+        let card = try #require(parse(content))
+        
+        #expect(card.service == "https://craft.example.org")
+        #expect(card.ref == "pottery")
+        #expect(card.replacement == .body)
+        #expect(card.eyebrow == ServiceCard.Eyebrow(icon: .bell, text: "Places open"))
+        #expect(card.pay == "https://craft.example.org/book/pottery")
+        #expect(card.content.title == "Pottery class")
+        #expect(card.content.caption == "Starts 15 March")
+        #expect(card.content.value == .init(label: "All tickets", prefix: "R$", text: "6.000,00", detail: "of R$\u{00A0}9,99"))
+        #expect(card.content.status == .init(tone: .attention, text: "Closes today", icon: .info))
+        #expect(card.content.progress == 25)
+        #expect(card.content.progressText == "25% paid")
+        #expect(card.content.rows == [.init(label: "Adults", text: "R$\u{00A0}4.320,00", detail: "open", tone: .positive, isSeparated: true)])
+    }
+    
+    @Test
+    func unknownToneAndIconUseDefaults() throws {
+        let content = places.setting(cardKey, "status", to: .object(["tone": .string("sparkling"), "text": .string("Open"), "icon": .string("star")]))
+        #expect(try #require(parse(content)).content.status == .init(tone: .neutral, text: "Open", icon: nil))
+    }
+    
+    @Test
+    func nullIsTreatedAsMissing() throws {
+        let card = try #require(parse(places.setting(cardKey, "ref", to: .null).setting(cardKey, "pay", to: .null)))
+        #expect(card.ref == nil)
+        #expect(card.pay == nil)
+    }
+    
+    @Test(arguments: ["title", "caption", "value", "status", "progress", "progress_text", "rows", "note", "eyebrow", "ref", "pay", "service", "replaces", "v"])
+    func rejectsFieldOfTheWrongType(field: String) {
+        let wrongValues: [JSONValue] = [.bool(true), .object(["a": .array([])]), .array([.null]), .double(1.5)]
+        for value in wrongValues {
+            #expect(parse(places.setting(cardKey, field, to: value)) == nil, "\(value)")
+        }
+    }
+    
+    @Test(arguments: [0, 99])
+    func acceptsProgressWithinLimits(progress: Int64) {
+        #expect(parse(places.setting(cardKey, "progress", to: .int(progress)))?.content.progress == Int(progress))
+    }
+    
+    @Test(arguments: [-1, 100, Int64.max])
+    func rejectsProgressOutsideLimits(progress: Int64) {
+        #expect(parse(places.setting(cardKey, "progress", to: .int(progress))) == nil)
+    }
+    
+    @Test
+    func rejectsAmountsMissingFromTheBody() {
+        // Combining and invisible characters change the bytes of the amounts.
+        let content = places.setting("body", to: .string("All tickets: 6.000,00\u{0301} Adults: R$ 4.320,00 Children: R$ 1.680,0\u{200B}0"))
+        #expect(parse(content) == nil)
+    }
+    
+    @Test(arguments: [("Your place: R$ 9,99.", "Your place: R$\u{00A0}9,99."), ("9,99 € or 1 US$", "9,99\u{00A0}€ or 1 US$"), ("R$ 1,00 of R$ 2,00", "R$\u{00A0}1,00 of R$\u{00A0}2,00"),
+                      ("R$", "R$"), ("$ ", "$ "), (" $ 5", " $\u{00A0}5"), ("Pay in R$ now", "Pay in R$ now"), ("5 of 9", "5 of 9"), ("", "")])
+    func amountsUseNonBreakingSpaces(text: String, expected: String) {
+        #expect(text.keepingAmountsTogether == expected)
+        #expect(String(AttributedString(text).keepingAmountsTogether.characters) == expected)
+    }
+    
+    @Test(arguments: [("Check the name and a value", "Check the name and a\u{00A0}value"), ("I saw a b c", "I\u{00A0}saw a\u{00A0}b\u{00A0}c"), ("Part 1 of 22", "Part 1 of\u{00A0}22"), ("The app, or it", "The app, or\u{00A0}it"),
+                      ("Plan B ", "Plan B "), ("a", "a"), ("", "")])
+    func shortWordsUseNonBreakingSpaces(text: String, expected: String) {
+        #expect(text.keepingShortWordsWithTheNext == expected)
+        #expect(String(AttributedString(text).keepingShortWordsWithTheNext.characters) == expected)
+    }
+    
+    @Test(arguments: [("pt_BR", 1, "1º de dezembro"), ("pt_BR", 11, "11 de dezembro"), ("fr_FR", 1, "1er décembre"), ("en_US", 1, "December 1")])
+    func formatsDaysForTheGivenLocale(locale: String, day: Int, expected: String) throws {
+        let date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: 12)))
+        #expect(date.formattedServiceCardDay(now: date, locale: Locale(identifier: locale)) == expected)
+        let nextYear = date.addingTimeInterval(370 * 24 * 60 * 60)
+        #expect(date.formattedServiceCardDay(now: nextYear, locale: Locale(identifier: locale)) == expected + (locale == "pt_BR" ? " de 2026" : locale == "en_US" ? ", 2026" : " 2026"))
+    }
+    
+    @Test
+    func nonBreakingSpacePreservesAttributes() {
+        var text = AttributedString("You get ")
+        text.append(AttributedString("R$ 9,99", attributes: .init().inlinePresentationIntent(.stronglyEmphasized)))
+        let bold = text.keepingAmountsTogether.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+        #expect(bold.map { String(text.keepingAmountsTogether[$0.range].characters) } == ["R$\u{00A0}9,99"])
+    }
+    
+    @Test
+    func outdatedContentKeepsOnlyTitleAndAmounts() throws {
+        let content = places
+            .setting(cardKey, "value", "label", to: .string("All tickets · Adults and children"))
+            .setting(cardKey, "status", to: .object(["tone": .string("attention"), "text": .string("Closes today")]))
+            .setting(cardKey, "progress", to: .int(25))
+            .setting(cardKey, "note", to: .string("Open until Friday"))
+        let outdated = try #require(parse(content)).content.outdated
+        
+        #expect(outdated.title == "Pottery class")
+        #expect(outdated.rows.map(\.label) == ["All tickets", "Adults", "Children"])
+        #expect(outdated.rows.map(\.text) == ["R$\u{00A0}6.000,00", "R$\u{00A0}4.320,00", "R$\u{00A0}1.680,00"])
+        #expect([outdated.caption, outdated.progressText, outdated.note] == [nil, nil, nil])
+        #expect(outdated.value == nil)
+        #expect(outdated.status == nil)
+        #expect(outdated.progress == nil)
+    }
+    
+    @Test(arguments: ["https://craft.example.org/", "https://craft.example.org?a", "https://craft.example.org#a", "https://a@craft.example.org",
+                      "HTTPS://craft.example.org", "https://", "https://craft.example.org\\", "https://craft.example.org ", "craft.example.org", ""])
+    func rejectsServiceThatIsNotAnOrigin(service: String) {
+        #expect(parse(places.setting(cardKey, "service", to: .string(service))) == nil)
+    }
+    
+    @Test
+    func rejectsLinksOutsideTheServiceOrigin() {
+        #expect(parse(places.setting(cardKey, "service", to: .string("https://craft.example.or"))) == nil)
+        #expect(parse(places.setting(cardKey, "service", to: .string("https://craft.example.org:8443"))) == nil)
+    }
+    
+    @Test(arguments: ["Look at https://other.example.org/", "Look at http://craft.example.org/", "evil://craft.example.org",
+                      "https://craft.example.org.evil.example/", "https://craft.example.org@evil.example/"])
+    func rejectsURLInTextOutsideTheService(text: String) {
+        let body = places.objectValue?["body"]?.stringValue ?? ""
+        #expect(parse(places.setting("body", to: .string(body + "\n" + text))) == nil)
+        let html = places.objectValue?["formatted_body"]?.stringValue ?? ""
+        #expect(parse(places.setting("formatted_body", to: .string(text + "<br>" + html))) == nil)
+    }
+    
+    @Test(arguments: [("://", false), ("https://craft.example.org/", true), ("https://craft.example.org/https://", false)])
+    func checksEveryURLInOneWord(address: String, isCard: Bool) {
+        let body = places.objectValue?["body"]?.stringValue ?? ""
+        let word = String(repeating: address, count: 1000)
+        #expect((parse(places.setting("body", to: .string(body + "\n" + word))) != nil) == isCard)
+    }
+    
+    @Test
+    func allowsOnlyUserMentionsOutsideTheService() {
+        let html = confirmation.objectValue?["formatted_body"]?.stringValue ?? ""
+        for target in ["#room:example.org", "!room:example.org", "!room:example.org/$event", "@sam:example.org/$event"] {
+            let changed = html.replacingOccurrences(of: "https://matrix.to/#/@sam:example.org", with: "https://matrix.to/#/\(target)")
+            #expect(parse(confirmation.setting("formatted_body", to: .string(changed))) == nil, "\(target)")
+        }
+        let encoded = html.replacingOccurrences(of: "https://matrix.to/#/@sam:example.org", with: "https://matrix.to/#/%40sam:example.org")
+        #expect(parse(confirmation.setting("formatted_body", to: .string(encoded))) != nil)
+    }
+    
+    @Test
+    func quoteReplacementKeepsThePrecedingText() throws {
+        let card = try #require(parse(confirmation))
+        #expect(card.replacement == .quote(precedingHTML: "<a href=\"https://matrix.to/#/@sam:example.org\">@Sam</a>, I recorded the payment of R$ 1.080,00."))
+    }
+    
+    @Test
+    func replacesOnlyTheLastQuote() throws {
+        let html = confirmation.objectValue?["formatted_body"]?.stringValue ?? ""
+        let card = try #require(parse(confirmation.setting("formatted_body", to: .string("<blockquote>Earlier</blockquote>" + html))))
+        guard case .quote(let precedingHTML) = card.replacement else {
+            Issue.record("Expected a quote replacement.")
+            return
+        }
+        #expect(precedingHTML.hasPrefix("<blockquote>Earlier</blockquote>"))
+        #expect(!precedingHTML.contains("POTTERY"))
+    }
+    
+    @Test
+    func rejectsNestedQuote() {
+        let link = "<a href=\"https://craft.example.org/class/pottery\">View place</a>"
+        let quote = "<blockquote>POTTERY CLASS</blockquote>"
+        for html in ["<div>\(quote)</div>\(link)", "<blockquote>\(quote)</blockquote>\(link)", "<div>Text\(quote)\(link)</div>"] {
+            #expect(parse(confirmation.setting("formatted_body", to: .string(html))) == nil, "\(html)")
+        }
+        #expect(parse(confirmation.setting("formatted_body", to: .string(quote + " <br> " + link))) != nil)
+        #expect(parse(confirmation.setting("formatted_body", to: .string(quote + "<ul><li></li></ul>" + link))) == nil, "An empty list item renders a bullet and is treated as content after the quote.")
+    }
+    
+    @Test
+    func acceptsNestedUnknownFieldsUpToTheDepthLimit() {
+        func nested(_ depth: Int) -> JSONValue {
+            (0..<depth).reduce(.null) { value, _ in .array([value]) }
+        }
+        #expect(parse(places.setting(cardKey, "later", to: nested(20))) != nil)
+        #expect(parse(places.setting(cardKey, "later", to: nested(40))) == nil)
+    }
+    
+    @Test
+    func rejectsDeeplyNestedJSON() {
+        let depth = 100_000
+        let nested = String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
+        #expect(ServiceCardParser.parse(eventJSON: "{\"content\":{\"global.gua.card\":\(nested)}}") == nil)
+        #expect(ServiceCardParser.parse(eventJSON: "{\"content\":{\"global.gua.card\":{\"v\":1,\"x\":\(nested)}}}") == nil)
+    }
+    
+    @Test(arguments: ["", "global.gua.card", "[\"global.gua.card\"]", "{\"content\":\"global.gua.card\"}", "{\"content\":{\"global.gua.card\":null}}",
+                      "{\"content\":{\"msgtype\":\"m.text\",\"body\":1,\"global.gua.card\":{}}}", "{\"content\":{\"global.gua.card\":{\"v\":1}"])
+    func rejectsMalformedEvents(json: String) {
+        #expect(ServiceCardParser.parse(eventJSON: json) == nil)
+    }
+    
+    @Test(arguments: ["m.notice", "m.emote", "m.image"])
+    func rejectsOtherMessageTypes(type: String) {
+        #expect(parse(places.setting("msgtype", to: .string(type))) == nil)
+    }
+    
+    @Test
+    func editWithoutACardRemovesTheCard() {
+        let plain = JSONValue.object(["msgtype": .string("m.text"), "body": .string("Cancelled")])
+        #expect(ServiceCardParser.parse(eventJSON: ServiceCardFixtures.editJSON(newContent: plain, fallback: places)) == nil)
+    }
+    
+    private func parse(_ content: JSONValue) -> ServiceCard? {
+        ServiceCardParser.parse(eventJSON: ServiceCardFixtures.eventJSON(content))
+    }
+}

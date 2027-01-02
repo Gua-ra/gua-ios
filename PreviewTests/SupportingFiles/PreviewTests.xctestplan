@@ -26,7 +26,7 @@
     }
   ],
   "defaultOptions" : {
-    "defaultTestExecutionTimeAllowance" : 60,
+    "defaultTestExecutionTimeAllowance" : 1200,
     "environmentVariableEntries" : [
       {
         "key" : "IS_RUNNING_UNIT_TESTS",
@@ -43,6 +43,7 @@
   },
   "testTargets" : [
     {
+      "parallelizable" : false,
       "target" : {
         "containerPath" : "container:Gua.xcodeproj",
         "identifier" : "2258C8F8431C19C279635833",

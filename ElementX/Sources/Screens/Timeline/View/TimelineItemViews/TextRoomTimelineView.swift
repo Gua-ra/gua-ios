@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -25,23 +26,32 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
     var body: some View {
         TimelineStyler(timelineItem: timelineItem) {
             VStack(alignment: .leading, spacing: 8) {
-                if let attributedString = timelineItem.content.formattedBody {
-                    FormattedBodyText(attributedString: attributedString,
-                                      additionalWhitespacesCount: timelineItem.additionalWhitespaces(),
-                                      boostFontSize: timelineItem.shouldBoost)
+                if let serviceCard = timelineItem.content.serviceCard {
+                    ServiceCardStack(message: serviceCard, actions: timelineItem.content.actions, sentAt: timelineItem.timestamp) {
+                        if timelineItem.content.hasBubbleBody, let text = timelineItem.content.bubbleFormattedBody {
+                            FormattedBodyText(attributedString: text.limitingFonts(to: .serviceCardMaximum))
+                        }
+                    }
+                } else if timelineItem.content.actions.isEmpty {
+                    formattedBody(trailingReservedSize: timelineItem.trailingReservedSize)
                 } else {
-                    FormattedBodyText(text: timelineItem.body,
-                                      additionalWhitespacesCount: timelineItem.additionalWhitespaces(),
-                                      boostFontSize: timelineItem.shouldBoost)
+                    // GUA FORK: the send info is below the buttons and needs no reserved space in the text.
+                    GuaMessageActionsStack(actions: timelineItem.content.actions) {
+                        if timelineItem.content.hasBubbleBody {
+                            formattedBody(trailingReservedSize: .zero)
+                        }
+                    }
                 }
                 
-                if context?.viewState.linkPreviewsEnabled ?? false {
+                if context?.viewState.linkPreviewsEnabled ?? false, !linkMetadata.keys.isEmpty {
                     VStack(spacing: 8) {
                         ForEach(linkMetadata.keys, id: \.absoluteString) { url in
                             let metadata = linkMetadata[url]?.metadata ?? context?.viewState.linkMetadataProvider?.metadataItems[url]?.metadata
                             LinkPreviewView(url: url, metadata: metadata)
                         }
                     }
+                    // Link previews report the full proposed width, which would otherwise stretch the bubble across the timeline.
+                    .frame(maxWidth: TimelineMediaFrame.maxLinkPreviewWidth)
                     .padding(.bottom, 16)
                 }
             }
@@ -49,21 +59,40 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
         .task { await fetchLinkPreviews() }
     }
     
+    @ViewBuilder
+    private func formattedBody(trailingReservedSize: CGSize) -> some View {
+        if let attributedString = timelineItem.content.bubbleFormattedBody {
+            FormattedBodyText(attributedString: attributedString,
+                              trailingReservedSize: trailingReservedSize,
+                              boostFontSize: timelineItem.shouldBoost)
+        } else {
+            FormattedBodyText(text: timelineItem.body,
+                              trailingReservedSize: trailingReservedSize,
+                              boostFontSize: timelineItem.shouldBoost)
+        }
+    }
+    
     private func fetchLinkPreviews() async {
         guard context?.viewState.linkPreviewsEnabled ?? false else {
             return
         }
         
+        // Fetch the previews concurrently. The work stays on the main actor (the provider and
+        // its LPLinkMetadata are main actor bound) but each network fetch suspends, so they still
+        // overlap rather than running one after another.
         await withTaskGroup { taskGroup in
             for url in timelineItem.links.prefix(Self.maxLinkPreviewsToRender) {
                 taskGroup.addTask {
-                    if case let .success(metadata) = await context?.viewState.linkMetadataProvider?.fetchMetadataFor(url: url) {
-                        await MainActor.run {
-                            linkMetadata[url] = metadata
-                        }
-                    }
+                    await fetchLinkPreview(for: url)
                 }
             }
+        }
+    }
+    
+    @MainActor
+    private func fetchLinkPreview(for url: URL) async {
+        if case let .success(metadata) = await context?.viewState.linkMetadataProvider?.fetchMetadataFor(url: url) {
+            linkMetadata[url] = metadata
         }
     }
 }

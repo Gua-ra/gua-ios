@@ -1,20 +1,24 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
+import AVFoundation
 import Combine
 import Compound
 import GameController
+import Mantis
 import QuickLook
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MediaUploadPreviewScreen: View {
-    @Environment(\.colorScheme) private var colorScheme
-    
     @Bindable var context: MediaUploadPreviewScreenViewModel.Context
+    
+    @Environment(\.serviceCardStrings) private var strings
     
     @State private var captionWarningFrame: CGRect = .zero
     @State private var currentIndex = 0
@@ -23,26 +27,18 @@ struct MediaUploadPreviewScreen: View {
     private var title: String {
         ProcessInfo.processInfo.isiOSAppOnMac ? context.viewState.title ?? "" : ""
     }
-
-    private var colorSchemeOverride: ColorScheme {
-        ProcessInfo.processInfo.isiOSAppOnMac ? colorScheme : .dark
+    
+    /// Matches the dark chrome of the QLPreviewController. Scoped to the sheet rather than
+    /// using `preferredColorScheme` which leaks into the whole app if the sheet fails to present.
+    private var colorSchemeOverride: ColorScheme? {
+        ProcessInfo.processInfo.isiOSAppOnMac ? nil : .dark
     }
     
     var body: some View {
         mainContent
             .id(context.viewState.mediaURLs)
             .ignoresSafeArea(edges: [.horizontal])
-            .safeAreaInset(edge: .top) {
-                if context.viewState.mediaURLs.count > 1 {
-                    Text(L10n.screenMediaUploadPreviewItemCount(currentIndex + 1, context.viewState.mediaURLs.count))
-                        .font(.compound.bodyMD)
-                        .foregroundColor(.compound.textPrimary)
-                        .padding(.vertical, 4)
-                        .padding(.horizontal, 8)
-                        .background(.compound.bgBadgeDefault)
-                        .clipShape(.capsule)
-                }
-            }
+            .overlay(alignment: .top) { galleryBadge }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 composer
                     .padding(.horizontal, 12)
@@ -55,9 +51,34 @@ struct MediaUploadPreviewScreen: View {
             .disabled(context.viewState.shouldDisableInteraction)
             .interactiveDismissDisabled()
             .presentationBackground(.background) // Fix a bug introduced by the caption warning.
-            .preferredColorScheme(colorSchemeOverride)
+            .presentationColorScheme(colorSchemeOverride)
             .onAppear(perform: focusComposerIfHardwareKeyboardConnected)
             .alert(item: $context.alertInfo)
+            .sheet(isPresented: $context.isPresentingMediaEditor) {
+                ImageEditorView(imageURL: context.viewState.mediaURLs[currentIndex]) { croppedImage in
+                    context.send(viewAction: .editedMedia(image: croppedImage, index: currentIndex))
+                    context.isPresentingMediaEditor = false
+                } onCancel: {
+                    context.isPresentingMediaEditor = false
+                }
+                .ignoresSafeArea()
+                .presentationColorScheme(colorSchemeOverride)
+                // Make sure out of bound error alerts are shown even if the sheet is presented
+                .alert(item: $context.alertInfo)
+            }
+    }
+    
+    @ViewBuilder
+    private var galleryBadge: some View {
+        if context.viewState.mediaURLs.count > 1 {
+            Text(strings(.uploadItemCount, currentIndex + 1, context.viewState.mediaURLs.count))
+                .font(.compound.bodySMSemibold)
+                .foregroundStyle(.compound.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.compound.bgCanvasDefault.opacity(0.85), in: .capsule)
+                .padding(.top, 12)
+        }
     }
     
     @ViewBuilder
@@ -70,6 +91,8 @@ struct MediaUploadPreviewScreen: View {
         } else {
             PreviewView(mediaURLs: context.viewState.mediaURLs,
                         title: context.viewState.title,
+                        strings: strings,
+                        mediaEditVersion: context.viewState.mediaEditVersion,
                         currentIndex: $currentIndex)
         }
     }
@@ -77,7 +100,7 @@ struct MediaUploadPreviewScreen: View {
     private var composer: some View {
         HStack(spacing: 12) {
             HStack(spacing: 6) {
-                MessageComposerTextField(placeholder: L10n.richTextEditorComposerCaptionPlaceholder,
+                MessageComposerTextField(placeholder: strings[.captionPlaceholder],
                                          text: $context.caption,
                                          presendCallback: $context.presendCallback,
                                          selectedRange: $context.selectedRange,
@@ -94,6 +117,7 @@ struct MediaUploadPreviewScreen: View {
             SendButton {
                 context.send(viewAction: .send)
             }
+            .accessibilityLabel(strings[.send])
         }
     }
     
@@ -103,6 +127,7 @@ struct MediaUploadPreviewScreen: View {
         } label: {
             CompoundIcon(\.infoSolid, size: .xSmall, relativeTo: .compound.bodyLG)
         }
+        .accessibilityLabel(strings[.info])
         .tint(.compound.iconCriticalPrimary)
         .popover(isPresented: $context.isPresentingMediaCaptionWarning, arrowEdge: .bottom) {
             captionWarningContent
@@ -110,7 +135,7 @@ struct MediaUploadPreviewScreen: View {
                 .presentationDragIndicator(.visible)
                 .padding(.top, 19) // For the drag indicator
                 .presentationBackground(.compound.bgCanvasDefault)
-                .preferredColorScheme(colorSchemeOverride)
+                .presentationColorScheme(colorSchemeOverride)
         }
     }
     
@@ -119,7 +144,7 @@ struct MediaUploadPreviewScreen: View {
             VStack(spacing: 16) {
                 BigIcon(icon: \.infoSolid, style: .alertSolid)
                 
-                Text(L10n.screenMediaUploadPreviewCaptionWarning)
+                Text(strings[.captionWarning])
                     .font(.compound.bodyMD)
                     .foregroundStyle(.compound.textPrimary)
                     .multilineTextAlignment(.center)
@@ -128,7 +153,7 @@ struct MediaUploadPreviewScreen: View {
             .padding(24)
             .padding(.bottom, 8)
             
-            Button(L10n.actionOk) {
+            Button(strings[.ok]) {
                 context.isPresentingMediaCaptionWarning = false
             }
             .buttonStyle(.compound(.secondary))
@@ -142,12 +167,31 @@ struct MediaUploadPreviewScreen: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button { context.send(viewAction: .cancel) } label: {
-                Text(L10n.actionCancel)
+                Text(strings[.cancel])
             }
-            // Fix a bug with the preferredColorScheme on iOS 18 where the button doesn't
-            // follow the dark colour scheme on devices running with dark mode disabled.
-            .tint(.compound.textActionPrimary)
         }
+        
+        if isCurrentMediaImage {
+            ToolbarItem(placement: .primaryAction) {
+                Button { context.isPresentingMediaEditor = true } label: {
+                    CompoundIcon(\.crop)
+                }
+            }
+        }
+    }
+    
+    private var isCurrentMediaImage: Bool {
+        guard context.viewState.mediaURLs.indices.contains(currentIndex) else {
+            return false
+        }
+        
+        let url = context.viewState.mediaURLs[currentIndex]
+        
+        guard let type = UTType(filenameExtension: url.pathExtension) else {
+            return false
+        }
+        
+        return type.conforms(to: .image)
     }
     
     private func handleKeyPress(_ key: UIKeyboardHIDUsage) {
@@ -175,8 +219,10 @@ struct MediaUploadPreviewScreen: View {
 private struct PreviewView: UIViewControllerRepresentable {
     let mediaURLs: [URL]
     let title: String?
+    let strings: ServiceCardStrings
+    let mediaEditVersion: Int
     @Binding var currentIndex: Int
-
+    
     func makeUIViewController(context: Context) -> UIViewController {
         let previewController = PreviewViewController(currentIndex: $currentIndex)
         previewController.dataSource = context.coordinator
@@ -188,18 +234,30 @@ private struct PreviewView: UIViewControllerRepresentable {
             return UINavigationController(rootViewController: previewController)
         }
     }
-
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) { }
-
+    
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+        guard context.coordinator.mediaEditVersion != mediaEditVersion else {
+            return
+        }
+        
+        context.coordinator.mediaEditVersion = mediaEditVersion
+        
+        let previewController = (uiViewController as? UINavigationController)?.viewControllers.first as? QLPreviewController
+            ?? uiViewController as? QLPreviewController
+        previewController?.reloadData()
+    }
+    
     func makeCoordinator() -> Coordinator {
         Coordinator(view: self)
     }
     
     class Coordinator: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
         let view: PreviewView
-
+        var mediaEditVersion: Int
+        
         init(view: PreviewView) {
             self.view = view
+            mediaEditVersion = view.mediaEditVersion
         }
         
         // MARK: - QLPreviewControllerDataSource
@@ -207,9 +265,22 @@ private struct PreviewView: UIViewControllerRepresentable {
         func numberOfPreviewItems(in controller: QLPreviewController) -> Int {
             view.mediaURLs.count
         }
-
+        
         func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
-            PreviewItem(previewItemURL: view.mediaURLs[index], previewItemTitle: view.title)
+            let url = view.mediaURLs[index]
+            // Use a descriptive title instead of the file name so VoiceOver doesn't read a cryptic name.
+            return PreviewItem(previewItemURL: url, previewItemTitle: previewItemTitle(for: url))
+        }
+        
+        private func previewItemTitle(for url: URL) -> String? {
+            guard let type = UTType(filenameExtension: url.pathExtension) else { return view.title }
+            if type.conforms(to: .image) {
+                return view.strings[.photoPreview]
+            }
+            if type.conforms(to: .movie) || type.conforms(to: .video) {
+                return view.strings[.videoPreview]
+            }
+            return view.title
         }
         
         // MARK: - QLPreviewControllerDelegate
@@ -221,9 +292,9 @@ private struct PreviewView: UIViewControllerRepresentable {
 }
 
 private class PreviewItem: NSObject, QLPreviewItem {
-    var previewItemURL: URL?
-    var previewItemTitle: String?
-
+    nonisolated let previewItemURL: URL? // nonisolated as QuickLook can call from any thread (macOS 26).
+    nonisolated let previewItemTitle: String? // nonisolated as QuickLook can call from any thread (macOS 26).
+    
     init(previewItemURL: URL?, previewItemTitle: String?) {
         self.previewItemURL = previewItemURL
         self.previewItemTitle = previewItemTitle
@@ -247,7 +318,7 @@ private class PreviewViewController: QLPreviewController {
             }
             .store(in: &cancellables)
     }
-
+    
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError()
@@ -258,9 +329,61 @@ private class PreviewViewController: QLPreviewController {
         
         // Remove top file details bar
         navigationController?.navigationBar.isHidden = true
-                
+        
         // Hide toolbar share button
         toolbarItems?.first?.isHidden = true
+        
+        // The chrome is hidden visually but its buttons remain in VoiceOver's focus order,
+        // so keep the navigation bar and toolbar out of the accessibility tree too.
+        navigationController?.navigationBar.accessibilityElementsHidden = true
+        navigationController?.toolbar?.accessibilityElementsHidden = true
+    }
+}
+
+// MARK: - ImageCropView
+
+private struct ImageEditorView: UIViewControllerRepresentable {
+    let imageURL: URL
+    var onCrop: (UIImage) -> Void
+    var onCancel: () -> Void
+    
+    func makeUIViewController(context: Context) -> CropViewController {
+        let image = UIImage(contentsOfFile: imageURL.path) ?? UIImage()
+        
+        var config = Mantis.Config()
+        let toolbarOptions: ToolbarButtonOptions = [.default, .horizontallyFlip, .verticallyFlip]
+        config.cropToolbarConfig.toolbarButtonOptions = toolbarOptions
+        
+        let cropViewController = Mantis.cropViewController(image: image, config: config)
+        cropViewController.delegate = context.coordinator
+        return cropViewController
+    }
+    
+    func updateUIViewController(_ uiViewController: CropViewController, context: Context) { }
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onCrop: onCrop, onCancel: onCancel)
+    }
+    
+    class Coordinator: NSObject, CropViewControllerDelegate {
+        var onCrop: (UIImage) -> Void
+        var onCancel: () -> Void
+        
+        init(onCrop: @escaping (UIImage) -> Void, onCancel: @escaping () -> Void) {
+            self.onCrop = onCrop
+            self.onCancel = onCancel
+        }
+        
+        func cropViewControllerDidCrop(_ cropViewController: CropViewController,
+                                       cropped: UIImage,
+                                       transformation: Transformation,
+                                       cropInfo: CropInfo) {
+            onCrop(cropped)
+        }
+        
+        func cropViewControllerDidCancel(_ cropViewController: CropViewController, original: UIImage) {
+            onCancel()
+        }
     }
 }
 
@@ -268,18 +391,18 @@ private class PreviewViewController: QLPreviewController {
 
 struct MediaUploadPreviewScreen_Previews: PreviewProvider, TestablePreview {
     static let snapshotURL = URL.picturesDirectory
-    static let testURL = Bundle.main.url(forResource: "AppIcon60x60@2x", withExtension: "png")
     
     static let viewModel = MediaUploadPreviewScreenViewModel(mediaURLs: [snapshotURL],
+                                                             caption: nil,
                                                              title: "App Icon.png",
-                                                             isRoomEncrypted: true,
                                                              shouldShowCaptionWarning: true,
-                                                             mediaUploadingPreprocessor: MediaUploadingPreprocessor(appSettings: ServiceLocator.shared.settings),
-                                                             timelineController: MockTimelineController(),
+                                                             galleryEnabled: true,
+                                                             mediaUploadingPreprocessor: MediaUploadingPreprocessor(userSettings: .mock()),
+                                                             timelineController: TimelineControllerMock(.init()),
                                                              clientProxy: ClientProxyMock(.init()),
-                                                             userIndicatorController: UserIndicatorControllerMock.default)
+                                                             userIndicatorController: UserIndicatorControllerMock())
     static var previews: some View {
-        NavigationStack {
+        ElementNavigationStack {
             MediaUploadPreviewScreen(context: viewModel.context)
         }
         

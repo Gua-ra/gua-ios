@@ -1,0 +1,155 @@
+//
+// Copyright 2026 Gua
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+
+import SwiftUI
+
+enum ExpressionPanelTab: Hashable {
+    case gifs
+    case stickers
+}
+
+enum ExpressionPanelPresentation: Equatable {
+    case hidden
+    case compact
+    case expanded
+}
+
+enum ExpressionPanelViewModelAction {
+    /// The composer must exit reply mode and keep its text.
+    case didSendReply
+    /// Scrolls the timeline to the newest message. Emitted when the send starts because the user may have scrolled away before it completes.
+    case didStartSendingSticker
+}
+
+enum ExpressionPanelViewAction {
+    case setPresentation(ExpressionPanelPresentation)
+    case chatVisibilityChanged(isVisible: Bool, composerID: UUID)
+    case keyboardHeightChanged(CGFloat)
+    case selectTab(ExpressionPanelTab)
+    case updateSearch(String)
+    
+    case sendSticker(StickerPanelItem)
+    case favouriteSticker(StickerImage)
+    case unfavouriteSticker(url: String)
+    case removeRecentSticker(url: String)
+    case deleteSticker(shortcode: String)
+    case saveSticker(StickerImage)
+    case createSticker
+    case pickedPhoto(Data?)
+    
+    case selectGifSource(GifPanelSource)
+    case loadMoreGifs
+    case retryGifs
+    case openGif(GifItem)
+    case toggleGifFavourite(GifItem)
+    case sendGif
+}
+
+struct StickerPanelSection: Identifiable, Equatable {
+    enum ID: Hashable {
+        case recent
+        case favourites
+        case mine
+        case pack(String)
+    }
+    
+    let id: ID
+    let title: String
+    let iconURL: String?
+    let items: [StickerPanelItem]
+}
+
+struct StickerPanelItem: Identifiable, Hashable {
+    let section: StickerPanelSection.ID
+    let image: StickerImage
+    let shortcode: String?
+    let isFavourite: Bool
+    
+    var id: String {
+        "\(section)|\(shortcode ?? image.url)"
+    }
+    
+    var accessibilityLabel: String {
+        "\(L10n.commonSticker), \(image.body ?? shortcode ?? "")"
+    }
+}
+
+enum GifPanelSource: Hashable {
+    case recent
+    case favourites
+    case trending
+    case search(String)
+}
+
+enum GifPanelContent: Equatable {
+    case unavailable
+    case loading
+    case loaded
+    case failed
+}
+
+struct GifPreview: Identifiable {
+    let item: GifItem
+    var caption = ""
+    var isSending = false
+    
+    var id: String {
+        item.id
+    }
+}
+
+enum ExpressionPanelAlert: Hashable {
+    case stickerSendFailed
+    case deleteSticker
+    case gifSendFailed
+}
+
+struct ExpressionPanelViewState: BindableState {
+    let gifProvider: GifProvider
+    let showsGifs: Bool
+    var presentation: ExpressionPanelPresentation = .hidden
+    var keyboardHeight: CGFloat?
+    var tab: ExpressionPanelTab
+    var searchText = ""
+    
+    var stickerSections: [StickerPanelSection] = []
+    var sendingStickerIDs: Set<String> = []
+    
+    var gifSource: GifPanelSource = .trending
+    var gifContent: GifPanelContent
+    var gifItems: [GifItem] = []
+    var gifPage = 0
+    var gifHasNextPage = false
+    var gifFavouriteIDs: Set<String> = []
+    
+    var bindings = ExpressionPanelViewStateBindings()
+    
+    var openButtonLabel: String {
+        showsGifs ? UntranslatedL10n.guaExpressionOpenA11y : UntranslatedL10n.guaExpressionOpenNoGifsA11y
+    }
+    
+    var searchPlaceholder: String {
+        switch tab {
+        case .gifs: "Search KLIPY" // l10n-ignore
+        case .stickers: UntranslatedL10n.guaStickersSearchPlaceholder
+        }
+    }
+    
+    var showsCreateSticker: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    var hasNoStickerResults: Bool {
+        !showsCreateSticker && stickerSections.isEmpty
+    }
+}
+
+struct ExpressionPanelViewStateBindings {
+    var alertInfo: AlertInfo<ExpressionPanelAlert>?
+    var gifPreview: GifPreview?
+    var isPhotoPickerPresented = false
+    var stickerEditor: StickerEditorScreenViewModel?
+}

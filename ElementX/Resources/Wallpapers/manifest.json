@@ -1,0 +1,1143 @@
+{
+  "generator": {
+    "script": "gua-android tools/wallpapers/bake.mjs",
+    "version": 1,
+    "chromium": "139.0.7258.5",
+    "cwebp": "1.6.0"
+  },
+  "noise": {
+    "file": "noise.webp",
+    "sha256": "c42dce707c8f2eaaac8b02883f0ffdbb0b749e6123b8524bc3ee4d96e64e15ab",
+    "width": 128,
+    "height": 128
+  },
+  "aliases": {
+    "photo-lencois-dunes": "photo-lencois-lagoon",
+    "photo-yukon-sun": "photo-yukon-trail",
+    "photo-yukon-forest": "photo-yukon-trail",
+    "photo-yukon-sled": "photo-yukon-trail",
+    "photo-yukon-sled-2": "photo-yukon-trail",
+    "photo-nunavik-aurora": "photo-jasper-aurora",
+    "currents-live": "currents"
+  },
+  "artworks": [
+    {
+      "id": "glass-drops",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "glass-drops-light.webp",
+        "dark": "glass-drops-dark.webp",
+        "msl": "glass-drops.msl",
+        "agsl": "glass-drops.agsl"
+      },
+      "sha256": {
+        "glass-drops-light.webp": "2fa5058a574437d7ae260c7b0c77efe66bbc8efcb98e9e23aafc193d4c706580",
+        "glass-drops-dark.webp": "2b2dc750d41ceb717c78f1f160f483934e7b00f8db0536166fe26c06f9fe96e7",
+        "glass-drops.msl": "5c7590dc1fc0024ec616fe289ee16eab0d14c324232968ca37e3cd920d30c680",
+        "glass-drops.agsl": "e6656f96bfe51c83067d8d0515cb00a30427d741b1f45b106edc9eddaaf524c8"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.08
+      },
+      "fallback_preset": "blush",
+      "bubble": {
+        "light": "purple",
+        "dark": "pink"
+      },
+      "still_time": 0
+    },
+    {
+      "id": "glass-drops-blue",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "glass-drops-blue-light.webp",
+        "dark": "glass-drops-blue-dark.webp",
+        "msl": "glass-drops-blue.msl",
+        "agsl": "glass-drops-blue.agsl"
+      },
+      "sha256": {
+        "glass-drops-blue-light.webp": "61f5349b9b91c219520a22c4a615ed90cd47b372908c401a518ee8116eecb5e3",
+        "glass-drops-blue-dark.webp": "67d11e538343a2b9757b709caee89f1267c767cb1764ded7a42897d4da63f145",
+        "glass-drops-blue.msl": "d934a77e7dce759dc62dc2bb43d6d196d38927580efb3b8abc49a74c8bd7024a",
+        "glass-drops-blue.agsl": "8ef0e4fe7b1e6447ce6ce12cb530b24cc7606d86eaf588d0ba141edee6c0b68a"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "teal",
+        "dark": "teal"
+      },
+      "still_time": 14
+    },
+    {
+      "id": "molten-pearl",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "molten-pearl-light.webp",
+        "dark": "molten-pearl-dark.webp",
+        "msl": "molten-pearl.msl",
+        "agsl": "molten-pearl.agsl"
+      },
+      "sha256": {
+        "molten-pearl-light.webp": "1b679b2eebe426d45697ca7508c793e08edff8ff886f69402c34b3188b8ae503",
+        "molten-pearl-dark.webp": "ecc7e7c84f7fe69066dc5c743f55e2455ab00aaa65092923b5ce508886e1d2be",
+        "molten-pearl.msl": "f6b32cfe15382f0c022ac8ab3adb2e965d572e70433d558222d0c487f997fa07",
+        "molten-pearl.agsl": "f30273065f4ccccb157bd254e1a5abc3b007c232a54c62d2b83a67388aefd49e"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "purple",
+        "dark": "blue"
+      },
+      "still_time": 24
+    },
+    {
+      "id": "silk",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "silk-light.webp",
+        "dark": "silk-dark.webp",
+        "msl": "silk.msl",
+        "agsl": "silk.agsl"
+      },
+      "sha256": {
+        "silk-light.webp": "74d9fa391a6a42109dde0e99703aa9b8c263392648dd3e91ed2e6596a6c476b0",
+        "silk-dark.webp": "f92d81e2ea92a9c7a011d585c679fd2c78856e7a4d2e50063d417996236f7fd6",
+        "silk.msl": "87b788735a0a1f95cf95fbae8e11ae4a1fb2ed9abb63776462b737ad292a1c83",
+        "silk.agsl": "70830e6a785c15226bcd4d41730549253cce995a9da06f47049e44d65a067c3b"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "teal",
+        "dark": "teal"
+      },
+      "still_time": 0
+    },
+    {
+      "id": "ipe",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "ipe-light.webp",
+        "dark": "ipe-dark.webp",
+        "msl": "ipe.msl",
+        "agsl": "ipe.agsl"
+      },
+      "sha256": {
+        "ipe-light.webp": "4d59852c9a5a0158ea76f43c60477424aafa080ffcb76532c4ac2bf3bc7f2a7f",
+        "ipe-dark.webp": "219bdff93170faf7f9ba85058beda1b79accff5657e715a3ce23a09f49a1359c",
+        "ipe.msl": "f94bb9aee753476aff66af0ae82aa4725d18758fbf712cd49399c1e6278e73aa",
+        "ipe.agsl": "9297157371f8b61731257829a071839a1ede8efb073538a3a7b2e6cf55d84bd7"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0
+      },
+      "fallback_preset": "sunset",
+      "bubble": {
+        "light": "pink",
+        "dark": "yellow"
+      },
+      "still_time": 24
+    },
+    {
+      "id": "rain-on-glass",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "rain-on-glass-light.webp",
+        "dark": "rain-on-glass-dark.webp",
+        "msl": "rain-on-glass.msl",
+        "agsl": "rain-on-glass.agsl"
+      },
+      "sha256": {
+        "rain-on-glass-light.webp": "535baf399b53334acce42486eca973b0308a1d75bcc958702dc3a464318a2b36",
+        "rain-on-glass-dark.webp": "1dc9e7a8f374c1d3c52cb78019512ce3d2092ca3b95fadb49ea313ab43955aea",
+        "rain-on-glass.msl": "46ce810102052c98cdba430f3ee040fe6cfd7b319faeb375776ee3f447f1fac5",
+        "rain-on-glass.agsl": "9f3d184917c6c5c886d3375c8a9c1cf8d9e57d3a79a504e37a61de45a3d5f485"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "aurora",
+      "bubble": {
+        "light": "green",
+        "dark": "blue"
+      },
+      "still_time": 48
+    },
+    {
+      "id": "pantanal",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "pantanal-light.webp",
+        "dark": "pantanal-dark.webp",
+        "plate_light": "pantanal-plate-light.webp",
+        "plate_dark": "pantanal-plate-dark.webp",
+        "msl": "pantanal.msl",
+        "agsl": "pantanal.agsl"
+      },
+      "sha256": {
+        "pantanal-light.webp": "c19d88589df855892508010b762414d40d1e1730def894107c66f8588e3c06bb",
+        "pantanal-dark.webp": "c005c440255ceff7f4e1a0ba1303921c1b75124ebf10d9fb8225edcb751b16ac",
+        "pantanal-plate-light.webp": "ae979be1565448df07b0250420b076c878edc0c988fc239113c6eb8fa4c84616",
+        "pantanal-plate-dark.webp": "a79d7d891223a47cb80b244c0996b56711616a00016947f58ca2e66c105b9a87",
+        "pantanal.msl": "90135f656e943b3f9c42932d68bebd359fc91160e438ef0bba529521c0158eab",
+        "pantanal.agsl": "0499fb37fc4ac584d76a090838393fc90bfb39661e64cf190dee74d12dbbbbe7"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.38
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "green",
+        "dark": "green"
+      },
+      "still_time": 24
+    },
+    {
+      "id": "glacier-lake",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "glacier-lake-light.webp",
+        "dark": "glacier-lake-dark.webp",
+        "plate_light": "glacier-lake-plate-light.webp",
+        "plate_dark": "glacier-lake-plate-dark.webp",
+        "msl": "glacier-lake.msl",
+        "agsl": "glacier-lake.agsl"
+      },
+      "sha256": {
+        "glacier-lake-light.webp": "5d65450e75f6239ce508454e9e2f872157d10426dd35fe1eab66a248b8d1a08b",
+        "glacier-lake-dark.webp": "12c49966f751d7aace974f854907bbc3a9f432842bee0ccd69eeb42ab728e72e",
+        "glacier-lake-plate-light.webp": "adb7cd87acefadd8f0e5c957b20a5544e1064c3f57ae7f83ca4bbfaf1cca060a",
+        "glacier-lake-plate-dark.webp": "53313a4082039c47da268b251a820bb70ac3aeaac359961bb4bbd2d3ec3f8c81",
+        "glacier-lake.msl": "fa18d05ee9fe48c4fdc03a54ebd58ea854f5dd19dbb5b8ab87e575105f47d4cb",
+        "glacier-lake.agsl": "7c514148f565fba9ea7ed59330dc42349b0106a21ee0f299a4c0bfc5b217677e"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "teal",
+        "dark": "teal"
+      },
+      "still_time": 24
+    },
+    {
+      "id": "boreal",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "boreal-light.webp",
+        "dark": "boreal-dark.webp",
+        "msl": "boreal.msl",
+        "agsl": "boreal.agsl"
+      },
+      "sha256": {
+        "boreal-light.webp": "4cafa6e98f4a9543101850dbb056c4bfbcf4562495f68b104500c47c46851824",
+        "boreal-dark.webp": "4cbcd342ebbd190c5b89abba641b70c9359ab44ba7228bb03379a578d5bcff03",
+        "boreal.msl": "8b75cb3aabad6319d68c236f7a481b7fbc48e3e9aa7265760757d3fb45685e92",
+        "boreal.agsl": "17491d92511488b14e34b497b1c01ffafd13a78f45a6ca016ac6fa933477a1cb"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "graphite",
+      "bubble": {
+        "light": "blue",
+        "dark": "green"
+      },
+      "still_time": 151
+    },
+    {
+      "id": "lagoon",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "lagoon-light.webp",
+        "dark": "lagoon-dark.webp",
+        "msl": "lagoon.msl",
+        "agsl": "lagoon.agsl"
+      },
+      "sha256": {
+        "lagoon-light.webp": "3364aee59eae66ca80b0f44cd113e52358dc0ad0deb23ee25f631526d25734ed",
+        "lagoon-dark.webp": "299f4842a3c7e17fdf81fe04ef59b2a54d96bee3fe8a26b6e8ff225a45739b90",
+        "lagoon.msl": "781d4dd398ae028d28cf208c0ee7fb3bc9a62e7fd1e6691169d8ec0239752225",
+        "lagoon.agsl": "9f4ef5a02047e98b826eb8c17911ecdd9bc0115f18b32db5cba82decc66271dd"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "teal"
+      },
+      "still_time": 36
+    },
+    {
+      "id": "sea-sparks",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "sea-sparks-light.webp",
+        "dark": "sea-sparks-dark.webp",
+        "msl": "sea-sparks.msl",
+        "agsl": "sea-sparks.agsl"
+      },
+      "sha256": {
+        "sea-sparks-light.webp": "a5c8545d8175058323fd8855f2753b1128fa5bfeac4fa0a91409a89e9ba61189",
+        "sea-sparks-dark.webp": "5d3049cd27de9b1ec713782f4e3e2dc00066a4b2b8130f53612426ba47606915",
+        "sea-sparks.msl": "b31a9205de4acecc7adf3bfdcabc64015409497e3a9f62f8a9e965874edf3a0a",
+        "sea-sparks.agsl": "5edd4a3aae78a6df28bf9baa6901e79a48acc2f0323f2a167c8d3c7d651c12a4"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "aurora",
+      "bubble": {
+        "light": "blue",
+        "dark": "teal"
+      },
+      "still_time": 0
+    },
+    {
+      "id": "moon-tide",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "moon-tide-light.webp",
+        "dark": "moon-tide-dark.webp",
+        "plate_light": "moon-tide-plate-light.webp",
+        "plate_dark": "moon-tide-plate-dark.webp",
+        "msl": "moon-tide.msl",
+        "agsl": "moon-tide.agsl"
+      },
+      "sha256": {
+        "moon-tide-light.webp": "91cd46b1d8fdd9a5258cb13526bb3aff12618ac8dc8632f25ccf478fef8f0ef8",
+        "moon-tide-dark.webp": "0c946c28111f7b366b40e640101b3ef450db47055552555e38365b543e5195c1",
+        "moon-tide-plate-light.webp": "3f329077e69d19da93c02638f7836031bf5c0a13fbd5aa909af9e99247b98412",
+        "moon-tide-plate-dark.webp": "0ba1434d01a6c3756e154e1c9a9a1a7af6c9e1b14804575ea5de50a6af8348e7",
+        "moon-tide.msl": "bb8ae46e5224fbdf3cbf5b1dfec362b13ccf8f248713bb13a5e43da7dcae04e7",
+        "moon-tide.agsl": "6c0b2654e2793204d7fd3395b831c8256b4654dae1322598a01804f56da5b8e2"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.72
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      },
+      "still_time": 31
+    },
+    {
+      "id": "tropic-dusk",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "tropic-dusk-light.webp",
+        "dark": "tropic-dusk-dark.webp",
+        "msl": "tropic-dusk.msl",
+        "agsl": "tropic-dusk.agsl"
+      },
+      "sha256": {
+        "tropic-dusk-light.webp": "b6bfe0b621260078b5c40b304eb03dc48711471f08bade702875f768111aae6f",
+        "tropic-dusk-dark.webp": "81916c4ffaa3c6878e333d24e70c38e084a1b0388ac08c0c53bd1f2d00956eee",
+        "tropic-dusk.msl": "a0546115da3070b8b512b6c7bb132683a4c2d31a6e63d126104003ad556f7f99",
+        "tropic-dusk.agsl": "de5373c8dccb203ec53f7b32f7448680c3c731a895cbed5c6d59e96f1a09c2a5"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "fallback_preset": "sunset",
+      "bubble": {
+        "light": "pink",
+        "dark": "orange"
+      },
+      "still_time": 24
+    },
+    {
+      "id": "dune-lagoons",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "dune-lagoons-light.webp",
+        "dark": "dune-lagoons-dark.webp"
+      },
+      "sha256": {
+        "dune-lagoons-light.webp": "c85cf2fb893f13227ea1bcbe1d3a0f999569535215aca41bcef49c095d0b54ae",
+        "dune-lagoons-dark.webp": "d89c70e9a7b235298ddc5b430876d396e4e3574c7031773b064b0b62a7e553b8"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.25
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "teal",
+        "dark": "purple"
+      }
+    },
+    {
+      "id": "palm-coast",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "palm-coast-light.webp",
+        "dark": "palm-coast-dark.webp"
+      },
+      "sha256": {
+        "palm-coast-light.webp": "bd543bac61ac256994cc8608feb30c8c843665954c3e512ceabaae90b79aadc9",
+        "palm-coast-dark.webp": "0d6b61831dcd4ce4969d64415371fcf74cb82740d07ab389f7783084f0a29d08"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.2
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "orange",
+        "dark": "blue"
+      }
+    },
+    {
+      "id": "highland-mist",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "highland-mist-light.webp",
+        "dark": "highland-mist-dark.webp"
+      },
+      "sha256": {
+        "highland-mist-light.webp": "47f946c3a756fc7240e8dd1ebc4cd6484ebffcfaf51354444defbf6adae5513a",
+        "highland-mist-dark.webp": "028eeff3ec6ac29a3b3728399ead01022578a42254b8b15a9beaf8676edfd9e4"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "green"
+      }
+    },
+    {
+      "id": "canola-sky",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "canola-sky-light.webp",
+        "dark": "canola-sky-dark.webp"
+      },
+      "sha256": {
+        "canola-sky-light.webp": "0b160ac4e7c55cb2a901211773f8054e502287084dd619dec39105b2c2bd4b1b",
+        "canola-sky-dark.webp": "44f28325229d24c5b19f98c8eedc2e4934cd8491293507d3f14035f72e3680b0"
+      },
+      "anchor": {
+        "x": 0.4,
+        "y": 0.38
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "green",
+        "dark": "orange"
+      }
+    },
+    {
+      "id": "harbour-fog",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "harbour-fog-light.webp",
+        "dark": "harbour-fog-dark.webp"
+      },
+      "sha256": {
+        "harbour-fog-light.webp": "48a71c131bc5dc4a550f97c0d7d5439f2274fb787852d3c0687d511209ad4850",
+        "harbour-fog-dark.webp": "46efc424936f92d33d3dfb0f40b1c8c1114411d51dd515bd77ab65ac4fcf55b4"
+      },
+      "anchor": {
+        "x": 0.7,
+        "y": 0.3
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      }
+    },
+    {
+      "id": "canyon-glow",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "canyon-glow-light.webp",
+        "dark": "canyon-glow-dark.webp"
+      },
+      "sha256": {
+        "canyon-glow-light.webp": "abc25293a40da85b30555a443111c829b72b94b772fda8da72095188cf593820",
+        "canyon-glow-dark.webp": "77a5bff777e902d343c9624e1548bc94aaad010134d2490edb7c76a3117beec2"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      }
+    },
+    {
+      "id": "polar-ice",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "polar-ice-light.webp",
+        "dark": "polar-ice-dark.webp"
+      },
+      "sha256": {
+        "polar-ice-light.webp": "b393a3cd6240b2dddf1e51dfd68751663265cbf86053d77842c55a2982c239d3",
+        "polar-ice-dark.webp": "fa4ad13f1a27d7eb7ca14b976d9313cf58defa294c4b212198b7303e543dad0f"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.3
+      },
+      "fallback_preset": "night",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      }
+    },
+    {
+      "id": "guara",
+      "section": "nature",
+      "live": false,
+      "files": {
+        "light": "guara-light.webp",
+        "dark": "guara-dark.webp"
+      },
+      "sha256": {
+        "guara-light.webp": "6578d49656255913108b7e86ba3fe84102dfdb1a8948f850b6cf39ce31ac8966",
+        "guara-dark.webp": "4fff0fa187bf0433151544f2c1b6b88e31ccecb0ed76b5f06f0e7be47571a37b"
+      },
+      "anchor": {
+        "x": 0.78,
+        "y": 0.19
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "green",
+        "dark": "green"
+      }
+    },
+    {
+      "id": "photo-quebec-leaves",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-quebec-leaves.webp",
+        "dark": "photo-quebec-leaves.webp"
+      },
+      "sha256": {
+        "photo-quebec-leaves.webp": "e5ee9f4a2f61ffc842d6f7c73b577e8210abe9e3a78c8a05e3e6907785f4d6fb"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "teal",
+        "dark": "graphite"
+      },
+      "credit": {
+        "author": "Wilfredo Rodríguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-quebec-ice",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-quebec-ice.webp",
+        "dark": "photo-quebec-ice.webp"
+      },
+      "sha256": {
+        "photo-quebec-ice.webp": "e8ede33ee569094000ab5b6dbd79c5fb9d9c70ecf57d1d3fb15198080a60ca64"
+      },
+      "anchor": {
+        "x": 0.47,
+        "y": 0.7
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Wilfredo Rodríguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-lac-delage",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lac-delage.webp",
+        "dark": "photo-lac-delage.webp"
+      },
+      "sha256": {
+        "photo-lac-delage.webp": "4354de87e53949cc033158710f34852dfb94cf407c68655a59c3f57a9db3ee2d"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.35
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Wilfredo Rodríguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-jasper-aurora",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-jasper-aurora.webp",
+        "dark": "photo-jasper-aurora.webp"
+      },
+      "sha256": {
+        "photo-jasper-aurora.webp": "dda038d5e4a86fdc1fe1bd60a6379e21c741a739b026a2a1a93c9cb3c1703a32"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.55
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Priscilla Du Preez",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Northern_lights_over_a_lake_(Unsplash).jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-lone-canoe",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lone-canoe.webp",
+        "dark": "photo-lone-canoe.webp"
+      },
+      "sha256": {
+        "photo-lone-canoe.webp": "d77059753849db05f381d00c038b3c391bad1b9c3a0fa75f44f3aa212c073c8c"
+      },
+      "anchor": {
+        "x": 0.48,
+        "y": 0.62
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "orange",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Braxton Stuntz",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:The_Lone_Canoe_(Unsplash).jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-peyto-lake",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-peyto-lake.webp",
+        "dark": "photo-peyto-lake.webp"
+      },
+      "sha256": {
+        "photo-peyto-lake.webp": "9a4cdde2bdeefdac3ea16b93c628961555554cb8c633a635a64729bd2b07c11b"
+      },
+      "anchor": {
+        "x": 0.4,
+        "y": 0.6
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "teal",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Ezra Jeffrey-Comeau",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:The_Highest_Highs_(Unsplash).jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-yukon-trail",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-yukon-trail.webp",
+        "dark": "photo-yukon-trail.webp"
+      },
+      "sha256": {
+        "photo-yukon-trail.webp": "c9cbe778c138e76e71e92942ca9484012b46278957b24aac4b6a9f3be75e0fe2"
+      },
+      "anchor": {
+        "x": 0.45,
+        "y": 0.55
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "blue",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Sarah Lacerda",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source_url": null,
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-gruta-azul",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-gruta-azul.webp",
+        "dark": "photo-gruta-azul.webp"
+      },
+      "sha256": {
+        "photo-gruta-azul.webp": "4d70687b20a4d4ea529b32b29ba3e5d8ae72e53bde93a6ba12db2022d2ba2ad3"
+      },
+      "anchor": {
+        "x": 0.65,
+        "y": 0.68
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "teal",
+        "dark": "blue"
+      },
+      "credit": {
+        "author": "Wilfredo Rodríguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Rock_walls_and_entrance_of_Gruta_Azul%2C_Arraial_do_Cabo%2C_Brazil.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-lencois-lagoon",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-lencois-lagoon-light.webp",
+        "dark": "photo-lencois-lagoon-dark.webp"
+      },
+      "sha256": {
+        "photo-lencois-lagoon-light.webp": "462b2c3a11d6cb4ae67ea7eb74036048e5deda42a3453d908f068d9c091f3495",
+        "photo-lencois-lagoon-dark.webp": "f5a753e6939eb38274df1dd03e798ac7f86d511edd9101fb5a4ed980f5daade0"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.52
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "teal",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gerda Arendt",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
+        "modified": "cropped and resized"
+      },
+      "credit_dark": {
+        "author": "Gerda Arendt",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Sand_dunes_before_sunset%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-maned-wolf-smiling",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-maned-wolf-smiling.webp",
+        "dark": "photo-maned-wolf-smiling.webp"
+      },
+      "sha256": {
+        "photo-maned-wolf-smiling.webp": "02eac555ff035dd8e09dafc431687c1c1542f82f0d52eb3015f5c000cf5f6b2e"
+      },
+      "anchor": {
+        "x": 0.38,
+        "y": 0.32
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gabriel Bonfa",
+        "text": "Foto: Gabriel Bonfa",
+        "licence": "All rights reserved",
+        "licence_url": null,
+        "licence_notice": "LicenseRef-Gabriel-Bonfa-Photo",
+        "source_url": null,
+        "modified": "cropped and resized"
+      },
+      "restricted": true
+    },
+    {
+      "id": "photo-maned-wolf",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-maned-wolf.webp",
+        "dark": "photo-maned-wolf.webp"
+      },
+      "sha256": {
+        "photo-maned-wolf.webp": "6ace26caa02758ef1996dfc961ecb37f0d9d2a2d86624fd0e9b9a00dae290bb9"
+      },
+      "anchor": {
+        "x": 0.38,
+        "y": 0.55
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Wilfredo Rodríguez (Wilfredor)",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Chrysocyon_brachyurus_in_S%C3%A3o_Paulo_Zoo.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-maned-wolf-standing",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-maned-wolf-standing.webp",
+        "dark": "photo-maned-wolf-standing.webp"
+      },
+      "sha256": {
+        "photo-maned-wolf-standing.webp": "133eb2a7865d61dd0f17678c945a35087c75c2896c5172d5d31ee4944856cb6a"
+      },
+      "anchor": {
+        "x": 0.72,
+        "y": 0.25
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "blue",
+        "dark": "purple"
+      },
+      "credit": {
+        "author": "Gil Myers, Smithsonian's National Zoo",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://nationalzoo.si.edu/object/nzp_NZP-20160729-011GM",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-araucaria",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-araucaria.webp",
+        "dark": "photo-araucaria.webp"
+      },
+      "sha256": {
+        "photo-araucaria.webp": "12c2fecf8cb16372b55f18dfc33cdc322666160b6c2c709ef7894c2287810199"
+      },
+      "anchor": {
+        "x": 0.45,
+        "y": 0.42
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "green",
+        "dark": "teal"
+      },
+      "credit": {
+        "author": "Themium",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Arauc%C3%A1ria_jordanense_1.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "photo-ipe",
+      "section": "photos",
+      "live": false,
+      "files": {
+        "light": "photo-ipe.webp",
+        "dark": "photo-ipe.webp"
+      },
+      "sha256": {
+        "photo-ipe.webp": "396c87e19e6c1df15bea9d235e7c598f603244f1693c3434132d9738f9fe5ba8"
+      },
+      "anchor": {
+        "x": 0.47,
+        "y": 0.28
+      },
+      "fallback_preset": "graphite",
+      "bubble": {
+        "light": "blue",
+        "dark": "orange"
+      },
+      "credit": {
+        "author": "Thyrome",
+        "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Handroanthus_ochraceus.jpg",
+        "modified": "cropped and resized"
+      }
+    },
+    {
+      "id": "currents",
+      "section": "patterns",
+      "live": false,
+      "files": {
+        "light": "currents-light.webp",
+        "dark": "currents-dark.webp"
+      },
+      "sha256": {
+        "currents-light.webp": "c102789cfdeb104aa28b3ca17edc2a033b9b8aead2f177862389f9f4adc0db22",
+        "currents-dark.webp": "af54077c43d0fb05a1a9017417be74b705a5b96b8131380af7f0fc04d724266a"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "lavender",
+      "bubble": {
+        "light": "purple",
+        "dark": "purple"
+      }
+    },
+    {
+      "id": "azulejo",
+      "section": "patterns",
+      "live": false,
+      "files": {
+        "light": "azulejo-light.webp",
+        "dark": "azulejo-dark.webp"
+      },
+      "sha256": {
+        "azulejo-light.webp": "c789d95cbc81d07bbdf45b86e52ec5401c585a49708ce849073e3ebd1a673422",
+        "azulejo-dark.webp": "4d3db6e5fd18b3694902a7b5d38f845a64c1459e4321d653552207d9d300cf04"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sky",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      }
+    },
+    {
+      "id": "calcadao",
+      "section": "patterns",
+      "live": false,
+      "files": {
+        "light": "calcadao-light.webp",
+        "dark": "calcadao-dark.webp"
+      },
+      "sha256": {
+        "calcadao-light.webp": "024403faf333440edbb2d1a33079ac8bb1ac12fb47ee01fc9b85cce3adbfd625",
+        "calcadao-dark.webp": "523a4c068abaeed0c869edff0bc8368cfdebf628594952a762c46e481a0ae3d5"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "teal",
+        "dark": "teal"
+      }
+    },
+    {
+      "id": "knit",
+      "section": "patterns",
+      "live": false,
+      "files": {
+        "light": "knit-light.webp",
+        "dark": "knit-dark.webp"
+      },
+      "sha256": {
+        "knit-light.webp": "ea85459cc443423fbd57ca9350f838186e936e732db5a0ad54566644eee71964",
+        "knit-dark.webp": "e82405ba6a28078a6217c5e7e11f412e7cc190f1f022c5743f87582f56d99a56"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      }
+    },
+    {
+      "id": "doodles-brasil",
+      "section": "patterns",
+      "live": false,
+      "files": {
+        "light": "doodles-brasil-light.webp",
+        "dark": "doodles-brasil-dark.webp"
+      },
+      "sha256": {
+        "doodles-brasil-light.webp": "1ac86a5278c44c9ff14c9b845a13739a636d908875f57d7801646d8f25143b54",
+        "doodles-brasil-dark.webp": "54019dd8dd1104c3fab69fe2098eff53b466bff1b02676a57828ec370c8e5f3e"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "mint",
+      "bubble": {
+        "light": "green",
+        "dark": "green"
+      }
+    },
+    {
+      "id": "doodles-canada",
+      "section": "patterns",
+      "live": false,
+      "files": {
+        "light": "doodles-canada-light.webp",
+        "dark": "doodles-canada-dark.webp"
+      },
+      "sha256": {
+        "doodles-canada-light.webp": "2ff7a0b61443aaa5bb743a54faa0611993ccdf1c9e320569aa4053d4cdc0bafa",
+        "doodles-canada-dark.webp": "db53843d4c284f0966a4cd635c924db90129f06318d7e7073ea128c9ff6598e8"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      }
+    },
+    {
+      "id": "paper",
+      "section": "minimal",
+      "live": false,
+      "files": {
+        "light": "paper-light.webp",
+        "dark": "paper-dark.webp"
+      },
+      "sha256": {
+        "paper-light.webp": "1c411c0023795f6b8511a717e54d24f133cc3ed895c861320c8963ec813b971d",
+        "paper-dark.webp": "fc43f0c44438226e1e22f2567a401666c59672134900dfdd4193042cfa775244"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "green",
+        "dark": "green"
+      }
+    },
+    {
+      "id": "paper-cut",
+      "section": "minimal",
+      "live": false,
+      "files": {
+        "light": "paper-cut-light.webp",
+        "dark": "paper-cut-dark.webp"
+      },
+      "sha256": {
+        "paper-cut-light.webp": "ccc8e04467efe0800b02c8b4965560d9e13cff8504cd48f4164b1e79b0c857ef",
+        "paper-cut-dark.webp": "d91897e51a4d9966a658c5477e183d211c9e3d794f4fc86cb08f9d5fde4a1505"
+      },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "fallback_preset": "sand",
+      "bubble": {
+        "light": "teal",
+        "dark": "orange"
+      }
+    }
+  ]
+}

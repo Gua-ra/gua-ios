@@ -9,27 +9,27 @@ import SwiftUI
 
 struct FindFriendsScreen: View {
     @Bindable var context: FindFriendsScreenViewModel.Context
-
+    
     var body: some View {
         content
             .navigationTitle(L10n.screenFindFriendsTitle)
             .navigationBarTitleDisplayMode(.inline)
             .alert(item: $context.alertInfo)
     }
-
+    
     @ViewBuilder
     private var content: some View {
         switch context.viewState.phase {
         case .loading:
             messageState(systemImage: nil,
-                         title: "Looking for your contacts on Gua…",
+                         title: UntranslatedL10n.guaFindFriendsLoading,
                          message: nil,
                          showsSpinner: true)
         case .needsPermission:
             messageState(systemImage: "person.crop.circle.badge.questionmark",
-                         title: "Allow access to Contacts",
-                         message: "Gua checks your contacts privately to find which of them are already here. Your contacts are never stored.",
-                         actionTitle: "Open Settings") {
+                         title: UntranslatedL10n.guaFindFriendsPermissionTitle,
+                         message: UntranslatedL10n.guaFindFriendsPermissionMessage,
+                         actionTitle: UntranslatedL10n.guaFindFriendsOpenSettings) {
                 context.send(viewAction: .openSystemSettings)
             }
         case .empty:
@@ -41,16 +41,16 @@ struct FindFriendsScreen: View {
             }
         case .error:
             messageState(systemImage: "exclamationmark.triangle",
-                         title: "Something went wrong",
+                         title: L10n.commonSomethingWentWrong,
                          message: context.viewState.errorMessage,
-                         actionTitle: "Try again") {
+                         actionTitle: L10n.actionTryAgain) {
                 context.send(viewAction: .retry)
             }
         case .loaded:
             contactsList
         }
     }
-
+    
     private var contactsList: some View {
         List {
             Section {
@@ -63,12 +63,11 @@ struct FindFriendsScreen: View {
         }
         .listStyle(.insetGrouped)
     }
-
+    
     private var headerText: String {
-        let count = context.viewState.contacts.count
-        return count == 1 ? "1 contact is on Gua" : "\(count) contacts are on Gua"
+        UntranslatedL10n.guaFindFriendsResultsHeader(context.viewState.contacts.count)
     }
-
+    
     private func contactRow(_ contact: DiscoveredContact) -> some View {
         HStack(spacing: 12) {
             // Tapping the avatar opens the contact's profile (photo + details).
@@ -78,8 +77,8 @@ struct FindFriendsScreen: View {
                 avatar(for: contact)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("View \(contact.localName)'s profile")
-
+            .accessibilityLabel(UntranslatedL10n.guaFindFriendsViewProfileA11y(contact.localName))
+            
             // Tapping the rest of the row starts (or opens) the chat.
             Button {
                 context.send(viewAction: .selectContact(contact))
@@ -107,7 +106,7 @@ struct FindFriendsScreen: View {
         }
         .disabled(context.viewState.startingChatUserID != nil)
     }
-
+    
     private func avatar(for contact: DiscoveredContact) -> some View {
         Circle()
             .fill(Color.accentColor.opacity(0.15))
@@ -118,12 +117,12 @@ struct FindFriendsScreen: View {
                     .foregroundStyle(Color.accentColor)
             }
     }
-
+    
     private func initial(for name: String) -> String {
         guard let first = name.trimmingCharacters(in: .whitespaces).first else { return "?" }
         return String(first).uppercased()
     }
-
+    
     private func messageState(systemImage: String?,
                               title: String,
                               message: String?,

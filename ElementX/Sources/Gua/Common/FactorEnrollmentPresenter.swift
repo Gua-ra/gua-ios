@@ -1,10 +1,20 @@
 //
 // Copyright 2025 Gua
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only
 //
 
 import AuthenticationServices
+
+/// The server's `error_description` is English, so it is logged and never shown.
+struct FactorEnrollmentRefusal: LocalizedError {
+    let code: String
+    let serverDescription: String?
+    
+    var errorDescription: String? {
+        L10n.errorUnknown
+    }
+}
 
 /// Presents a web authentication session that drives factor enrollment, passkey or PIN, on the
 /// IdP-hosted page returned by identity-service.
@@ -15,22 +25,22 @@ import AuthenticationServices
 /// A web authentication session is used (rather than `SFSafariViewController`) so
 /// that the existing login session is available and the user doesn't have to sign
 /// in again. The session finishes when the page redirects to the app's OIDC
-/// redirect URL. Mirrors ``OIDCAccountSettingsPresenter``.
+/// redirect URL. Mirrors ``OAuthAccountSettingsPresenter``.
 @MainActor
 class FactorEnrollmentPresenter: NSObject {
     private let enrollURL: URL
     private let presentationAnchor: UIWindow
-    private let oidcRedirectURL: URL
+    private let oAuthRedirectURL: URL
     /// Retained for the lifetime of the presentation so the session isn't cancelled early.
     private var session: ASWebAuthenticationSession?
-
+    
     init(enrollURL: URL, presentationAnchor: UIWindow, appSettings: AppSettings) {
         self.enrollURL = enrollURL
         self.presentationAnchor = presentationAnchor
-        oidcRedirectURL = appSettings.oidcRedirectURL
+        oAuthRedirectURL = appSettings.oAuthRedirectURL
         super.init()
     }
-
+    
     /// Presents the web authentication session and returns once it is dismissed —
     /// either because the page redirected to the callback URL or because the user
     /// closed the sheet.
@@ -39,17 +49,13 @@ class FactorEnrollmentPresenter: NSObject {
     /// `ASWebAuthenticationSession` fails for a reason other than user cancellation.
     /// User cancellation is treated as success (no error thrown).
     func start() async throws {
-        // Pass the device locale so the IDP renders in the user's language (e.g. French).
         var urlToOpen = enrollURL
-        if let languageCode = Locale.current.language.languageCode?.identifier,
-           var components = URLComponents(url: enrollURL, resolvingAgainstBaseURL: true) {
-            var queryItems = components.queryItems ?? []
-            queryItems.append(URLQueryItem(name: "ui_locales", value: languageCode))
-            components.queryItems = queryItems
+        if var components = URLComponents(url: enrollURL, resolvingAgainstBaseURL: true) {
+            components.appendUILocalesPreservingEncoding()
             urlToOpen = components.url ?? enrollURL
         }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            let session = ASWebAuthenticationSession(url: urlToOpen, callback: .oidcRedirectURL(oidcRedirectURL)) { callbackURL, error in
+            let session = ASWebAuthenticationSession(url: urlToOpen, callback: .oAuthRedirectURL(oAuthRedirectURL)) { callbackURL, error in
                 if let error {
                     // Treat user-initiated cancellation as a normal dismissal (no error to surface).
                     if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
@@ -62,10 +68,7 @@ class FactorEnrollmentPresenter: NSObject {
                           let errorCode = components.queryItems?.first(where: { $0.name == "error" })?.value {
                     // IDP redirected back with an OIDC error (e.g. access_denied).
                     let description = components.queryItems?.first(where: { $0.name == "error_description" })?.value
-                    let message = description ?? errorCode
-                    continuation.resume(throwing: NSError(domain: "FactorEnrollment",
-                                                          code: -1,
-                                                          userInfo: [NSLocalizedDescriptionKey: message]))
+                    continuation.resume(throwing: FactorEnrollmentRefusal(code: errorCode, serverDescription: description))
                 } else {
                     continuation.resume()
                 }
@@ -73,7 +76,8 @@ class FactorEnrollmentPresenter: NSObject {
             session.prefersEphemeralWebBrowserSession = false
             session.presentationContextProvider = self
             session.additionalHeaderFields = [
-                "X-Element-User-Agent": UserAgentBuilder.makeASCIIUserAgent()
+                "X-Element-User-Agent": UserAgentBuilder.makeASCIIUserAgent(),
+                "Accept-Language": Bundle.guaAppLanguage
             ]
             self.session = session
             session.start()

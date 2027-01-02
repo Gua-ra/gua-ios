@@ -1,59 +1,8 @@
 name: TestFlight
 
-# One-tap TestFlight release.
-#
-# Archives, signs, and uploads the Gua iOS app to TestFlight.
-#
-# Signing is entirely manual, because cloud signing is refused for this App Store
-# Connect key. -allowProvisioningUpdates fails with "Cloud signing permission error"
-# for BOTH certificate and profile creation, so it is never used:
-#   - the distribution CERTIFICATE comes from a .p12 secret, imported into a keychain
-#     created for the run, since minting one needs Admin on the account
-#   - the PROFILES for all three signed targets are fetched (and created if absent) with
-#     sigh, through the ordinary provisioning API, which this key IS allowed to use
-# One .p12 to manage, no .mobileprovision files in the repo, no Match repo.
-#
-# Release paths, in order of how often they are used:
-#   - label a PR `release-qa` -> archives that PR's branch and uploads it to the Gua QA
-#                               app, so a change can be handed to testers before it is
-#                               merged. Pushing more commits rebuilds it automatically.
-#   - merge develop to main  -> stages the PROD upload, which waits for an approver on
-#                               the `production` environment. Merging never publishes
-#                               on its own. An approved prod build is also sent to the
-#                               external testers group and submitted for Beta App Review.
-#   - workflow_dispatch      -> the same two paths by hand, for either app.
-#
-# An unlabelled PR does nothing here on purpose: an archive costs ~25 minutes of a
-# metered macOS runner, which is far too expensive to spend on every push.
-#
-# BRANCH MODEL, inherited from upstream element-x-ios and unchanged here: `develop` is
-# the integration branch that every pull request merges into, and `main` is the release
-# branch. Upstream still works this way; their default branch is develop and the tip of
-# their main reads "Prepare next release".
-#
-# Both of the things that select prod agree on main, and they are independent, so a
-# release cannot be staged from anywhere else even if one of them is widened by mistake:
-#   - the push trigger below is `branches: [main]`
-#   - the `production` environment carries a deployment branch policy of `main` only
-#
-# An earlier version of this comment said prod shipped from a merge to develop, and
-# warned that the environment would reject it. That was never what the file did. If you
-# do want prod to ship from develop, both of the above have to change together, and
-# `main` then has no purpose. Do NOT "fix" a rejection by dropping the environment: the
-# environment IS the approval gate.
-#
-# Required repo secrets (Settings -> Secrets and variables -> Actions):
-#   ASC_ISSUER_ID   App Store Connect API issuer id (UUID)
-#   ASC_KEY_ID      App Store Connect API key id
-#   ASC_PRIVATE_KEY Contents of the AuthKey_<KEY_ID>.p8 file (full PEM, multi-line)
-#   ASC_APP_ID_DEV  The QA app record's numeric Apple ID (only for environment=dev).
-#   ASC_APP_ID      The app's numeric Apple ID (so the upload targets the right
-#                   app record on multi-app accounts)
-#   GUA_DEV_RESOLVER_BASE_URL, GUA_DEV_IDENTITY_SERVICE_BASE_URL,
-#   GUA_DEV_ACCOUNT_PROVIDER
-#                   The dev backend endpoints baked into a QA build. Required for
-#                   every `release-qa` run; the build fails loudly without them.
-# See docs/TESTFLIGHT.md for setup details.
+# Setup and secrets: docs/TESTFLIGHT.md.
+# App Store Connect rejects cloud signing (-allowProvisioningUpdates) with this API key.
+# Do not remove the `production` environment. It enforces manual approval of production uploads.
 
 on:
   push:
@@ -181,11 +130,9 @@ jobs:
     name: Archive & upload (${{ needs.gate.outputs.target }})
     needs: gate
     if: needs.gate.outputs.build == 'true'
-    # macos-26, not macos-15: the app calls APIs that only exist in the iOS 26 SDK
-    # (ProcessInfo.isiOSAppOnVision, guarded by #available at runtime but still
-    # required to exist at compile time), and macos-15 tops out at Xcode 16.4.
-    # unit_tests.yml already runs here for the same reason.
-    runs-on: macos-26
+    # Use Xcode 27, like the test workflows. The Swift 6.3 compiler in Xcode 26 crashes while optimising the Release build.
+    # The repository variable MACOS_RUNNER selects a larger runner, which is billed per minute.
+    runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     # Archive and upload take about 30 minutes; processing before external distribution
     # can take another 40.
     timeout-minutes: 120
@@ -193,6 +140,9 @@ jobs:
       contents: read
       # So a labelled PR can be told which build number its testers should install.
       pull-requests: write
+    outputs:
+      tag: ${{ steps.upload.outputs.tag }}
+      sha: ${{ steps.upload.outputs.sha }}
     # Derived from `target` itself rather than a separate gate output, so the two can never
     # disagree: anything that is not an explicit QA build routes to `production` and waits for
     # an approver. A gate bug therefore fails towards the gate, never around it.
@@ -225,22 +175,16 @@ jobs:
           persist-credentials: false
 
       - name: Select Xcode
-        # The project needs the iOS 26 SDK, not merely "Xcode 16+". It calls
-        # ProcessInfo.isiOSAppOnVision, which is guarded by #available at runtime
-        # but must still exist in the SDK at compile time, so an older toolchain
-        # fails deep in the archive with "has no member 'isiOSAppOnVision'".
-        # ci_scripts/ci_common.sh pins the same version for every other workflow.
-        #
-        # There is deliberately NO "newest Xcode" fallback: if the image drops 26.x
-        # we want a clear failure here rather than a confusing one 20 minutes later.
+        # Do not fall back to another major version. If the runner image no longer includes Xcode 27, fail here
+        # instead of 20 minutes into the build.
         run: |
           set -euo pipefail
-          XCODE_APP="$(ls -d /Applications/Xcode_26.5.0.app 2>/dev/null || true)"
+          XCODE_APP="$(ls -d /Applications/Xcode_27.app 2>/dev/null || true)"
           if [ -z "$XCODE_APP" ]; then
-            XCODE_APP="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n1 || true)"
+            XCODE_APP="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n1 || true)"
           fi
           if [ -z "$XCODE_APP" ]; then
-            echo "::error::No Xcode 26.x on this runner; the project needs the iOS 26 SDK. Available: $(ls -d /Applications/Xcode_*.app 2>/dev/null | tr '\n' ' ')"
+            echo "::error::No Xcode 27.x on this runner; the project needs the iOS 27 SDK. Available: $(ls -d /Applications/Xcode_*.app 2>/dev/null | tr '\n' ' ')"
             exit 1
           fi
           echo "Selecting $XCODE_APP"
@@ -248,8 +192,8 @@ jobs:
           xcodebuild -version
           # Assert the real version, in case the app bundle name and its contents disagree.
           XCODE_MAJOR="$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')"
-          if [ -z "$XCODE_MAJOR" ] || [ "$XCODE_MAJOR" -lt 26 ]; then
-            echo "::error::Xcode 26+ required for the iOS 26 SDK, found '$(xcodebuild -version | head -n1)'"
+          if [ -z "$XCODE_MAJOR" ] || [ "$XCODE_MAJOR" -lt 27 ]; then
+            echo "::error::Xcode 27+ required for the iOS 27 SDK, found '$(xcodebuild -version | head -n1)'"
             exit 1
           fi
 
@@ -300,20 +244,18 @@ jobs:
           bundle install --jobs 4 --retry 3
 
       - name: Inject dev backend endpoints
-        # Dev builds only: prod endpoints (resolver/identity/account provider on
-        # gua.global) are committed in GuaDeployment.swift, so a prod archive needs
-        # no injected secrets at all.
+        # Dev builds only. The production endpoints (resolver, identity service and account provider on gua.global)
+        # are committed in GuaDeployment.swift.
         if: needs.gate.outputs.target == 'dev'
-        # The committed Secrets/Secrets.swift holds localhost placeholders, which only
-        # resolve on the simulator (localhost == the Mac). A TestFlight build runs on
-        # real devices, where localhost is the phone itself, so it MUST point at the
-        # network-reachable HTTPS dev backend instead. The dev hostnames are non-public
-        # infra, so they live in repo secrets (never committed) and are written into
-        # Secrets.swift here, before the project is generated. See docs/TESTFLIGHT.md.
+        # The committed Components/Secrets/Secrets.swift contains localhost placeholders, which only resolve on the
+        # simulator. The dev TestFlight build runs on physical devices and requires the HTTPS endpoints of the dev
+        # backend. The dev hostnames are not public. They are stored as repository secrets and written to Secrets.swift
+        # before the project is generated. See docs/TESTFLIGHT.md.
         env:
           GUA_DEV_RESOLVER_BASE_URL: ${{ secrets.GUA_DEV_RESOLVER_BASE_URL }}
           GUA_DEV_IDENTITY_SERVICE_BASE_URL: ${{ secrets.GUA_DEV_IDENTITY_SERVICE_BASE_URL }}
           GUA_DEV_ACCOUNT_PROVIDER: ${{ secrets.GUA_DEV_ACCOUNT_PROVIDER }}
+          GUA_DEV_RESOLVER_TRUST_ROOTS: ${{ secrets.GUA_DEV_RESOLVER_TRUST_ROOTS }}
         run: |
           set -euo pipefail
           if [ -z "${GUA_DEV_RESOLVER_BASE_URL:-}" ] || [ -z "${GUA_DEV_IDENTITY_SERVICE_BASE_URL:-}" ] || [ -z "${GUA_DEV_ACCOUNT_PROVIDER:-}" ]; then
@@ -328,22 +270,96 @@ jobs:
               *) echo "::error::'$u' must be an https:// URL (ATS blocks cleartext http on device)."; exit 1 ;;
             esac
           done
-          cat > Secrets/Secrets.swift <<EOF
-          enum Secrets {
+          cat > Components/Secrets/Secrets.swift <<EOF
+          nonisolated enum Secrets {
               static let sentryDSN: String? = nil
               static let sentryRustDSN: String? = nil
               static let postHogHost: String? = nil
               static let postHogAPIKey: String? = nil
               static let rageshakeURL: String? = nil
               static let mapLibreAPIKey: String? = nil
+              static let klipyAPIKey: String? = nil
+              static let gifProxyHost: String? = nil
+              static let serviceCardApprovals: String? = nil
 
               // Injected by the TestFlight workflow from repo secrets (dev backend).
               static let identityServiceBaseURL: String? = "${GUA_DEV_IDENTITY_SERVICE_BASE_URL}"
               static let resolverBaseURL: String? = "${GUA_DEV_RESOLVER_BASE_URL}"
               static let defaultAccountProvider: String? = "${GUA_DEV_ACCOUNT_PROVIDER}"
+              // Resolver trust roots as space-separated authority:<keyId>:<spkiBase64>, policy:<keyId>:<spkiBase64>, authority-threshold:<n> and policy-threshold:<n> tokens.
+              static let resolverTrustRoots: String? = "${GUA_DEV_RESOLVER_TRUST_ROOTS:-}"
           }
           EOF
           echo "Wrote Secrets.swift with dev backend endpoints (values masked by Actions)."
+
+      - name: Turn off analytics, maps and bug reports in the prod archive
+        # The placeholder values in the committed Secrets.swift would enable the analytics prompt, maps with an invalid
+        # MapTiler key, and bug reports sent to rageshake.localhost. If the user opts in to analytics, Element Call also
+        # reports to Element's servers.
+        if: needs.gate.outputs.target != 'dev'
+        run: |
+          set -euo pipefail
+          perl -pi -e 's/^(\s*static let (?:sentryDSN|sentryRustDSN|postHogHost|postHogAPIKey|mapLibreAPIKey|rageshakeURL): String\?) = .*$/$1 = nil/' Components/Secrets/Secrets.swift
+          if [ "$(grep -cE 'static let (sentryDSN|sentryRustDSN|postHogHost|postHogAPIKey|mapLibreAPIKey|rageshakeURL): String\? = nil$' Components/Secrets/Secrets.swift)" != 6 ]; then
+            echo "::error::Could not clear the analytics, map and bug report placeholders in Components/Secrets/Secrets.swift."
+            exit 1
+          fi
+
+      - name: Leave the location background mode out of the prod archive
+        # App Review rejects a background mode without a visible feature. Location sharing is hidden without a map key.
+        if: needs.gate.outputs.target != 'dev'
+        run: |
+          set -euo pipefail
+          perl -pi -e 's/^(\s*UIBackgroundModes: \[audio, fetch, processing, voip), location\]$/$1]/' ElementX/SupportingFiles/target.yml
+          if ! grep -qE '^\s*UIBackgroundModes: \[audio, fetch, processing, voip\]$' ElementX/SupportingFiles/target.yml; then
+            echo "::error::Could not remove the location background mode from ElementX/SupportingFiles/target.yml."
+            exit 1
+          fi
+
+      - name: Inject the GIF provider config
+        env:
+          KLIPY_API_KEY: ${{ needs.gate.outputs.target == 'dev' && secrets.KLIPY_API_KEY || '' }}
+          GIF_PROXY_HOST: ${{ needs.gate.outputs.target == 'dev' && vars.GIF_PROXY_HOST || '' }}
+        run: |
+          set -euo pipefail
+          for name in KLIPY_API_KEY GIF_PROXY_HOST; do
+            case "${!name}" in
+              *[\"\\]*|*$'\n'*) echo "::error::$name must not contain quotes, backslashes or newlines."; exit 1 ;;
+            esac
+          done
+          if [ -n "$KLIPY_API_KEY" ]; then
+            perl -pi -e 's/^(\s*static let klipyAPIKey: String\?) = .*$/$1 = "$ENV{KLIPY_API_KEY}"/' Components/Secrets/Secrets.swift
+          fi
+          if [ -n "$GIF_PROXY_HOST" ]; then
+            perl -pi -e 's/^(\s*static let gifProxyHost: String\?) = .*$/$1 = "$ENV{GIF_PROXY_HOST}"/' Components/Secrets/Secrets.swift
+          fi
+          if [ "$(grep -cE 'static let (klipyAPIKey|gifProxyHost): String\? = ' Components/Secrets/Secrets.swift)" != 2 ]; then
+            echo "::error::Could not find the GIF provider placeholders in Components/Secrets/Secrets.swift."
+            exit 1
+          fi
+
+      - name: Inject the approved service cards
+        env:
+          SERVICE_CARD_APPROVALS: ${{ secrets.SERVICE_CARD_APPROVALS }}
+        run: |
+          set -euo pipefail
+          # Do not print the value. The character check also prevents code injection into the Swift string literal.
+          error="SERVICE_CARD_APPROVALS must be a comma-separated list of lowercase hexadecimal SHA-256 hashes, each optionally followed by :en, :pt-BR, :es or :fr."
+          case "$SERVICE_CARD_APPROVALS" in
+            *[!0-9a-zA-Z:,-]*) echo "::error::$error"; exit 1 ;;
+          esac
+          # Do not use grep -q. It exits at the first match, and pipefail would report the resulting SIGPIPE as "no match".
+          if printf '%s\n' "$SERVICE_CARD_APPROVALS" | tr ',' '\n' | grep -vxE '([0-9a-f]{64}(:(en|pt-BR|es|fr))?)?' >/dev/null; then
+            echo "::error::$error"
+            exit 1
+          fi
+          if [ "$(grep -cE 'static let serviceCardApprovals: String\? = nil$' Components/Secrets/Secrets.swift)" != 1 ]; then
+            echo "::error::Could not find the service card placeholder in Components/Secrets/Secrets.swift."
+            exit 1
+          fi
+          if [ -n "$SERVICE_CARD_APPROVALS" ]; then
+            perl -pi -e 's/^(\s*static let serviceCardApprovals: String\?) = .*$/$1 = "$ENV{SERVICE_CARD_APPROVALS}"/' Components/Secrets/Secrets.swift
+          fi
 
       - name: Apply the Dev app variant
         # Switches bundle id / app group / OIDC redirect scheme to the dev app and
@@ -352,11 +368,32 @@ jobs:
         run: bundle exec fastlane config_dev
 
       - name: Generate Xcode project
-        # The .xcodeproj is generated from project.yml. For a dev build the previous
-        # steps populated Secrets/Secrets.swift and applied the Dev variant; a prod
-        # build generates straight from the committed spec.
+        # Dev builds skip this step because `fastlane config_dev` generates the project.
         if: needs.gate.outputs.target != 'dev'
         run: xcodegen generate
+
+      - name: Get a read-only token for the licensed asset store
+        id: licensed-store-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.GUA_LICENSED_ASSETS_APP_ID }}
+          private-key: ${{ secrets.GUA_LICENSED_ASSETS_APP_KEY }}
+          owner: Gua-ra
+          repositories: gua-licensed-assets
+          permission-contents: read
+
+      - name: Check out the licensed asset store
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Gua-ra/gua-licensed-assets
+          token: ${{ steps.licensed-store-token.outputs.token }}
+          path: .licensed-store
+          persist-credentials: false
+
+      - name: Stage the licensed artwork
+        env:
+          GUA_LICENSED_ASSETS_DIR: ${{ github.workspace }}/.licensed-store
+        run: node Tools/Scripts/stage-licensed-assets.mjs --require
 
       - name: Read marketing version
         # MARKETING_VERSION is the single source of truth in project.yml; read it
@@ -642,7 +679,7 @@ jobs:
             --apiKey "$ASC_KEY_ID" \
             --apiIssuer "$ASC_ISSUER_ID" \
             2>&1 | tee altool-validate.log
-          if grep -qi 'No errors validating' altool-validate.log; then
+          if grep -qiE 'No errors(, [0-9]+ warnings?)?,? validating' altool-validate.log; then
             echo "Validation succeeded."
           else
             echo "::error::altool validation failed (see log above)."
@@ -650,6 +687,7 @@ jobs:
           fi
 
       - name: Upload to TestFlight
+        id: upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -698,8 +736,10 @@ jobs:
             --bundle-version "$BUILD_NUMBER" \
             --bundle-short-version-string "$MARKETING_VERSION" \
             2>&1 | tee altool-upload.log
-          if grep -qi 'No errors uploading' altool-upload.log; then
+          if grep -qiE 'No errors(, [0-9]+ warnings?)?,? uploading' altool-upload.log; then
             echo "Upload succeeded."
+            echo "tag=testflight/$([ "$TARGET_ENV" = dev ] && echo qa || echo prod)/$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           else
             echo "::error::altool upload failed (see log above) — nothing was delivered to TestFlight."
             exit 1
@@ -743,16 +783,14 @@ jobs:
               body: `Uploaded to **Gua QA** TestFlight: \`${MARKETING_VERSION} (${BUILD_NUMBER})\`, built from ${sha}.\n\nIt takes a few minutes to finish processing before it appears to testers. Pushing more commits while the \`${DEPLOY_LABEL}\` label is on rebuilds and supersedes this build.`
             });
 
-      - name: Upload archive artifact
-        # Prod archives only. A QA archive embeds the injected dev backend URLs as plain
-        # string literals in the binary, and on a PUBLIC repo anyone can download a run's
-        # artifacts — which would republish the exact hostnames GUA_DEV_* exists to keep out
-        # of the repo. For a QA build the run log is the debugging surface instead.
+      - name: Upload the debug symbols
+        # Production only: a QA archive contains the dev backend URLs, and artifacts of a public repository are public.
+        # Do not upload the app. It contains licensed artwork.
         if: always() && needs.gate.outputs.target != 'dev'
         uses: actions/upload-artifact@v4
         with:
-          name: Gua-${{ env.BUILD_NUMBER }}-xcarchive
-          path: ${{ env.ARCHIVE_PATH }}
+          name: Gua-${{ env.BUILD_NUMBER }}-dSYMs
+          path: ${{ env.ARCHIVE_PATH }}/dSYMs
           retention-days: 5
           if-no-files-found: warn
 
@@ -777,3 +815,22 @@ jobs:
             security delete-keychain "$GUA_SIGNING_KEYCHAIN" 2>/dev/null || true
           fi
           rm -f "$RUNNER_TEMP/dist.p12" || true
+
+  tag-source:
+    name: Tag the uploaded commit
+    needs: testflight
+    # Also after a later step fails: an uploaded build still needs its source tag.
+    if: always() && needs.testflight.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create testflight/<app>/<build number>
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.testflight.outputs.tag }}
+          SHA: ${{ needs.testflight.outputs.sha }}
+        # A re-run finds the tag already pointing at the same commit.
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" ||
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha | grep -qx "$SHA"

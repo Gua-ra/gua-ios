@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -21,7 +22,7 @@ class EncryptionResetPasswordScreenViewModel: EncryptionResetPasswordScreenViewM
     var actionsPublisher: AnyPublisher<EncryptionResetPasswordScreenViewModelAction, Never> {
         actionsSubject.eraseToAnyPublisher()
     }
-
+    
     init(passwordPublisher: PassthroughSubject<String, Never>,
          clientProxy: ClientProxyProtocol? = nil,
          identityServiceClient: IdentityServiceClientProtocol? = nil) {
@@ -72,7 +73,7 @@ class EncryptionResetPasswordScreenViewModel: EncryptionResetPasswordScreenViewM
         do {
             try await identityServiceClient.startAccountReauth(accessToken: accessToken,
                                                                phone: phone,
-                                                               language: Locale.guaLanguageTag())
+                                                               language: Bundle.guaAppLanguage)
             state.reauthPhase = .awaitingCode
         } catch {
             // A number that is not this account's arrives as the server's own refusal, which says

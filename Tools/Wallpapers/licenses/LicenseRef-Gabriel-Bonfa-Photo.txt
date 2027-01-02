@@ -1,0 +1,11 @@
+Smiling Maned Wolf photo wallpaper (photo-maned-wolf-smiling)
+
+Copyright 2025 Gabriel Bonfa. All rights reserved.
+
+This photograph is separately licensed, is not covered by the AGPL, and may only be redistributed with appropriate authorization. It is also not covered by the GNU General Public License or any other open-source licence, including the licences of this repository.
+
+Gabriel Bonfa has licensed this photo to Gua for use in Gua's official iOS, Android and web apps only. Within those apps it may be cropped, resized, compressed and adjusted in colour or brightness for screens, and hosted and distributed as part of the app. It may not be used or distributed as a standalone product.
+
+Gua's official builds add it from a private store. Builds without it show a plain wallpaper in its place.
+
+Credit: "Foto: Gabriel Bonfa"

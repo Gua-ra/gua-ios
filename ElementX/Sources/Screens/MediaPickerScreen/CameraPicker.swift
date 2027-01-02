@@ -1,5 +1,6 @@
 //
-// Copyright 2023, 2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2023-2025 New Vector Ltd.
 //
 // SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 // Please see LICENSE files in the repository root for full details.
@@ -21,14 +22,17 @@ enum CameraPickerError: Error {
 
 struct CameraPicker: UIViewControllerRepresentable {
     private let userIndicatorController: UserIndicatorControllerProtocol
+    private let strings: ServiceCardStrings
     private let callback: (CameraPickerAction) -> Void
     
     init(userIndicatorController: UserIndicatorControllerProtocol,
+         strings: ServiceCardStrings = ServiceCardStrings(locale: nil),
          callback: @escaping (CameraPickerAction) -> Void) {
         self.userIndicatorController = userIndicatorController
+        self.strings = strings
         self.callback = callback
     }
-
+    
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let imagePicker = UIImagePickerController()
         imagePicker.sourceType = .camera
@@ -61,7 +65,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             picker.delegate = nil
             
-            cameraPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier, type: .modal, title: L10n.commonLoading))
+            cameraPicker.userIndicatorController.submitIndicator(UserIndicator(id: Self.loadingIndicatorIdentifier, type: .modal, title: cameraPicker.strings[.loading]))
             defer {
                 cameraPicker.userIndicatorController.retractIndicatorWithId(Self.loadingIndicatorIdentifier)
             }
@@ -85,6 +89,10 @@ struct CameraPicker: UIViewControllerRepresentable {
             } else {
                 cameraPicker.callback(.error(.invalidOriginalImage))
             }
+        }
+        
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            cameraPicker.callback(.cancel)
         }
     }
 }

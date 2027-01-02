@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -10,35 +11,36 @@ import SFSafeSymbols
 import SwiftUI
 
 struct SettingsScreen: View {
-    let context: SettingsScreenViewModel.Context
-    
-    private var shouldHideManageAccountSection: Bool {
-        // Always shown: the Two-step verification row lives in this section.
-        false
-    }
+    @Bindable var context: SettingsScreenViewModel.Context
     
     var body: some View {
         Form {
             userSection
             
-            manageMyAppSection
+            findFriendsSection
             
-            if !shouldHideManageAccountSection {
-                manageAccountSection
+            if context.viewState.showAddAccountButton {
+                addAccountSection
             }
             
-            generalSection
+            accountSettingsSection
             
             signOutSection
             
-            if context.viewState.showDeveloperOptions {
-                developerOptionsSection
-            }
+            appSettingsSection
         }
         .compoundList()
         .navigationTitle(L10n.commonSettings)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(context.viewState.navigationBarVisibility, for: .navigationBar)
         .toolbar { toolbar }
+        .sheet(isPresented: $context.isPresentingStatusPicker) {
+            SettingsScreenUserStatusPickerView { action in
+                context.send(viewAction: .userStatus(action))
+            }
+            .presentationDetents([.medium])
+            .presentationBackground(.compound.bgCanvasDefault)
+        }
     }
     
     private var userSection: some View {
@@ -48,17 +50,18 @@ struct SettingsScreen: View {
                     context.send(viewAction: .userDetails)
                 } label: {
                     HStack(spacing: 12) {
-                        LoadableAvatarImage(url: context.viewState.userAvatarURL,
-                                            name: context.viewState.userDisplayName,
-                                            contentID: context.viewState.userID,
+                        LoadableAvatarImage(url: context.viewState.userProfile.avatarURL,
+                                            name: context.viewState.userProfile.displayName,
+                                            contentID: context.viewState.userProfile.id,
                                             avatarSize: .user(on: .settings),
                                             mediaProvider: context.mediaProvider)
                             .accessibilityHidden(true)
                         
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(context.viewState.userDisplayName ?? "")
+                            Text(context.viewState.userProfile.displayName ?? "")
                                 .font(.compound.headingMD)
                                 .foregroundColor(.compound.textPrimary)
+                            
                             Text(context.viewState.userLocalpart)
                                 .font(.compound.bodySM)
                                 .foregroundColor(.compound.textSecondary)
@@ -72,58 +75,40 @@ struct SettingsScreen: View {
                     .padding(.vertical, 8)
                 }
             })
-        }
-    }
-    
-    private var manageMyAppSection: some View {
-        Section {
-            // GUA FORK: Find which of the user's phone contacts are already on Gua.
-            ListRow(label: .default(title: L10n.screenFindFriendsTitle,
-                                    icon: \.userAdd),
-                    kind: .navigationLink {
-                        context.send(viewAction: .findFriends)
-                    })
-
-            ListRow(label: .default(title: L10n.screenNotificationSettingsTitle,
-                                    icon: \.notifications),
-                    kind: .navigationLink {
-                        context.send(viewAction: .notifications)
-                    })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.notifications)
             
-            ListRow(label: .default(title: L10n.commonScreenLock,
-                                    icon: \.lock),
-                    kind: .navigationLink {
-                        context.send(viewAction: .appLock)
-                    })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.screenLock)
-            
-            // GUA FORK: The Encryption (secure backup / key storage / recovery)
-            // entry point is intentionally hidden when `hidesAdvancedEncryption`
-            // is set. End-to-end encryption stays fully on with safe defaults —
-            // key storage and recovery are managed automatically — but the advanced
-            // cryptographic controls are not surfaced to non-technical users.
-            // (Engine logic in the view model is left untouched so encryption
-            // keeps working in the background.)
-            if !context.viewState.hidesAdvancedEncryption {
-                switch context.viewState.securitySectionMode {
-                case .secureBackup:
-                    ListRow(label: .default(title: L10n.commonEncryption,
-                                            icon: \.key),
-                            details: context.viewState.showSecuritySectionBadge ? .icon(securitySectionBadge) : nil,
-                            kind: .navigationLink { context.send(viewAction: .secureBackup) })
-                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.secureBackup)
-                default:
-                    EmptyView()
+            if context.viewState.showUserStatusInput {
+                SettingsScreenUserStatusRow(mode: context.viewState.userStatusRowMode) { action in
+                    context.send(viewAction: .userStatus(action))
                 }
             }
         }
     }
     
-    private var manageAccountSection: some View {
+    private var findFriendsSection: some View {
+        Section {
+            ListRow(label: .default(title: L10n.screenFindFriendsTitle,
+                                    icon: \.userAdd),
+                    kind: .navigationLink {
+                        context.send(viewAction: .findFriends)
+                    })
+        }
+    }
+    
+    private var addAccountSection: some View {
+        Section {
+            ListRow(label: .default(title: L10n.screenSettingsAddAccount,
+                                    icon: \.plus),
+                    kind: .navigationLink {
+                        context.send(viewAction: .addAccount)
+                    })
+                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.addAccount)
+        }
+    }
+    
+    private var accountSettingsSection: some View {
         Section {
             if let url = context.viewState.accountProfileURL {
-                ListRow(label: .default(title: L10n.actionManageAccount,
+                ListRow(label: .default(title: UntranslatedL10n.actionManageAccountAndDevices,
                                         icon: \.userProfile),
                         kind: .button {
                             context.send(viewAction: .manageAccount(url: url))
@@ -131,47 +116,38 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier(A11yIdentifiers.settingsScreen.account)
             }
             
-            if let url = context.viewState.accountSessionsListURL {
-                ListRow(label: .default(title: L10n.actionManageDevices,
-                                        icon: \.devices),
-                        kind: .button {
-                            context.send(viewAction: .manageAccount(url: url))
-                        })
-            }
-            
-            // GUA FORK: Two-step verification entry point
             ListRow(label: .default(title: L10n.screenTwoStepVerificationTitle,
-                                    icon: \.lockSolid),
+                                    icon: \.key),
                     kind: .navigationLink {
                         context.send(viewAction: .twoStepVerification)
                     })
-
-            // GUA FORK: Change phone number entry point
+            
             ListRow(label: .default(title: L10n.screenChangePhoneTitle,
                                     icon: \.edit),
                     kind: .navigationLink {
                         context.send(viewAction: .changePhoneNumber)
                     })
-
-            if context.viewState.showBlockedUsers {
-                ListRow(label: .default(title: L10n.commonBlockedUsers,
-                                        icon: \.block),
+            
+            if context.viewState.showLinkNewDeviceButton {
+                ListRow(label: .default(title: L10n.commonLinkNewDevice,
+                                        icon: \.devices),
                         kind: .navigationLink {
-                            context.send(viewAction: .blockedUsers)
+                            context.send(viewAction: .linkNewDevice)
                         })
-                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.blockedUsers)
             }
-        }
-    }
-    
-    private var generalSection: some View {
-        Section {
-            ListRow(label: .default(title: L10n.commonAbout,
-                                    icon: \.info),
+            
+            ListRow(label: .default(title: L10n.screenNotificationSettingsTitle,
+                                    icon: \.notifications),
                     kind: .navigationLink {
-                        context.send(viewAction: .about)
+                        context.send(viewAction: .notifications)
                     })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.about)
+                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.notifications)
+            
+            ListRow(label: .default(title: UntranslatedL10n.commonModerationAndSafety,
+                                    icon: \.admin),
+                    kind: .navigationLink {
+                        context.send(viewAction: .moderationAndSafety)
+                    })
             
             if context.viewState.isBugReportServiceEnabled {
                 ListRow(label: .default(title: L10n.commonReportAProblem,
@@ -180,6 +156,77 @@ struct SettingsScreen: View {
                             context.send(viewAction: .reportBug)
                         })
                         .accessibilityIdentifier(A11yIdentifiers.settingsScreen.reportBug)
+            }
+        } header: {
+            Text(UntranslatedL10n.commonAccountSettings)
+                .compoundListSectionHeader()
+        }
+    }
+    
+    private var signOutSection: some View {
+        Section {
+            ListRow(label: .action(title: UntranslatedL10n.guaSettingsSignOut,
+                                   icon: \.close,
+                                   role: .destructive),
+                    kind: .button {
+                        context.send(viewAction: .logout)
+                    })
+                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.logout)
+            
+            if context.viewState.showAccountDeactivation {
+                ListRow(label: .action(title: UntranslatedL10n.actionDeleteAccount,
+                                       icon: \.delete,
+                                       role: .destructive),
+                        kind: .navigationLink {
+                            context.send(viewAction: .deactivateAccount)
+                        })
+            }
+        }
+    }
+    
+    private var appSettingsSection: some View {
+        Section {
+            ListRow(label: .default(title: L10n.screenHomeTabSpaces,
+                                    description: UntranslatedL10n.guaSettingsSpacesDescription,
+                                    icon: \.space),
+                    kind: .toggle($context.isSpacesEnabled))
+                .onChange(of: context.isSpacesEnabled) {
+                    context.send(viewAction: .toggleSpaces)
+                }
+                .accessibilityIdentifier(A11yIdentifiers.settingsScreen.spaces)
+            
+            ListRow(label: .default(title: L10n.commonAppearance,
+                                    icon: \.darkMode),
+                    kind: .picker(selection: $context.appAppearance,
+                                  items: AppAppearance.allCases.map { (title: $0.name, tag: $0) }))
+            
+            if context.viewState.showChatTheme {
+                ListRow(label: .default(title: UntranslatedL10n.guaChatThemeSettingsTitle,
+                                        icon: CompoundIcon(customImage: Asset.Images.theme.swiftUIImage)),
+                        kind: .navigationLink {
+                            context.send(viewAction: .chatTheme)
+                        })
+            }
+            
+            ListRow(label: .default(title: UntranslatedL10n.guaCommonMediaSettings,
+                                    icon: \.image),
+                    kind: .navigationLink {
+                        context.send(viewAction: .mediaUploadQuality)
+                    })
+            
+            ListRow(label: .default(title: L10n.commonScreenLock,
+                                    icon: \.lock),
+                    kind: .navigationLink {
+                        context.send(viewAction: .appLock)
+                    })
+                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.screenLock)
+            
+            if context.viewState.showLocationSharingSettings {
+                ListRow(label: .default(title: L10n.commonLocationSharing,
+                                        icon: \.locationPin),
+                        kind: .navigationLink {
+                            context.send(viewAction: .locationSharing)
+                        })
             }
             
             if context.viewState.showAnalyticsSettings {
@@ -191,48 +238,32 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier(A11yIdentifiers.settingsScreen.analytics)
             }
             
-            ListRow(label: .default(title: L10n.commonAdvancedSettings,
-                                    icon: \.settings),
-                    kind: .navigationLink {
-                        context.send(viewAction: .advancedSettings)
-                    })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.advancedSettings)
-        }
-    }
-    
-    private var signOutSection: some View {
-        Section {
-            ListRow(label: .action(title: L10n.screenSignoutPreferenceItem,
-                                   icon: \.signOut,
-                                   role: .destructive),
-                    kind: .button {
-                        context.send(viewAction: .logout)
-                    })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.logout)
-            
-            if context.viewState.showAccountDeactivation {
-                ListRow(label: .action(title: L10n.actionDeactivateAccount,
-                                       icon: \.warning,
-                                       role: .destructive),
+            if context.viewState.showLabsSettings {
+                ListRow(label: .default(title: L10n.screenAdvancedSettingsLabs,
+                                        icon: \.labs),
                         kind: .navigationLink {
-                            context.send(viewAction: .deactivateAccount)
+                            context.send(viewAction: .labs)
                         })
             }
-        } footer: {
-            if !context.viewState.showDeveloperOptions {
-                versionSection
-            }
-        }
-    }
-    
-    private var developerOptionsSection: some View {
-        Section {
-            ListRow(label: .default(title: L10n.commonDeveloperOptions,
-                                    icon: \.code),
+            
+            ListRow(label: .default(title: L10n.commonAbout,
+                                    icon: \.info),
                     kind: .navigationLink {
-                        context.send(viewAction: .developerOptions)
+                        context.send(viewAction: .about)
                     })
-                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.developerOptions)
+                    .accessibilityIdentifier(A11yIdentifiers.settingsScreen.about)
+            
+            if context.viewState.showDeveloperOptions {
+                ListRow(label: .default(title: L10n.commonDeveloperOptions,
+                                        icon: \.code),
+                        kind: .navigationLink {
+                            context.send(viewAction: .developerOptions)
+                        })
+                        .accessibilityIdentifier(A11yIdentifiers.settingsScreen.developerOptions)
+            }
+        } header: {
+            Text(UntranslatedL10n.commonAppSettings)
+                .compoundListSectionHeader()
         } footer: {
             versionSection
         }
@@ -256,63 +287,84 @@ struct SettingsScreen: View {
     }
     
     private var versionText: Text {
-        Text(L10n.settingsVersionNumber(InfoPlistReader.main.bundleShortVersionString, InfoPlistReader.main.bundleVersion))
+        // Let's not snapshot a changing version string.
+        let shortVersion = ProcessInfo.isRunningTests ? "0.0.0" : InfoPlistReader.main.bundleShortVersionString
+        let version = ProcessInfo.isRunningTests ? "1" : InfoPlistReader.main.bundleVersion
+        return Text(L10n.settingsVersionNumber(shortVersion, version))
     }
     
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .confirmationAction) {
-            Button(L10n.actionDone) { context.send(viewAction: .close) }
+        ToolbarItem(placement: .primaryAction) {
+            ToolbarButton(role: .close) { context.send(viewAction: .close) }
                 .accessibilityIdentifier(A11yIdentifiers.settingsScreen.done)
         }
     }
-    
-    @ViewBuilder
-    private var securitySectionBadge: some View {
-        if context.viewState.showSecuritySectionBadge {
-            BadgeView(size: 10)
+}
+
+private extension AppAppearance {
+    var name: String {
+        switch self {
+        case .system:
+            L10n.themeSystem
+        case .light:
+            L10n.themeLight
+        case .dark:
+            L10n.themeDark
         }
     }
 }
 
 // MARK: - Previews
 
+@available(iOS 26.0, *)
 struct SettingsScreen_Previews: PreviewProvider, TestablePreview {
     static let viewModel = makeViewModel()
     static let bugReportDisabledViewModel = makeViewModel(isBugReportServiceEnabled: false)
-    static let guaMarketingViewModel = makeViewModel(userID: "@anacosta:gua", displayName: "Ana Costa")
-
+    static let guaMarketingViewModel = makeViewModel(userID: "@anacosta:gua", displayName: "Ana Costa", enablesFeatureFlags: false)
+    
     static var previews: some View {
-        NavigationStack {
+        ElementNavigationStack {
             SettingsScreen(context: guaMarketingViewModel.context)
         }
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
-        .snapshotPreferences(expect: guaMarketingViewModel.context.observe(\.viewState.accountProfileURL).map { $0 != nil }.eraseToStream())
+        .snapshotPreferences(expect: guaMarketingViewModel.context.observe(\.viewState.accountProfileURL).map { $0 != nil })
         .previewDisplayName("GuaMarketingAjustes")
-
-        NavigationStack {
+        
+        ElementNavigationStack {
             SettingsScreen(context: viewModel.context)
         }
-        .snapshotPreferences(expect: viewModel.context.observe(\.viewState.accountProfileURL).map { $0 != nil }.eraseToStream())
+        .snapshotPreferences(expect: viewModel.context.observe(\.viewState.accountProfileURL).map { $0 != nil })
+        .frame(height: 1500)
+        .previewLayout(.sizeThatFits)
         .previewDisplayName("Default")
-
-        NavigationStack {
+        
+        ElementNavigationStack {
             SettingsScreen(context: bugReportDisabledViewModel.context)
         }
-        .snapshotPreferences(expect: bugReportDisabledViewModel.context.observe(\.viewState.accountProfileURL).map { $0 != nil }.eraseToStream())
+        .snapshotPreferences(expect: bugReportDisabledViewModel.context.observe(\.viewState.accountProfileURL).map { $0 != nil })
+        .frame(height: 1450)
+        .previewLayout(.sizeThatFits)
         .previewDisplayName("Bug report disabled")
     }
-
+    
     static func makeViewModel(isBugReportServiceEnabled: Bool = true,
-                              userID: String = "@userid:example.com",
-                              displayName: String? = nil) -> SettingsScreenViewModel {
-        let clientProxy = ClientProxyMock(.init(userID: userID, deviceID: "AAAAAAAAAAA"))
-        if let displayName {
-            clientProxy.userDisplayNamePublisher = .init(displayName)
-        }
-        let userSession = UserSessionMock(.init(clientProxy: clientProxy))
+                              userID: String = "@alice:example.com",
+                              displayName: String = "Alice Liddell",
+                              enablesFeatureFlags: Bool = true) -> SettingsScreenViewModel {
+        let userSettings = UserSettings.mock(userID: userID)
+        userSettings.app.multiAccountEnabled = enablesFeatureFlags
+        userSettings.app.linkNewDeviceEnabled = enablesFeatureFlags
+        let clientProxy = ClientProxyMock(.init(userID: userID,
+                                                deviceID: "AAAAAAAAAAA",
+                                                displayName: displayName,
+                                                status: .mockFocussing))
+        let userSession = UserSessionMock(.init(clientProxy: clientProxy,
+                                                userSettings: userSettings))
         return SettingsScreenViewModel(userSession: userSession,
-                                       appSettings: ServiceLocator.shared.settings,
-                                       isBugReportServiceEnabled: isBugReportServiceEnabled)
+                                       spacesSetting: SpacesSetting(clientProxy: clientProxy, appSettings: userSettings.app),
+                                       isBugReportServiceEnabled: isBugReportServiceEnabled,
+                                       isInSecondaryWindow: false,
+                                       userIndicatorController: UserIndicatorControllerMock())
     }
 }

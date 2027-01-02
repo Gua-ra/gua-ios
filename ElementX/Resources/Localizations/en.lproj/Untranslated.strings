@@ -6,7 +6,7 @@
 
 // MARK: - Gua identity change banner
 
-/* Shown in a conversation when a contact's encryption identity changed, e.g. after reinstalling the app or moving to a new phone. %1$@ is the contact's display name, %2$@ is replaced with a "Learn more" link. */
+/* %1$@ is the contact's display name, %2$@ is a "Learn more" link. */
 "gua_identity_change_banner_description" = "%1$@’s security details changed. This can happen when they reinstall Gua or get a new phone. %2$@";
 
 // MARK: - Soft logout
@@ -19,92 +19,311 @@
 "soft_logout_clear_data_submit" = "Clear all data";
 "soft_logout_clear_data_dialog_title" = "Clear data";
 "soft_logout_clear_data_dialog_content" = "Clear all data currently stored on this device?\nSign in again to access your account data and messages.";
-"gua_soft_logout_signin_notice" = "You were signed out of your Gua account. Sign in again to carry on.";
+"gua_soft_logout_signin_notice" = "You were signed out of your Gua account. Sign in again to continue.";
 
 // MARK: - Gua: signing out
 
 /* GUA FORK: replaces upstream's screen_signout_recovery_disabled_* and
-   screen_signout_key_backup_disabled_*, which told the user they would need a recovery key to
-   restore their chats, and offered a "Settings" button through to the console that generates one. */
+   screen_signout_key_backup_disabled_*. */
 "gua_signout_last_device_title" = "Signing out will remove your messages from this device";
 "gua_signout_last_device_message" = "Messages kept only here will not be available when you sign back in.";
+/* Upstream's sign-out strings say "Remove this device"; Gua keeps "Sign out". */
+"gua_settings_sign_out" = "Sign out";
+"gua_signout_confirmation_message" = "Are you sure you want to sign out?";
+"gua_signout_key_backup_ongoing_subtitle" = "Please wait for this to complete before signing out.";
+"gua_signout_key_backup_offline_subtitle" = "Your keys were still being backed up when you went offline. Reconnect so that your keys can be backed up before signing out.";
+"gua_app_lock_signout_alert_title" = "You are being signed out";
+"gua_signing_out" = "Signing out";
 
 // MARK: - Gua identity change, other surfaces
 
-/* Shown in place of a message that cannot be decrypted because the sender's encryption identity changed. Replaces upstream's "Sender's verified identity was reset". */
 "gua_identity_change_undecryptable" = "This message can’t be opened because the sender’s security details changed.";
 
-/* Shown on a contact's profile when their encryption identity changed. Replaces upstream's "%1$@'s identity was reset." %1$@ is the contact's display name. */
 "gua_identity_change_profile" = "%1$@’s security details changed. This can happen when they reinstall Gua or get a new phone.";
 
 // MARK: - Gua: encryption repair banner
 
-/* Banner shown when this device's encryption setup is broken and cannot repair itself.
-   Replaces upstream's "Your key storage is out of sync" / "Confirm your recovery key", which
-   asked for a recovery key Gua never shows anyone. */
 "gua_encryption_repair_title" = "Finish setting up this device";
-"gua_encryption_repair_message" = "Complete setup to access encrypted chats and message history available on this device.";
+"gua_encryption_repair_message" = "Finish setup to see your encrypted chats and message history on this device.";
 "gua_encryption_repair_action" = "Finish setup";
-/* Shown on the same button while the repair is running, so a tap is never silent. */
 "gua_encryption_repair_action_in_progress" = "Setting up…";
 
-/* Shown only when the automatic repair could not finish and a reset of the encrypted backup is
-   genuinely required. Deliberately names the loss rather than burying it, because the reset is
-   irreversible for history that lives only in that backup. */
 "gua_encryption_reset_required_title" = "Some previous messages can’t be recovered";
 "gua_encryption_reset_required_message" = "To finish setting up encrypted chats on this device, your encrypted backup needs to be reset. Messages stored only in that backup will be lost. Messages already on your devices won’t be affected.";
 "gua_encryption_reset_required_action" = "Reset and finish setup";
+"gua_encryption_reset_confirmation_title" = "Delete your message backup?";
+"gua_encryption_reset_confirmation_message" = "Older messages that are only in your backup will be lost for good. Not even Gua can recover them.";
+"gua_encryption_reset_confirmation_action" = "Delete and reset";
 "gua_encryption_recover_from_other_device_title" = "Restore your previous messages";
 "gua_encryption_recover_from_other_device_message" = "Use your other device to restore messages that aren’t available on this device yet.\n\nIf you don’t have access to it, you can reset and finish setup, but messages saved only in your backup will be permanently lost.";
 // MARK: - Gua: no homeserver in room-address copy
 
-/* Hint under the "Join room by address" field. Replaces upstream's "e.g. #room-name:matrix.org",
-   which named another network's homeserver and taught people the server-qualified form Gua hides. */
-"gua_join_room_by_address_hint" = "Paste the room address you were given.";
+"gua_join_room_by_address_hint" = "Paste the address you were given.";
 
 // MARK: - Gua: finishing an identity reset
 
-/* Modal shown between the approval sheet closing and the setup being confirmed. */
 "gua_encryption_reset_finishing" = "Finishing setup…";
-/* Toast when the approval sheet was closed without approving. */
-"gua_encryption_reset_not_approved" = "Setup wasn’t approved. Tap Reset and finish setup to try again.";
-/* Toast when the approval came back but the setup could not be confirmed in time. */
-"gua_encryption_reset_failed" = "Couldn’t finish setup. Tap Reset and finish setup to try again.";
-"gua_encryption_reset_still_finishing" = "Setup is taking longer than expected. It continues in the background; you can wait here or come back later.";
+"gua_encryption_reset_not_approved" = "Setup wasn’t approved. Please try again.";
+"gua_encryption_reset_failed" = "Couldn’t finish setup. Please try again.";
+"gua_encryption_reset_still_finishing" = "Still finishing setup in the background. You can keep using Gua.";
 
 // MARK: - Gua: recovering keys from another device
 
-/* Secondary option on the reset screen, shown only when another device holds the keys. */
 "gua_encryption_recover_from_other_device_action" = "Use my other device";
-/* Toast when the other device did not hand the keys over in time. */
 "gua_encryption_recover_from_other_device_failed" = "Couldn’t get your messages from the other device. Make sure it’s open and try again, or reset.";
-/* Verification with another device of the same account, in plain words. */
 "gua_verification_other_device_title" = "Open Gua on your other device";
 "gua_verification_other_device_subtitle" = "Keep it open. You’ll compare a few emojis on both devices to confirm it’s you.";
 "gua_verification_waiting_other_device_title" = "Waiting for your other device";
 "gua_verification_compare_emojis_subtitle" = "Make sure the emojis below match the ones on your other device.";
 "gua_verification_complete_subtitle" = "Your messages will now show up on this device.";
 
+"gua_verification_new_sign_in_title" = "New sign-in to your account";
+"gua_verification_new_sign_in_subtitle" = "If this was you, confirm it to show your messages there. You’ll compare a few emojis on both screens.";
+"gua_verification_complete_other_device_subtitle" = "Your messages will now show up on your other device.";
+
 // MARK: - Gua: sign in with a passkey
 
-/* Button on the phone-entry screen. The passkey is a discoverable credential, so it
-   identifies the account on its own: choosing this sends no code and costs no message. */
 "gua_sign_in_with_passkey" = "Sign in with a passkey";
 
-
-/* Gua resolver v1 problem codes, surfaced on the phone entry screen */
-"gua_resolver_claims_invalid" = "We couldn't confirm your organization details. Please try again.";
-"gua_resolver_routing_unavailable" = "We're having trouble connecting right now. Please try again in a moment.";
-"gua_resolver_registration_closed" = "We can't set up new accounts right now. Please try again later.";
+"gua_resolver_claims_invalid" = "We couldn’t confirm your account details. Please try again.";
+"gua_resolver_routing_unavailable" = "We’re having trouble connecting right now. Please try again in a moment.";
+"gua_resolver_registration_closed" = "We can’t set up new accounts right now. Please try again later.";
 /* %@ is a duration such as "30 seconds" or "2 minutes". */
-"gua_resolver_routing_unavailable_retry_in" = "We're having trouble connecting right now. Please try again in %@.";
+"gua_resolver_routing_unavailable_retry_in" = "We’re having trouble connecting right now. Please try again in %@.";
 "gua_resolver_rate_limited" = "Too many attempts. Please wait a moment and try again.";
 /* %@ is a duration such as "30 seconds" or "2 minutes". */
 "gua_resolver_rate_limited_retry_in" = "Too many attempts. Please try again in %@.";
 
 // MARK: - Gua: account genesis
 
-/* Shown on the phone entry screen when this device meant to register an account genesis at signup
-   and could not. Deliberately a failure rather than a silent fallback: an account created without
-   the genesis it intended would be indistinguishable afterwards. */
 "gua_account_genesis_setup_failed" = "We couldn’t finish setting up your account on this device. Please try again.";
+
+"gua_error_rate_limited" = "Too many attempts. Please wait a moment and try again.";
+"gua_pin_incorrect" = "That PIN is incorrect. Please try again.";
+/* %1$@ is a duration such as "5 minutes". */
+"gua_pin_locked_retry" = "Too many wrong PIN attempts. Try again in %1$@.";
+/* %1$@ is a duration such as "3 hours". */
+"gua_pin_change_cooldown_retry" = "For security, you can change your PIN again in %1$@.";
+"gua_flow_expired" = "This took too long. Please start again.";
+"gua_reauth_expired" = "Your verification expired. Please request a new code.";
+"gua_step_up_required" = "You’ll need two-step verification before you can change your number.";
+"gua_passkey_unavailable" = "Your passkey can’t be used for this right now.";
+"gua_passkey_verification_failed" = "That passkey didn’t confirm it was you. Please try again.";
+
+"gua_restore_signin_failed" = "We couldn’t sign you back in. Please sign in again.";
+
+"gua_country_picker_title" = "Select country";
+"gua_country_picker_search_prompt" = "Search country or code";
+/* VoiceOver label of the country code button. %1$@ is the country name, %2$@ its calling code without the plus sign. */
+"gua_country_code_a11y_label" = "Country code: %1$@, plus %2$@";
+"gua_country_code_a11y_hint" = "Opens country picker";
+
+"gua_contact_info_title" = "Contact info";
+
+"gua_find_friends_action_description" = "See which of your contacts are on Gua";
+"gua_find_friends_loading" = "Looking for your contacts on Gua…";
+"gua_find_friends_permission_title" = "Allow access to Contacts";
+"gua_find_friends_permission_message" = "Gua checks your contacts privately to find which of them are already here. Your contacts are never stored.";
+/* Opens the iOS Settings app, so it uses that app's name. */
+"gua_find_friends_open_settings" = "Open Settings";
+"gua_find_friends_view_profile_a11y" = "View %1$@’s profile";
+"gua_find_friends_start_chat_failed_title" = "Couldn’t start the chat";
+"gua_find_friends_start_chat_failed_message" = "Something went wrong starting a chat with %1$@. Please try again.";
+
+"common_account_settings" = "Account settings";
+"common_app_settings" = "App settings";
+"action_manage_account_and_devices" = "Manage account & devices";
+"action_delete_account" = "Delete account";
+"gua_action_delete" = "Delete";
+"gua_common_media_settings" = "Media settings";
+"gua_settings_play_gifs_automatically" = "Automatically play GIFs and animated stickers in chat";
+"gua_settings_play_gifs_automatically_description" = "Opened GIFs always play.";
+
+"common_moderation_and_safety" = "Moderation & safety";
+"screen_moderation_and_safety_invites_heading" = "Invites";
+"screen_moderation_and_safety_share_presence_heading" = "Your appearance";
+
+"gua_action_select" = "Select";
+"gua_action_more" = "More";
+"gua_action_open_in_new_window" = "Open in new window";
+"gua_common_global_search" = "Global Search";
+"gua_message_text_selection_title" = "Select text";
+
+"gua_settings_spaces_description" = "Organize related chats and communities in one place";
+"gua_join_space_action" = "Turn on Spaces and join";
+"gua_join_space_turns_on_spaces" = "This is a space. Joining turns on Spaces so you can see its chats.";
+
+"gua_notification_sound_default" = "Gua Default";
+"gua_notification_sound_fade" = "Gua Fade";
+"gua_chat_theme_preset_aurora" = "Aurora";
+"gua_chat_theme_preset_mint" = "Mint";
+"gua_chat_theme_preset_sky" = "Sky";
+"gua_chat_theme_preset_sand" = "Sand";
+"gua_chat_theme_preset_blush" = "Blush";
+"gua_chat_theme_preset_lavender" = "Lavender";
+"gua_chat_theme_preset_graphite" = "Graphite";
+"gua_chat_theme_preset_sunset" = "Sunset";
+"gua_chat_theme_preset_ocean" = "Ocean";
+"gua_chat_theme_preset_night" = "Night";
+"gua_chat_background_value_default" = "Default";
+"gua_chat_background_value_photo" = "Photo";
+"gua_chat_background_row_no_permission" = "Only admins and moderators can change it.";
+"gua_chat_background_dim" = "Dim in dark mode";
+"gua_chat_background_preview_light" = "Light";
+"gua_chat_background_preview_dark" = "Dark";
+"gua_chat_background_preview_appearance_note" = "Preview only. Your chat follows your appearance settings.";
+"gua_chat_background_position_hint" = "Drag to position the photo";
+"gua_chat_background_error_generic" = "Couldn’t change the background. Try again.";
+"gua_chat_background_error_too_large" = "This photo is too large. Choose another one.";
+"gua_chat_background_preview_a11y" = "Background preview";
+"gua_chat_background_sample_incoming" = "How does it look?";
+"gua_chat_background_sample_outgoing" = "Looks great!";
+"gua_chat_background_sample_today" = "Today";
+"gua_chat_background_a11y_move_left" = "Move the photo left";
+"gua_chat_background_a11y_move_right" = "Move the photo right";
+"gua_chat_background_a11y_move_up" = "Move the photo up";
+"gua_chat_background_a11y_move_down" = "Move the photo down";
+"gua_chat_theme_title" = "Chat theme";
+"gua_chat_theme_settings_title" = "Chat themes";
+"gua_chat_theme_chat_bubble" = "Chat bubbles";
+"gua_chat_theme_wallpaper" = "Wallpaper";
+"gua_chat_theme_section_featured" = "Featured";
+"gua_chat_theme_section_live" = "Live";
+"gua_chat_theme_section_nature" = "Nature";
+"gua_chat_theme_section_photos" = "Photography";
+"gua_chat_theme_section_patterns" = "Patterns";
+"gua_chat_theme_section_minimal" = "Minimal";
+"gua_chat_theme_section_gradients" = "Gradients";
+"gua_chat_theme_classic" = "Classic";
+"gua_chat_theme_default_note" = "Choose a default theme for your chats. You can change it for any chat.";
+"gua_chat_theme_default_photo_uploaded_note" = "An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.";
+"gua_chat_theme_shared_note" = "Everyone in the chat sees this theme.";
+"gua_chat_theme_action_set_theme" = "Apply theme";
+"gua_chat_theme_action_set_default" = "Set as default";
+"gua_chat_theme_action_set" = "Apply";
+"gua_chat_theme_progress" = "Setting theme…";
+"gua_chat_theme_choose_photo" = "Choose a photo";
+"gua_chat_theme_photo_caption_default" = "This wallpaper is only visible on this device.";
+"gua_chat_theme_photo_caption_chat" = "Share a wallpaper with everyone in this chat.";
+"gua_chat_theme_photo_share_title" = "Share this wallpaper?";
+"gua_chat_theme_photo_share_message" = "This photo will be shared with the chat without end-to-end encryption. Changing the wallpaper won’t delete the uploaded photo.";
+"gua_chat_theme_photo_share_about" = "About photo privacy";
+"gua_chat_theme_photo_share_link" = "Anyone signed in to Gua who has the photo’s link can open it.";
+"gua_chat_theme_photo_share_admins" = "Server administrators can see it.";
+"gua_chat_theme_photo_share_members" = "People who join this chat later can see it.";
+"gua_chat_theme_photo_share_retention" = "It stays on the server until an administrator deletes it. You can’t delete it yourself.";
+"gua_chat_theme_photo_share_confirm" = "Share wallpaper";
+"gua_chat_theme_no_wallpaper" = "No wallpaper";
+"gua_chat_theme_bubble_standard" = "Standard";
+"gua_chat_theme_bubble_green" = "Green";
+"gua_chat_theme_bubble_teal" = "Teal";
+"gua_chat_theme_bubble_blue" = "Blue";
+"gua_chat_theme_bubble_purple" = "Purple";
+"gua_chat_theme_bubble_pink" = "Pink";
+"gua_chat_theme_bubble_orange" = "Orange";
+"gua_chat_theme_bubble_yellow" = "Yellow";
+"gua_chat_theme_bubble_graphite" = "Graphite";
+"gua_chat_theme_preset_dawn" = "Dawn";
+"gua_chat_theme_preset_forest" = "Forest";
+"gua_chat_theme_preset_dusk" = "Dusk";
+"gua_chat_theme_preset_citrus" = "Citrus";
+"gua_chat_theme_live_badge" = "Live";
+"gua_chat_theme_art_glass_drops" = "Glass Drops";
+"gua_chat_theme_art_glass_drops_blue" = "Glass Drops Blue";
+"gua_chat_theme_art_molten_pearl" = "Molten Pearl";
+"gua_chat_theme_art_silk" = "Silk";
+"gua_chat_theme_art_ipe" = "Ipê";
+"gua_chat_theme_art_rain_on_glass" = "Rain on Glass";
+"gua_chat_theme_art_pantanal" = "Pantanal";
+"gua_chat_theme_art_boreal" = "Boreal";
+"gua_chat_theme_art_lagoon" = "Lagoon";
+"gua_chat_theme_art_sea_sparks" = "Sea Sparks";
+"gua_chat_theme_art_tropic_dusk" = "Tropic Dusk";
+"gua_chat_theme_art_dune_lagoons" = "Dune Lagoons";
+"gua_chat_theme_art_palm_coast" = "Palm Coast";
+"gua_chat_theme_art_highland_mist" = "Highland Mist";
+"gua_chat_theme_art_glacier_lake" = "Glacier Lake";
+"gua_chat_theme_art_canola_sky" = "Canola Sky";
+"gua_chat_theme_art_harbour_fog" = "Harbour Fog";
+"gua_chat_theme_art_canyon_glow" = "Canyon Glow";
+"gua_chat_theme_art_polar_ice" = "Polar Ice";
+"gua_chat_theme_art_moon_tide" = "Moon Tide";
+"gua_chat_theme_art_guara" = "Guará";
+"gua_chat_theme_art_photo_lencois_lagoon" = "Lençóis Maranhenses";
+"gua_chat_theme_art_photo_gruta_azul" = "Blue Grotto";
+"gua_chat_theme_art_photo_ipe" = "Ipê at Sunset";
+"gua_chat_theme_art_photo_araucaria" = "Araucária Crown";
+"gua_chat_theme_art_photo_maned_wolf" = "Sleeping Maned Wolf";
+"gua_chat_theme_art_photo_maned_wolf_standing" = "Maned Wolf";
+"gua_chat_theme_art_photo_maned_wolf_smiling" = "Smiling Maned Wolf";
+"gua_chat_theme_art_photo_yukon_trail" = "Yukon Trail";
+"gua_chat_theme_art_photo_peyto_lake" = "Peyto Lake";
+"gua_chat_theme_art_photo_lone_canoe" = "Lone Canoe";
+"gua_chat_theme_art_photo_jasper_aurora" = "Jasper Aurora";
+"gua_chat_theme_art_photo_lac_delage" = "Moonlit Lake";
+"gua_chat_theme_art_photo_quebec_ice" = "Cedar Ice";
+"gua_chat_theme_art_photo_quebec_leaves" = "Maple Leaves";
+"gua_chat_theme_art_currents" = "Currents";
+"gua_chat_theme_art_azulejo" = "Azulejo";
+"gua_chat_theme_art_calcadao" = "Calçadão";
+"gua_chat_theme_art_knit" = "Knit";
+"gua_chat_theme_art_doodles_brasil" = "Brasil";
+"gua_chat_theme_art_doodles_canada" = "Canada";
+"gua_chat_theme_art_paper" = "Paper";
+"gua_chat_theme_art_paper_cut" = "Paper Cut";
+"gua_chat_theme_photo_credit" = "Photo: %1$@";
+"gua_chat_theme_photo_credit_licence" = "Photo: %1$@ · %2$@";
+"gua_chat_theme_photo_credits" = "Photo credits";
+"gua_chat_theme_photo_source" = "Source";
+"gua_chat_theme_photo_changes" = "Cropped and resized for phones.";
+"gua_chat_theme_photo_licence_all_rights_reserved" = "All rights reserved";
+"gua_chat_theme_photo_licence_notice_title" = "Photo licence";
+"gua_chat_theme_photo_licence_notice_bonfa" = "Gabriel Bonfa has licensed this photo to Gua for use in Gua’s official iOS, Android and web apps only. It is not covered by any open-source licence, including those of the Gua apps. It may not be used or redistributed without authorisation.";
+"gua_chat_theme_notice_changed_by_you" = "You changed the chat theme";
+"gua_chat_theme_notice_changed" = "%1$@ changed the chat theme";
+"gua_chat_theme_notice_removed_by_you" = "You removed the chat theme";
+"gua_chat_theme_notice_removed" = "%1$@ removed the chat theme";
+
+"gua_sticker_send_error" = "Couldn’t send the sticker";
+"gua_sticker_limit_error" = "You can have up to %1$d stickers";
+"gua_gifs_unavailable" = "GIFs aren’t available in this version";
+"gua_gifs_load_error" = "Couldn’t load GIFs";
+"gua_expression_open_a11y" = "Stickers and GIFs";
+"gua_expression_open_no_gifs_a11y" = "Stickers";
+"gua_expression_keyboard_a11y" = "Keyboard";
+"gua_expression_stickers_tab" = "Stickers";
+"gua_expression_recent" = "Recent";
+"gua_expression_favourites" = "Favourites";
+"gua_stickers_mine" = "My stickers";
+"gua_gifs_trending" = "Trending";
+"gua_sticker_create" = "Create sticker";
+"gua_stickers_search_placeholder" = "Search stickers";
+"gua_sticker_add_favourite" = "Add to favourites";
+"gua_sticker_remove_favourite" = "Remove from favourites";
+"gua_sticker_remove_recent" = "Remove from recents";
+"gua_sticker_save" = "Save to my stickers";
+"gua_sticker_saved" = "Saved to my stickers";
+"gua_sticker_delete_title" = "Delete this sticker?";
+"gua_sticker_from_pack" = "From %1$@";
+"gua_sticker_editor_cut_out" = "Cut out";
+"gua_sticker_editor_text_placeholder" = "Add text";
+"gua_sticker_editor_note" = "Stickers are stored on Gua’s servers without end-to-end encryption, so you can use them in any chat.";
+
+"gua_service_card_values_from" = "Values from %1$@";
+"gua_service_card_updated_today" = "Updated today at %1$@";
+"gua_service_card_updated_yesterday" = "Updated yesterday at %1$@";
+"gua_service_card_updated_on" = "Updated on %1$@";
+"gua_service_card_failed" = "%1$@. Couldn’t update now.";
+"gua_service_card_see_current_values" = "See current values";
+"gua_service_card_try_again" = "Try again";
+"gua_service_card_unavailable" = "No longer available";
+"gua_service_connect_title_values" = "Sign in to see current values here";
+"gua_service_connect_title_pay" = "Sign in to pay here";
+"gua_service_connect_title_named" = "Connect to %1$@";
+"gua_service_connect_message" = "After that, current values and payment options appear in this chat.";
+"gua_service_connect_message_pay" = "Sign in to check your current balance and pay directly in Gua.";
+"gua_service_connect_sign_in" = "Sign in";
+"gua_service_connect_open_portal" = "Open the portal";
+"gua_service_connect_error" = "Couldn’t sign in. Try again.";
+"gua_service_payment_unavailable_title" = "Couldn’t get the current amount";
+"gua_service_payment_unavailable_message" = "Try again in a few minutes.";

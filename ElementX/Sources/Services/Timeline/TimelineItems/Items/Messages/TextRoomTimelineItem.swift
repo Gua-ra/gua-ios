@@ -1,14 +1,16 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
 import Algorithms
+import MatrixRustSDK
 import UIKit
 
-struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
+nonisolated struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
     let id: TimelineItemIdentifier
     let timestamp: Date
     let isOutgoing: Bool
@@ -31,7 +33,8 @@ struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
     }
     
     var links: [URL] {
-        guard let attributedString = content.formattedBody else {
+        // GUA FORK: excludes the link that a button replaces.
+        guard let attributedString = content.bubbleFormattedBody else {
             return []
         }
         
@@ -48,7 +51,12 @@ struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
                 return nil
             }
             
-            return run.link
+            // GUA FORK: an event permalink with custom link text has no pill attributes. Parse the URL to detect it.
+            guard let link = run.link, parseMatrixEntityFrom(uri: link.absoluteString) == nil else {
+                return nil
+            }
+            
+            return link
         }
         
         return Array(links.uniqued())

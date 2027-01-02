@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -16,9 +17,9 @@ enum RoomProxyError: Error {
     case invalidURL
     case invalidMedia
     case eventNotFound
-    case missingTransactionID
     case failedCreatingPinnedTimeline
     case timelineError(TimelineProxyError)
+    case liveLocationSessionIsNotActive
 }
 
 /// An enum that describes the relationship between the current user and the room, and contains a reference to the specific implementation of the `RoomProxy`.
@@ -31,7 +32,7 @@ enum RoomProxyType {
 }
 
 // sourcery: AutoMockable
-protocol RoomProxyProtocol {
+protocol RoomProxyProtocol: Sendable {
     var id: String { get }
     var ownUserID: String { get }
 }
@@ -55,26 +56,15 @@ protocol BannedRoomProxyProtocol: RoomProxyProtocol {
     func forgetRoom() async -> Result<Void, RoomProxyError>
 }
 
-enum JoinedRoomProxyAction: Equatable {
-    case roomInfoUpdate
-}
-
 enum KnockRequestsState {
     case loading
     case loaded([KnockRequestProxyProtocol])
 }
 
-struct RTCDeclinedEvent {
-    /// The sender of the decline event
-    let sender: String
-    /// The rtc.notification event that is beeing declined
-    let notificationEventID: String
-}
-
 // sourcery: AutoMockable
 protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     var infoPublisher: CurrentValuePublisher<RoomInfoProxyProtocol, Never> { get }
-
+    
     var membersPublisher: CurrentValuePublisher<[RoomMemberProxyProtocol], Never> { get }
     
     var typingMembersPublisher: CurrentValuePublisher<[String], Never> { get }
@@ -87,8 +77,6 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     
     var predecessorRoom: PredecessorRoom? { get }
     
-    var successorRoom: SuccessorRoom? { get }
-    
     func subscribeForUpdates() async
     
     func subscribeToRoomInfoUpdates()
@@ -96,6 +84,10 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     func timelineFocusedOnEvent(eventID: String, numberOfEvents: UInt16) async -> Result<TimelineProxyProtocol, RoomProxyError>
     
     func threadTimeline(eventID: String) async -> Result<TimelineProxyProtocol, RoomProxyError>
+    
+    func threadListService() -> RoomThreadListServiceProxyProtocol
+    
+    func loadOrFetchEventDetails(for eventID: String) async -> Result<TimelineEvent, RoomProxyError>
     
     func messageFilteredTimeline(focus: TimelineFocus,
                                  allowedMessageTypes: [TimelineAllowedMessageType],
@@ -105,16 +97,14 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     
     func enableEncryption() async -> Result<Void, RoomProxyError>
     
-    func redact(_ eventID: String) async -> Result<Void, RoomProxyError>
-    
     func reportContent(_ eventID: String, reason: String?) async -> Result<Void, RoomProxyError>
     
     func reportRoom(reason: String) async -> Result<Void, RoomProxyError>
-
+    
     func leaveRoom() async -> Result<Void, RoomProxyError>
     
     func updateMembers() async
-
+    
     func getMember(userID: String) async -> Result<RoomMemberProxyProtocol, RoomProxyError>
     
     func invite(userID: String) async -> Result<Void, RoomProxyError>
@@ -123,13 +113,13 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     
     func setTopic(_ topic: String) async -> Result<Void, RoomProxyError>
     
+    func sendStateEvent(type: String, stateKey: String, content: String) async -> Result<String, RoomProxyError>
+    
     func removeAvatar() async -> Result<Void, RoomProxyError>
     
     func uploadAvatar(media: MediaInfo) async -> Result<Void, RoomProxyError>
     
     func markAsRead(receiptType: ReceiptType) async -> Result<Void, RoomProxyError>
-    
-    func edit(eventID: String, newContent: RoomMessageEventContentWithoutRelation) async -> Result<Void, RoomProxyError>
     
     /// https://spec.matrix.org/v1.9/client-server-api/#typing-notifications
     @discardableResult func sendTypingNotification(isTyping: Bool) async -> Result<Void, RoomProxyError>
@@ -137,6 +127,9 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     func ignoreDeviceTrustAndResend(devices: [String: [String]], sendHandle: SendHandleProxy) async -> Result<Void, RoomProxyError>
     
     func withdrawVerificationAndResend(userIDs: [String], sendHandle: SendHandleProxy) async -> Result<Void, RoomProxyError>
+    
+    /// Bypasses the send queue and creates no local echo. The content is encrypted if the room is encrypted. Returns the event ID.
+    func sendRaw(eventType: String, content: String) async -> Result<String, RoomProxyError>
     
     // MARK: - Privacy settings
     
@@ -161,10 +154,8 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     
     // MARK: - Power Levels
     
-    func powerLevels() async -> Result<RoomPowerLevelsProxyProtocol?, RoomProxyError>
     func applyPowerLevelChanges(_ changes: RoomPowerLevelChanges) async -> Result<Void, RoomProxyError>
     func resetPowerLevels() async -> Result<Void, RoomProxyError>
-    func suggestedRole(for userID: String) async -> Result<RoomMemberRole, RoomProxyError>
     func updatePowerLevelsForUsers(_ updates: [(userID: String, powerLevel: Int64)]) async -> Result<Void, RoomProxyError>
     
     // MARK: - Moderation
@@ -189,23 +180,34 @@ protocol JoinedRoomProxyProtocol: RoomProxyProtocol {
     func saveDraft(_ draft: ComposerDraft, threadRootEventID: String?) async -> Result<Void, RoomProxyError>
     func loadDraft(threadRootEventID: String?) async -> Result<ComposerDraft?, RoomProxyError>
     func clearDraft(threadRootEventID: String?) async -> Result<Void, RoomProxyError>
+    
+    // MARK: - Live Location
+    
+    func makeLiveLocationService() async -> RoomLiveLocationServiceProtocol
+    
+    func startLiveLocationShare(duration: Duration) async -> Result<String, RoomProxyError>
+    func sendLiveLocation(geoURI: GeoURI) async -> Result<Void, RoomProxyError>
+    func stopLiveLocationShare() async -> Result<Void, RoomProxyError>
 }
 
 extension JoinedRoomProxyProtocol {
     var details: RoomDetails {
-        RoomDetails(id: id,
-                    name: infoPublisher.value.displayName,
-                    avatar: infoPublisher.value.avatar,
-                    canonicalAlias: infoPublisher.value.canonicalAlias,
-                    isEncrypted: infoPublisher.value.isEncrypted,
-                    isPublic: !(infoPublisher.value.isPrivate ?? false),
-                    isDirect: infoPublisher.value.isDirect)
+        let historySharingState: RoomHistorySharingState? = if infoPublisher.value.isEncrypted {
+            infoPublisher.value.historySharingState
+        } else {
+            nil
+        }
+        
+        return RoomDetails(id: id,
+                           name: infoPublisher.value.displayName,
+                           avatar: infoPublisher.value.avatar,
+                           canonicalAlias: infoPublisher.value.canonicalAlias,
+                           isEncrypted: infoPublisher.value.isEncrypted,
+                           isPublic: !(infoPublisher.value.isPrivate ?? false),
+                           isDirect: infoPublisher.value.isDirect,
+                           historySharingState: historySharingState)
     }
     
-    var isDirectOneToOneRoom: Bool {
-        infoPublisher.value.isDirect && infoPublisher.value.activeMembersCount <= 2
-    }
-
     func members() async -> [RoomMemberProxyProtocol]? {
         await updateMembers()
         return membersPublisher.value
@@ -215,7 +217,7 @@ extension JoinedRoomProxyProtocol {
     func knownServerNames(maxCount: Int) -> any Sequence<String> {
         membersPublisher.value
             .prefix(1000) // No need to go crazy here…
-            .compactMap { $0.userID.split(separator: ":").last.map(String.init) }
+            .compactMap { try? serverNameFromUserId(userId: $0.userID) }
             .uniqued()
             .prefix(maxCount)
     }

@@ -1,7 +1,8 @@
 //
-// Copyright 2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2024-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -18,7 +19,7 @@ enum EncryptionResetFlowCoordinatorAction: Equatable {
 
 struct EncryptionResetFlowCoordinatorParameters {
     let userSession: UserSessionProtocol
-    let appSettings: AppSettings
+    let appMediator: AppMediatorProtocol
     let userIndicatorController: UserIndicatorControllerProtocol
     let navigationStackCoordinator: NavigationStackCoordinator
     let windowManger: WindowManagerProtocol
@@ -26,7 +27,7 @@ struct EncryptionResetFlowCoordinatorParameters {
 
 class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
     private let userSession: UserSessionProtocol
-    private let appSettings: AppSettings
+    private let appMediator: AppMediatorProtocol
     private let userIndicatorController: UserIndicatorControllerProtocol
     
     private let navigationStackCoordinator: NavigationStackCoordinator
@@ -61,7 +62,7 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
     
     init(parameters: EncryptionResetFlowCoordinatorParameters) {
         userSession = parameters.userSession
-        appSettings = parameters.appSettings
+        appMediator = parameters.appMediator
         userIndicatorController = parameters.userIndicatorController
         navigationStackCoordinator = parameters.navigationStackCoordinator
         windowManager = parameters.windowManger
@@ -70,7 +71,7 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
         configureStateMachine()
     }
     
-    func start() {
+    func start(animated: Bool) {
         stateMachine.tryEvent(.start)
     }
     
@@ -118,9 +119,9 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
             guard let self else { return }
             
             switch action {
-            case .requestOIDCAuthorisation(let url, let completionPublisher):
-                presentOIDCAuthorization(for: url, completionPublisher: completionPublisher)
-            case .dismissOIDCPresentation:
+            case .requestOAuthAuthorisation(let url, let completionPublisher):
+                presentOAuthAuthorization(for: url, completionPublisher: completionPublisher)
+            case .dismissOAuthPresentation:
                 accountSettingsPresenter?.dismiss()
                 accountSettingsPresenter = nil
             case .requestPassword(let passwordPublisher):
@@ -130,46 +131,33 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
             case .recoverFromOtherDevice:
                 presentRecoveryFromOtherDevice()
             case .resetFinished:
-                // GUA FORK: hold the user here, visibly, until the account is actually finished.
-                //
-                // The reset has landed but recovery is still disabled, and provisioning it is what
-                // clears the setup banner. Dismissing before that put people back on the chat list
-                // with the banner still up -- a phantom, since nothing was wrong any more except
-                // that the work had not finished -- so they pressed it, and the press looked like
-                // what fixed the account.
-                //
-                // So: one blocking wait that says wait, then a confirmation that says it worked,
-                // and only then back to the chat list, by which point the banner is genuinely gone.
-                // It takes about a second, and there is nothing here for the user to get wrong.
                 Task { [weak self] in
                     guard let self else { return }
-
-                    // The reset has landed on the server: the SDK call returned normally and was
-                    // never cancelled, which is the only signal that proves the upload. Only now
-                    // may the pending marker go and key storage be provisioned.
+                    
+                    // Only a reset that returned normally proves the upload, so the pending marker is
+                    // cleared here and nowhere earlier.
                     IdentityResetPendingStore.clear(for: userSession.clientProxy.userID)
-
+                    
                     userIndicatorController.submitIndicator(UserIndicator(id: Self.finishingIndicatorID,
                                                                           type: .modal,
                                                                           title: UntranslatedL10n.guaEncryptionResetFinishing,
                                                                           persistent: true))
-
+                    
                     let outcome = await userSession.clientProxy.secureBackupController.provisionAfterReset()
                     userIndicatorController.retractIndicatorWithId(Self.finishingIndicatorID)
-
+                    
                     switch outcome {
                     case .repaired:
                         MXLog.info("GUA-KEYSTORE: provisioned key storage after the reset.")
                         userIndicatorController.submitIndicator(UserIndicator(title: L10n.commonSuccess))
                     case .notYet, .resetRequired:
-                        // The banner is still up and is now the retry, so this is not a dead end.
                         MXLog.error("GUA-KEYSTORE: could not provision key storage after the reset.")
                         userIndicatorController.submitIndicator(UserIndicator(title: L10n.errorUnknown))
                     case .identityIncompleteAfterReset:
                         MXLog.error("GUA-KEYSTORE: the account is incomplete after the reset; leaving it to the banner.")
                         userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaEncryptionResetFailed))
                     }
-
+                    
                     actionsSubject.send(.resetComplete)
                 }
             }
@@ -200,23 +188,17 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
     }
     
     // MARK: - Recovery from another device
-
-    /// GUA FORK: verifies this device with another device of the account. Once the two agree on
-    /// the emojis, the SDK asks that device for the keys and it hands them over; nothing is reset
-    /// and no recovery key is involved. The verdict is the recovery state: enabled means the keys
-    /// (and the backup key with them) arrived; anything else within the bound is an honest "not
-    /// yet", and the reset screen stays with both options.
+    
     private func presentRecoveryFromOtherDevice() {
         guard let sessionVerificationController = userSession.clientProxy.sessionVerificationController else {
             MXLog.error("GUA-KEYSTORE: no session verification controller yet, cannot recover from another device.")
             userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaEncryptionRecoverFromOtherDeviceFailed))
             return
         }
-
+        
         let parameters = SessionVerificationScreenCoordinatorParameters(sessionVerificationControllerProxy: sessionVerificationController,
                                                                         flow: .deviceInitiator,
-                                                                        appSettings: appSettings,
-                                                                        mediaProvider: userSession.mediaProvider)
+                                                                        userSession: userSession)
         let coordinator = SessionVerificationScreenCoordinator(parameters: parameters)
         coordinator.actions
             .sink { [weak self] action in
@@ -225,12 +207,14 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
                 case .done:
                     navigationStackCoordinator.pop()
                     Task { await self.finishRecoveryFromOtherDevice() }
+                case .ignoredOwnDeviceRequest:
+                    break
                 }
             }
             .store(in: &cancellables)
         navigationStackCoordinator.push(coordinator)
     }
-
+    
     private func finishRecoveryFromOtherDevice() async {
         userIndicatorController.submitIndicator(UserIndicator(id: Self.finishingIndicatorID,
                                                               type: .modal,
@@ -238,9 +222,10 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
                                                               persistent: true))
         let recovered = await waitForRecoveryEnabled(timeout: Self.recoveryFromOtherDeviceCeiling)
         userIndicatorController.retractIndicatorWithId(Self.finishingIndicatorID)
-
+        
         if recovered {
             MXLog.info("GUA-KEYSTORE: keys arrived from the other device.")
+            IdentityResetPendingStore.clear(for: userSession.clientProxy.userID)
             userIndicatorController.submitIndicator(UserIndicator(title: L10n.commonSuccess))
             actionsSubject.send(.resetComplete)
         } else {
@@ -248,10 +233,12 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
             userIndicatorController.submitIndicator(UserIndicator(title: UntranslatedL10n.guaEncryptionRecoverFromOtherDeviceFailed))
         }
     }
-
+    
     private func waitForRecoveryEnabled(timeout: Duration) async -> Bool {
         let publisher = userSession.clientProxy.secureBackupController.recoveryState
-        if publisher.value == .enabled { return true }
+        if publisher.value == .enabled {
+            return true
+        }
         return await withCheckedContinuation { continuation in
             let gate = OnceGate()
             var cancellable: AnyCancellable?
@@ -269,11 +256,11 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
             }
         }
     }
-
-    private final class OnceGate: @unchecked Sendable {
+    
+    private final nonisolated class OnceGate: @unchecked Sendable {
         private let lock = NSLock()
         private var resumed = false
-
+        
         func resume(_ continuation: CheckedContinuation<Bool, Never>, with value: Bool) {
             lock.lock()
             defer { lock.unlock() }
@@ -282,55 +269,45 @@ class EncryptionResetFlowCoordinator: FlowCoordinatorProtocol {
             continuation.resume(returning: value)
         }
     }
-
-    /// The other device answers within a second or two once the emojis match, but the keys ride
-    /// on the encryption sync, which polls every 30 s at rest. The bound covers one poll with
-    /// margin; it only exists so that a device that never answers cannot hold the user on a
-    /// spinner. If the keys arrive after it, the banner still clears by itself.
+    
+    /// Covers one 30 s encryption sync poll with margin; keys that arrive later still clear the banner.
     private static let recoveryFromOtherDeviceCeiling: Duration = .seconds(60)
-
+    
     private static let finishingIndicatorID = "\(EncryptionResetFlowCoordinator.self)-Finishing"
-
-    private var accountSettingsPresenter: OIDCAccountSettingsPresenter?
-    /// GUA FORK: tells MAS which app scheme to hand control back to when the reset is approved.
-    ///
-    /// MAS's success page used to be a dead end -- it said "go back to the app" and the user had to
-    /// close the sheet by hand. Given this, it navigates to the scheme instead, which is what makes
-    /// ASWebAuthenticationSession dismiss itself. MAS compares the value against a fixed allow-list
-    /// and builds the URL itself, so this names an app rather than supplying a destination.
+    
+    private var accountSettingsPresenter: OAuthAccountSettingsPresenter?
+    /// GUA FORK: on approval MAS opens the allow-listed `gua_return` scheme, which dismisses the web session.
     private func approvalURL(_ url: URL) -> URL {
-        guard let scheme = appSettings.oidcRedirectURL.scheme,
+        guard let scheme = userSession.userSettings.app.oAuthRedirectURL.scheme,
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return url
         }
-
-        // GUA FORK: name the account this app is signed in as. The sheet shares cookies with the
-        // system browser, so the page can otherwise open under some other account's session and
-        // approve the reset for that account while ours keeps being refused. The server compares
-        // and, on a mismatch, signs that session out and asks for a login as this account first.
+        
+        // GUA FORK: the sheet shares browser cookies, so name this account or MAS may approve the
+        // reset for another one.
         let userID = userSession.clientProxy.userID
         let localpart = String(userID.dropFirst().prefix { $0 != ":" })
-
+        
         var items = components.queryItems ?? []
         items.append(URLQueryItem(name: "gua_return", value: scheme))
         items.append(URLQueryItem(name: "gua_user", value: localpart))
         items.append(URLQueryItem(name: "org.matrix.msc4198.login_hint", value: "mxid:\(userID)"))
+        items.append(URLQueryItem(name: "ui_locales", value: Bundle.guaAppLanguage))
         components.queryItems = items
-
+        
         return components.url ?? url
     }
-
-    private func presentOIDCAuthorization(for url: URL, completionPublisher: PassthroughSubject<OIDCAccountSettingsPresenter.Outcome, Never>) {
+    
+    private func presentOAuthAuthorization(for url: URL, completionPublisher: PassthroughSubject<OAuthAccountSettingsPresenter.Outcome, Never>) {
         // Note to anyone in the future if you come back here to make this open in Safari instead of a WAS.
         // As of iOS 16, there is an issue on the simulator with accessing the cookie but it works on a device. 🤷‍♂️
-        let presenter = OIDCAccountSettingsPresenter(accountURL: approvalURL(url),
-                                                     presentationAnchor: windowManager.mainWindow,
-                                                     appSettings: appSettings)
+        let presenter = OAuthAccountSettingsPresenter(accountURL: approvalURL(url),
+                                                      presentationAnchor: windowManager.mainWindow,
+                                                      appMediator: appMediator,
+                                                      userSession: userSession)
         accountSettingsPresenter = presenter
-        // Wait for the approval sheet to be dismissed before signalling the view model,
-        // so the reset runs only once the user has approved it in MAS.
         Task { @MainActor in
-            let outcome = await presenter.start()
+            let outcome = await presenter.startAndWaitForOutcome()
             completionPublisher.send(outcome)
         }
     }

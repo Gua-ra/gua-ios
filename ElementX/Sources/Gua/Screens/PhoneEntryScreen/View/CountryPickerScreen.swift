@@ -1,7 +1,7 @@
 //
 // Copyright 2025 Gua
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -11,27 +11,33 @@ import SwiftUI
 struct CountryPickerScreen: View {
     let selectedCountry: Country
     let onSelect: (Country) -> Void
-
+    
     @Environment(\.dismiss) private var dismiss
     @State private var searchQuery = ""
-
+    
     private var filteredCountries: [Country] {
         let sorted = Country.all.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         let query = searchQuery.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return sorted }
-
+        
         let lower = query.lowercased()
         let digits = query.filter(\.isNumber)
         return sorted.filter { country in
-            if country.name.lowercased().contains(lower) { return true }
-            if country.isoCode.lowercased().contains(lower) { return true }
-            if !digits.isEmpty, country.dialCode.hasPrefix(digits) { return true }
+            if country.name.lowercased().contains(lower) {
+                return true
+            }
+            if country.isoCode.lowercased().contains(lower) {
+                return true
+            }
+            if !digits.isEmpty, country.dialCode.hasPrefix(digits) {
+                return true
+            }
             return false
         }
     }
-
+    
     var body: some View {
-        NavigationStack {
+        ElementNavigationStack {
             List(filteredCountries) { country in
                 Button {
                     onSelect(country)
@@ -57,8 +63,8 @@ struct CountryPickerScreen: View {
                 .contentShape(Rectangle())
             }
             .listStyle(.plain)
-            .searchable(text: $searchQuery, prompt: Text("Search country or code"))
-            .navigationTitle("Select country")
+            .searchable(text: $searchQuery, prompt: Text(UntranslatedL10n.guaCountryPickerSearchPrompt))
+            .navigationTitle(UntranslatedL10n.guaCountryPickerTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

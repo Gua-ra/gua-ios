@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -10,28 +11,42 @@ import SwiftUI
 
 struct SettingsScreenCoordinatorParameters {
     let userSession: UserSessionProtocol
-    let appSettings: AppSettings
+    let spacesSetting: SpacesSetting
     let isBugReportServiceEnabled: Bool
+    let isInSecondaryWindow: Bool
+    let userIndicatorController: UserIndicatorControllerProtocol
 }
 
 enum SettingsScreenCoordinatorAction {
     case dismiss
-    case logout
-    case secureBackup
+    
     case userDetails
-    case analytics
-    case appLock
-    case bugReport
-    case about
-    case blockedUsers
+    case userStatusEmojiPicker(EmojiPickerScreenContinuation)
+    
+    case findFriends
+    case addAccount
+    
     case manageAccount(url: URL)
-    case notifications
-    case advancedSettings
-    case developerOptions
-    case deactivateAccount
     case twoStepVerification
     case changePhoneNumber
-    case findFriends
+    case linkNewDevice
+    case notifications
+    case secureBackup
+    case moderationAndSafety
+    case bugReport
+    
+    case logout
+    case deactivateAccount
+    
+    case chatTheme
+    case mediaUploadQuality
+    case appLock
+    case locationSharing
+    case analytics
+    case labs
+    case about
+    
+    case developerOptions
 }
 
 final class SettingsScreenCoordinator: CoordinatorProtocol {
@@ -48,8 +63,10 @@ final class SettingsScreenCoordinator: CoordinatorProtocol {
     
     init(parameters: SettingsScreenCoordinatorParameters) {
         viewModel = SettingsScreenViewModel(userSession: parameters.userSession,
-                                            appSettings: parameters.appSettings,
-                                            isBugReportServiceEnabled: parameters.isBugReportServiceEnabled)
+                                            spacesSetting: parameters.spacesSetting,
+                                            isBugReportServiceEnabled: parameters.isBugReportServiceEnabled,
+                                            isInSecondaryWindow: parameters.isInSecondaryWindow,
+                                            userIndicatorController: parameters.userIndicatorController)
         
         viewModel.actions
             .sink { [weak self] action in
@@ -58,38 +75,56 @@ final class SettingsScreenCoordinator: CoordinatorProtocol {
                 switch action {
                 case .close:
                     actionsSubject.send(.dismiss)
+                    
                 case .userDetails:
                     actionsSubject.send(.userDetails)
+                case let .userStatusEmojiPicker(continuation):
+                    actionsSubject.send(.userStatusEmojiPicker(continuation))
+                    
+                case .findFriends:
+                    actionsSubject.send(.findFriends)
+                case .addAccount:
+                    actionsSubject.send(.addAccount)
+                    
                 case let .manageAccount(url):
                     actionsSubject.send(.manageAccount(url: url))
-                case .analytics:
-                    actionsSubject.send(.analytics)
-                case .appLock:
-                    actionsSubject.send(.appLock)
-                case .reportBug:
-                    actionsSubject.send(.bugReport)
-                case .about:
-                    actionsSubject.send(.about)
-                case .blockedUsers:
-                    actionsSubject.send(.blockedUsers)
-                case .secureBackup:
-                    actionsSubject.send(.secureBackup)
-                case .notifications:
-                    actionsSubject.send(.notifications)
-                case .advancedSettings:
-                    actionsSubject.send(.advancedSettings)
-                case .developerOptions:
-                    actionsSubject.send(.developerOptions)
-                case .logout:
-                    actionsSubject.send(.logout)
-                case .deactivateAccount:
-                    actionsSubject.send(.deactivateAccount)
                 case .twoStepVerification:
                     actionsSubject.send(.twoStepVerification)
                 case .changePhoneNumber:
                     actionsSubject.send(.changePhoneNumber)
-                case .findFriends:
-                    actionsSubject.send(.findFriends)
+                case .linkNewDevice:
+                    actionsSubject.send(.linkNewDevice)
+                case .notifications:
+                    actionsSubject.send(.notifications)
+                case .secureBackup:
+                    actionsSubject.send(.secureBackup)
+                case .moderationAndSafety:
+                    actionsSubject.send(.moderationAndSafety)
+                case .reportBug:
+                    actionsSubject.send(.bugReport)
+                    
+                case .logout:
+                    actionsSubject.send(.logout)
+                case .deactivateAccount:
+                    actionsSubject.send(.deactivateAccount)
+                    
+                case .chatTheme:
+                    actionsSubject.send(.chatTheme)
+                case .mediaUploadQuality:
+                    actionsSubject.send(.mediaUploadQuality)
+                case .appLock:
+                    actionsSubject.send(.appLock)
+                case .locationSharing:
+                    actionsSubject.send(.locationSharing)
+                case .analytics:
+                    actionsSubject.send(.analytics)
+                case .labs:
+                    actionsSubject.send(.labs)
+                case .about:
+                    actionsSubject.send(.about)
+                    
+                case .developerOptions:
+                    actionsSubject.send(.developerOptions)
                 }
             }
             .store(in: &cancellables)

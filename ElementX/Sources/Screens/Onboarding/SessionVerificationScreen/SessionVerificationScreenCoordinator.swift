@@ -1,7 +1,8 @@
 //
-// Copyright 2022-2024 New Vector Ltd.
+// Copyright 2025 Element Creations Ltd.
+// Copyright 2022-2025 New Vector Ltd.
 //
-// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 // Please see LICENSE files in the repository root for full details.
 //
 
@@ -11,6 +12,7 @@ import SwiftUI
 
 enum SessionVerificationScreenCoordinatorAction {
     case done
+    case ignoredOwnDeviceRequest(deviceID: String)
 }
 
 enum SessionVerificationScreenFlow {
@@ -32,12 +34,11 @@ enum SessionVerificationScreenFlow {
 struct SessionVerificationScreenCoordinatorParameters {
     let sessionVerificationControllerProxy: SessionVerificationControllerProxyProtocol
     let flow: SessionVerificationScreenFlow
-    let appSettings: AppSettings
-    let mediaProvider: MediaProviderProtocol
+    let userSession: UserSessionProtocol
 }
 
 final class SessionVerificationScreenCoordinator: CoordinatorProtocol {
-    private var viewModel: SessionVerificationScreenViewModelProtocol
+    let viewModel: SessionVerificationScreenViewModelProtocol
     
     private let actionsSubject: PassthroughSubject<SessionVerificationScreenCoordinatorAction, Never> = .init()
     private var cancellables = Set<AnyCancellable>()
@@ -49,8 +50,7 @@ final class SessionVerificationScreenCoordinator: CoordinatorProtocol {
     init(parameters: SessionVerificationScreenCoordinatorParameters) {
         viewModel = SessionVerificationScreenViewModel(sessionVerificationControllerProxy: parameters.sessionVerificationControllerProxy,
                                                        flow: parameters.flow,
-                                                       appSettings: parameters.appSettings,
-                                                       mediaProvider: parameters.mediaProvider)
+                                                       userSession: parameters.userSession)
     }
     
     // MARK: - Public
@@ -63,6 +63,8 @@ final class SessionVerificationScreenCoordinator: CoordinatorProtocol {
                 switch action {
                 case .finished:
                     actionsSubject.send(.done)
+                case .ignoredOwnDeviceRequest(let deviceID):
+                    actionsSubject.send(.ignoredOwnDeviceRequest(deviceID: deviceID))
                 }
             }
             .store(in: &cancellables)

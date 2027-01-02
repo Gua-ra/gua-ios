@@ -1,0 +1,445 @@
+//
+// Copyright 2026 Gua
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Please see LICENSE files in the repository root for full details.
+//
+
+import SwiftUI
+
+/// Case order defines the gallery order and must match `Wallpapers/manifest.json`.
+/// Raw values are wire IDs and must remain stable.
+nonisolated enum ChatArtwork: String, CaseIterable, Identifiable {
+    case glassDrops = "glass-drops"
+    case glassDropsBlue = "glass-drops-blue"
+    case moltenPearl = "molten-pearl"
+    case silk
+    case ipe
+    case rainOnGlass = "rain-on-glass"
+    case pantanal
+    case glacierLake = "glacier-lake"
+    case boreal
+    case lagoon
+    case seaSparks = "sea-sparks"
+    case moonTide = "moon-tide"
+    case tropicDusk = "tropic-dusk"
+    case duneLagoons = "dune-lagoons"
+    case palmCoast = "palm-coast"
+    case highlandMist = "highland-mist"
+    case canolaSky = "canola-sky"
+    case harbourFog = "harbour-fog"
+    case canyonGlow = "canyon-glow"
+    case polarIce = "polar-ice"
+    case guara
+    case photoQuebecLeaves = "photo-quebec-leaves"
+    case photoQuebecIce = "photo-quebec-ice"
+    case photoLacDelage = "photo-lac-delage"
+    case photoJasperAurora = "photo-jasper-aurora"
+    case photoLoneCanoe = "photo-lone-canoe"
+    case photoPeytoLake = "photo-peyto-lake"
+    case photoYukonTrail = "photo-yukon-trail"
+    case photoGrutaAzul = "photo-gruta-azul"
+    case photoLencoisLagoon = "photo-lencois-lagoon"
+    case photoManedWolfSmiling = "photo-maned-wolf-smiling"
+    case photoManedWolf = "photo-maned-wolf"
+    case photoManedWolfStanding = "photo-maned-wolf-standing"
+    case photoAraucaria = "photo-araucaria"
+    case photoIpe = "photo-ipe"
+    case currents
+    case azulejo
+    case calcadao
+    case knit
+    case doodlesBrasil = "doodles-brasil"
+    case doodlesCanada = "doodles-canada"
+    case paper
+    case paperCut = "paper-cut"
+    
+    enum Section: String {
+        case live
+        case nature
+        case photos
+        case patterns
+        case minimal
+    }
+    
+    struct Credit: Hashable, Identifiable {
+        let author: String
+        let licence: Licence
+        let sourceURL: URL?
+        /// Credit line required by the licence. Do not translate it.
+        var text: String?
+        var notice: LicenceNotice?
+        
+        var id: Self {
+            self
+        }
+        
+        var label: String {
+            text ?? UntranslatedL10n.guaChatThemePhotoCredit(author)
+        }
+        
+        var labelWithLicence: String {
+            guard let text else { return UntranslatedL10n.guaChatThemePhotoCreditLicence(author, licence.name) }
+            return "\(text) · \(licence.name)"
+        }
+    }
+    
+    /// Raw values are the licence names in `Wallpapers/manifest.json`.
+    enum Licence: String {
+        case cc0 = "CC0 1.0"
+        case ccBy4 = "CC BY 4.0"
+        case allRightsReserved = "All rights reserved"
+        
+        var name: String {
+            switch self {
+            case .cc0, .ccBy4: rawValue
+            case .allRightsReserved: UntranslatedL10n.guaChatThemePhotoLicenceAllRightsReserved
+            }
+        }
+        
+        var deedURL: URL? {
+            switch self {
+            case .cc0: "https://creativecommons.org/publicdomain/zero/1.0/"
+            case .ccBy4: "https://creativecommons.org/licenses/by/4.0/"
+            case .allRightsReserved: nil
+            }
+        }
+    }
+    
+    /// Raw values are the `licence_notice` ids in `Wallpapers/manifest.json`.
+    enum LicenceNotice: String, CaseIterable {
+        case gabrielBonfaPhoto = "LicenseRef-Gabriel-Bonfa-Photo"
+        
+        var copyright: String {
+            switch self {
+            case .gabrielBonfaPhoto: "Copyright 2025 Gabriel Bonfa"
+            }
+        }
+        
+        var terms: String {
+            switch self {
+            case .gabrielBonfaPhoto: UntranslatedL10n.guaChatThemePhotoLicenceNoticeBonfa
+            }
+        }
+    }
+    
+    /// Maps retired wire IDs to their replacement artwork.
+    static let aliases: [String: ChatArtwork] = [
+        "photo-lencois-dunes": .photoLencoisLagoon,
+        "photo-yukon-sun": .photoYukonTrail,
+        "photo-yukon-forest": .photoYukonTrail,
+        "photo-yukon-sled": .photoYukonTrail,
+        "photo-yukon-sled-2": .photoYukonTrail,
+        "photo-nunavik-aurora": .photoJasperAurora,
+        "currents-live": .currents
+    ]
+    
+    static let folder = "Wallpapers"
+    static let licensedFolder = "Wallpapers/Licensed"
+    static let pixelSize = CGSize(width: 1290, height: 2796)
+    
+    /// Excludes restricted artworks in tests and previews because their output must not depend on the licensed assets.
+    static let available: [ChatArtwork] = availableArtworks { file in
+        !ProcessInfo.isRunningTests && !ProcessInfo.isXcodePreview && ChatArtworkLoader.url(for: file) != nil
+    }
+    
+    static func availableArtworks(hasFile: (String) -> Bool) -> [ChatArtwork] {
+        allCases.filter { !$0.isRestricted || hasFile($0.fileNames.light) }
+    }
+    
+    static func artworks(in section: Section) -> [ChatArtwork] {
+        available.filter { $0.section == section }
+    }
+    
+    var id: String {
+        rawValue
+    }
+    
+    /// Licensed for Gua's official apps only. The file comes from a private asset store.
+    var isRestricted: Bool {
+        switch self {
+        case .photoManedWolfSmiling: true
+        default: false
+        }
+    }
+    
+    var isAvailable: Bool {
+        !isRestricted || Self.available.contains(self)
+    }
+    
+    var section: Section {
+        switch self {
+        case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .glacierLake, .boreal, .lagoon, .seaSparks, .moonTide, .tropicDusk: .live
+        case .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara: .nature
+        case .photoLencoisLagoon, .photoGrutaAzul, .photoIpe, .photoAraucaria, .photoManedWolf, .photoManedWolfStanding, .photoManedWolfSmiling,
+             .photoYukonTrail, .photoPeytoLake, .photoLoneCanoe, .photoJasperAurora, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves: .photos
+        case .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada: .patterns
+        case .paper, .paperCut: .minimal
+        }
+    }
+    
+    var isLive: Bool {
+        section == .live
+    }
+    
+    var isPhoto: Bool {
+        section == .photos
+    }
+    
+    var photoDim: Double? {
+        isPhoto ? ChatBackground.Photo.defaultDim : nil
+    }
+    
+    var name: String {
+        switch self {
+        case .glassDrops: UntranslatedL10n.guaChatThemeArtGlassDrops
+        case .glassDropsBlue: UntranslatedL10n.guaChatThemeArtGlassDropsBlue
+        case .moltenPearl: UntranslatedL10n.guaChatThemeArtMoltenPearl
+        case .silk: UntranslatedL10n.guaChatThemeArtSilk
+        case .ipe: UntranslatedL10n.guaChatThemeArtIpe
+        case .rainOnGlass: UntranslatedL10n.guaChatThemeArtRainOnGlass
+        case .pantanal: UntranslatedL10n.guaChatThemeArtPantanal
+        case .boreal: UntranslatedL10n.guaChatThemeArtBoreal
+        case .lagoon: UntranslatedL10n.guaChatThemeArtLagoon
+        case .seaSparks: UntranslatedL10n.guaChatThemeArtSeaSparks
+        case .tropicDusk: UntranslatedL10n.guaChatThemeArtTropicDusk
+        case .duneLagoons: UntranslatedL10n.guaChatThemeArtDuneLagoons
+        case .palmCoast: UntranslatedL10n.guaChatThemeArtPalmCoast
+        case .highlandMist: UntranslatedL10n.guaChatThemeArtHighlandMist
+        case .glacierLake: UntranslatedL10n.guaChatThemeArtGlacierLake
+        case .canolaSky: UntranslatedL10n.guaChatThemeArtCanolaSky
+        case .harbourFog: UntranslatedL10n.guaChatThemeArtHarbourFog
+        case .canyonGlow: UntranslatedL10n.guaChatThemeArtCanyonGlow
+        case .polarIce: UntranslatedL10n.guaChatThemeArtPolarIce
+        case .moonTide: UntranslatedL10n.guaChatThemeArtMoonTide
+        case .guara: UntranslatedL10n.guaChatThemeArtGuara
+        case .photoLencoisLagoon: UntranslatedL10n.guaChatThemeArtPhotoLencoisLagoon
+        case .photoGrutaAzul: UntranslatedL10n.guaChatThemeArtPhotoGrutaAzul
+        case .photoIpe: UntranslatedL10n.guaChatThemeArtPhotoIpe
+        case .photoAraucaria: UntranslatedL10n.guaChatThemeArtPhotoAraucaria
+        case .photoManedWolf: UntranslatedL10n.guaChatThemeArtPhotoManedWolf
+        case .photoManedWolfStanding: UntranslatedL10n.guaChatThemeArtPhotoManedWolfStanding
+        case .photoManedWolfSmiling: UntranslatedL10n.guaChatThemeArtPhotoManedWolfSmiling
+        case .photoYukonTrail: UntranslatedL10n.guaChatThemeArtPhotoYukonTrail
+        case .photoPeytoLake: UntranslatedL10n.guaChatThemeArtPhotoPeytoLake
+        case .photoLoneCanoe: UntranslatedL10n.guaChatThemeArtPhotoLoneCanoe
+        case .photoJasperAurora: UntranslatedL10n.guaChatThemeArtPhotoJasperAurora
+        case .photoLacDelage: UntranslatedL10n.guaChatThemeArtPhotoLacDelage
+        case .photoQuebecIce: UntranslatedL10n.guaChatThemeArtPhotoQuebecIce
+        case .photoQuebecLeaves: UntranslatedL10n.guaChatThemeArtPhotoQuebecLeaves
+        case .currents: UntranslatedL10n.guaChatThemeArtCurrents
+        case .azulejo: UntranslatedL10n.guaChatThemeArtAzulejo
+        case .calcadao: UntranslatedL10n.guaChatThemeArtCalcadao
+        case .knit: UntranslatedL10n.guaChatThemeArtKnit
+        case .doodlesBrasil: UntranslatedL10n.guaChatThemeArtDoodlesBrasil
+        case .doodlesCanada: UntranslatedL10n.guaChatThemeArtDoodlesCanada
+        case .paper: UntranslatedL10n.guaChatThemeArtPaper
+        case .paperCut: UntranslatedL10n.guaChatThemeArtPaperCut
+        }
+    }
+    
+    var bubbles: ChatBubblePair {
+        switch self {
+        case .glassDrops: ChatBubblePair(.purple, dark: .pink)
+        case .glassDropsBlue: ChatBubblePair(.teal)
+        case .moltenPearl: ChatBubblePair(.purple, dark: .blue)
+        case .silk: ChatBubblePair(.teal)
+        case .ipe: ChatBubblePair(.pink, dark: .yellow)
+        case .rainOnGlass: ChatBubblePair(.green, dark: .blue)
+        case .pantanal: ChatBubblePair(.green)
+        case .boreal: ChatBubblePair(.blue, dark: .green)
+        case .lagoon, .seaSparks: ChatBubblePair(.blue, dark: .teal)
+        case .tropicDusk: ChatBubblePair(.pink, dark: .orange)
+        case .duneLagoons: ChatBubblePair(.teal, dark: .purple)
+        case .palmCoast: ChatBubblePair(.orange, dark: .blue)
+        case .highlandMist: ChatBubblePair(.blue, dark: .green)
+        case .glacierLake: ChatBubblePair(.teal)
+        case .canolaSky: ChatBubblePair(.green, dark: .orange)
+        case .harbourFog: ChatBubblePair(.blue)
+        case .canyonGlow: ChatBubblePair(.blue, dark: .purple)
+        case .polarIce: ChatBubblePair(.blue, dark: .purple)
+        case .moonTide: ChatBubblePair(.blue)
+        case .guara: ChatBubblePair(.green)
+        case .photoLencoisLagoon: ChatBubblePair(.teal, dark: .purple)
+        case .photoGrutaAzul: ChatBubblePair(.teal, dark: .blue)
+        case .photoIpe: ChatBubblePair(.blue, dark: .orange)
+        case .photoAraucaria: ChatBubblePair(.green, dark: .teal)
+        case .photoManedWolf: ChatBubblePair(.blue, dark: .purple)
+        case .photoManedWolfStanding: ChatBubblePair(.blue, dark: .purple)
+        case .photoManedWolfSmiling: ChatBubblePair(.blue, dark: .purple)
+        case .photoYukonTrail: ChatBubblePair(.blue, dark: .teal)
+        case .photoPeytoLake: ChatBubblePair(.teal, dark: .blue)
+        case .photoLoneCanoe: ChatBubblePair(.orange, dark: .purple)
+        case .photoJasperAurora: ChatBubblePair(.green, dark: .teal)
+        case .photoLacDelage: ChatBubblePair(.blue)
+        case .photoQuebecIce: ChatBubblePair(.green, dark: .teal)
+        case .photoQuebecLeaves: ChatBubblePair(.teal, dark: .graphite)
+        case .currents: ChatBubblePair(.purple)
+        case .azulejo: ChatBubblePair(.blue)
+        case .calcadao: ChatBubblePair(.teal)
+        case .knit: ChatBubblePair(.blue)
+        case .doodlesBrasil: ChatBubblePair(.green)
+        case .doodlesCanada: ChatBubblePair(.blue)
+        case .paper: ChatBubblePair(.green)
+        case .paperCut: ChatBubblePair(.teal, dark: .orange)
+        }
+    }
+    
+    var anchor: UnitPoint {
+        switch self {
+        case .glassDrops: UnitPoint(x: 0.5, y: 0.08)
+        case .glassDropsBlue: UnitPoint(x: 0.5, y: 0.35)
+        case .ipe, .knit: UnitPoint(x: 0.5, y: 0)
+        case .rainOnGlass, .boreal, .seaSparks, .highlandMist, .canyonGlow, .polarIce: UnitPoint(x: 0.5, y: 0.3)
+        case .pantanal: UnitPoint(x: 0.5, y: 0.38)
+        case .tropicDusk: UnitPoint(x: 0.5, y: 0.35)
+        case .duneLagoons: UnitPoint(x: 0.5, y: 0.25)
+        case .palmCoast: UnitPoint(x: 0.5, y: 0.2)
+        case .glacierLake: UnitPoint(x: 0.5, y: 0.35)
+        case .canolaSky: UnitPoint(x: 0.4, y: 0.38)
+        case .harbourFog: UnitPoint(x: 0.7, y: 0.3)
+        case .moonTide: UnitPoint(x: 0.5, y: 0.72)
+        case .guara: UnitPoint(x: 0.78, y: 0.19)
+        case .photoLencoisLagoon: UnitPoint(x: 0.5, y: 0.52)
+        case .photoGrutaAzul: UnitPoint(x: 0.65, y: 0.68)
+        case .photoIpe: UnitPoint(x: 0.47, y: 0.28)
+        case .photoAraucaria: UnitPoint(x: 0.45, y: 0.42)
+        case .photoManedWolf: UnitPoint(x: 0.38, y: 0.55)
+        case .photoManedWolfStanding: UnitPoint(x: 0.72, y: 0.25)
+        case .photoManedWolfSmiling: UnitPoint(x: 0.38, y: 0.32)
+        case .photoYukonTrail: UnitPoint(x: 0.45, y: 0.55)
+        case .photoPeytoLake: UnitPoint(x: 0.4, y: 0.6)
+        case .photoLoneCanoe: UnitPoint(x: 0.48, y: 0.62)
+        case .photoJasperAurora: UnitPoint(x: 0.5, y: 0.55)
+        case .photoLacDelage: UnitPoint(x: 0.5, y: 0.35)
+        case .photoQuebecIce: UnitPoint(x: 0.47, y: 0.7)
+        case .photoQuebecLeaves: UnitPoint(x: 0.5, y: 0.5)
+        case .paperCut: UnitPoint(x: 1, y: 0)
+        case .moltenPearl, .silk, .lagoon, .currents, .azulejo, .calcadao, .doodlesBrasil, .doodlesCanada, .paper: .center
+        }
+    }
+    
+    /// Sent with the artwork ID as the fallback for clients that do not support the artwork. Must not change after release.
+    var fallbackPreset: ChatBackgroundPreset {
+        switch self {
+        case .glassDrops: .blush
+        case .glassDropsBlue, .moltenPearl, .azulejo: .sky
+        case .silk, .pantanal, .lagoon, .duneLagoons, .highlandMist, .guara, .doodlesBrasil: .mint
+        case .ipe, .tropicDusk: .sunset
+        case .rainOnGlass, .seaSparks: .aurora
+        case .currents: .lavender
+        case .palmCoast, .glacierLake, .harbourFog, .moonTide: .ocean
+        case .canolaSky, .canyonGlow, .calcadao, .knit, .doodlesCanada, .paper, .paperCut: .sand
+        case .polarIce: .night
+        case .boreal: .graphite
+        case .photoLencoisLagoon, .photoGrutaAzul, .photoAraucaria, .photoYukonTrail, .photoJasperAurora: .sky
+        case .photoIpe: .graphite
+        case .photoManedWolf, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves: .sand
+        case .photoManedWolfStanding, .photoManedWolfSmiling: .mint
+        case .photoPeytoLake, .photoLoneCanoe: .ocean
+        }
+    }
+    
+    /// Shader time at which the still image was rendered, in seconds. The first live frame must match the still.
+    var stillTime: Double? {
+        switch self {
+        case .glassDrops, .silk, .seaSparks: 0
+        case .glassDropsBlue: 14
+        case .moltenPearl, .ipe, .pantanal, .glacierLake, .tropicDusk: 24
+        case .moonTide: 31
+        case .lagoon: 36
+        case .rainOnGlass: 48
+        case .boreal: 151
+        case .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara,
+             .photoLencoisLagoon, .photoGrutaAzul, .photoIpe, .photoAraucaria, .photoManedWolf, .photoManedWolfStanding, .photoManedWolfSmiling,
+             .photoYukonTrail, .photoPeytoLake, .photoLoneCanoe, .photoJasperAurora, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves,
+             .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada, .paper, .paperCut: nil
+        }
+    }
+    
+    var credit: Credit? {
+        switch self {
+        case .photoLencoisLagoon:
+            Credit(author: "Gerda Arendt", licence: .cc0,
+                   sourceURL: "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg")
+        case .photoGrutaAzul:
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0,
+                   sourceURL: "https://commons.wikimedia.org/wiki/File:Rock_walls_and_entrance_of_Gruta_Azul%2C_Arraial_do_Cabo%2C_Brazil.jpg")
+        case .photoIpe:
+            Credit(author: "Thyrome", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Handroanthus_ochraceus.jpg")
+        case .photoAraucaria:
+            Credit(author: "Themium", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Arauc%C3%A1ria_jordanense_1.jpg")
+        case .photoManedWolf:
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0,
+                   sourceURL: "https://commons.wikimedia.org/wiki/File:Chrysocyon_brachyurus_in_S%C3%A3o_Paulo_Zoo.jpg")
+        case .photoManedWolfStanding:
+            Credit(author: "Gil Myers, Smithsonian's National Zoo", licence: .cc0, sourceURL: "https://nationalzoo.si.edu/object/nzp_NZP-20160729-011GM")
+        case .photoManedWolfSmiling:
+            Credit(author: "Gabriel Bonfa", licence: .allRightsReserved, sourceURL: nil, text: "Foto: Gabriel Bonfa", notice: .gabrielBonfaPhoto)
+        case .photoYukonTrail:
+            Credit(author: "Sarah Lacerda", licence: .ccBy4, sourceURL: nil)
+        case .photoPeytoLake:
+            Credit(author: "Ezra Jeffrey-Comeau", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:The_Highest_Highs_(Unsplash).jpg")
+        case .photoLoneCanoe:
+            Credit(author: "Braxton Stuntz", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:The_Lone_Canoe_(Unsplash).jpg")
+        case .photoJasperAurora:
+            Credit(author: "Priscilla Du Preez", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Northern_lights_over_a_lake_(Unsplash).jpg")
+        case .photoLacDelage:
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Lac_Delage_at_night,_Quebec,_Canada.jpg")
+        case .photoQuebecIce:
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Ice_on_a_branch_in_Quebec_City.jpg")
+        case .photoQuebecLeaves:
+            Credit(author: "Wilfredo Rodríguez (Wilfredor)", licence: .cc0, sourceURL: "https://commons.wikimedia.org/wiki/File:Autumn_leaves_on_the_ground_in_Quebec_City.jpg")
+        case .glassDrops, .glassDropsBlue, .moltenPearl, .silk, .ipe, .rainOnGlass, .pantanal, .glacierLake, .boreal, .lagoon, .seaSparks, .moonTide, .tropicDusk,
+             .duneLagoons, .palmCoast, .highlandMist, .canolaSky, .harbourFog, .canyonGlow, .polarIce, .guara,
+             .currents, .azulejo, .calcadao, .knit, .doodlesBrasil, .doodlesCanada, .paper, .paperCut:
+            nil
+        }
+    }
+    
+    var creditDark: Credit? {
+        switch self {
+        case .photoLencoisLagoon:
+            Credit(author: "Gerda Arendt", licence: .cc0,
+                   sourceURL: "https://commons.wikimedia.org/wiki/File:Sand_dunes_before_sunset%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg")
+        default:
+            nil
+        }
+    }
+    
+    var hasDarkFile: Bool {
+        !isPhoto || self == .photoLencoisLagoon
+    }
+    
+    var fileNames: (light: String, dark: String) {
+        hasDarkFile ? ("\(rawValue)-light.webp", "\(rawValue)-dark.webp") : ("\(rawValue).webp", "\(rawValue).webp")
+    }
+    
+    var shaderFileName: String? {
+        isLive ? "\(rawValue).msl" : nil
+    }
+    
+    var hasPlate: Bool {
+        switch self {
+        case .pantanal, .glacierLake, .moonTide: true
+        default: false
+        }
+    }
+    
+    var plateFileNames: (light: String, dark: String)? {
+        hasPlate ? ("\(rawValue)-plate-light.webp", "\(rawValue)-plate-dark.webp") : nil
+    }
+    
+    init?(wireID: String) {
+        guard let artwork = ChatArtwork(rawValue: wireID) ?? Self.aliases[wireID] else { return nil }
+        self = artwork
+    }
+    
+    func fileName(for colorScheme: ColorScheme) -> String {
+        colorScheme == .dark ? fileNames.dark : fileNames.light
+    }
+    
+    func credit(for colorScheme: ColorScheme) -> Credit? {
+        colorScheme == .dark ? creditDark ?? credit : credit
+    }
+}
