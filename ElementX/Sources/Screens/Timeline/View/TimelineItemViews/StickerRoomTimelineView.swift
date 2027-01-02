@@ -19,13 +19,21 @@ struct StickerRoomTimelineView: View {
             ContentScanningView(contentScannerService: context?.contentScannerService,
                                 mediaSource: timelineItem.imageInfo.source) {
                 LoadableImage(mediaSource: timelineItem.imageInfo.source,
+                              isAnimated: timelineItem.imageInfo.isAnimated,
                               mediaType: .timelineItem(uniqueID: timelineItem.id.uniqueID),
                               blurhash: timelineItem.blurhash,
                               size: timelineItem.imageInfo.size,
                               mediaProvider: context?.mediaProvider) {
                     placeholder
                 }
-                .timelineMediaFrame(imageInfo: timelineItem.imageInfo)
+                .scaledToFit()
+                .timelineStickerFrame(imageInfo: timelineItem.imageInfo)
+                .overlay(alignment: .topLeading) {
+                    StickerAnimatedImageBadge(isAnimated: timelineItem.isAnimated)
+                }
+                .environment(\.onManualImageLoad) {
+                    context?.send(viewAction: .mediaTapped(itemID: timelineItem.id))
+                }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(L10n.commonSticker), \(timelineItem.body)")
                 .onTapGesture {
@@ -34,7 +42,7 @@ struct StickerRoomTimelineView: View {
             } scanningContent: {
                 placeholder
                     .overlay { ProgressView() }
-                    .timelineMediaFrame(imageInfo: timelineItem.imageInfo)
+                    .timelineStickerFrame(imageInfo: timelineItem.imageInfo)
             } unsafeContent: { failure in
                 ContentScanningFailureView(failure: failure)
             }
@@ -52,6 +60,11 @@ struct StickerRoomTimelineView_Previews: PreviewProvider, TestablePreview {
     static let viewModel = TimelineViewModel.mock
     static let scanningViewModel = TimelineViewModel.mock(contentScannerService: ContentScannerServiceMock(.init(scanResult: nil)))
     static let unsafeViewModel = TimelineViewModel.mock(contentScannerService: ContentScannerServiceMock(.init(scanResult: false)))
+    static let animatedViewModel = {
+        let viewModel = TimelineViewModel.mock()
+        (viewModel.context.mediaProvider as? MediaProviderMock)?.imageFromSourceSizeClosure = { _, _ in StickerPreviewImages.animatedSticker(0) }
+        return viewModel
+    }()
     
     static var previews: some View {
         VStack(spacing: 20.0) {
@@ -74,9 +87,33 @@ struct StickerRoomTimelineView_Previews: PreviewProvider, TestablePreview {
         }
         .environmentObject(viewModel.context)
         .previewDisplayName("Content Scanner")
+        
+        heldAnimatedSticker(over: .sand)
+            .previewDisplayName("Held animated sticker")
+        heldAnimatedSticker(over: .night)
+            .preferredColorScheme(.dark)
+            .previewDisplayName("Held animated sticker dark")
     }
     
-    private static func makeTimelineItem(body: String, blurhash: String? = nil) -> StickerRoomTimelineItem {
+    /// With the Play GIFs setting off, an animated sticker over a wallpaper shows its first frame and the GIF badge.
+    private static func heldAnimatedSticker(over preset: ChatBackgroundPreset) -> some View {
+        StickerRoomTimelineView(timelineItem: makeTimelineItem(body: "Animated sticker", imageInfo: animatedImageInfo))
+            .padding(.vertical, 8)
+            .environment(\.playsAnimatedImages, false)
+            .environment(\.chatBackgroundActive, true)
+            .background { ChatBackgroundView(background: .preset(preset), mediaProvider: nil) }
+            .environmentObject(animatedViewModel.context)
+            .environment(\.timelineContext, animatedViewModel.context)
+    }
+    
+    private static var animatedImageInfo: ImageInfoProxy {
+        guard let source = try? MediaSourceProxy(url: .mockMXCImage, mimeType: "image/gif") else {
+            fatalError("Invalid mock media source URL")
+        }
+        return ImageInfoProxy(source: source, width: 160, height: 160, mimeType: "image/gif", fileSize: 3000, isAnimated: true)
+    }
+    
+    private static func makeTimelineItem(body: String, blurhash: String? = nil, imageInfo: ImageInfoProxy = .mockImage) -> StickerRoomTimelineItem {
         StickerRoomTimelineItem(id: .randomEvent,
                                 body: body,
                                 timestamp: .mock,
@@ -84,7 +121,7 @@ struct StickerRoomTimelineView_Previews: PreviewProvider, TestablePreview {
                                 isEditable: false,
                                 canBeRepliedTo: true,
                                 sender: .init(id: "Bob"),
-                                imageInfo: .mockImage,
+                                imageInfo: imageInfo,
                                 blurhash: blurhash)
     }
 }

@@ -75,30 +75,6 @@ final class LiveWallpaperMotionFixtureTests {
             #expect(zip(values, fixture.expected.rect).allSatisfy { abs($0 - $1) < 1e-6 }, "\(name): \(values) instead of \(fixture.expected.rect)")
         }
     }
-    
-    @Test
-    func pulseFollowsTheFixtures() {
-        #expect(fixtures.pulse.rise == LiveWallpaperPulse.rise)
-        #expect(fixtures.pulse.decay == LiveWallpaperPulse.decay)
-        #expect(fixtures.pulse.end == LiveWallpaperPulse.duration)
-        #expect(!fixtures.pulse.cases.isEmpty)
-        
-        for fixture in fixtures.pulse.cases {
-            var now = 0.0
-            let pulse = ChatWallpaperSendPulse { now }
-            var sends = fixture.sends[...]
-            
-            for sample in fixture.samples {
-                let (time, expected) = (sample[0], sample[1])
-                while let send = sends.first, send <= time {
-                    now = send
-                    pulse.recordSend()
-                    sends.removeFirst()
-                }
-                #expect(abs(pulse.value(at: time) - expected) < 1e-9, "\(fixture.name) at \(time)")
-            }
-        }
-    }
 }
 
 private struct MotionFixtures: Decodable {
@@ -149,22 +125,7 @@ private struct MotionFixtures: Decodable {
         let expected: Expected
     }
     
-    struct Pulse: Decodable {
-        let rise: Double
-        let decay: Double
-        let end: Double
-        let cases: [PulseCase]
-    }
-    
-    struct PulseCase: Decodable {
-        let name: String
-        let sends: [Double]
-        /// Pairs of time and expected value.
-        let samples: [[Double]]
-    }
-    
     let tilt: Tilt
     let interface: [InterfaceCase]
     let still: Still
-    let pulse: Pulse
 }

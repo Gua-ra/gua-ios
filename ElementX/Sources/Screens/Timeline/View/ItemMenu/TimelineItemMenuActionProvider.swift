@@ -19,6 +19,7 @@ struct TimelineItemMenuActionProvider {
     let areThreadsEnabled: Bool
     let timelineKind: TimelineKind
     let emojiProvider: EmojiProviderProtocol
+    var canSaveSticker = false // GUA FORK
     
     // swiftlint:disable:next cyclomatic_complexity
     func makeActions() -> TimelineItemMenuActions? {
@@ -63,6 +64,10 @@ struct TimelineItemMenuActionProvider {
         
         if item.isForwardable {
             actions.append(.forward(itemID: item.id))
+        }
+        
+        if canSaveSticker {
+            actions.append(.saveSticker)
         }
         
         if item.isEditable, canCurrentUserSendMessage {

@@ -402,6 +402,10 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: true)
     var optimizeMediaUploads: Bool
     
+    /// GUA FORK: overrides the system's Auto-Play Animated Images.
+    @UserPreference(defaultValue: true)
+    var guaPlayGifsAutomatically: Bool
+    
     @UserPreference(defaultValue: AudioPlaybackSpeed.default)
     var voiceMessagePlaybackSpeed: AudioPlaybackSpeed
     
@@ -515,6 +519,19 @@ final nonisolated class AppSettings: @unchecked Sendable {
     
     @UserPreference(defaultValue: false)
     var multiAccountEnabled: Bool
+    
+    @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
+    var guaStickersAndGifsEnabled: Bool
+    
+    /// Off in every build: without it the panel has no GIF tab and nothing reaches a GIF provider. Stickers don't need it.
+    @UserPreference(defaultValue: false)
+    var guaGifSearchEnabled: Bool
+    
+    @UserPreference(defaultValue: false)
+    var guaExpressionPanelShowsGifs: Bool
+    
+    @UserPreference(defaultValue: false)
+    var guaStickerCreatorNoteShown: Bool
     
     /// Lets the add account flow start once `multiAccountEnabled` shows its entry points. Not a user preference, so testers
     /// can't add a second account while signing out of one isn't safe yet. Only set it to `true` locally, for development.

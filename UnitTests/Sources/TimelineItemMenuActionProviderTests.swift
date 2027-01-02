@@ -91,6 +91,15 @@ struct TimelineItemMenuActionProviderTests {
         #expect(!hasForward)
     }
     
+    @Test
+    func savingAStickerIsOfferedInChatsButNotInThePinnedList() {
+        let item = makeTextItem()
+        
+        #expect(makeActions(for: item, canSaveSticker: true)?.actions.contains(.saveSticker) == true)
+        #expect(makeActions(for: item)?.actions.contains(.saveSticker) == false)
+        #expect(makeActions(for: item, timelineKind: .pinned, canSaveSticker: true)?.actions.contains(.saveSticker) == false)
+    }
+    
     // MARK: - Helpers
     
     private func makeTextItem(id: TimelineItemIdentifier = .randomEvent) -> TextRoomTimelineItem {
@@ -113,7 +122,9 @@ struct TimelineItemMenuActionProviderTests {
               content: .init(isLive: isLive, timeoutDate: .mock, lastGeoURI: nil))
     }
     
-    private func makeActions(for item: RoomTimelineItemProtocol, timelineKind: TimelineKind = .live) -> TimelineItemMenuActions? {
+    private func makeActions(for item: RoomTimelineItemProtocol,
+                             timelineKind: TimelineKind = .live,
+                             canSaveSticker: Bool = false) -> TimelineItemMenuActions? {
         TimelineItemMenuActionProvider(timelineItem: item,
                                        canCurrentUserSendMessage: true,
                                        canCurrentUserRedactSelf: true,
@@ -123,7 +134,8 @@ struct TimelineItemMenuActionProviderTests {
                                        isViewSourceEnabled: true,
                                        areThreadsEnabled: true,
                                        timelineKind: timelineKind,
-                                       emojiProvider: EmojiProvider(userSettings: .mock()))
+                                       emojiProvider: EmojiProvider(userSettings: .mock()),
+                                       canSaveSticker: canSaveSticker)
             .makeActions()
     }
 }

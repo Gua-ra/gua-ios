@@ -14,7 +14,7 @@ struct ChatBackgroundView: View {
     
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.chatWallpaperSendPulse) private var liveWallpaperSendPulse
+    @Environment(\.chatWallpaperComposer) private var liveWallpaperComposer
     @Environment(\.liveThumbnails) private var liveThumbnails
     
     var body: some View {
@@ -37,8 +37,8 @@ struct ChatBackgroundView: View {
                 ChatBackgroundFillView(fill: preset.fill(for: colorScheme))
                 ChatBackgroundScrim(photoDim: nil)
             case .art(let artwork):
-                if ChatLiveWallpaperView.isShown(for: artwork, sendPulse: liveWallpaperSendPulse), let liveWallpaperSendPulse {
-                    ChatLiveWallpaperView(artwork: artwork, sendPulse: liveWallpaperSendPulse)
+                if ChatLiveWallpaperView.isShown(for: artwork, composer: liveWallpaperComposer), let liveWallpaperComposer {
+                    ChatLiveWallpaperView(artwork: artwork, composer: liveWallpaperComposer)
                 } else {
                     ChatArtworkView(artwork: artwork)
                         .overlay {

@@ -174,11 +174,11 @@ final class ChatThemeCodecTests {
     @Test
     func photoCreditsMatchTheSpec() {
         #expect(ChatArtwork.Licence.cc0.name == "CC0 1.0")
-        #expect(ChatArtwork.Licence.cc0.deedURL.absoluteString == "https://creativecommons.org/publicdomain/zero/1.0/")
+        #expect(ChatArtwork.Licence.cc0.deedURL?.absoluteString == "https://creativecommons.org/publicdomain/zero/1.0/")
         #expect(ChatArtwork.Licence.ccBy4.name == "CC BY 4.0")
-        #expect(ChatArtwork.Licence.ccBy4.deedURL.absoluteString == "https://creativecommons.org/licenses/by/4.0/")
+        #expect(ChatArtwork.Licence.ccBy4.deedURL?.absoluteString == "https://creativecommons.org/licenses/by/4.0/")
         #expect(ChatArtwork.Licence.allRightsReserved.name == UntranslatedL10n.guaChatThemePhotoLicenceAllRightsReserved)
-        #expect(ChatArtwork.Licence.allRightsReserved.deedURL.absoluteString == "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt")
+        #expect(ChatArtwork.Licence.allRightsReserved.deedURL == nil)
         
         for artwork in ChatArtwork.allCases {
             #expect((artwork.credit != nil) == artwork.isPhoto, "\(artwork.id)")
@@ -189,6 +189,53 @@ final class ChatThemeCodecTests {
         #expect(photos.filter { $0.credit?.licence == .ccBy4 } == [.photoYukonTrail])
         #expect(photos.filter { $0.credit?.licence == .allRightsReserved } == [.photoManedWolfSmiling])
         #expect(photos.filter { $0.credit?.sourceURL == nil } == [.photoManedWolfSmiling, .photoYukonTrail])
+        #expect(photos.filter { $0.credit?.notice != nil } == [.photoManedWolfSmiling])
+        #expect(photos.allSatisfy { $0.creditDark?.notice == nil })
+        #expect(ChatArtwork.photoManedWolfSmiling.credit?.notice == .gabrielBonfaPhoto)
+        #expect(ChatArtwork.LicenceNotice.allCases.map(\.rawValue) == ["LicenseRef-Gabriel-Bonfa-Photo"])
+        #expect(photos.filter { $0.credit?.author == "Wilfredo Rodríguez (Wilfredor)" } == [.photoGrutaAzul, .photoManedWolf, .photoLacDelage, .photoQuebecIce, .photoQuebecLeaves])
+    }
+    
+    @Test
+    func theLicenceNoticeReadsTheSameTermsInEveryLanguage() throws {
+        defer { Bundle.overrideLocalizations = nil }
+        let wolf = try #require(ChatArtwork.photoManedWolfSmiling.credit)
+        let notice = try #require(wolf.notice)
+        
+        let languages = [("en", "Photo licence", "All rights reserved"),
+                         ("pt-BR", "Licença da foto", "Todos os direitos reservados"),
+                         ("es", "Licencia de la foto", "Todos los derechos reservados"),
+                         ("fr", "Licence de la photo", "Tous droits réservés")]
+        let terms = [
+            "en": """
+            Gabriel Bonfa has licensed this photo to Gua for use in Gua’s official iOS, Android and web apps only. \
+            It is not covered by any open-source licence, including those of the Gua apps. \
+            It may not be used or redistributed without authorisation.
+            """,
+            "pt-BR": """
+            Gabriel Bonfa licenciou esta foto ao Gua somente para uso nos apps oficiais do Gua para iOS, Android e web. \
+            A foto não está coberta por nenhuma licença de código aberto, incluindo as dos apps do Gua. \
+            Ela não pode ser usada nem redistribuída sem autorização.
+            """,
+            "es": """
+            Gabriel Bonfa ha concedido a Gua una licencia para usar esta foto solo en las apps oficiales de Gua para iOS, Android y web. \
+            La foto no está cubierta por ninguna licencia de código abierto, incluidas las de las apps de Gua. \
+            No se puede usar ni redistribuir sin autorización.
+            """,
+            "fr": """
+            Gabriel Bonfa a accordé à Gua une licence d’utilisation de cette photo uniquement dans les applications officielles de Gua sur iOS, Android et le Web. \
+            Cette photo n’est couverte par aucune licence open source, y compris celles des applications Gua. \
+            Elle ne peut être ni utilisée ni redistribuée sans autorisation.
+            """
+        ]
+        for (language, title, allRightsReserved) in languages {
+            Bundle.overrideLocalizations = [language]
+            #expect(UntranslatedL10n.guaChatThemePhotoLicenceNoticeTitle == title, "\(language)")
+            #expect(wolf.label == "Foto: Gabriel Bonfa", "\(language)")
+            #expect(notice.copyright == "Copyright 2025 Gabriel Bonfa", "\(language)")
+            #expect(wolf.licence.name == allRightsReserved, "\(language)")
+            #expect(notice.terms == terms[language], "\(language)")
+        }
     }
     
     @Test
@@ -208,6 +255,44 @@ final class ChatThemeCodecTests {
             #expect(wolf.labelWithLicence == "Foto: Gabriel Bonfa · \(allRightsReserved)", "\(language)")
             #expect(lake.label == lakeLabel, "\(language)")
         }
+    }
+    
+    /// The preview's Light and Dark only change the preview, so nothing a chat or the default stores may carry one.
+    @Test
+    func neitherTheSharedThemeNorTheSavedDefaultHoldsAnAppearance() throws {
+        let photo = ChatBackground.Photo(url: "mxc://gua.global/AbCdEf", mimetype: "image/jpeg", width: 1536, height: 2048, size: 412_337,
+                                         blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH", dim: 0.6, alignX: 0.2, alignY: 0.8)
+        let themes = [ChatTheme(wallpaper: .none, bubble: .blue),
+                      ChatTheme(wallpaper: .preset(.ocean), bubble: .teal, bubbleDark: .purple),
+                      ChatTheme(wallpaper: .art(.glassDrops), bubbles: ChatArtwork.glassDrops.bubbles),
+                      ChatTheme(wallpaper: .photo(photo), bubble: .orange, bubbleDark: .pink)]
+        let room = ChatThemeEditTarget.room(defaultContent: nil, showsLocalDefaultPhoto: false)
+        var contents = [String]()
+        for theme in themes {
+            for edit in [ChatThemeEdit.theme(theme), .wallpaper(theme.wallpaper), .bubbles(theme.bubbles)] {
+                contents.append(edit.content(applyingTo: nil, target: room))
+                contents.append(edit.content(applyingTo: theme.contentJSON, target: .accountData))
+            }
+        }
+        let localPhoto = ChatBackgroundLocalPhoto(fileName: "photo.jpg", width: 1536, height: 2048, size: 412_337, blurhash: nil,
+                                                  dim: 0.6, alignX: 0.2, alignY: 0.8, basis: ChatThemeContent.noWallpaperIdentity)
+        let cached = ChatBackgroundStoredValue(contentJSON: themes[3].contentJSON, eventID: "$1", timestamp: 1)
+        try contents.append(#require(String(bytes: JSONEncoder().encode(localPhoto), encoding: .utf8)))
+        try contents.append(#require(String(bytes: JSONEncoder().encode(cached), encoding: .utf8)))
+        
+        var kinds = Set<String>()
+        var keys = Set<String>()
+        for content in contents {
+            let object = try JSONSerialization.jsonObject(with: Data(content.utf8))
+            let found = Self.keys(in: object)
+            #expect(found.isDisjoint(with: Self.appearanceKeys), "\(content)")
+            keys.formUnion(found)
+            if let kind = (object as? [String: Any])?["kind"] as? String {
+                kinds.insert(kind)
+            }
+        }
+        #expect(kinds == ["none", "preset", "art", "photo"])
+        #expect(keys.isSuperset(of: ["bubble_dark", "dim", "align_x", "content"]))
     }
     
     @Test
@@ -295,6 +380,22 @@ final class ChatThemeCodecTests {
         let unreadable = ChatBackgroundTimelineEvent(eventID: "$3", timestamp: 7, eventJSON: nil)
         #expect(unreadable.contentJSON == nil)
         #expect(!unreadable.isRemoval)
+    }
+    
+    private static let appearanceKeys: Set = ["appearance", "color_scheme", "colour_scheme", "colorScheme", "mode", "theme_mode", "dark_mode", "light", "dark"]
+    
+    private static func keys(in object: Any) -> Set<String> {
+        if let dictionary = object as? [String: Any] {
+            return dictionary.reduce(into: Set(dictionary.keys)) { $0.formUnion(keys(in: $1.value)) }
+        }
+        if let array = object as? [Any] {
+            return array.reduce(into: Set<String>()) { $0.formUnion(keys(in: $1)) }
+        }
+        // The cache stores a theme's content as JSON text inside its own JSON.
+        if let text = object as? String, let nested = try? JSONSerialization.jsonObject(with: Data(text.utf8)), nested is [String: Any] {
+            return keys(in: nested)
+        }
+        return []
     }
     
     private static func manifestTiles(in section: String) throws -> [String] {

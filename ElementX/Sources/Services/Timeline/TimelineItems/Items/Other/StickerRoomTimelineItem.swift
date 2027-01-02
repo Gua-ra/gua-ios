@@ -23,4 +23,9 @@ nonisolated struct StickerRoomTimelineItem: EventBasedTimelineItemProtocol, Equa
     var blurhash: String?
     
     var properties = RoomTimelineItemProperties()
+    
+    /// The same test LoadableImage uses to decide what the Play GIFs setting holds on its first frame.
+    var isAnimated: Bool {
+        imageInfo.isAnimated || imageInfo.source.mimeType == "image/gif"
+    }
 }

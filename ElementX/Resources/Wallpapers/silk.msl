@@ -142,12 +142,14 @@ struct GuaLabShader {
           col+=vec3(0.9137,0.8431,0.6824)*sheen*0.35*k;
           col+=vec3(0.1843,0.4784,0.4157)*0.35*sg;
         } else {
-          vec3 lo=vec3(0.7686,0.8353,0.7647), md=vec3(0.8627,0.9137,0.8549), hi=vec3(0.9569,0.9765,0.9569);
+          vec3 lo=vec3(0.3569,0.6431,0.5412), md=vec3(0.5569,0.7804,0.6824), hi=vec3(0.7373,0.8902,0.8118);
           col=mix(lo,md,smoothstep(0.0,0.6,body));
-          col=mix(col,hi,smoothstep(0.55,1.0,body));
+          col=mix(col,hi,smoothstep(0.5,1.0,body));
+          // The far side of a fold falls into shade, which is what gives the cloth its weight.
+          col=mix(col,vec3(0.2471,0.5412,0.4549),pow(max(cos(ph-3.4),0.0),3.0)*(0.55-0.35*s2)*0.45);
           col=mix(md,col,k);
-          col+=vec3(1.0)*sheen*0.05;
-          col=mix(col,vec3(0.7490,0.8627,0.7961),clamp(sg*0.5,0.0,1.0));
+          col=mix(col,vec3(0.8941,0.9608,0.9020),sheen*0.55);
+          col=mix(col,vec3(0.4863,0.7529,0.6471),clamp(sg*0.5,0.0,1.0));
         }
         gl_FragColor=vec4(dither(clamp(col,0.0,1.0)),1.0);
     }

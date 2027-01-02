@@ -16,6 +16,7 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     @Environment(\.isMessageMenuPreview) private var isMessageMenuPreview
     @Environment(\.chatBackgroundActive) private var isChatBackgroundActive
     @Environment(\.chatBubbleColor) private var chatBubbleColor
+    @Environment(\.shouldAutomaticallyLoadImages) private var loadsMediaAutomatically // GUA FORK
     @Environment(\.colorScheme) private var colorScheme // GUA FORK
     
     @State private var bubbleFrameReader = WindowFrameReader()
@@ -298,7 +299,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                                                       isViewSourceEnabled: context.viewState.isViewSourceEnabled,
                                                       areThreadsEnabled: context.viewState.areThreadsEnabled,
                                                       timelineKind: context.viewState.timelineKind,
-                                                      emojiProvider: context.viewState.emojiProvider)
+                                                      emojiProvider: context.viewState.emojiProvider,
+                                                      canSaveSticker: context.viewState.savableSticker(for: timelineItem) != nil)
         TimelineItemMacContextMenu(item: timelineItem, actionProvider: provider) { action in
             context.send(viewAction: .handleTimelineItemMenuAction(itemID: timelineItem.id, action: action))
         }
@@ -347,6 +349,8 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
             }
             
             content()
+                // GUA FORK: your own media and a revealed sticker always load; the reply above still follows the media previews setting.
+                .environment(\.shouldAutomaticallyLoadImages, loadsMediaAutomatically || timelineItem.isOutgoing || context.viewState.isStickerRevealed(timelineItem))
                 .timelineBubbleLayoutSize(.natural)
                 .cornerRadius(timelineItem.contentCornerRadius)
         }
@@ -579,6 +583,36 @@ struct TimelineItemBubbledStylerView_Previews: PreviewProvider, TestablePreview 
             .previewLayout(.sizeThatFits)
         selection
             .previewDisplayName("Selection")
+        hiddenMedia
+            .previewDisplayName("Hidden media")
+    }
+    
+    /// With media previews off, only the image you sent loads.
+    static var hiddenMedia: some View {
+        VStack(spacing: 0) {
+            ImageRoomTimelineView(timelineItem: ImageRoomTimelineItem(id: .randomEvent,
+                                                                      timestamp: .mock,
+                                                                      isOutgoing: false,
+                                                                      isEditable: false,
+                                                                      canBeRepliedTo: true,
+                                                                      sender: .init(id: "Bob"),
+                                                                      content: .init(filename: "other.png",
+                                                                                     imageInfo: .mockImage,
+                                                                                     thumbnailInfo: nil)))
+            
+            ImageRoomTimelineView(timelineItem: ImageRoomTimelineItem(id: .randomEvent,
+                                                                      timestamp: .mock,
+                                                                      isOutgoing: true,
+                                                                      isEditable: false,
+                                                                      canBeRepliedTo: true,
+                                                                      sender: .init(id: ""),
+                                                                      content: .init(filename: "mine.png",
+                                                                                     imageInfo: .mockImage,
+                                                                                     thumbnailInfo: nil)))
+        }
+        .environment(\.shouldAutomaticallyLoadImages, false)
+        .environmentObject(viewModel.context)
+        .environment(\.timelineContext, viewModel.context)
     }
     
     static var selection: some View {

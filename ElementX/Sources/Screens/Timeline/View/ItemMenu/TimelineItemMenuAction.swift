@@ -73,6 +73,7 @@ enum TimelineItemMenuAction: Identifiable, Hashable {
     case viewInRoomTimeline
     case downloadMedia
     case select
+    case saveSticker
     
     var id: Self {
         self
@@ -188,6 +189,8 @@ enum TimelineItemMenuAction: Identifiable, Hashable {
             Label(L10n.actionDownload, icon: \.downloadIos)
         case .select:
             Label(UntranslatedL10n.guaActionSelect, systemImage: "selection.pin.in.out")
+        case .saveSticker:
+            Label(UntranslatedL10n.guaStickerSave, icon: \.plus)
         }
     }
 }
