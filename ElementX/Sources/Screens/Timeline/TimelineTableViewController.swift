@@ -19,6 +19,14 @@ class TimelineItemCell: UITableViewCell {
     
     var item: RoomTimelineItemViewState?
     
+    var isPaginationIndicator: Bool {
+        if case .paginationIndicator = item?.type {
+            true
+        } else {
+            false
+        }
+    }
+    
     override func prepareForReuse() {
         item = nil
     }
@@ -183,6 +191,7 @@ class TimelineTableViewController: UIViewController {
     private let scrollDirectionPublisher = PassthroughSubject<ScrollDirection, Never>()
     /// Whether or not the view has been shown on screen yet.
     private var hasAppearedOnce = false
+    private let readingPosition: TimelineReadingPosition
     
     init(coordinator: TimelineViewRepresentable.Coordinator,
          isScrolledToBottom: Binding<Bool>,
@@ -191,8 +200,10 @@ class TimelineTableViewController: UIViewController {
          floatingDate: Binding<Date?>,
          scrollToBottomPublisher: PassthroughSubject<Void, Never>,
          scrollToFirstItemForDatePublisher: PassthroughSubject<Void, Never>,
-         scrollToReadMarkerPublisher: PassthroughSubject<TimelineItemIdentifier.UniqueID, Never>) {
+         scrollToReadMarkerPublisher: PassthroughSubject<TimelineItemIdentifier.UniqueID, Never>,
+         readingPosition: TimelineReadingPosition) {
         self.coordinator = coordinator
+        self.readingPosition = readingPosition
         _isScrolledToBottom = isScrolledToBottom
         _isReadMarkerVisible = isReadMarkerVisible
         _hasNewMessagesAtBottom = hasNewMessagesAtBottom
@@ -268,7 +279,9 @@ class TimelineTableViewController: UIViewController {
         sendLastVisibleItemReadReceipt()
         
         guard !hasAppearedOnce else { return }
-        tableView.contentOffset.y = -1
+        if !restoreReadingPosition() {
+            tableView.contentOffset.y = -1
+        }
         hasAppearedOnce = true
         paginatePublisher.send()
     }
@@ -280,7 +293,13 @@ class TimelineTableViewController: UIViewController {
             return
         }
         
+        let widthChanged = tableView.frame.width != view.frame.width
         tableView.frame = CGRect(origin: .zero, size: view.frame.size)
+        
+        // The messages have different heights after a change of width.
+        if widthChanged {
+            restoreReadingPosition()
+        }
     }
     
     /// Configures a diffable data source for the timeline's table view.
@@ -534,6 +553,10 @@ extension TimelineTableViewController: UITableViewDelegate {
                 updateFloatingDate()
             }
             
+            if !tableView.frame.isEmpty {
+                readingPosition.anchor = isScrolledToBottom ? nil : currentAnchor()
+            }
+            
             updateReadMarkerVisibility()
         }
         
@@ -690,6 +713,35 @@ extension TimelineTableViewController {
         }
     }
     
+    /// Moves the item of the reading position back to the bottom edge. Returns `false` if there is no such item.
+    @discardableResult
+    private func restoreReadingPosition() -> Bool {
+        guard let anchor = readingPosition.anchor, let indexPath = dataSource?.indexPath(for: anchor.itemID) else { return false }
+        tableView.layoutIfNeeded()
+        tableView.scrollToRow(at: indexPath, at: .top, animated: false)
+        
+        // Each layout replaces the estimated heights of the visible items.
+        tableView.layoutIfNeeded()
+        let itemFrame = tableView.rectForRow(at: indexPath)
+        let insets = tableView.adjustedContentInset
+        tableView.contentOffset.y = itemFrame.minY - insets.top + anchor.hiddenFraction * itemFrame.height
+        
+        tableView.layoutIfNeeded()
+        let maximumOffset = max(-insets.top, tableView.contentSize.height + insets.bottom - tableView.bounds.height)
+        if tableView.contentOffset.y > maximumOffset {
+            tableView.contentOffset.y = maximumOffset
+        }
+        return true
+    }
+    
+    private func currentAnchor() -> TimelineReadingPosition.Anchor? {
+        let bottomEdge = tableView.contentOffset.y + tableView.adjustedContentInset.top
+        let cells = tableView.visibleCells.compactMap { $0 as? TimelineItemCell }
+        // An item that only touches the edge is not visible.
+        guard let cell = cells.first(where: { $0.frame.maxY > bottomEdge + 1 && !$0.isPaginationIndicator }), let item = cell.item else { return nil }
+        return .init(itemID: item.identifier.uniqueID, hiddenFraction: max(0, (bottomEdge - cell.frame.minY) / cell.frame.height))
+    }
+    
     /// Returns the frame of the cell for a particular timeline item.
     private func cellFrame(for uniqueID: TimelineItemIdentifier.UniqueID) -> CGRect? {
         guard let timelineCell = tableView.visibleCells.first(where: { ($0 as? TimelineItemCell)?.item?.identifier.uniqueID == uniqueID }) else {
@@ -703,7 +755,7 @@ extension TimelineTableViewController {
     private func newestVisibleItemID() -> TimelineItemIdentifier? {
         guard let timelineCell = tableView.visibleCells.first(where: {
             guard let cell = $0 as? TimelineItemCell else { return false }
-            return !(cell.item?.type is PaginationIndicatorRoomTimelineItem)
+            return !cell.isPaginationIndicator
         }) else {
             return nil
         }

@@ -130,7 +130,8 @@ struct TimelineViewRepresentable: UIViewControllerRepresentable {
                                     floatingDate: $viewModelContext.floatingDate,
                                     scrollToBottomPublisher: viewModelContext.viewState.timelineState.scrollToBottomPublisher,
                                     scrollToFirstItemForDatePublisher: viewModelContext.viewState.timelineState.scrollToFirstItemForDatePublisher,
-                                    scrollToReadMarkerPublisher: viewModelContext.viewState.timelineState.scrollToReadMarkerPublisher)
+                                    scrollToReadMarkerPublisher: viewModelContext.viewState.timelineState.scrollToReadMarkerPublisher,
+                                    readingPosition: viewModelContext.viewState.timelineState.readingPosition)
     }
     
     func updateUIViewController(_ uiViewController: TimelineTableViewController, context: Context) {

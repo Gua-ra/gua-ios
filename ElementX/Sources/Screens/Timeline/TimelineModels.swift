@@ -335,6 +335,9 @@ struct TimelineState {
     var scrollToFirstItemForDatePublisher = PassthroughSubject<Void, Never>()
     var scrollToReadMarkerPublisher = PassthroughSubject<TimelineItemIdentifier.UniqueID, Never>()
     
+    /// Kept outside the view, because SwiftUI recreates the view when the navigation layout changes, such as when iPhone Duo is opened or closed.
+    let readingPosition = TimelineReadingPosition()
+    
     var itemsDictionary = OrderedDictionary<TimelineItemIdentifier.UniqueID, RoomTimelineItemViewState>()
     
     var uniqueIDs: [TimelineItemIdentifier.UniqueID] {
@@ -368,6 +371,19 @@ struct TimelineState {
     func hasLoadedItem(with eventID: String) -> Bool {
         itemViewStates.contains { $0.identifier.eventID == eventID }
     }
+}
+
+/// The position of the user in a timeline.
+class TimelineReadingPosition {
+    struct Anchor {
+        /// The item at the bottom edge of the screen.
+        let itemID: TimelineItemIdentifier.UniqueID
+        /// The part of the item that is below the edge, from 0 to 1. Independent of the height, which changes with the width of the screen.
+        let hiddenFraction: CGFloat
+    }
+    
+    /// `nil` at the end of the timeline.
+    var anchor: Anchor?
 }
 
 enum ScrollDirection: Equatable {
