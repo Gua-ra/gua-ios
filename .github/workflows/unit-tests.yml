@@ -42,12 +42,12 @@ jobs:
           setup_github_actions_environment
           use_pinned_swiftformat
 
-      - name: Install iOS 27.0 simulator runtime
+      - name: Install iOS 27.2 simulator runtime
         run: |
           source ci_scripts/ci_common.sh
-          install_ios_simulator_runtime 27.0
-          ensure_ios_simulator "iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 27.0
-          xcrun simctl list devices "iOS 27.0"
+          install_ios_simulator_runtime 27.2
+          ensure_ios_simulator "iPhone 17" com.apple.CoreSimulator.SimDeviceType.iPhone-17 27.2
+          xcrun simctl list devices "iOS 27.2"
 
       - name: Check translations
         env:
