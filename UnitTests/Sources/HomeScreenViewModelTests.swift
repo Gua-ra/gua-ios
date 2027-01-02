@@ -101,6 +101,29 @@ final class HomeScreenViewModelTests {
     }
     
     @Test
+    func leaveRoomAsLastOwnerIgnoresDepartedCreator() async throws {
+        setupViewModel()
+        
+        let mockRoomID = "1"
+        let ownMember = RoomMemberProxyMock(with: .init(userID: RoomMemberProxyMock.mockMe.userID, membership: .join, powerLevel: .value(150)))
+        let departedCreator = RoomMemberProxyMock(with: .init(userID: "@creator:matrix.org", membership: .leave, powerLevel: .infinite))
+        let room = JoinedRoomProxyMock(.init(id: mockRoomID, name: "Some room", members: [ownMember, .mockAlice, departedCreator]))
+        
+        clientProxy.roomForIdentifierClosure = { _ in .joined(room) }
+        
+        let deferred = deferFulfillment(context.$viewState) { value in
+            value.bindings.alertInfo != nil || value.bindings.leaveRoomAlertItem != nil
+        }
+        
+        context.send(viewAction: .leaveRoom(roomIdentifier: mockRoomID))
+        
+        try await deferred.fulfill()
+        
+        #expect(context.alertInfo?.title == L10n.leaveRoomAlertSelectNewOwnerTitle)
+        #expect(context.leaveRoomAlertItem == nil)
+    }
+    
+    @Test
     func leaveRoomError() async throws {
         setupViewModel()
         

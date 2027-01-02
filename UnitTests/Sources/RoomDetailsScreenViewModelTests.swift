@@ -92,6 +92,26 @@ struct RoomDetailsScreenViewModelTests {
     }
     
     @Test
+    mutating func leaveRoomTappedAsLastOwnerIgnoresDepartedCreator() async throws {
+        let ownMember = RoomMemberProxyMock(with: .init(userID: RoomMemberProxyMock.mockMe.userID, membership: .join, powerLevel: .value(150)))
+        let departedCreator = RoomMemberProxyMock(with: .init(userID: "@creator:matrix.org", membership: .leave, powerLevel: .infinite))
+        roomProxyMock = JoinedRoomProxyMock(.init(name: "Test", members: [ownMember, .mockAlice, departedCreator]))
+        viewModel = RoomDetailsScreenViewModel(roomProxy: roomProxyMock,
+                                               userSession: UserSessionMock(.init()),
+                                               analyticsService: AnalyticsServiceMock(.init()),
+                                               userIndicatorController: UserIndicatorControllerMock(),
+                                               notificationSettingsProxy: NotificationSettingsProxyMock(with: NotificationSettingsProxyMockConfiguration()),
+                                               attributedStringBuilder: AttributedStringBuilder(mentionBuilder: MentionBuilder()))
+        let deferred = deferFulfillment(context.observe(\.viewState.accountOwner)) { $0 != nil }
+        try await deferred.fulfill()
+        
+        context.send(viewAction: .processTapLeave)
+        
+        #expect(context.alertInfo?.id == .lastOwner)
+        #expect(context.leaveRoomAlertItem == nil)
+    }
+    
+    @Test
     func leaveRoomSuccess() async throws {
         roomProxyMock.leaveRoomClosure = {
             .success(())
