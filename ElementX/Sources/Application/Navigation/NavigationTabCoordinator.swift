@@ -317,6 +317,7 @@ extension EnvironmentValues {
 
 private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The edge the system places bars on (e.g. iPhone Duo), so we can keep the default tab bar there.
     @Environment(\.backportToolbarVerticalEdge) private var toolbarVerticalEdge
     
@@ -328,18 +329,9 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
     @State private var railBackgroundColor: Color = .compound.bgCanvasDefault
     /// GUA FORK: the height of the bloom in the sidebar of the selected tab, continued by the rail.
     @State private var railBloomHeight = CGFloat.zero
-    /// GUA FORK: whether the inner display of an iPhone Duo has been in use. `toolbarVerticalEdge` is nil on that display in portrait.
-    /// Switching between the rail and the tab bar on every rotation would recreate the tabs and lose the scroll position, the sheets and the search.
-    @State private var isFoldable = false
     
     var body: some View {
         tabView
-            .onGeometryChange(for: Bool.self) { $0.backportHasDivisionRegion } action: { hasDivisionRegion in
-                // The outer display has no division region.
-                if hasDivisionRegion {
-                    isFoldable = true
-                }
-            }
             .environment(\.tabViewHorizontalSizeClass, horizontalSizeClass)
             .environment(\.isChatHiddenByOverlay, navigationTabCoordinator.overlayModule?.coordinator != nil && navigationTabCoordinator.overlayPresentationMode == .fullScreen)
             .sheet(item: $navigationTabCoordinator.sheetModule) { module in
@@ -364,9 +356,15 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
             }
     }
     
+    /// GUA FORK: only the inner display of an iPhone Duo is regular in both directions on a phone. `toolbarVerticalEdge` is nil on that display in portrait.
+    /// Switching between the rail and the tab bar on every rotation would recreate the tabs and lose the scroll position, the sheets and the search.
+    private var isInnerDisplay: Bool {
+        UIDevice.current.isPhone && horizontalSizeClass == .regular && verticalSizeClass == .regular
+    }
+    
     @ViewBuilder
     var tabView: some View {
-        if horizontalSizeClass == .regular, toolbarVerticalEdge == nil, !isFoldable, #available(iOS 26, *) {
+        if horizontalSizeClass == .regular, toolbarVerticalEdge == nil, !isInnerDisplay, #available(iOS 26, *) {
             tabRailLayout
         } else {
             tabViewLayout

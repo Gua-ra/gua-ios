@@ -88,17 +88,6 @@ extension View {
 
 // MARK: iOS 27.1
 
-extension GeometryProxy {
-    /// GUA FORK: whether the fold of an iPhone Duo crosses the geometry, including while the display is flat.
-    nonisolated var backportHasDivisionRegion: Bool {
-        if #available(iOS 27.1, *) {
-            !reservedRegions(kind: .division, options: .includeInactive).isEmpty
-        } else {
-            false
-        }
-    }
-}
-
 extension EnvironmentValues {
     var backportToolbarVerticalEdge: HorizontalEdge? {
         if #available(iOS 27.1, *) {
