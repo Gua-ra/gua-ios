@@ -1,5 +1,5 @@
 #!/bin/bash
-# Test branch only. Usage: iphone_duo.sh inspect | build | capture
+# Test branch only. Usage: iphone_duo.sh inspect | build | capture | unit_tests
 set -uo pipefail
 OUT=duo-output
 # Outside the repository, because the SwiftFormat build phase checks every file in it.
@@ -65,6 +65,24 @@ build() {
     cp -R "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/"*.app "$APP_FOLDER/"
 }
 
+# The simulator has an inner display (2007x2853) and an outer display (1398x2034). Only one of them is in use.
+capture_displays() {
+    local name="$1" list inner outer
+    list="$(xcrun simctl io "$DUO" screenshot "$RUNNER_TEMP/unused.png" 2>&1)"
+    inner="$(sed -n 's/.*--display=\([0-9]*\).* 2007x2853.*/\1/p' <<< "$list" | head -n 1)"
+    outer="$(sed -n 's/.*--display=\([0-9]*\).* 1398x2034.*/\1/p' <<< "$list" | head -n 1)"
+    if [ -z "$inner" ] || [ -z "$outer" ]; then
+        echo "::error::Displays not found: $list"
+        exit 1
+    fi
+    xcrun simctl io "$DUO" screenshot --display="$inner" "$OUT/$name.png" 2>&1 | grep -v "Detected file type"
+    xcrun simctl io "$DUO" screenshot --display="$outer" "$OUT/$name-outer.png" 2>&1 | grep -v "Detected file type"
+    if [ ! -s "$OUT/$name.png" ] && [ ! -s "$OUT/$name-outer.png" ]; then
+        echo "::error::No screenshot of $name"
+        exit 1
+    fi
+}
+
 # Usage: shot <name> <light|dark> [VARIABLE=value ...]
 shot() {
     local name="$1" appearance="$2" variables=()
@@ -75,11 +93,15 @@ shot() {
     env SIMCTL_CHILD_UI_TESTS_SCREEN=userSessionSpacesFlow ${variables[@]+"${variables[@]}"} \
         xcrun simctl launch --terminate-running-process "$DUO" global.gua
     sleep 14
-    xcrun simctl io "$DUO" screenshot "$OUT/$name.png"
+    capture_displays "$name"
     if [[ " $* " == *" TURN="* ]]; then
-        sleep 18
-        xcrun simctl io "$DUO" screenshot "$OUT/$name-turned.png"
+        sleep 28
+        capture_displays "$name-turned"
     fi
+    local log
+    log="$(xcrun simctl get_app_container "$DUO" global.gua data)/Documents/duo-log.txt"
+    [ -f "$log" ] && sed "s/^/$name /" "$log" >> "$OUT/layout.txt" && rm "$log"
+    return 0
 }
 
 capture() {
@@ -101,7 +123,38 @@ capture() {
     done
     shot turn-from-landscape light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=portrait
     shot turn-from-portrait light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=landscape
+    shot hidden-turn light ORIENTATION=portrait ROOM=chat SIDEBAR=hidden TURN=landscape
+    # The change of the size class recreates the chat the same way as opening or closing the device.
+    shot close light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=compact
+    shot close-and-open light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=compact-regular
+    shot open light ORIENTATION=portrait ROOM=chat SCROLL=1 START=compact TURN=regular
+    shot close-without-fix light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=compact WITHOUT_FIX=1
+    shot turn-without-fix light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=portrait WITHOUT_FIX=1
+    cat "$OUT/layout.txt"
     ls "$OUT"
+}
+
+unit_tests() {
+    local options=(-project Gua.xcodeproj -scheme UnitTests -derivedDataPath "$DERIVED_DATA"
+        -disableAutomaticPackageResolution -skipMacroValidation -skipPackagePluginValidation
+        -destination "platform=iOS Simulator,id=$(find_duo)" -parallel-testing-enabled NO -enableCodeCoverage NO
+        COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf)
+    xcodebuild build-for-testing "${options[@]}" > "$RUNNER_TEMP/unit-tests-build.log" 2>&1 || {
+        grep -E "error:" "$RUNNER_TEMP/unit-tests-build.log" | sort -u | tee "$OUT/unit-tests.txt" | head -40
+        tail -n 12 "$RUNNER_TEMP/unit-tests-build.log"
+        exit 1
+    }
+    xcodebuild test-without-building "${options[@]}" -only-testing:UnitTests/TimelineReadingPositionTests \
+        -only-testing:UnitTests/TimelineViewModelTests > "$RUNNER_TEMP/with-fix.log" 2>&1
+    local result=$?
+    TEST_RUNNER_DUO_WITHOUT_FIX=1 xcodebuild test-without-building "${options[@]}" \
+        -only-testing:UnitTests/TimelineReadingPositionTests > "$RUNNER_TEMP/without-fix.log" 2>&1
+    for log in with-fix without-fix; do
+        echo "=== $log"
+        grep -E "✘|✔|Test run with|^\*\* TEST|error:|Fatal error|encountered an error" "$RUNNER_TEMP/$log.log" | sort -u
+        tail -n 2000 "$RUNNER_TEMP/$log.log" > "$OUT/unit-tests-$log.log"
+    done | tee "$OUT/unit-tests.txt"
+    exit $result
 }
 
 "$1"

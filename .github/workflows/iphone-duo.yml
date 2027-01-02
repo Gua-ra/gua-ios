@@ -19,7 +19,7 @@ jobs:
   screenshots:
     name: Screenshots
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +33,7 @@ jobs:
           name: simulator
           path: duo-output
           retention-days: 7
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: app
         with:
           path: ${{ runner.temp }}/duo-app
@@ -48,8 +48,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-spm-
       - name: Build
+        id: build
         if: steps.app.outputs.cache-hit != 'true'
         run: ci_scripts/iphone_duo.sh build
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/duo-app
+          key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Capture
         run: ci_scripts/iphone_duo.sh capture
       - uses: actions/upload-artifact@v4
@@ -57,4 +63,13 @@ jobs:
         with:
           name: screenshots
           path: duo-output
+          retention-days: 7
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.build.outcome != 'failure' }}
+        run: ci_scripts/iphone_duo.sh unit_tests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-tests
+          path: duo-output/unit-tests*
           retention-days: 7

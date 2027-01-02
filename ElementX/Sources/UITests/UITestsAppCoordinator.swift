@@ -875,17 +875,29 @@ class MockScreen: Identifiable {
         }
     }
     
-    private func duoSplitView(in viewController: UIViewController?) -> UISplitViewController? {
+    private func duoController<Controller: UIViewController>(_ type: Controller.Type, in viewController: UIViewController?) -> Controller? {
         guard let viewController else { return nil }
-        if let splitViewController = viewController as? UISplitViewController {
-            return splitViewController
+        if let controller = viewController as? Controller {
+            return controller
         }
         for child in viewController.children {
-            if let splitViewController = duoSplitView(in: child) {
-                return splitViewController
+            if let controller = duoController(type, in: child) {
+                return controller
             }
         }
         return nil
+    }
+    
+    /// Writes the layout facts that a screenshot does not show.
+    private func duoLog(_ step: String, window: UIWindow) {
+        let traits = window.traitCollection
+        let tabBarController = duoController(UITabBarController.self, in: window.rootViewController).map { "\(ObjectIdentifier($0))" } ?? "none"
+        let tableView = duoTableView(in: window)
+        let message = tableView?.visibleCells.compactMap { $0 as? TimelineItemCell }.first?.item?.identifier.uniqueID.value ?? "none"
+        let line = "\(step): idiom \(traits.userInterfaceIdiom.rawValue) horizontal \(traits.horizontalSizeClass.rawValue) vertical \(traits.verticalSizeClass.rawValue) bounds \(window.bounds.size) safe area \(window.safeAreaInsets) tabs \(tabBarController) table \(tableView.map { "\(ObjectIdentifier($0))" } ?? "none") message \(message) offset \(tableView?.contentOffset.y ?? 0)\n"
+        let url = URL.documentsDirectory.appending(path: "duo-log.txt")
+        let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (text + line).write(to: url, atomically: true, encoding: .utf8)
     }
     
     /// The timeline is the only upside down table view.
@@ -911,6 +923,9 @@ class MockScreen: Identifiable {
             default: break
             }
             try? await Task.sleep(for: .seconds(2))
+            if environment["DUO_START"] == "compact" {
+                scene?.keyWindow?.traitOverrides.horizontalSizeClass = .compact
+            }
             switch environment["DUO_ROOM"] {
             case "chat": flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
             case "details": flowCoordinator.handleAppRoute(.roomDetails(roomID: "1"), animated: false)
@@ -919,17 +934,26 @@ class MockScreen: Identifiable {
             try? await Task.sleep(for: .seconds(2))
             guard let window = scene?.keyWindow else { return }
             if environment["DUO_SIDEBAR"] == "hidden" {
-                duoSplitView(in: window.rootViewController)?.preferredDisplayMode = .secondaryOnly
+                duoController(UISplitViewController.self, in: window.rootViewController)?.preferredDisplayMode = .secondaryOnly
             }
             if environment["DUO_SCROLL"] == "1", let tableView = duoTableView(in: window) {
                 tableView.setContentOffset(.init(x: 0, y: 600), animated: false)
             }
             try? await Task.sleep(for: .seconds(18))
+            duoLog("before", window: window)
             switch environment["DUO_TURN"] {
             case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
             case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-            default: break
+            case "compact": window.traitOverrides.horizontalSizeClass = .compact
+            case "compact-regular":
+                window.traitOverrides.horizontalSizeClass = .compact
+                try? await Task.sleep(for: .seconds(5))
+                window.traitOverrides.remove(UITraitHorizontalSizeClass.self)
+            case "regular": window.traitOverrides.remove(UITraitHorizontalSizeClass.self)
+            default: return
             }
+            try? await Task.sleep(for: .seconds(6))
+            duoLog("after", window: window)
         }
     }
     

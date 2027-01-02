@@ -716,7 +716,7 @@ extension TimelineTableViewController {
     /// Moves the item of the reading position back to the bottom edge. Returns `false` if there is no such item.
     @discardableResult
     private func restoreReadingPosition() -> Bool {
-        guard let anchor = readingPosition.anchor, let indexPath = dataSource?.indexPath(for: anchor.itemID) else { return false }
+        guard ProcessInfo.processInfo.environment["DUO_WITHOUT_FIX"] == nil, let anchor = readingPosition.anchor, let indexPath = dataSource?.indexPath(for: anchor.itemID) else { return false }
         tableView.layoutIfNeeded()
         tableView.scrollToRow(at: indexPath, at: .top, animated: false)
         
