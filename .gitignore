@@ -39,3 +39,7 @@ Components/Secrets/vendor/*
 
 # Local SDK development override
 matrix-rust-components-swift
+
+# Licensed artwork from the private store; see Tools/Scripts/README.md
+/.licensed-store/
+/ElementX/Resources/Wallpapers/Licensed/

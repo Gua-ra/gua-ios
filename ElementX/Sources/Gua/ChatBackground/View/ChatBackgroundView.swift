@@ -29,7 +29,7 @@ struct ChatBackgroundView: View {
     
     private var layer: some View {
         ZStack {
-            switch background {
+            switch background.drawn {
             case .none:
                 Color.compound.bgCanvasDefault
             case .preset(let preset):
@@ -41,7 +41,7 @@ struct ChatBackgroundView: View {
                 } else {
                     ChatArtworkView(artwork: artwork)
                 }
-                ChatBackgroundScrim(photoDim: nil)
+                ChatBackgroundScrim(photoDim: artwork.photoDim)
             case .photo(let photo):
                 ChatBackgroundPhotoView(photo: photo, mediaProvider: mediaProvider)
             }
@@ -200,7 +200,7 @@ struct ChatBackgroundView_Previews: PreviewProvider, TestablePreview {
         let backgrounds: [ChatBackground] = [.none]
             + ChatBackgroundPreset.allCases.map(ChatBackground.preset)
             + [photo(dim: 0), photo(dim: ChatBackground.Photo.maxDim)]
-            + ChatArtwork.allCases.map(ChatBackground.art)
+            + ChatArtwork.available.map(ChatBackground.art)
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: 4), count: 5), spacing: 4) {
             ForEach(backgrounds, id: \.self) { background in
                 ChatBackgroundView(background: background, mediaProvider: mediaProvider)

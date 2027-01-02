@@ -120,3 +120,5 @@ Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0), see [LICEN
 Alternatively available under a paid Element Commercial License for the upstream portions; see [LICENSE-COMMERCIAL](LICENSE-COMMERCIAL) if applicable.
 
 Gua's modifications are available under AGPL-3.0-only. The Element Commercial License applies only to the upstream portions.
+
+The photo wallpapers (`ElementX/Resources/Wallpapers/photo-*.webp`) are not under the AGPL. Each keeps its own licence; see [Tools/Wallpapers/THIRD_PARTY_NOTICES.md](Tools/Wallpapers/THIRD_PARTY_NOTICES.md). Smiling Maned Wolf (`photo-maned-wolf-smiling.webp`) is separately licensed, is not covered by the AGPL, and may only be redistributed with appropriate authorization. Gua's official builds add it from a private store, and other builds show a plain wallpaper in its place.
