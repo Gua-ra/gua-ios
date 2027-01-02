@@ -222,7 +222,7 @@ run_tests() {
     : > "$log"
     xcodebuild "$@" > "$log" 2>&1 &
     pid=$!
-    tail -n +1 -f "$log" | grep --line-buffered -E "$TEST_RESULTS" | tee -a "$OUT/unit-tests.txt" &
+    tail -n +1 -f "$log" > >(grep --line-buffered -E "$TEST_RESULTS" | tee -a "$OUT/unit-tests.txt") &
     watcher=$!
     while kill -0 $pid 2>/dev/null && [ $seconds -gt 0 ]; do
         sleep 5
@@ -237,7 +237,7 @@ run_tests() {
     wait $pid
     result=$?
     sleep 2
-    pkill -f "tail -n +1 -f $log"
+    kill $watcher
     wait $watcher 2>/dev/null
     tail -n 3000 "$log" > "$OUT/unit-tests-$name.log"
     return $result
