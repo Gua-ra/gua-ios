@@ -1551,6 +1551,170 @@
         "kind": "preset",
         "preset": "dawn"
       }
+    },
+    {
+      "name": "retired artwork photo-lencois-dunes shows photo-lencois-lagoon with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-lencois-dunes",
+        "bubble": "blue",
+        "bubble_dark": "purple",
+        "fallback_preset": "graphite"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-lencois-lagoon",
+        "bubble": "blue",
+        "bubble_dark": "purple"
+      }
+    },
+    {
+      "name": "retired artwork photo-yukon-sun shows photo-yukon-trail with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-yukon-sun",
+        "bubble": "orange",
+        "bubble_dark": "blue",
+        "fallback_preset": "sky"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-yukon-trail",
+        "bubble": "orange",
+        "bubble_dark": "blue"
+      }
+    },
+    {
+      "name": "retired artwork photo-yukon-forest shows photo-yukon-trail with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-yukon-forest",
+        "bubble": "green",
+        "bubble_dark": "teal",
+        "fallback_preset": "sky"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-yukon-trail",
+        "bubble": "green",
+        "bubble_dark": "teal"
+      }
+    },
+    {
+      "name": "retired artwork photo-yukon-sled shows photo-yukon-trail with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-yukon-sled",
+        "bubble": "purple",
+        "bubble_dark": "blue",
+        "fallback_preset": "sky"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-yukon-trail",
+        "bubble": "purple",
+        "bubble_dark": "blue"
+      }
+    },
+    {
+      "name": "retired artwork photo-yukon-sled-2 shows photo-yukon-trail with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-yukon-sled-2",
+        "bubble": "teal",
+        "bubble_dark": "purple",
+        "fallback_preset": "sky"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-yukon-trail",
+        "bubble": "teal",
+        "bubble_dark": "purple"
+      }
+    },
+    {
+      "name": "retired artwork photo-nunavik-aurora shows photo-jasper-aurora with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "photo-nunavik-aurora",
+        "bubble": "teal",
+        "bubble_dark": "purple",
+        "fallback_preset": "mint"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "photo-jasper-aurora",
+        "bubble": "teal",
+        "bubble_dark": "purple"
+      }
+    },
+    {
+      "name": "retired artwork currents-live shows currents with both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "currents-live",
+        "bubble": "teal",
+        "bubble_dark": "blue",
+        "fallback_preset": "lavender"
+      },
+      "expected": {
+        "kind": "art",
+        "art": "currents",
+        "bubble": "teal",
+        "bubble_dark": "blue"
+      }
+    },
+    {
+      "name": "removed artwork river-bends uses its fallback and keeps both bubbles",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "river-bends",
+        "bubble": "teal",
+        "bubble_dark": "blue",
+        "fallback_preset": "mint"
+      },
+      "expected": {
+        "kind": "preset",
+        "preset": "mint",
+        "bubble": "teal",
+        "bubble_dark": "blue"
+      }
+    },
+    {
+      "name": "a retired artwork id matches exactly",
+      "content": {
+        "v": 1,
+        "kind": "art",
+        "art": "Photo-Yukon-Sun",
+        "bubble": "orange",
+        "fallback_preset": "sky"
+      },
+      "expected": {
+        "kind": "preset",
+        "preset": "sky",
+        "bubble": "orange"
+      }
+    },
+    {
+      "name": "version 2 uses the fallback of a retired artwork",
+      "content": {
+        "v": 2,
+        "kind": "art",
+        "art": "photo-yukon-sun",
+        "fallback_preset": "sky"
+      },
+      "expected": {
+        "kind": "preset",
+        "preset": "sky"
+      }
     }
   ],
   "encode_cases": [

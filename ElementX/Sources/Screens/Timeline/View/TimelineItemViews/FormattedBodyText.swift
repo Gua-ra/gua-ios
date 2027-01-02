@@ -149,6 +149,8 @@ struct FormattedBodyText: View {
         let attributedString: AttributedString
         let mode: TimelineBubbleLayout.Size.BubbleWidthMode
         
+        @Environment(\.timelineBubbleIsOutgoing) private var bubbleIsOutgoing // GUA FORK
+        
         var body: some View {
             MessageText(attributedString: attributedString.mergingAttributes(blockquoteAttributes))
                 .fixedSize(horizontal: false, vertical: true)
@@ -172,7 +174,7 @@ struct FormattedBodyText: View {
             var container = AttributeContainer([.paragraphStyle: NSParagraphStyle.default])
             // Sadly setting SwiftUI fonts do not work so we would need UIFont equivalents for compound, this one is bodyMD
             container.font = UIFont.preferredFont(forTextStyle: .subheadline)
-            container.foregroundColor = UIColor.compound.textSecondary
+            container.foregroundColor = BubbleSecondaryText.secondary.uiColor(isOutgoing: bubbleIsOutgoing) // GUA FORK
             
             return container
         }

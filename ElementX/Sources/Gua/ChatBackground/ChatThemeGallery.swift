@@ -26,7 +26,7 @@ struct ChatThemeGallerySection: Identifiable {
     }
     
     static let all: [ChatThemeGallerySection] = [
-        .init(id: .featured, themes: [ChatArtwork.silk, .glacierLake, .glassDrops, .currents, .palmCoast, .ipe, .azulejo, .paper].map(theme)),
+        .init(id: .featured, themes: [ChatArtwork.glacierLake, .highlandMist, .guara].map(theme)),
         .init(id: .live, themes: ChatArtwork.artworks(in: .live).map(theme)),
         .init(id: .nature, themes: ChatArtwork.artworks(in: .nature).map(theme)),
         .init(id: .photos, themes: ChatArtwork.artworks(in: .photos).map(theme)),

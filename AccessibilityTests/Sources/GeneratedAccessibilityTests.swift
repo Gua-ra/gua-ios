@@ -103,6 +103,10 @@ extension AccessibilityTests {
         try await performAccessibilityAudit(named: "ChatPhotoCreditsScreen_Previews")
     }
 
+    func testChatPhotoShareConfirmationView() async throws {
+        try await performAccessibilityAudit(named: "ChatPhotoShareConfirmationView_Previews")
+    }
+
     func testChatThemePreview() async throws {
         try await performAccessibilityAudit(named: "ChatThemePreview_Previews")
     }

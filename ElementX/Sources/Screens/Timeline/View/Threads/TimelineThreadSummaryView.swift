@@ -158,7 +158,8 @@ struct TimelineThreadSummaryView: View {
                 
                 Text(context.viewState.buildMessagePreview(formattedBody: formattedBody, plainBody: plainBody))
                     .font(.compound.bodyXS)
-                    .foregroundColor(.compound.textSecondary)
+                    // GUA FORK: the gray-400 box needs the own-bubble step in both modes, whichever side the message is on.
+                    .bubbleSecondaryText(isOutgoing: true)
             }
             .accessibilityElement(children: .combine)
             .lineLimit(1)

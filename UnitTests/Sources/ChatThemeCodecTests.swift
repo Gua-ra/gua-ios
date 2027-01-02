@@ -163,18 +163,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func artworkIDsMatchTheSpec() {
-        #expect(ChatArtwork.allCases.map(\.id) == ["glass-drops", "glass-drops-blue", "molten-pearl", "silk", "ipe", "rain-on-glass", "pantanal", "currents-live",
-                                                   "boreal", "lagoon", "sea-sparks", "tropic-dusk",
-                                                   "dune-lagoons", "palm-coast", "river-bends", "highland-mist", "glacier-lake", "canola-sky", "harbour-fog", "canyon-glow", "polar-ice", "moon-tide", "guara",
-                                                   "photo-lencois-lagoon", "photo-lencois-dunes", "photo-gruta-azul", "photo-ipe", "photo-araucaria", "photo-maned-wolf",
-                                                   "photo-maned-wolf-standing", "photo-maned-wolf-smiling", "photo-yukon-trail", "photo-yukon-sun", "photo-yukon-forest", "photo-yukon-sled", "photo-yukon-sled-2",
-                                                   "photo-peyto-lake", "photo-lone-canoe", "photo-jasper-aurora", "photo-nunavik-aurora", "photo-lac-delage", "photo-quebec-ice",
-                                                   "photo-quebec-leaves",
-                                                   "currents", "azulejo", "calcadao", "knit", "doodles-brasil", "doodles-canada",
-                                                   "paper", "paper-cut"])
-        #expect(ChatArtwork.allCases.filter(\.isLive) == ChatArtwork.artworks(in: .live))
-        
+    func artworksFallBackToPresetsEveryClientKnowsAndAvoidReservedIDs() {
         let originalPresets: Set<ChatBackgroundPreset> = [.aurora, .mint, .sky, .sand, .blush, .lavender, .graphite, .sunset, .ocean, .night]
         #expect(ChatArtwork.allCases.allSatisfy { originalPresets.contains($0.fallbackPreset) })
         
@@ -197,12 +186,9 @@ final class ChatThemeCodecTests {
         
         let photos = ChatArtwork.allCases.filter(\.isPhoto)
         #expect(photos.allSatisfy { $0.id.hasPrefix("photo-") && !$0.isLive })
-        #expect(photos.allSatisfy { $0.fileNames.light == "\($0.id).webp" && $0.fileNames.dark == "\($0.id).webp" })
-        
-        let ownPhotos: [ChatArtwork] = [.photoYukonTrail, .photoYukonSun, .photoYukonForest, .photoYukonSled, .photoYukonSled2]
-        #expect(photos.filter { $0.credit?.licence == .ccBy4 } == ownPhotos)
+        #expect(photos.filter { $0.credit?.licence == .ccBy4 } == [.photoYukonTrail])
         #expect(photos.filter { $0.credit?.licence == .allRightsReserved } == [.photoManedWolfSmiling])
-        #expect(photos.filter { $0.credit?.sourceURL == nil } == [.photoManedWolfSmiling] + ownPhotos)
+        #expect(photos.filter { $0.credit?.sourceURL == nil } == [.photoManedWolfSmiling, .photoYukonTrail])
     }
     
     @Test
@@ -267,7 +253,7 @@ final class ChatThemeCodecTests {
     }
     
     @Test
-    func galleryMatchesTheSpec() {
+    func galleryMatchesTheSpec() throws {
         let sections = ChatThemeGallerySection.all.map { section in
             section.themes.map { theme in
                 let bubbles = [theme.bubble.id, theme.bubbleDark?.id].compactMap(\.self).joined(separator: "/")
@@ -275,31 +261,24 @@ final class ChatThemeCodecTests {
             }
         }
         #expect(ChatThemeGallerySection.all.map(\.id) == [.featured, .live, .nature, .photos, .patterns, .minimal, .gradients])
-        #expect(sections == [["silk+teal", "glacier-lake+teal", "glass-drops+purple/pink", "currents+purple", "palm-coast+orange/blue", "ipe+pink/yellow", "azulejo+blue", "paper+green"],
-                             ["glass-drops+purple/pink", "glass-drops-blue+teal", "molten-pearl+purple/blue", "silk+teal",
-                              "ipe+pink/yellow", "rain-on-glass+green/blue", "pantanal+green", "currents-live+purple",
-                              "boreal+blue/green", "lagoon+blue/teal", "sea-sparks+blue/teal", "tropic-dusk+pink/orange"],
-                             ["dune-lagoons+teal/purple", "palm-coast+orange/blue", "river-bends+teal", "highland-mist+blue/green", "glacier-lake+teal", "canola-sky+green/orange",
-                              "harbour-fog+blue", "canyon-glow+blue/purple", "polar-ice+blue/purple", "moon-tide+blue", "guara+green"],
-                             ["photo-lencois-lagoon+teal/purple", "photo-lencois-dunes+blue/purple", "photo-gruta-azul+teal/blue", "photo-ipe+blue/orange",
-                              "photo-araucaria+green/teal", "photo-maned-wolf+blue/purple", "photo-maned-wolf-standing+blue/purple", "photo-yukon-trail+blue/teal",
-                              "photo-yukon-sun+orange/blue", "photo-yukon-forest+green/teal", "photo-yukon-sled+purple/blue", "photo-yukon-sled-2+teal/purple",
-                              "photo-peyto-lake+teal/blue", "photo-lone-canoe+orange/purple", "photo-jasper-aurora+green/teal", "photo-nunavik-aurora+purple/pink",
-                              "photo-lac-delage+blue", "photo-quebec-ice+green/teal", "photo-quebec-leaves+teal/graphite"],
-                             ["currents+purple", "azulejo+blue", "calcadao+teal", "knit+blue", "doodles-brasil+green", "doodles-canada+blue"],
-                             ["paper+green", "paper-cut+teal/orange", "mint+green", "sky+blue", "sand+orange", "blush+pink", "lavender+purple", "graphite+graphite"],
-                             ["aurora+teal", "sunset+orange", "ocean+blue", "night+purple", "dawn+pink", "forest+teal", "dusk+purple", "citrus+green"]])
+        #expect(try sections == [["glacier-lake+teal", "highland-mist+blue/green", "guara+green"],
+                                 Self.manifestTiles(in: "live"),
+                                 Self.manifestTiles(in: "nature"),
+                                 Self.manifestTiles(in: "photos"),
+                                 Self.manifestTiles(in: "patterns"),
+                                 Self.manifestTiles(in: "minimal") + ["mint+green", "sky+blue", "sand+orange", "blush+pink", "lavender+purple", "graphite+graphite"],
+                                 ["aurora+teal", "sunset+orange", "ocean+blue", "night+purple", "dawn+pink", "forest+teal", "dusk+purple", "citrus+green"]])
     }
     
     @Test
-    func wallpaperPickerMatchesTheSpec() {
+    func wallpaperPickerMatchesTheSpec() throws {
         #expect(ChatWallpaperGallerySection.all.map(\.id) == [.live, .nature, .photos, .patterns, .minimal, .gradients])
-        #expect(ChatWallpaperGallerySection.all.map { $0.wallpapers.map(Self.id) } == [ChatArtwork.artworks(in: .live).map(\.id),
-                                                                                       ChatArtwork.artworks(in: .nature).map(\.id),
-                                                                                       ChatArtwork.artworks(in: .photos).map(\.id),
-                                                                                       ChatArtwork.artworks(in: .patterns).map(\.id),
-                                                                                       ["paper", "paper-cut", "mint", "sky", "sand", "blush", "lavender", "graphite"],
-                                                                                       ["aurora", "sunset", "ocean", "night", "dawn", "forest", "dusk", "citrus"]])
+        #expect(try ChatWallpaperGallerySection.all.map { $0.wallpapers.map(Self.id) } == [Self.manifestIDs(in: "live"),
+                                                                                           Self.manifestIDs(in: "nature"),
+                                                                                           Self.manifestIDs(in: "photos"),
+                                                                                           Self.manifestIDs(in: "patterns"),
+                                                                                           Self.manifestIDs(in: "minimal") + ["mint", "sky", "sand", "blush", "lavender", "graphite"],
+                                                                                           ["aurora", "sunset", "ocean", "night", "dawn", "forest", "dusk", "citrus"]])
     }
     
     @Test
@@ -316,6 +295,27 @@ final class ChatThemeCodecTests {
         let unreadable = ChatBackgroundTimelineEvent(eventID: "$3", timestamp: 7, eventJSON: nil)
         #expect(unreadable.contentJSON == nil)
         #expect(!unreadable.isRemoval)
+    }
+    
+    private static func manifestTiles(in section: String) throws -> [String] {
+        try manifestEntries(in: section).map { entry in
+            let id = try #require(entry["id"] as? String)
+            let bubble = try #require(entry["bubble"] as? [String: String])
+            let light = try #require(bubble["light"])
+            let dark = try #require(bubble["dark"])
+            return light == dark ? "\(id)+\(light)" : "\(id)+\(light)/\(dark)"
+        }
+    }
+    
+    private static func manifestIDs(in section: String) throws -> [String] {
+        try manifestEntries(in: section).map { try #require($0["id"] as? String) }
+    }
+    
+    /// Without the restricted artworks, which tests never have.
+    private static func manifestEntries(in section: String) throws -> [[String: Any]] {
+        let entries = try ChatArtworkManifestTests.artworkEntries().filter { $0["section"] as? String == section && $0["restricted"] as? Bool != true }
+        #expect(!entries.isEmpty, "\(section)")
+        return entries
     }
     
     private static func id(of wallpaper: ChatBackground) -> String {

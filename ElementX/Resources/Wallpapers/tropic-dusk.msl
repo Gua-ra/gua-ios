@@ -112,6 +112,31 @@ struct GuaLabShader {
         return 0.5+0.25*sin(p.x*1.7+sin(p.y*2.3))+0.25*sin(p.x*3.9-p.y*1.3+1.7*sin(p.x*0.7));
     }
 
+    float ihm(float x) {
+        return x-1019.0*floor((x+0.5)*(1.0/1019.0));
+    }
+
+    float icube(float n) {
+        return ihm(ihm(n*n)*n);
+    }
+
+    float iv(vec2 c) {
+        float x=ihm(c.x);return icube(ihm(x*13.0+c.y*56.0+x*c.y*19.0+1156.0));
+    }
+
+    float ivnoise(vec2 p) {
+        vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(iv(i),iv(i+vec2(1.0,0.0)),f.x),mix(iv(i+vec2(0.0,1.0)),iv(i+vec2(1.0,1.0)),f.x),f.y)/1019.0;
+    }
+
+    float crest(float ph,float rate) {
+        return 0.5+0.5*sin(ph)*smoothstep(2.4,1.1,rate);
+    }
+
+    float glint(float c,float n,float rate) {
+        float m=min(n,7.7/(rate*rate+0.0001));return pow(max(c,0.0),m)*sqrt(m/n);
+    }
+
     void main() {
         float asp=u_res.x/u_res.y;
         vec2 q=gl_FragCoord.xy/u_res.y;
@@ -166,23 +191,73 @@ struct GuaLabShader {
             sea=mix(vec3(0.9098,0.7882,0.7529),vec3(0.6118,0.7922,0.8392),smoothstep(0.0,0.30,dd));
             sea=mix(sea,vec3(0.6863,0.8353,0.8627),smoothstep(0.5,1.0,dd));
           }
-          float bb=bubbleBand(q.y);
-          // Long low swell lines, very faint.
-          float freq=140.0/(dd+0.25);
-          float wl=0.5+0.5*sin(q.y*freq+2.0*sin(q.x*6.0/(dd+0.3)+t*0.3)+t*0.5);
-          sea=mix(sea,sea*mix(0.96,0.90,u_dark),wl*(1.0-0.5*bb));
-          float pw=0.020+dd*0.16;
-          float path=exp(-sq((q.x-sun.x)/pw));
-          float gl=pow(0.5+0.5*sin(q.y*freq*1.8+3.0*sin(q.x*40.0/(dd+0.3)+t*0.6)+t*0.8),8.0)
-                  *smoothstep(0.55,0.9,0.5+0.5*sin(q.x*90.0/(dd+0.2)-t*0.4+q.y*30.0));
-          float pathA=path*(1.0-dd*0.55)*(1.0-0.45*bb);
-          sea+=glc*exp(-sq((q.x-sun.x)/(0.10+dd*0.3)))*(1.0-dd)*mix(0.10,0.12,u_dark)*sw;
-          sea=mix(sea,vec3(1.0000,0.8902,0.7608),clamp(gl*(0.25*pathA+0.06*(1.0-bb))+gl*sg*0.6,0.0,1.0));
-          sea=mix(sea,mix(vec3(1.0000,0.9137,0.8118),vec3(1.0000,0.7059,0.5412),u_dark),clamp(pathA*0.18*sw,0.0,1.0));
+          // Calm under the messages: 0 on the water near the horizon, 1 from just below the band's top edge down to the
+          // shore. bubbleBand() would let the lowest water, by the composer, come alive again.
+          float cm=smoothstep(0.595,0.525,q.y);
+          // Water-plane coordinates: z is the distance (0.8 at the bottom, 4 at the horizon), x widens with it.
+          float z=1.0/(dd+0.25);
+          float sx=q.x-sun.x;
+          float wx=sx*z;
+          // A crest family z*K changes phase by K*pr per render pixel.
+          float pr=z*z/(hz*u_res.y);
+          // A slow domain warp shared by the families, so crests bend, merge and part instead of running parallel.
+          // It changes slowly with distance: where its slope in z nears a family's K, crests fold back into thick
+          // soft blots. ivnoise rows (the second coordinate) stay within +-50.
+          float wa=ivnoise(vec2(wx*2.1+t*0.021,z*3.0))-0.5;
+          float wb=ivnoise(vec2(wx*3.7-t*0.016+7.0,z*3.5-12.0))-0.5;
+          float bx=sx*(26.0+8.0*z);
+          // Perspective steepens the warp's tilt on the near water, so it is eased there.
+          float fw=mix(1.0,0.5,smoothstep(0.25,0.9,dd));
+          // Swell and chop, moving shorewards at different speeds while their breaks drift apart sideways. Their bends
+          // grow with distance, where perspective would flatten them into straight rows, and shift sideways from one crest
+          // to the next, so neighbours never bend together into parallel waves. The shift follows log(z): a shift in z
+          // would be steep enough on the far water to fold crests back.
+          float bz=0.6+0.4*z;
+          float lz=log(z);
+          float b1=1.4*sin(bx*1.25+t*0.21+3.0*wb+18.0*lz)+1.0*sin(bx*0.7-t*0.13+2.1-13.0*lz);
+          float b2=1.4*sin(bx*2.0-t*0.29+1.3+5.0*wa-22.0*lz)+1.0*sin(bx*1.2+t*0.17+4.0+16.0*lz);
+          float c1=crest(z*80.0+(6.0*wa+3.0*wb)*fw+bz*b1+t*0.45,80.0*pr);
+          float c2=crest(z*141.0+(5.0*wa-6.0*wb)*fw+bz*b2+t*0.72,141.0*pr);
+          // Each crest runs for an irregular length and stops. A break cell spans about half a swell spacing in z
+          // (the chop's about one), so neighbouring crests light independently and never stack into evenly spaced
+          // lines. The chop breaks only where the swell does not, so lit crests of the two families never cross into a net.
+          // Breaks shorten towards the horizon, so the far sun path sparkles instead of filling with parallel strokes, and
+          // under the messages, in the dark most, fewer and shorter crests catch the light.
+          float ck=cm*mix(0.35,1.0,u_dark);
+          float k1=smoothstep(0.36+0.13*ck,0.70+0.07*ck,ivnoise(vec2(sx*(26.0+7.0*z*z)*(1.0+0.4*ck)+t*0.05,z*24.0-50.0)));
+          float k2=smoothstep(0.42+0.12*ck,0.74+0.05*ck,ivnoise(vec2(sx*(44.0+9.0*z*z)*(1.0+0.4*ck)-t*0.07,z*20.0-45.0)))*(1.0-k1);
+          // Broad wind patches give the water its depth; perspective flattens them into bands on the far water, so they
+          // fade in with distance from the horizon. The troughs follow the breaks only softly, fade on the
+          // near water where they would be broad (in the light more, so the shallows by the sand stay smooth),
+          // and the far water turns glassy towards the horizon.
+          float wp=ivnoise(vec2(wx*1.3-t*0.012,z*3.0+20.0))-0.5;
+          sea*=1.0+mix(0.05,0.06,u_dark)*wp*(1.0-0.4*cm)*smoothstep(0.05,0.40,dd);
+          float wl=((1.0-c1)*(0.35+0.65*k1)*0.8+(1.0-c2)*(0.35+0.65*k2)*0.45)
+                  *(0.3+0.7*smoothstep(0.02,0.22,dd))*(1.0-mix(0.85,0.5,u_dark)*smoothstep(0.55,1.0,dd));
+          sea=mix(sea,sea*mix(0.945,0.935,u_dark),clamp(wl,0.0,1.0)*(1.0-mix(0.62,0.75,u_dark)*cm));
+          // The sun path: a ragged column of short glints, narrow at the horizon and wider towards the viewer,
+          // calmer where the messages are. Its width wanders between 0.8 and 1.1 of the original column.
+          float pw=(0.020+dd*0.16)*(0.80+0.30*(wb+0.5));
+          float path=exp(-sq((sx-pw*0.5*wa)/pw));
+          float pathA=path*(1.0-dd*0.55)*(1.0-0.45*cm);
+          float c3=crest(z*233.0+4.0*wa-3.0*wb+0.9*sin(bx*2.3+t*0.4)+t*1.05,233.0*pr);
+          float k3=smoothstep(0.50,0.78,ivnoise(vec2(wx*34.0+t*0.13,z*15.0-30.0)))*(1.0-max(k1,k2));
+          // Crests thin out towards the viewer, so near glints stay short dashes rather than soft blocks. Under the
+          // lowest messages the near glints, which are the longest, are dimmed.
+          float gl=(1.0-0.35*cm*smoothstep(0.55,0.85,dd))*max(glint(c1,14.0+40.0*dd,80.0*pr)*k1*k1,glint(c2,16.0+30.0*dd,141.0*pr)*k2*0.9);
+          float sp=glint(c3,10.0,233.0*pr)*k3;
+          sea+=glc*exp(-sq(sx/(0.10+dd*0.3)))*(1.0-dd)*mix(0.10,0.12,u_dark)*sw;
+          sea=mix(sea,vec3(1.0000,0.8902,0.7608),clamp(gl*(0.26*pathA*(1.0-mix(0.25,0.4,u_dark)*cm)+mix(0.05,0.03,u_dark)*(1.0-cm))+sp*0.20*pathA*(1.0-mix(0.4,0.6,u_dark)*cm)+(gl+sp)*sg*0.5,0.0,1.0));
+          // The path's tint brightens along the lit crests only on the far water above the messages. Its broad crest
+          // shape would draw soft bars behind the messages and thick arcs on the near water.
+          float sliv=1.0+(max(sq(sq(c1))*k1,sq(sq(c2))*k2)-0.12)*(1.0-max(cm,smoothstep(0.45,0.75,dd)));
+          sea=mix(sea,mix(vec3(1.0000,0.9137,0.8118),vec3(1.0000,0.7059,0.5412),u_dark),clamp(pathA*0.18*sw*sliv,0.0,1.0));
           if(!dk){
             // Wet sand and a soft foam line at the very bottom.
             float fy=0.055+0.008*sin(q.x*9.0+t*0.15)+0.004*sin(q.x*23.0-t*0.2);
             float foam=exp(-sq((q.y-fy)/0.004));
+            // The water pales over the sand before the foam, so the shore starts softly under the lowest messages.
+            sea=mix(sea,vec3(0.8157,0.8863,0.8549),smoothstep(fy+0.085,fy+0.002,q.y));
             sea=mix(sea,vec3(0.9412,0.8627,0.7843),smoothstep(fy+0.002,fy-0.004,q.y));
             sea=mix(sea,vec3(1.0000,1.0000,1.0000),foam*0.7);
           }

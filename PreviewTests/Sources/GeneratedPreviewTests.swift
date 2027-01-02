@@ -180,6 +180,13 @@ extension PreviewTests {
     }
 
     @Test
+    func chatPhotoShareConfirmationView() async throws {
+        for (index, preview) in ChatPhotoShareConfirmationView_Previews._allPreviews.enumerated() {
+            try await assertSnapshots(matching: preview, step: index)
+        }
+    }
+
+    @Test
     func chatThemePreview() async throws {
         for (index, preview) in ChatThemePreview_Previews._allPreviews.enumerated() {
             try await assertSnapshots(matching: preview, step: index)

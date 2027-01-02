@@ -86,12 +86,10 @@ nonisolated enum ChatThemeContent {
         guard isVersion1(content) else { return false }
         
         return switch (content[kindKey] as? String ?? "", ChatTheme(contentJSON: contentJSON).wallpaper) {
-        case ("none", .none), ("photo", .photo):
+        case ("none", .none), ("photo", .photo), ("art", .art):
             true
         case ("preset", .preset(let preset)):
             content["preset"] as? String == preset.rawValue
-        case ("art", .art(let artwork)):
-            content["art"] as? String == artwork.rawValue
         default:
             false
         }

@@ -60,12 +60,19 @@ nonisolated struct WallpaperFrameWatchdog {
     static let framesPerSecond = 30
     static let tolerance: TimeInterval = 0.004
     static let limit = 1.5 / Double(framesPerSecond) + tolerance
+    /// For all of a screen's tiles together, which must leave the GPU free for scrolling.
+    static let thumbnailLimit: TimeInterval = 0.008
     static let window: TimeInterval = 2
     /// With fewer frames than this in the window, one stray frame would decide the percentile.
     static let minimumFrames = 10
     
+    private let limit: TimeInterval
     private var frames: [(end: TimeInterval, duration: TimeInterval)] = []
     private(set) var hasTripped = false
+    
+    init(limit: TimeInterval = WallpaperFrameWatchdog.limit) {
+        self.limit = limit
+    }
     
     mutating func recordFrame(duration: TimeInterval, endingAt end: TimeInterval) -> Bool {
         guard !hasTripped else { return true }
@@ -76,7 +83,7 @@ nonisolated struct WallpaperFrameWatchdog {
         
         let durations = frames.map(\.duration).sorted()
         let percentile90 = durations[Int((Double(durations.count) * 0.9).rounded(.up)) - 1]
-        hasTripped = percentile90 > Self.limit
+        hasTripped = percentile90 > limit
         return hasTripped
     }
     

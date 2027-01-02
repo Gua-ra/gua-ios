@@ -11,6 +11,8 @@ import QuartzCore
 nonisolated struct LiveWallpaperClock {
     /// Wraps the time so the Float keeps millisecond precision.
     static let period: TimeInterval = 1800
+    /// How long the wallpaper takes to fade out before the time wraps, and to fade back in after it.
+    static let restartFade: TimeInterval = 1
     
     let stillTime: TimeInterval
     private var elapsed: TimeInterval = 0
@@ -32,8 +34,19 @@ nonisolated struct LiveWallpaperClock {
     }
     
     func time(at time: TimeInterval) -> Float {
-        let running = runningSince.map { max(0, time - $0) } ?? 0
-        return Float((stillTime + elapsed + running).truncatingRemainder(dividingBy: Self.period))
+        Float(total(at: time).truncatingRemainder(dividingBy: Self.period))
+    }
+    
+    /// Zero where the time wraps, which would be a jump in most artworks.
+    func restartOpacity(at time: TimeInterval) -> Double {
+        let total = total(at: time)
+        let sinceWrap = total.truncatingRemainder(dividingBy: Self.period)
+        let distance = total < Self.period ? Self.period - total : min(sinceWrap, Self.period - sinceWrap)
+        return min(1, distance / Self.restartFade)
+    }
+    
+    private func total(at time: TimeInterval) -> TimeInterval {
+        stillTime + elapsed + (runningSince.map { max(0, time - $0) } ?? 0)
     }
 }
 

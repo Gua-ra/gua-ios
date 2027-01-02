@@ -11,6 +11,15 @@
     "width": 128,
     "height": 128
   },
+  "aliases": {
+    "photo-lencois-dunes": "photo-lencois-lagoon",
+    "photo-yukon-sun": "photo-yukon-trail",
+    "photo-yukon-forest": "photo-yukon-trail",
+    "photo-yukon-sled": "photo-yukon-trail",
+    "photo-yukon-sled-2": "photo-yukon-trail",
+    "photo-nunavik-aurora": "photo-jasper-aurora",
+    "currents-live": "currents"
+  },
   "artworks": [
     {
       "id": "glass-drops",
@@ -23,10 +32,10 @@
         "agsl": "glass-drops.agsl"
       },
       "sha256": {
-        "glass-drops-light.webp": "175cc0c105abc573848784fb33bc09f0b9a94d950c2d394a6799722de3069fe9",
+        "glass-drops-light.webp": "dc0b2290ac1da6244977d794f826ba26ad1518f8be0f0fa1a140398dbe545351",
         "glass-drops-dark.webp": "2b2dc750d41ceb717c78f1f160f483934e7b00f8db0536166fe26c06f9fe96e7",
-        "glass-drops.msl": "86b75cce4b0ee1025b0ec438ac8e884cb0bc7c4f0102e880b3357d0c5f2d3272",
-        "glass-drops.agsl": "c1b2bf7305605d9bf40ece0f8da9a7b6d8779c2bc23c188ae9a2bb1ac6a412df"
+        "glass-drops.msl": "58394855ac34b442475528611c91d84ea51d7d3b0c1303341aab4f91b054c48e",
+        "glass-drops.agsl": "08f46544d8cbd05c552c59fb8c3792cde05f809cca2d4649ea22c5a1dc4aca00"
       },
       "anchor": {
         "x": 0.5,
@@ -50,10 +59,10 @@
         "agsl": "glass-drops-blue.agsl"
       },
       "sha256": {
-        "glass-drops-blue-light.webp": "3466730b5bad73b8cfc54bb75177fffc887c2591a626fa90c07a5f17e49e6f84",
+        "glass-drops-blue-light.webp": "78c9c0c282a7895b1a5e4e345b22178e5f4fa23e91d26fcfe0039ae8f78404a3",
         "glass-drops-blue-dark.webp": "67d11e538343a2b9757b709caee89f1267c767cb1764ded7a42897d4da63f145",
-        "glass-drops-blue.msl": "779ae56eebed475c9e7152456ea611f29b891ce4cf4a4f0bd07835264b042496",
-        "glass-drops-blue.agsl": "2726f08d816b67c5f95ec055846eba917f0076166b0d0735b06f7d7c02e7f750"
+        "glass-drops-blue.msl": "f27b4ff6d59bb59cd8291f802ef57a9b62ffc34d3c9a54edf40700dd87d6266b",
+        "glass-drops-blue.agsl": "477d14c468d2cf9124dd32ae2b3625d7488414de3088166c200a60a3561ea8c5"
       },
       "anchor": {
         "x": 0.5,
@@ -77,10 +86,10 @@
         "agsl": "molten-pearl.agsl"
       },
       "sha256": {
-        "molten-pearl-light.webp": "a27c2644c6ea892142b3e218a68d4810f19c295970c7c9f885813b7a85fb2be6",
+        "molten-pearl-light.webp": "222a509f340fa44c62ee03db5d62565dd74e109572dc1bee34f6207f28d0c07a",
         "molten-pearl-dark.webp": "ecc7e7c84f7fe69066dc5c743f55e2455ab00aaa65092923b5ce508886e1d2be",
-        "molten-pearl.msl": "143a32c1bf1ee30656607b15ed483d2385bc13e0760fdd4103157ab15448b039",
-        "molten-pearl.agsl": "ad566f01af38e0f8ffa7ddbd2e63b27079d630ff9c09aff8f92b62e13c0f6381"
+        "molten-pearl.msl": "0b3ebd7d0d3b86297abeac0fdf139fae29716a68a4465e5fe4830f781f7db04d",
+        "molten-pearl.agsl": "91f7d62be581100c2389c93f0bcb22349bd7a2d83e52a6a377726cb9b3824e5a"
       },
       "anchor": {
         "x": 0.5,
@@ -104,10 +113,10 @@
         "agsl": "silk.agsl"
       },
       "sha256": {
-        "silk-light.webp": "147e67dba34d516e0679002b057fcaf0255527eedb6976f496c0c415e9ca8f2a",
+        "silk-light.webp": "130d75ca6bafb98f89924dad64083e10a0610b45b458c4306c54ff692f1da9ec",
         "silk-dark.webp": "f92d81e2ea92a9c7a011d585c679fd2c78856e7a4d2e50063d417996236f7fd6",
-        "silk.msl": "cd0de86afcf4232bd3efc93ef09e487dc81ee986b00e3e8acedc845b59ed0f5c",
-        "silk.agsl": "f070dcd5742194bf2a46f530908a9ac49988a680573caddd2358b654404e943a"
+        "silk.msl": "6e6387fda3231839e548abc7c26d6b89af512e00c271dddf167f5de32f673a30",
+        "silk.agsl": "1a50716f28a34bee8c46bbb782aacb0106241990a211cf7174109d53fd86fb89"
       },
       "anchor": {
         "x": 0.5,
@@ -131,10 +140,10 @@
         "agsl": "ipe.agsl"
       },
       "sha256": {
-        "ipe-light.webp": "fd79af9febdb4133a91b59e168439529ba44c1e213d7a87b8f186c21b3915e2e",
+        "ipe-light.webp": "679298d2838fb676a965435b8b4122d5c67095dc2b1d5a8d88c060b748d82f07",
         "ipe-dark.webp": "219bdff93170faf7f9ba85058beda1b79accff5657e715a3ce23a09f49a1359c",
-        "ipe.msl": "6917d4c2f1887d27cbab49145a782992eab696279a0f0da42144d4e2fc33af20",
-        "ipe.agsl": "524ae56aee7a0bf603560a70de1d918e1ee839a5fc5176265cf180558780c4c6"
+        "ipe.msl": "58dc9b202ba25b1c38bbf42a46c71ed21b091dff731d0b3991c69f1059402cc3",
+        "ipe.agsl": "fd30d6884ed8567eb24725ee5b94603eac288799e56522bba0061dbc7c0547ab"
       },
       "anchor": {
         "x": 0.5,
@@ -158,10 +167,10 @@
         "agsl": "rain-on-glass.agsl"
       },
       "sha256": {
-        "rain-on-glass-light.webp": "4f174e00c13dbce0a13639cbf554a163cee866f7b8835e4fa3d8ca9cfa19c1e1",
+        "rain-on-glass-light.webp": "f9645411b3b955b049fac5c8aec89ed3b37832b6e435de504a522f80f1ba017d",
         "rain-on-glass-dark.webp": "f7e95ddccf232fa17f8d8b4d32a69d3e4a9c4923b8f1e68bfd4848a5f4fdb614",
-        "rain-on-glass.msl": "2217ac1c1c356285da2c0c7fee1ca6dbe8cc76040bbf81521a16939af43c51f3",
-        "rain-on-glass.agsl": "a8b767ab1a644a197bb48bc11dac64bfb6b24164e104c17c7607287f40ec25fa"
+        "rain-on-glass.msl": "b784f06f5406a8de0ccbd92333135ef409ec1b85c703d43ebc418f0cd98adce6",
+        "rain-on-glass.agsl": "88bb1608aaf39c58b1389df8007be80b91628ec281cc38228f9eeeaf2213a2de"
       },
       "anchor": {
         "x": 0.5,
@@ -181,14 +190,18 @@
       "files": {
         "light": "pantanal-light.webp",
         "dark": "pantanal-dark.webp",
+        "plate_light": "pantanal-plate-light.webp",
+        "plate_dark": "pantanal-plate-dark.webp",
         "msl": "pantanal.msl",
         "agsl": "pantanal.agsl"
       },
       "sha256": {
-        "pantanal-light.webp": "0dacb49bfb21f5c3f119c189538e892ced3bb2413945a2a4d72ae21a902a22a3",
-        "pantanal-dark.webp": "7d1320f618fd7e275d85ddb521e3dc6fdcec94e5d43685fd119f67b82337bc50",
-        "pantanal.msl": "1c16b869c564bea9d87d019aa4ae758d617704dd4961fb48145cd0f33a38ba51",
-        "pantanal.agsl": "876c43345103c72ebc32c9147de23eeebba73dcd9b6fe9f8c9590c8069f1fd33"
+        "pantanal-light.webp": "c19d88589df855892508010b762414d40d1e1730def894107c66f8588e3c06bb",
+        "pantanal-dark.webp": "c005c440255ceff7f4e1a0ba1303921c1b75124ebf10d9fb8225edcb751b16ac",
+        "pantanal-plate-light.webp": "ae979be1565448df07b0250420b076c878edc0c988fc239113c6eb8fa4c84616",
+        "pantanal-plate-dark.webp": "a79d7d891223a47cb80b244c0996b56711616a00016947f58ca2e66c105b9a87",
+        "pantanal.msl": "2270146aa47a3b76446c722c0f637ab73255ebef0932c8a41a919cdfdf43d920",
+        "pantanal.agsl": "058ed0061534caf6c63f0a4923fde2fd309871a2acf156e38bafb1777cdae656"
       },
       "anchor": {
         "x": 0.5,
@@ -202,29 +215,33 @@
       "still_time": 24
     },
     {
-      "id": "currents-live",
+      "id": "glacier-lake",
       "section": "live",
       "live": true,
       "files": {
-        "light": "currents-live-light.webp",
-        "dark": "currents-live-dark.webp",
-        "msl": "currents-live.msl",
-        "agsl": "currents-live.agsl"
+        "light": "glacier-lake-light.webp",
+        "dark": "glacier-lake-dark.webp",
+        "plate_light": "glacier-lake-plate-light.webp",
+        "plate_dark": "glacier-lake-plate-dark.webp",
+        "msl": "glacier-lake.msl",
+        "agsl": "glacier-lake.agsl"
       },
       "sha256": {
-        "currents-live-light.webp": "78d0decfbaf93dfd1e1a20aa7c100d5787a61fbe63eeef7303004e61445f1a6e",
-        "currents-live-dark.webp": "d0e90cf1edc30bdacc06540606aa404543ec1e2341b4fab4b00eb89af57ae8d5",
-        "currents-live.msl": "9f30c7eb5c28b90c1afeeeb45ea6acd0bc11d6af3f8418b9224eac30d29aadb6",
-        "currents-live.agsl": "206ba8318d01e1c0b7ae1fc15176bf5c6beb67db7081f334c4cbae8ed3e03b46"
+        "glacier-lake-light.webp": "5d65450e75f6239ce508454e9e2f872157d10426dd35fe1eab66a248b8d1a08b",
+        "glacier-lake-dark.webp": "12c49966f751d7aace974f854907bbc3a9f432842bee0ccd69eeb42ab728e72e",
+        "glacier-lake-plate-light.webp": "adb7cd87acefadd8f0e5c957b20a5544e1064c3f57ae7f83ca4bbfaf1cca060a",
+        "glacier-lake-plate-dark.webp": "53313a4082039c47da268b251a820bb70ac3aeaac359961bb4bbd2d3ec3f8c81",
+        "glacier-lake.msl": "30b0904548a67192bd2c323e0a6c1265d26d78d5a34db6ab8dcfea56021a152b",
+        "glacier-lake.agsl": "5666dac4f4ed49e96f1409bea7d59d93183f851586467741911e20c2d608aef6"
       },
       "anchor": {
         "x": 0.5,
-        "y": 0.5
+        "y": 0.35
       },
-      "fallback_preset": "lavender",
+      "fallback_preset": "ocean",
       "bubble": {
-        "light": "purple",
-        "dark": "purple"
+        "light": "teal",
+        "dark": "teal"
       },
       "still_time": 24
     },
@@ -239,10 +256,10 @@
         "agsl": "boreal.agsl"
       },
       "sha256": {
-        "boreal-light.webp": "45f99d0304a0016b164e724341decb630d3862e2a052705af75d0a8071b57da6",
+        "boreal-light.webp": "39f42f91c7f18adfa8c0e3838bac44bffdb4a6ff44ac7a304b30fb1c4db9b7d1",
         "boreal-dark.webp": "20f7eddb1cf5a745dfa65feedcaa3bbce32b6a31c96221ddd256dc1d1076ef34",
-        "boreal.msl": "c9aa012965947c0dd6d267f6a7830742d7fa7ce105286c207a096c0a26138c45",
-        "boreal.agsl": "556f8e61fcd837e8860700f172812ada8fe6399a551d4b756a611638d11a8604"
+        "boreal.msl": "c7b556733cdc492daefeed340f031ab2f9cb8a2f617a96df8b7e32f8c75761eb",
+        "boreal.agsl": "80ddd0846de9e228b3b0f76f3e08f0f862bfe5d12526d697f4eaf17cda4e0424"
       },
       "anchor": {
         "x": 0.5,
@@ -266,10 +283,10 @@
         "agsl": "lagoon.agsl"
       },
       "sha256": {
-        "lagoon-light.webp": "14ec52e6061ae0ffa7dd55a2fa13e1563bcb19b495ff04abd9f66b1a66c67676",
+        "lagoon-light.webp": "ed866acd24bfc8927eeee26b394108c994d95ba8fa8f0ac36e952a194c7a1e66",
         "lagoon-dark.webp": "299f4842a3c7e17fdf81fe04ef59b2a54d96bee3fe8a26b6e8ff225a45739b90",
-        "lagoon.msl": "7a2ddd8755d40e3e5c7876b60625d8da70a0a794b768c938ab0066f308fd9287",
-        "lagoon.agsl": "bdf2a6840f4d46385e10e5ec4d867677194f587ae0857ad1d9b5cad5dad6ed58"
+        "lagoon.msl": "fb25edaa045c360f825fe2da5ee4b2dfa9c5fd88a3d99faee6fc99f9c8f087cc",
+        "lagoon.agsl": "8cc20fb3cbf291ff6cd60733038da096df9beb8679b3ace10328b06068e83038"
       },
       "anchor": {
         "x": 0.5,
@@ -293,10 +310,10 @@
         "agsl": "sea-sparks.agsl"
       },
       "sha256": {
-        "sea-sparks-light.webp": "f582874a307d03a5e986f31481b7d1cfd2d1b10a6d1763f8f8280e87bd5498c9",
+        "sea-sparks-light.webp": "a37dcaa4dfef71757558098061f8f3aed94d2e8deb8483572060323853138a2d",
         "sea-sparks-dark.webp": "5d3049cd27de9b1ec713782f4e3e2dc00066a4b2b8130f53612426ba47606915",
-        "sea-sparks.msl": "6e34d8857f513ebbb0362371c0b87783ec28eeac1e57d5620e10a6c1a4960b02",
-        "sea-sparks.agsl": "d146e8f11c3d546b6a74ed10a52052b0415eff7ec25109bc215972b16f775c0b"
+        "sea-sparks.msl": "247a4530344306bba9737c3abdfe7dc7dfedf95867a0fed62bcd91578f0bee4d",
+        "sea-sparks.agsl": "af26718dd1861e1977e58b8335775f256ff8e07050355b4261fbec86d2ef550f"
       },
       "anchor": {
         "x": 0.5,
@@ -310,6 +327,37 @@
       "still_time": 0
     },
     {
+      "id": "moon-tide",
+      "section": "live",
+      "live": true,
+      "files": {
+        "light": "moon-tide-light.webp",
+        "dark": "moon-tide-dark.webp",
+        "plate_light": "moon-tide-plate-light.webp",
+        "plate_dark": "moon-tide-plate-dark.webp",
+        "msl": "moon-tide.msl",
+        "agsl": "moon-tide.agsl"
+      },
+      "sha256": {
+        "moon-tide-light.webp": "91cd46b1d8fdd9a5258cb13526bb3aff12618ac8dc8632f25ccf478fef8f0ef8",
+        "moon-tide-dark.webp": "0c946c28111f7b366b40e640101b3ef450db47055552555e38365b543e5195c1",
+        "moon-tide-plate-light.webp": "3f329077e69d19da93c02638f7836031bf5c0a13fbd5aa909af9e99247b98412",
+        "moon-tide-plate-dark.webp": "0ba1434d01a6c3756e154e1c9a9a1a7af6c9e1b14804575ea5de50a6af8348e7",
+        "moon-tide.msl": "ed59d84395ec5904aafcc0aa62ed0e41c47527bb9555b3bd9d4cfbc3e006f990",
+        "moon-tide.agsl": "7cf254224c95884e78c9b5ed6118e00b63cd013d994dd65571472bd487ff9966"
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.72
+      },
+      "fallback_preset": "ocean",
+      "bubble": {
+        "light": "blue",
+        "dark": "blue"
+      },
+      "still_time": 31
+    },
+    {
       "id": "tropic-dusk",
       "section": "live",
       "live": true,
@@ -320,10 +368,10 @@
         "agsl": "tropic-dusk.agsl"
       },
       "sha256": {
-        "tropic-dusk-light.webp": "f97bca32b8bdc02277fb2561dd97e0f8a7272e97c8313cc2936824fd3fdb33d9",
-        "tropic-dusk-dark.webp": "cb4ece53344d74c9d71bca7807cc1878ea8535b2ae50f421392f4789c83ec9a9",
-        "tropic-dusk.msl": "810feb3cf6b36623a81f3702974160cbc2564aab46a93180c9973f316648b59b",
-        "tropic-dusk.agsl": "b54a22d45008028fc5ef8bcc91ab2dd9d44b8754f4996033db8e9c24ab30811d"
+        "tropic-dusk-light.webp": "b6bfe0b621260078b5c40b304eb03dc48711471f08bade702875f768111aae6f",
+        "tropic-dusk-dark.webp": "81916c4ffaa3c6878e333d24e70c38e084a1b0388ac08c0c53bd1f2d00956eee",
+        "tropic-dusk.msl": "90ad46204b35dc19fac885e22da125d4321651d6da772aeda651341790bec89d",
+        "tropic-dusk.agsl": "6654ed35d9d9f04e41d675548f71716c11ed7d10104e1b14adc6f52a357e10d1"
       },
       "anchor": {
         "x": 0.5,
@@ -345,7 +393,7 @@
         "dark": "dune-lagoons-dark.webp"
       },
       "sha256": {
-        "dune-lagoons-light.webp": "2d6e7be9c88d66e83100b87805f234ee06c176b615b0e5b03025260a8080c6af",
+        "dune-lagoons-light.webp": "249b66f4be190a7b67138520d3d998f0775f7d3adfe7aa4a88cdf3056fbec453",
         "dune-lagoons-dark.webp": "d89c70e9a7b235298ddc5b430876d396e4e3574c7031773b064b0b62a7e553b8"
       },
       "anchor": {
@@ -381,28 +429,6 @@
       }
     },
     {
-      "id": "river-bends",
-      "section": "nature",
-      "live": false,
-      "files": {
-        "light": "river-bends-light.webp",
-        "dark": "river-bends-dark.webp"
-      },
-      "sha256": {
-        "river-bends-light.webp": "fd4dbbaff4ff42ec2382ee9b67fa9dec7fb5c490760f8b96d055d05375116100",
-        "river-bends-dark.webp": "8a1457f6b519b916c5feeb9c343fe3b0dfd115683ce0835e9d347fa1c4c38384"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "fallback_preset": "mint",
-      "bubble": {
-        "light": "teal",
-        "dark": "teal"
-      }
-    },
-    {
       "id": "highland-mist",
       "section": "nature",
       "live": false,
@@ -411,8 +437,8 @@
         "dark": "highland-mist-dark.webp"
       },
       "sha256": {
-        "highland-mist-light.webp": "b3f820bbd36019b67a4308f0df577b96875a3c9dfb6758271117630980edcb10",
-        "highland-mist-dark.webp": "d4f4053e53737ed6d21cc749405dbd6cd36d74f807b3c8812df9359d25a8c8d8"
+        "highland-mist-light.webp": "47f946c3a756fc7240e8dd1ebc4cd6484ebffcfaf51354444defbf6adae5513a",
+        "highland-mist-dark.webp": "028eeff3ec6ac29a3b3728399ead01022578a42254b8b15a9beaf8676edfd9e4"
       },
       "anchor": {
         "x": 0.5,
@@ -425,28 +451,6 @@
       }
     },
     {
-      "id": "glacier-lake",
-      "section": "nature",
-      "live": false,
-      "files": {
-        "light": "glacier-lake-light.webp",
-        "dark": "glacier-lake-dark.webp"
-      },
-      "sha256": {
-        "glacier-lake-light.webp": "9ed3b923a339bb8813d9845e6e1aa9e99f5ab3eaeafb91d6a924227635144201",
-        "glacier-lake-dark.webp": "04bcaab3960e07b9cdfa50eb6387d1a52dfe6ace27fcbb0201c89c7b2a62e3b6"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.35
-      },
-      "fallback_preset": "ocean",
-      "bubble": {
-        "light": "teal",
-        "dark": "teal"
-      }
-    },
-    {
       "id": "canola-sky",
       "section": "nature",
       "live": false,
@@ -455,8 +459,8 @@
         "dark": "canola-sky-dark.webp"
       },
       "sha256": {
-        "canola-sky-light.webp": "61eee98f497888abdcbb017c678f7ea6d7952a8ab5c96559a11d580adc199ce8",
-        "canola-sky-dark.webp": "39cbb540bca6bc345c64d720a74989a20fee26d66852a6bdf5fc5731f82fedcb"
+        "canola-sky-light.webp": "0b160ac4e7c55cb2a901211773f8054e502287084dd619dec39105b2c2bd4b1b",
+        "canola-sky-dark.webp": "44f28325229d24c5b19f98c8eedc2e4934cd8491293507d3f14035f72e3680b0"
       },
       "anchor": {
         "x": 0.4,
@@ -477,7 +481,7 @@
         "dark": "harbour-fog-dark.webp"
       },
       "sha256": {
-        "harbour-fog-light.webp": "840a20a65f149f909629f6356431866d97d8c39076e29216b4be1fe888da8465",
+        "harbour-fog-light.webp": "ff890f4096e7004c38b261a5e45a3bf2adad57fd738a3375651b2ec448db279b",
         "harbour-fog-dark.webp": "eab733fc42a941cdb47df4b9c54ae64faec45ee20035c60b7880c04fe2d037f9"
       },
       "anchor": {
@@ -521,8 +525,8 @@
         "dark": "polar-ice-dark.webp"
       },
       "sha256": {
-        "polar-ice-light.webp": "8e01b99fc7749ec00c5001e39a7fab75a30ed26cc771014e8ed736915e84df68",
-        "polar-ice-dark.webp": "2abbb780826eecd47de83858a726741ae38c1e783f6d7e7765128b5164240707"
+        "polar-ice-light.webp": "b393a3cd6240b2dddf1e51dfd68751663265cbf86053d77842c55a2982c239d3",
+        "polar-ice-dark.webp": "500859a303608aea72dd53cd45985798a3c21a3143c4f77987dee5e8d055d0d9"
       },
       "anchor": {
         "x": 0.5,
@@ -535,28 +539,6 @@
       }
     },
     {
-      "id": "moon-tide",
-      "section": "nature",
-      "live": false,
-      "files": {
-        "light": "moon-tide-light.webp",
-        "dark": "moon-tide-dark.webp"
-      },
-      "sha256": {
-        "moon-tide-light.webp": "d9ecffe7f95f29e7da5ea6f3fe50e914c0741a7fa089385c36cba71a88fc08e4",
-        "moon-tide-dark.webp": "3ddff939599165ddacaf1bdbe5ec297317277f289bf9f1f4390be48211c30701"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.72
-      },
-      "fallback_preset": "ocean",
-      "bubble": {
-        "light": "blue",
-        "dark": "blue"
-      }
-    },
-    {
       "id": "guara",
       "section": "nature",
       "live": false,
@@ -565,7 +547,7 @@
         "dark": "guara-dark.webp"
       },
       "sha256": {
-        "guara-light.webp": "348a02f0c789a8c8baee7889c29c8b2b8fbb35b7654e628bf989bdfc483ce98f",
+        "guara-light.webp": "d23c5c8d9c29371e119441169cbca7c4afce25ce1ed6d836a91d01290699320e",
         "guara-dark.webp": "4fff0fa187bf0433151544f2c1b6b88e31ccecb0ed76b5f06f0e7be47571a37b"
       },
       "anchor": {
@@ -583,11 +565,12 @@
       "section": "photos",
       "live": false,
       "files": {
-        "light": "photo-lencois-lagoon.webp",
-        "dark": "photo-lencois-lagoon.webp"
+        "light": "photo-lencois-lagoon-light.webp",
+        "dark": "photo-lencois-lagoon-dark.webp"
       },
       "sha256": {
-        "photo-lencois-lagoon.webp": "462b2c3a11d6cb4ae67ea7eb74036048e5deda42a3453d908f068d9c091f3495"
+        "photo-lencois-lagoon-light.webp": "462b2c3a11d6cb4ae67ea7eb74036048e5deda42a3453d908f068d9c091f3495",
+        "photo-lencois-lagoon-dark.webp": "f5a753e6939eb38274df1dd03e798ac7f86d511edd9101fb5a4ed980f5daade0"
       },
       "anchor": {
         "x": 0.5,
@@ -604,29 +587,8 @@
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
         "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-lencois-dunes",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-lencois-dunes.webp",
-        "dark": "photo-lencois-dunes.webp"
       },
-      "sha256": {
-        "photo-lencois-dunes.webp": "f5a753e6939eb38274df1dd03e798ac7f86d511edd9101fb5a4ed980f5daade0"
-      },
-      "anchor": {
-        "x": 0.35,
-        "y": 0.46
-      },
-      "fallback_preset": "graphite",
-      "bubble": {
-        "light": "blue",
-        "dark": "purple"
-      },
-      "credit": {
+      "credit_dark": {
         "author": "Gerda Arendt",
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -833,118 +795,6 @@
       }
     },
     {
-      "id": "photo-yukon-sun",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-sun.webp",
-        "dark": "photo-yukon-sun.webp"
-      },
-      "sha256": {
-        "photo-yukon-sun.webp": "881ae24eff6aaa206dd661780068d53f0fa54fe7af91abf063465c9ce7f4180e"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.72
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "orange",
-        "dark": "blue"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-forest",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-forest.webp",
-        "dark": "photo-yukon-forest.webp"
-      },
-      "sha256": {
-        "photo-yukon-forest.webp": "ca8afe53717e87a6b037d89807834bb7ad9a39c38333f2af15624f029209bdee"
-      },
-      "anchor": {
-        "x": 0.53,
-        "y": 0.68
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "green",
-        "dark": "teal"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-sled",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-sled.webp",
-        "dark": "photo-yukon-sled.webp"
-      },
-      "sha256": {
-        "photo-yukon-sled.webp": "1f4c8f2113b43849f575f7316b9230c00620d1f622bb09231afb24af54f13b7b"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.62
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "purple",
-        "dark": "blue"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-yukon-sled-2",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-yukon-sled-2.webp",
-        "dark": "photo-yukon-sled-2.webp"
-      },
-      "sha256": {
-        "photo-yukon-sled-2.webp": "d869febe3009c661dfc7daca3098cf956ee8b688a0fcc8bc20527cf9bcf77667"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.7
-      },
-      "fallback_preset": "sky",
-      "bubble": {
-        "light": "teal",
-        "dark": "purple"
-      },
-      "credit": {
-        "author": "Sarah Lacerda",
-        "licence": "CC BY 4.0",
-        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
-        "source_url": null,
-        "modified": "cropped and resized"
-      }
-    },
-    {
       "id": "photo-peyto-lake",
       "section": "photos",
       "live": false,
@@ -1025,34 +875,6 @@
         "licence": "CC0 1.0",
         "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "source_url": "https://commons.wikimedia.org/wiki/File:Northern_lights_over_a_lake_(Unsplash).jpg",
-        "modified": "cropped and resized"
-      }
-    },
-    {
-      "id": "photo-nunavik-aurora",
-      "section": "photos",
-      "live": false,
-      "files": {
-        "light": "photo-nunavik-aurora.webp",
-        "dark": "photo-nunavik-aurora.webp"
-      },
-      "sha256": {
-        "photo-nunavik-aurora.webp": "c5fcbe6e3a4b0ca43165a0bed21e47f4d41d8427774c5eb241b7c44428f3d5db"
-      },
-      "anchor": {
-        "x": 0.5,
-        "y": 0.4
-      },
-      "fallback_preset": "mint",
-      "bubble": {
-        "light": "purple",
-        "dark": "pink"
-      },
-      "credit": {
-        "author": "Nicolas M. Perrault",
-        "licence": "CC0 1.0",
-        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-        "source_url": "https://commons.wikimedia.org/wiki/File:Aurora_Borealis_in_Kangiqsualujjaq.tif",
         "modified": "cropped and resized"
       }
     },
@@ -1149,7 +971,7 @@
         "dark": "currents-dark.webp"
       },
       "sha256": {
-        "currents-light.webp": "71c3f7dbf7d3a4c2cf0ada52b5a14ebd19fa331c8582528df5a75a5b78a8423d",
+        "currents-light.webp": "f17f7a456aa0a62bc7df7386a7472c2de8f925aa16dba14df04ebb672f23f479",
         "currents-dark.webp": "af54077c43d0fb05a1a9017417be74b705a5b96b8131380af7f0fc04d724266a"
       },
       "anchor": {
@@ -1171,7 +993,7 @@
         "dark": "azulejo-dark.webp"
       },
       "sha256": {
-        "azulejo-light.webp": "c1dd9798b94ba67b10e9625eeb65c68c3d3d077832f249f8296d0ef97daf3226",
+        "azulejo-light.webp": "f175a4262ecc1bb6e8f0e20157ccf315671bf994a87a863caf3917c02336b312",
         "azulejo-dark.webp": "4d3db6e5fd18b3694902a7b5d38f845a64c1459e4321d653552207d9d300cf04"
       },
       "anchor": {
@@ -1193,7 +1015,7 @@
         "dark": "calcadao-dark.webp"
       },
       "sha256": {
-        "calcadao-light.webp": "95215b1960238fa0b8238a6a3e06d81c662382a32ca44eb3869b34ac614ede4b",
+        "calcadao-light.webp": "3a33bcc20543d5c608d104126f040032da9416f616961fb20915197128c9e25e",
         "calcadao-dark.webp": "523a4c068abaeed0c869edff0bc8368cfdebf628594952a762c46e481a0ae3d5"
       },
       "anchor": {
@@ -1237,8 +1059,8 @@
         "dark": "doodles-brasil-dark.webp"
       },
       "sha256": {
-        "doodles-brasil-light.webp": "1741678e2085ac33daf10e03d91eef86eac47f9ff789988e0154a5af9c28b662",
-        "doodles-brasil-dark.webp": "7e1d75340af711efd53f40cbe8e9359386cf172866698bc862da79e4e2ef73b5"
+        "doodles-brasil-light.webp": "75d3b57f2b5e9535aa0e40ef7ea9285d5ae9fac8206ec3437772a2a5a5bdde03",
+        "doodles-brasil-dark.webp": "1f9318136721b0222ebb0e401451460a9423447833295d940d5ef28dd9dc7525"
       },
       "anchor": {
         "x": 0.5,
@@ -1259,8 +1081,8 @@
         "dark": "doodles-canada-dark.webp"
       },
       "sha256": {
-        "doodles-canada-light.webp": "e3c92bf5c21d0d879e99f0f920425da6aa011feecb5cc39ed7fde64384ef34d2",
-        "doodles-canada-dark.webp": "c42df6a56801d36b1d798382a55f71d5d130a1ccf2d8d3e91668c64e7e5382c2"
+        "doodles-canada-light.webp": "c8274cb99ccc15f69d01794ce1b6262eef1898c26d1c0107721444798e47ea56",
+        "doodles-canada-dark.webp": "1e98dfd7207ddb7f56fcb0d603112a7091f4c9a00d097d6b4c32767ef1c29b3f"
       },
       "anchor": {
         "x": 0.5,
@@ -1281,7 +1103,7 @@
         "dark": "paper-dark.webp"
       },
       "sha256": {
-        "paper-light.webp": "8d5e62d4d708a421c897246ae8f237688e8185b49f57c8f1558a398352afeb46",
+        "paper-light.webp": "9a62b636dcaaa07f374342e61a2877604cfb022a5661fe574ffe9ea73ee8c917",
         "paper-dark.webp": "fc43f0c44438226e1e22f2567a401666c59672134900dfdd4193042cfa775244"
       },
       "anchor": {
@@ -1303,7 +1125,7 @@
         "dark": "paper-cut-dark.webp"
       },
       "sha256": {
-        "paper-cut-light.webp": "ea1ce8322345d4a439f9e04eab36fa73601dc8d78c4812b0146a5a0d4db2d49a",
+        "paper-cut-light.webp": "ccc8e04467efe0800b02c8b4965560d9e13cff8504cd48f4164b1e79b0c857ef",
         "paper-cut-dark.webp": "d91897e51a4d9966a658c5477e183d211c9e3d794f4fc86cb08f9d5fde4a1505"
       },
       "anchor": {

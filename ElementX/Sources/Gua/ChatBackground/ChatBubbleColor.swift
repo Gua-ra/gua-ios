@@ -93,10 +93,59 @@ nonisolated enum ChatIncomingBubble {
     }
 }
 
+/// Secondary text drawn straight on a timeline bubble.
+enum BubbleSecondaryText {
+    case secondary
+    case critical
+    
+    func color(isOutgoing: Bool?, colorScheme: ColorScheme, colorSchemeContrast: ColorSchemeContrast) -> Color {
+        let isStrong = Self.usesStrongStep(isOutgoing: isOutgoing, colorScheme: colorScheme, colorSchemeContrast: colorSchemeContrast)
+        return switch self {
+        case .secondary: isStrong ? CompoundCoreColorTokens.gray1100 : .compound.textSecondary
+        case .critical: isStrong ? CompoundCoreColorTokens.red1100 : .compound.textCriticalPrimary
+        }
+    }
+    
+    /// Resolves the appearance from the traits, because attributed text keeps the colour it was built with.
+    func uiColor(isOutgoing: Bool?) -> UIColor {
+        let (stock, strong) = switch self {
+        case .secondary: (UIColor.compound.textSecondary, CompoundCoreUIColorTokens.gray1100)
+        case .critical: (UIColor.compound.textCriticalPrimary, CompoundCoreUIColorTokens.red1100)
+        }
+        guard let isOutgoing else { return stock }
+        return UIColor { traits in
+            let isStrong = traits.accessibilityContrast != .high && (isOutgoing || traits.userInterfaceStyle == .dark)
+            return (isStrong ? strong : stock).resolvedColor(with: traits)
+        }
+    }
+    
+    /// gray-900 and red-900 miss 4.5:1 on own bubbles in both modes and on received bubbles in dark mode.
+    /// Increase Contrast already lifts them past 4.5:1 on every bubble.
+    private static func usesStrongStep(isOutgoing: Bool?, colorScheme: ColorScheme, colorSchemeContrast: ColorSchemeContrast) -> Bool {
+        guard let isOutgoing, colorSchemeContrast != .increased else { return false }
+        return isOutgoing || colorScheme == .dark
+    }
+}
+
+private struct BubbleSecondaryTextModifier: ViewModifier {
+    let tone: BubbleSecondaryText
+    let isOutgoingOverride: Bool?
+    
+    @Environment(\.timelineBubbleIsOutgoing) private var isOutgoing
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    
+    func body(content: Content) -> some View {
+        content.foregroundStyle(tone.color(isOutgoing: isOutgoingOverride ?? isOutgoing, colorScheme: colorScheme, colorSchemeContrast: colorSchemeContrast))
+    }
+}
+
 extension EnvironmentValues {
     @Entry var chatBubbleColor = ChatBubblePair.standard
     /// Fills that are white elsewhere turn gray-300 here so they stay visible.
     @Entry var isInWhiteIncomingBubble = false
+    /// Nil outside a timeline bubble, so views shared with other screens keep the stock colours there.
+    @Entry var timelineBubbleIsOutgoing: Bool?
 }
 
 extension View {
@@ -108,5 +157,10 @@ extension View {
     /// Must sit outside any clip, which would cut the shadow off.
     func chatIncomingBubbleShadow(isShown: Bool = true) -> some View {
         shadow(color: isShown ? .black.opacity(0.13) : .clear, radius: 0.5, y: 1)
+    }
+    
+    /// `isOutgoing` replaces the side read from the bubble, for a surface that has a bubble's colour without being one.
+    func bubbleSecondaryText(_ tone: BubbleSecondaryText = .secondary, isOutgoing: Bool? = nil) -> some View {
+        modifier(BubbleSecondaryTextModifier(tone: tone, isOutgoingOverride: isOutgoing))
     }
 }

@@ -96,7 +96,7 @@ struct MediaFileRoomTimelineContent: View {
                     .font(.compound.bodyLG)
                 Text(fileDescription)
                     .font(.compound.bodySM)
-                    .foregroundStyle(.compound.textSecondary)
+                    .bubbleSecondaryText() // GUA FORK
             }
             .font(.compound.bodyLG)
             .foregroundStyle(.compound.textPrimary)

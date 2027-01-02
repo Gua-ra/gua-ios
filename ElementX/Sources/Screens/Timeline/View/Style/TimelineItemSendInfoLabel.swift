@@ -86,6 +86,7 @@ private struct TimelineItemSendInfoLabel: View {
         switch sendInfo.layoutType {
         case .overlay(capsuleStyle: true):
             content
+                .environment(\.timelineBubbleIsOutgoing, nil) // GUA FORK: the capsule is its own surface.
                 .padding(.horizontal, 4)
                 .padding(.vertical, 2)
                 .background(Color.compound.bgSubtleSecondary)
@@ -116,7 +117,7 @@ private struct TimelineItemSendInfoLabel: View {
             }
         }
         .font(.compound.bodyXS)
-        .foregroundStyle(sendInfo.foregroundStyle)
+        .bubbleSecondaryText(sendInfo.tone) // GUA FORK
     }
 }
 
@@ -141,16 +142,16 @@ private struct TimelineItemSendInfo {
     var status: Status?
     let layoutType: LayoutType
     
-    var foregroundStyle: Color {
+    var tone: BubbleSecondaryText { // GUA FORK
         switch status {
         case .sendingFailed:
-            .compound.textCriticalPrimary
+            .critical
         case .encryptionAuthenticity(let authenticity):
-            authenticity.foregroundStyle
+            authenticity.tone
         case .encryptionForwarder:
-            .compound.textSecondary
+            .secondary
         case .none:
-            .compound.textSecondary
+            .secondary
         }
     }
 }
@@ -223,15 +224,15 @@ private extension LiveLocationRoomTimelineItem {
 }
 
 private extension EncryptionAuthenticity {
-    var foregroundStyle: SwiftUI.Color {
+    var tone: BubbleSecondaryText {
         // GUA FORK: the SDK's red is advisory, and this label shares its slot and colour with
         // "failed to send". Only the states that genuinely mean "this may not be who you think"
         // are allowed to borrow the critical colour.
-        guard isAlarming else { return .compound.textSecondary }
+        guard isAlarming else { return .secondary }
         
         return switch color {
-        case .red: .compound.textCriticalPrimary
-        case .gray: .compound.textSecondary
+        case .red: .critical
+        case .gray: .secondary
         }
     }
 }

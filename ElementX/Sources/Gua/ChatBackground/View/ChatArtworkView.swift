@@ -8,6 +8,11 @@
 import Compound
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Set where the appearance can be switched under a photo's credit, so both files are ready before the switch.
+    @Entry var loadsBothChatPhotoFiles = false
+}
+
 struct ChatArtworkView: View {
     let artwork: ChatArtwork
     /// Set where the artwork tilts, which draws the still larger than the view so a tilt never shows its edges.
@@ -15,6 +20,7 @@ struct ChatArtworkView: View {
     
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.loadsBothChatPhotoFiles) private var loadsBothPhotoFiles
     
     /// The last image, shown instead of the fallback while another size or appearance loads.
     @State private var loadedImage: UIImage?
@@ -57,6 +63,13 @@ struct ChatArtworkView: View {
         .task(id: request) {
             guard request.maxPixelSize > 0, let image = await ChatArtworkLoader.loadImage(for: request) else { return }
             loadedImage = image
+            
+            guard loadsBothPhotoFiles, artwork.isPhoto, artwork.hasDarkFile else { return }
+            let otherRequest = ChatArtworkLoader.request(for: artwork,
+                                                         colorScheme: colorScheme == .dark ? .light : .dark,
+                                                         filling: canvasSize,
+                                                         displayScale: displayScale)
+            _ = await ChatArtworkLoader.loadImage(for: otherRequest)
         }
     }
 }
@@ -78,7 +91,7 @@ struct ChatArtworkLiveBadge: View {
             .font(.compound.bodyXSSemibold)
             .foregroundStyle(.compound.textPrimary)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.3)
             .legibilityCapsule()
             .environment(\.chatBackgroundActive, true)
     }

@@ -64,6 +64,7 @@ pt-BR:gua_chat_theme_art_doodles_brasil
 pt-BR:gua_chat_theme_art_guara
 pt-BR:gua_chat_theme_art_ipe
 pt-BR:gua_chat_theme_art_pantanal
+pt-BR:gua_chat_theme_art_photo_lencois_lagoon
 pt-BR:gua_chat_theme_preset_aurora
 pt-BR:rich_text_editor_url_placeholder
 pt-BR:screen_two_step_verification_overview_header
@@ -80,6 +81,7 @@ es:gua_chat_theme_art_doodles_brasil
 es:gua_chat_theme_art_guara
 es:gua_chat_theme_art_ipe
 es:gua_chat_theme_art_pantanal
+es:gua_chat_theme_art_photo_lencois_lagoon
 es:gua_chat_theme_preset_aurora
 es:screen_deactivate_account_description_bold_part
 es:screen_home_tab_chats
@@ -108,13 +110,13 @@ fr:gua_chat_theme_art_doodles_canada
 fr:gua_chat_theme_art_guara
 fr:gua_chat_theme_art_ipe
 fr:gua_chat_theme_art_pantanal
+fr:gua_chat_theme_art_photo_lencois_lagoon
 fr:gua_chat_theme_bubble_graphite
 fr:gua_chat_theme_bubble_orange
 fr:gua_chat_theme_bubble_standard
 fr:gua_chat_theme_photo_source
 fr:gua_chat_theme_preset_graphite
 fr:gua_chat_theme_section_nature
-fr:gua_chat_theme_section_photos
 fr:gua_duration_minutes
 fr:notification_compat_summary_title
 fr:notification_invitations

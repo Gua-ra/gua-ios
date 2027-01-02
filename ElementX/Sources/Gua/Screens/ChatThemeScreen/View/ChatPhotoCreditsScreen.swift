@@ -6,18 +6,25 @@
 //
 
 import Compound
+import Flow
 import SwiftUI
 
 struct ChatPhotoCreditsScreen: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
         Form {
-            ForEach(ChatArtwork.artworks(in: .photos)) { artwork in
-                if let credit = artwork.credit {
-                    section(artwork: artwork, credit: credit)
+            Section {
+                ForEach(ChatArtwork.artworks(in: .photos)) { photo in
+                    ListRow(kind: .custom { row(for: photo) })
                 }
+            } header: {
+                Text(UntranslatedL10n.guaChatThemePhotoChanges)
+                    .compoundListSectionFooter()
+                    .textCase(.none)
+                    .accessibilityRemoveTraits(.isHeader)
             }
         }
         .compoundList()
@@ -32,40 +39,90 @@ struct ChatPhotoCreditsScreen: View {
         }
     }
     
-    /// One link per row: buttons sharing a Form row all fire on a single tap.
-    private func section(artwork: ChatArtwork, credit: ChatArtwork.Credit) -> some View {
-        Section {
-            ListRow(kind: .custom {
-                HStack(spacing: ListRowPadding.labelIconSpacing) {
-                    ChatBackgroundView(background: .art(artwork), mediaProvider: nil)
-                        .frame(width: 45, height: 80)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                    
+    private func row(for photo: ChatArtwork) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if photo.hasDarkFile {
+                Text(photo.name)
+                    .font(.compound.bodyLG)
+                    .foregroundStyle(.compound.textPrimary)
+                file(of: photo, in: .light, title: UntranslatedL10n.guaChatBackgroundPreviewLight)
+                file(of: photo, in: .dark, title: UntranslatedL10n.guaChatBackgroundPreviewDark)
+            } else {
+                file(of: photo, in: colorScheme, title: photo.name)
+            }
+        }
+        .padding(ListRowPadding.insets)
+        .alignmentGuide(.listRowSeparatorLeading) { [inset = ListRowPadding.horizontal] _ in inset }
+    }
+    
+    @ViewBuilder
+    private func file(of photo: ChatArtwork, in colorScheme: ColorScheme, title: String) -> some View {
+        if let credit = photo.credit(for: colorScheme) {
+            let label = photo.hasDarkFile ? "\(photo.name), \(title)" : title
+            
+            HStack(alignment: .top, spacing: ListRowPadding.labelIconSpacing) {
+                ChatBackgroundView(background: .art(photo), mediaProvider: nil)
+                    .environment(\.colorScheme, colorScheme)
+                    .frame(width: 36, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                
+                VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(artwork.name)
-                            .font(.compound.bodyLG)
+                        Text(title)
+                            .font(photo.hasDarkFile ? .compound.bodyMD : .compound.bodyLG)
                             .foregroundStyle(.compound.textPrimary)
                         Text(credit.label)
                             .font(.compound.bodySM)
                             .foregroundStyle(.compound.textSecondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Otherwise the credit truncates at large text sizes.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                    
+                    HFlow(horizontalAlignment: .leading, verticalAlignment: .top, horizontalSpacing: 16, verticalSpacing: 0) {
+                        link(credit.licence.name, of: label, to: credit.licence.deedURL)
+                        
+                        if let sourceURL = credit.sourceURL {
+                            link(UntranslatedL10n.guaChatThemePhotoSource, of: label, to: sourceURL)
+                        }
+                    }
                 }
-                .padding(ListRowPadding.insets)
-                .accessibilityElement(children: .combine)
-            })
-            
-            ListRow(label: .plain(title: credit.licence.name),
-                    kind: .button { openURL(credit.licence.deedURL) })
-            
-            if let sourceURL = credit.sourceURL {
-                ListRow(label: .plain(title: UntranslatedL10n.guaChatThemePhotoSource),
-                        kind: .button { openURL(sourceURL) })
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        } footer: {
-            Text(UntranslatedL10n.guaChatThemePhotoChanges)
-                .compoundListSectionFooter()
         }
+    }
+    
+    /// Has its own button style, without which one tap on the row would open all of its links.
+    private func link(_ title: String, of photo: String, to url: URL) -> some View {
+        Button {
+            openURL(url)
+        } label: {
+            Text(title)
+                .padding(.vertical, 8)
+        }
+        .buttonStyle(ChatPhotoCreditLinkStyle())
+        .accessibilityLabel("\(photo), \(title)")
+        .accessibilityRemoveTraits(.isButton)
+        .accessibilityAddTraits(.isLink)
+    }
+}
+
+/// The photo credits' link style, shared with Android and the web.
+private struct ChatPhotoCreditLinkStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+    
+    /// Compound's pressed text link.
+    private var pressedOpacity: Double {
+        colorScheme == .light ? 0.3 : 0.6
+    }
+    
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.compound.bodyMD)
+            .underline()
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.compound.textLinkExternal.opacity(configuration.isPressed ? pressedOpacity : 1))
+            .contentShape(Rectangle())
     }
 }
 

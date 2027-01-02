@@ -142,11 +142,11 @@ struct GuaLabShader {
           col+=vec3(0.9137,0.8431,0.6824)*sheen*0.35*k;
           col+=vec3(0.1843,0.4784,0.4157)*0.35*sg;
         } else {
-          vec3 lo=vec3(0.7882,0.8392,0.8000), md=vec3(0.9137,0.9412,0.9176), hi=vec3(1.0000,1.0000,1.0000);
+          vec3 lo=vec3(0.7686,0.8353,0.7647), md=vec3(0.8627,0.9137,0.8549), hi=vec3(0.9569,0.9765,0.9569);
           col=mix(lo,md,smoothstep(0.0,0.6,body));
           col=mix(col,hi,smoothstep(0.55,1.0,body));
           col=mix(md,col,k);
-          col+=vec3(1.0)*sheen*0.18;
+          col+=vec3(1.0)*sheen*0.05;
           col=mix(col,vec3(0.7490,0.8627,0.7961),clamp(sg*0.5,0.0,1.0));
         }
         gl_FragColor=vec4(dither(clamp(col,0.0,1.0)),1.0);

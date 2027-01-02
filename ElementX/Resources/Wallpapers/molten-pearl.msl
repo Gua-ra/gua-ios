@@ -145,11 +145,13 @@ struct GuaLabShader {
           col+=vec3(0.3765,0.4392,0.6588)*0.30*sendGlow(q,o,asp);
           col=mix(col,vec3(0.6039,0.6510,0.8118),wave*0.18);
         } else {
-          vec3 s0=vec3(0.9529,0.8392,0.9098),s1=vec3(0.8353,0.9020,0.9686),s2=vec3(0.8667,0.9529,0.9020);
+          // Slower hue drift than dark, so the stronger colours stay calm behind messages. 0.24 keeps the phase of the still.
+          hc=fract(ph*0.035+q.x*0.35+q.y*0.25+t*0.15+0.24)*3.0;
+          vec3 s0=vec3(0.9843,0.7961,0.8549),s1=vec3(0.7529,0.8627,0.9804),s2=vec3(0.7765,0.9373,0.8706);
           vec3 sh=hc<1.0?mix(s0,s1,smoothstep(0.0,1.0,hc)):(hc<2.0?mix(s1,s2,smoothstep(1.0,2.0,hc)):mix(s2,s0,smoothstep(2.0,3.0,hc)));
-          col=vec3(0.9569,0.9451,0.9647);
+          col=vec3(0.9059,0.9333,0.9686);
           col=mix(col,sh,(0.25+0.75*lit)*0.9*k);
-          col=mix(col,vec3(0.8627,0.8392,0.8941),shade*0.70*k);
+          col=mix(col,vec3(0.8039,0.8353,0.9098),shade*0.70*k);
           col=mix(col,vec3(1.0),ridge*0.70);
           col=mix(col,vec3(0.8627,0.7843,0.9412),clamp(sendGlow(q,o,asp)*0.7,0.0,1.0));
         }
