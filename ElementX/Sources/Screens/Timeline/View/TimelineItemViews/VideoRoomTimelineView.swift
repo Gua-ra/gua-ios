@@ -11,6 +11,7 @@ import SwiftUI
 
 struct VideoRoomTimelineView: View {
     @Environment(\.timelineContext) private var context
+    @Environment(\.chatBubbleColor) private var chatBubbleColor
     let timelineItem: VideoRoomTimelineItem
     
     @State private var contentScanningFailure: ContentScanningFailure?
@@ -90,7 +91,7 @@ struct VideoRoomTimelineView: View {
     
     var placeholder: some View {
         Rectangle()
-            .foregroundStyle(timelineItem.isOutgoing ? .compound._bgBubbleOutgoing : .compound._bgBubbleIncoming)
+            .foregroundStyle(timelineItem.isOutgoing ? chatBubbleColor.outgoingColor : .compound._bgBubbleIncoming)
             .opacity(0.3)
     }
 }

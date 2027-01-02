@@ -31,6 +31,15 @@ nonisolated enum AppBuildType {
         }
         #endif
     }
+    
+    /// GUA FORK: the same builds as `GuaDeployment.development`, which the extensions don't compile.
+    static var isGuaDevelopment: Bool {
+        #if GUA_DEVELOPMENT || DEBUG
+        true
+        #else
+        false
+        #endif
+    }
 }
 
 /// Store Element specific app settings.
@@ -488,6 +497,10 @@ final nonisolated class AppSettings: @unchecked Sendable {
     /// fails to attach fails the signup.
     @UserPreference(defaultValue: false)
     var guaAccountGenesisEnabled: Bool
+    
+    /// GUA FORK: off in production until released Android builds stop showing the raw event in group timelines.
+    @UserPreference(defaultValue: AppBuildType.isGuaDevelopment)
+    var guaChatBackgroundsEnabled: Bool
     
     /// GUA FORK: report-only resolver verification.
     @UserPreference(defaultValue: true)
