@@ -893,8 +893,9 @@ class MockScreen: Identifiable {
         let traits = window.traitCollection
         let tabBarController = duoController(UITabBarController.self, in: window.rootViewController).map { "\(ObjectIdentifier($0))" } ?? "none"
         let tableView = duoTableView(in: window)
-        let message = tableView?.visibleCells.compactMap { $0 as? TimelineItemCell }.first?.item?.identifier.uniqueID.value ?? "none"
-        let line = "\(step): idiom \(traits.userInterfaceIdiom.rawValue) horizontal \(traits.horizontalSizeClass.rawValue) vertical \(traits.verticalSizeClass.rawValue) bounds \(window.bounds.size) safe area \(window.safeAreaInsets) tabs \(tabBarController) table \(tableView.map { "\(ObjectIdentifier($0))" } ?? "none") message \(message) offset \(tableView?.contentOffset.y ?? 0)\n"
+        let bottomEdge = tableView.map { $0.contentOffset.y + $0.adjustedContentInset.top + 1 } ?? 0
+        let message = tableView?.visibleCells.compactMap { $0 as? TimelineItemCell }.first { $0.frame.maxY > bottomEdge }?.item?.identifier.uniqueID.value ?? "none"
+        let line = "\(step): idiom \(traits.userInterfaceIdiom.rawValue) horizontal \(traits.horizontalSizeClass.rawValue) vertical \(traits.verticalSizeClass.rawValue) bounds \(window.bounds.size) safe area \(window.safeAreaInsets) tabs \(tabBarController) sidebar \(duoController(UISplitViewController.self, in: window.rootViewController)?.displayMode.rawValue ?? -1) table \(tableView.map { "\(ObjectIdentifier($0))" } ?? "none") message \(message) offset \(tableView?.contentOffset.y ?? 0)\n"
         let url = URL.documentsDirectory.appending(path: "duo-log.txt")
         let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         try? (text + line).write(to: url, atomically: true, encoding: .utf8)
@@ -917,11 +918,6 @@ class MockScreen: Identifiable {
         Task { @MainActor in
             let environment = ProcessInfo.processInfo.environment
             let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
-            switch environment["DUO_ORIENTATION"] {
-            case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
-            case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-            default: break
-            }
             try? await Task.sleep(for: .seconds(2))
             switch environment["DUO_ROOM"] {
             case "chat": flowCoordinator.handleAppRoute(.room(roomID: "1", via: []), animated: false)
@@ -930,22 +926,26 @@ class MockScreen: Identifiable {
             }
             try? await Task.sleep(for: .seconds(2))
             guard let window = scene?.keyWindow else { return }
-            if environment["DUO_SIDEBAR"] == "hidden" {
-                duoController(UISplitViewController.self, in: window.rootViewController)?.preferredDisplayMode = .secondaryOnly
+            if let tab = environment["DUO_TAB"].flatMap(Int.init) {
+                duoController(UITabBarController.self, in: window.rootViewController)?.selectedIndex = tab
+            }
+            switch environment["DUO_SIDEBAR"] {
+            case "hidden": duoController(UISplitViewController.self, in: window.rootViewController)?.hide(.primary)
+            case "open": duoController(UISplitViewController.self, in: window.rootViewController)?.show(.primary)
+            default: break
+            }
+            if let then = environment["DUO_THEN"] {
+                try? await Task.sleep(for: .seconds(3))
+                flowCoordinator.handleAppRoute(then == "details" ? .roomDetails(roomID: "1") : .room(roomID: "1", via: []), animated: false)
             }
             if environment["DUO_SCROLL"] == "1", let tableView = duoTableView(in: window) {
                 tableView.setContentOffset(.init(x: 0, y: 600), animated: false)
             }
             try? await Task.sleep(for: .seconds(18))
             duoLog("before", window: window)
-            switch environment["DUO_TURN"] {
-            case "landscape": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
-            case "portrait": scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-            // The script moves the hinge during this time.
-            case "hinge": try? await Task.sleep(for: .seconds(18))
-            default: return
-            }
-            try? await Task.sleep(for: .seconds(6))
+            guard environment["DUO_TURN"] != nil else { return }
+            // The script opens, closes or turns the device during this time.
+            try? await Task.sleep(for: .seconds(24))
             duoLog("after", window: window)
         }
     }

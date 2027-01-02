@@ -45,12 +45,11 @@ inspect() {
         | while read -r file; do echo "=== $file"; grep -nE -B 3 -A 12 "XCUIHinge" "$file"; done | head -150 > "$OUT/hinge-api.txt"
     boot_duo
     build_hinge
-    for angle in 180 0 180; do
-        hinge "$angle"
-        sleep 8
+    for angle in 180 portrait landscape-left 0; do
+        device "$angle"
         xcrun simctl launch "$DUO" com.apple.Preferences
         sleep 12
-        capture_displays "hinge-$angle"
+        capture_displays "device-$angle"
     done
     DEVELOPER_DIR=/Applications/Xcode_27.3_Release_Candidate.app/Contents/Developer xcrun devicectl device info displays --device "$DUO" --json-output "$OUT/displays.json" > /dev/null
     xcrun simctl shutdown "$DUO"
@@ -94,16 +93,24 @@ build_hinge() {
         -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/hinge" || exit 1
 }
 
-# 0 is closed, 90 is half open, 180 is open.
-hinge() {
+# Usage: device <0 (closed) | 90 (half open) | 180 (open) | portrait | landscape-left | landscape-right | home>
+# "home" opens another app and returns.
+device() {
+    if [ "$1" = home ]; then
+        xcrun simctl launch "$DUO" com.apple.Preferences
+        sleep 6
+        xcrun simctl launch "$DUO" global.gua
+        sleep "${2:-6}"
+        return
+    fi
     xcrun simctl spawn "$DUO" "$RUNNER_TEMP/hinge" "$1"
+    sleep "${2:-6}"
 }
 
 # The inner display is 951x669 points. The layout is written 22 seconds after the start of the app.
 open_duo() {
     for _ in 1 2 3; do
-        hinge 180
-        sleep 8
+        device 180
         shot warm-up light
         sleep 25
         collect_layout warm-up
@@ -115,9 +122,12 @@ open_duo() {
 }
 
 # Usage: shot <name> <light|dark> [VARIABLE=value ...]
+# TURN="<action> [<action>]" calls device() while the app is open. RECORD=<display> records a video of it.
+RECORD=""
 shot() {
-    local name="$1" appearance="$2" variables=()
+    local name="$1" appearance="$2" variables=() actions=""
     shift 2
+    for variable in "$@"; do [[ "$variable" == TURN=* ]] && actions="${variable#TURN=}"; done
     for variable in "$@"; do variables+=("SIMCTL_CHILD_DUO_$variable"); done
     xcrun simctl ui "$DUO" appearance "$appearance"
     printf '%s' '{"mode":{"tests":{}},"signal":{"ready":{}}}' > "/Users/Shared/UITestsSignalling-iPhone-Duo"
@@ -125,13 +135,17 @@ shot() {
         xcrun simctl launch --terminate-running-process "$DUO" global.gua
     sleep 14
     capture_displays "$name"
-    if [[ " $* " == *" TURN=hinge"* ]]; then
+    if [ -n "$actions" ]; then
         sleep 12
-        hinge "$HINGE_TARGET"
-        sleep 24
-        capture_displays "$name-turned"
-    elif [[ " $* " == *" TURN="* ]]; then
-        sleep 28
+        local recorder=""
+        if [ -n "$RECORD" ]; then
+            xcrun simctl io "$DUO" recordVideo --display="$RECORD" --codec=h264 --force "$OUT/$name.mp4" > /dev/null 2>&1 &
+            recorder=$!
+            sleep 2
+        fi
+        for action in $actions; do device "$action" 8; done
+        [ -n "$recorder" ] && kill -INT "$recorder" && wait "$recorder"
+        sleep 14
         capture_displays "$name-turned"
     fi
     collect_layout "$name"
@@ -150,38 +164,51 @@ capture() {
     xcrun simctl io "$DUO" enumerate > "$OUT/displays.txt" 2>&1
     wait_for_idle
     open_duo
-    shot default-empty light
-    shot default-chat light ROOM=chat
-    for orientation in landscape portrait; do
-        shot "$orientation-empty" light ORIENTATION=$orientation
-        shot "$orientation-chat" light ORIENTATION=$orientation ROOM=chat
-        shot "$orientation-details" light ORIENTATION=$orientation ROOM=details
-        shot "$orientation-sunset" light ORIENTATION=$orientation ROOM=chat THEME=sunset
-        shot "$orientation-photo-dark" dark ORIENTATION=$orientation ROOM=chat THEME=photo
-        shot "$orientation-hidden-sidebar" light ORIENTATION=$orientation ROOM=chat SIDEBAR=hidden
+    for orientation in portrait landscape-left; do
+        device $orientation
+        shot "$orientation-empty" light
+        shot "$orientation-chat" light ROOM=chat
+        shot "$orientation-details" light ROOM=details
+        shot "$orientation-sunset" light ROOM=chat THEME=sunset
+        shot "$orientation-photo-dark" dark ROOM=chat THEME=photo
+        shot "$orientation-hidden-list" light ROOM=chat SIDEBAR=hidden
+        shot "$orientation-open-list" light ROOM=chat SIDEBAR=open
+        shot "$orientation-same-chat" light ROOM=chat SIDEBAR=open THEN=chat
+        shot "$orientation-same-chat-details" light ROOM=chat SIDEBAR=open THEN=details
+        shot "$orientation-spaces" light TAB=1
+        shot "$orientation-search" light TAB=2
     done
-    shot turn-from-landscape light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=portrait
-    shot turn-from-portrait light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=landscape
-    shot hidden-turn light ORIENTATION=portrait ROOM=chat SIDEBAR=hidden TURN=landscape
-    shot turn-without-fix light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=portrait WITHOUT_FIX=1
-    HINGE_TARGET=0
-    shot close-from-landscape light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=hinge
-    hinge 180; sleep 8
-    shot close-from-portrait light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=hinge
-    hinge 180; sleep 8
-    shot close-without-fix light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=hinge WITHOUT_FIX=1
-    # The device is closed now.
-    HINGE_TARGET=180
-    shot open-without-fix light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=hinge WITHOUT_FIX=1
-    hinge 0; sleep 8
-    shot open-in-portrait light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=hinge
-    hinge 0; sleep 8
-    shot open-in-landscape light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=hinge
-    HINGE_TARGET=90
-    shot half-open-from-landscape light ORIENTATION=landscape ROOM=chat SCROLL=1 TURN=hinge
-    hinge 180; sleep 8
-    shot half-open-from-portrait light ORIENTATION=portrait ROOM=chat SCROLL=1 TURN=hinge
-    hinge 180
+    shot turn-to-portrait light ROOM=chat SCROLL=1 TURN=portrait
+    shot turn-to-landscape light ROOM=chat SCROLL=1 TURN=landscape-left
+    shot turn-hidden-list light ROOM=chat SIDEBAR=hidden TURN=portrait
+    device landscape-left
+    shot turn-hidden-list-twice light ROOM=chat SIDEBAR=hidden TURN="portrait landscape-left"
+    shot turn-list-twice light ROOM=chat TURN="portrait landscape-left"
+    device portrait
+    shot background-empty light TURN=home
+    shot background-open-list light ROOM=chat SIDEBAR=open TURN=home
+    shot turn-open-list-twice light ROOM=chat SIDEBAR=open TURN="landscape-left portrait"
+    shot turn-empty light TURN=landscape-left
+    device portrait
+    shot half-open-portrait-empty light TURN=90
+    device 180
+    shot half-open-portrait light ROOM=chat SCROLL=1 TURN=90
+    device 180
+    shot close-and-open-portrait light ROOM=chat SCROLL=1 TURN="0 180"
+    RECORD=1
+    shot close-portrait light ROOM=chat SCROLL=1 TURN=0
+    RECORD=3
+    shot open-portrait light ROOM=chat SCROLL=1 TURN=180
+    device 0
+    shot open-portrait-empty light TURN=180
+    device landscape-left
+    RECORD=1
+    shot close-landscape light ROOM=chat SCROLL=1 TURN=0
+    device landscape-left
+    RECORD=3
+    shot open-landscape light ROOM=chat SCROLL=1 TURN=180
+    RECORD=""
+    shot close-and-open-landscape light ROOM=chat SCROLL=1 TURN="0 180"
     cat "$OUT/layout.txt"
     ls "$OUT"
 }
@@ -226,7 +253,8 @@ unit_tests() {
     run_tests build 40 build-for-testing "${options[@]}" || exit 1
     run_tests with-fix 12 test-without-building "${options[@]}" -only-testing:UnitTests/TimelineReadingPositionTests
     result=$?
-    run_tests view-model 8 test-without-building "${options[@]}" -only-testing:UnitTests/TimelineViewModelTests || result=1
+    run_tests view-model 8 test-without-building "${options[@]}" \
+        -only-testing:UnitTests/TimelineViewModelTests -only-testing:UnitTests/NavigationSplitCoordinatorTests || result=1
     export TEST_RUNNER_DUO_WITHOUT_FIX=1
     run_tests without-fix 12 test-without-building "${options[@]}" -only-testing:UnitTests/TimelineReadingPositionTests
     exit $result

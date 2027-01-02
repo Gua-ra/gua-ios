@@ -1,7 +1,8 @@
-// Test branch only. Sets the hinge angle of an iPhone Duo simulator, because simctl has no command for it.
-// Runs inside the simulator: xcrun simctl spawn <device> iphone_duo_hinge <0 (closed) to 180 (open)>
+// Test branch only. Sets the hinge angle or the orientation of an iPhone Duo simulator, because simctl has no command for it.
+// Runs inside the simulator: xcrun simctl spawn <device> iphone_duo_hinge <0 (closed) to 180 (open) | portrait | landscape-left | landscape-right>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_time.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -14,10 +15,13 @@ extern void IOHIDEventSystemClientDispatchEvent(CFTypeRef client, CFTypeRef even
 
 int main(int argc, const char *argv[]) {
     if (argc != 2) return 2;
+    Boolean isAngle = isdigit(argv[1][0]) != 0;
     double degrees = atof(argv[1]);
-    CFNumberRef angle = CFNumberCreate(NULL, kCFNumberDoubleType, &degrees);
+    CFTypeRef value = isAngle ? (CFTypeRef)CFNumberCreate(NULL, kCFNumberDoubleType, &degrees)
+                              : (CFTypeRef)CFStringCreateWithCString(NULL, argv[1], kCFStringEncodingUTF8);
     const void *keys[] = {CFSTR("provider"), CFSTR("source"), CFSTR("type"), CFSTR("value")};
-    const void *values[] = {CFSTR("com.apple.Virtualization"), CFSTR("hinge-slider-control"), CFSTR("range"), angle};
+    const void *values[] = {CFSTR("com.apple.Virtualization"), isAngle ? CFSTR("hinge-slider-control") : CFSTR("orientation-picker-control"),
+                            isAngle ? CFSTR("range") : CFSTR("enum"), value};
     CFDictionaryRef payload = CFDictionaryCreate(NULL, keys, values, 4, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
     CFDataRef data = IOCFSerialize(payload, 1);
     CFTypeRef client = IOHIDEventSystemClientCreateWithType(NULL, 4, NULL);
@@ -27,6 +31,6 @@ int main(int argc, const char *argv[]) {
     IOHIDEventSystemClientDispatchEvent(client, event);
     // The event is sent asynchronously.
     usleep(200000);
-    printf("hinge %.0f\n", degrees);
+    printf("device %s\n", argv[1]);
     return 0;
 }
